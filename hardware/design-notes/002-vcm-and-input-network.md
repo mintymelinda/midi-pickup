@@ -24,11 +24,11 @@ The VCM node is a quiet bias/common-mode source, not a signal-summing node. The 
 |---|---|---|---|
 | R_VCM_TOP | 10 kΩ, 0603 | +3V3_A to VCM_DIV | Selected starting value |
 | R_VCM_BOT | 10 kΩ, 0603 | VCM_DIV to AGND | Selected starting value |
-| C_VCM_DIV1 | 10 µF, X7R, 10 V | Filter VCM_DIV | Selected starting value; check effective capacitance |
+| C_VCM_DIV1 | 10 µF, X7R, 10 V, 1206 | Filter VCM_DIV | Selected starting value; check effective capacitance |
 | C_VCM_DIV2 | 100 nF, X7R | HF bypass at VCM_DIV | Selected starting value |
 | U_VCM | TI OPA320AIDBVR, SOT-23-5 | Unity-gain VCM buffer | Selected candidate |
 | R_VCM_ISO | 15 Ω, 0603 | Isolate op-amp from VCM reservoir capacitance | Selected starting value |
-| C_VCM_OUT | 10 µF, X7R, 10 V | Quiet VCM reservoir after R_VCM_ISO | Selected starting value |
+| C_VCM_OUT | 10 µF, X7R, 10 V, 1206 | Quiet VCM reservoir after R_VCM_ISO | Selected starting value |
 | C_OPA | 100 nF, X7R | OPA320 supply bypass | Selected starting value |
 
 ### Divider calculations
@@ -128,7 +128,7 @@ Use a dedicated low-noise 3.3 V LDO from the Teensy's USB/VIN 5 V rail rather th
 - Typical PSRR: 95 dB at 1 kHz.
 - Maximum dropout: 145 mV at 300 mA.
 - Stable with at least 1 µF ceramic output capacitance.
-- TI recommends at least 1 µF input capacitance.
+- TI recommends at least 1 µF input capacitance. Use 2.2 µF X7R in 0805 as the first-pass input capacitor to preserve margin after DC-bias derating; use 10 µF X7R in 1206 at the output.
 
 The seven Hall sensors consume up to 28 mA at the datasheet maximum of 4 mA each. ADC and buffer loads are small by comparison. Estimated 3.3 V load is therefore comfortably below the 300 mA LDO rating. The exact USB current budget must still include the Teensy and all attached peripherals.
 
