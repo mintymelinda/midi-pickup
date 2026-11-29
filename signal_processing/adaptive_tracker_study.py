@@ -125,6 +125,17 @@ def run_study(output: Path) -> dict:
                     "refinements": result["refinements"],
                 })
 
+    def metrics_for_rows(source_rows, key):
+        values = [abs(row[key]) for row in source_rows if row[key] is not None]
+        return {
+            "frames": len(values),
+            "median_abs_error_cents": float(np.median(values)) if values else None,
+            "p95_abs_error_cents": float(np.percentile(values, 95)) if values else None,
+            "octave_error_rate": (
+                sum(value >= 1150 for value in values) / len(values) if values else None
+            ),
+        }
+
     def metrics(key):
         values = [abs(row[key]) for row in rows if row[key] is not None]
         return {
@@ -137,6 +148,22 @@ def run_study(output: Path) -> dict:
         }
 
     requested = [row for row in rows if row["provisional_confidence"] < CONFIDENCE_THRESHOLD]
+    by_fixture = {}
+    for fixture_id in selected_ids:
+        subset = [row for row in rows if row["fixture"] == fixture_id]
+        by_fixture[fixture_id] = {
+            "frames": len(subset),
+            "provisional": metrics_for_rows(subset, "provisional_error_cents"),
+            "selected_after_optional_refinement": metrics_for_rows(subset, "selected_error_cents"),
+            "refinement_frames": sum(row["selected_window"] != "64ms" for row in subset),
+            "fallback_tracker_frames": sum(
+                row["provisional_tracker"] == "harmonic_summation" for row in subset
+            ),
+            "selected_window_counts": {
+                label: sum(row["selected_window"] == label for row in subset)
+                for label in WINDOWS
+            },
+        }
     report = {
         "status": "completed",
         "evidence_class": "synthetic_test",
@@ -165,6 +192,10 @@ def run_study(output: Path) -> dict:
             label: sum(row["selected_window"] == label for row in rows)
             for label in WINDOWS
         },
+        "fallback_tracker_frames": sum(
+            row["provisional_tracker"] == "harmonic_summation" for row in rows
+        ),
+        "by_fixture": by_fixture,
         "frames": rows,
         "limitations": [
             "Deterministic synthetic fixtures only; no recorded pickup validation.",
