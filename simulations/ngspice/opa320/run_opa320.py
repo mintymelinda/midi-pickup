@@ -283,7 +283,7 @@ def main() -> None:
         "checks": checks,
         "limitations": [
             "TI vendor macromodel behavior is not a physical measurement.",
-            "The 1 mA load pulse is a stress test, not the expected steady VCM load.",
+            "The 2 mA load pulse is a stress test, not the expected steady VCM load.",
             "The model's noise behavior is not used as a validated noise prediction.",
             "The ADS131M08 switched-capacitor input and PCB parasitics are not included.",
             "Phase margin is estimated using a series voltage-injection return-ratio testbench and depends on the vendor model's validity and pin mapping.",
