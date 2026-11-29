@@ -23,7 +23,7 @@ HALL_NETS = (
 )
 
 
-def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False) -> Path:
+def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False, wrong_channel_mapping: bool = False) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
     component_nodes = {}
@@ -76,6 +76,8 @@ def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False
         connect(c_couple, "1", hall)
         connect(c_couple, "2", intermediate)
         connect(r_series, "1", intermediate)
+        if wrong_channel_mapping and index == 0:
+            p_net = f"ADC1_P"
         connect(r_series, "2", p_net)
         connect(r_bias, "1", n_net)
         connect(r_bias, "2", "VCM_1V65")
@@ -118,6 +120,14 @@ class ArchitectureInvariantTests(unittest.TestCase):
         path = make_netlist(short_string_pair=True)
         try:
             with self.assertRaisesRegex(InvariantError, "shorted"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_wrong_hall_to_adc_channel_mapping_fails(self):
+        path = make_netlist(wrong_channel_mapping=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "HALL_HE does not reach ADS131M08"):
                 inspect_netlist(path)
         finally:
             path.unlink(missing_ok=True)
