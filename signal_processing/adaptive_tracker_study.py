@@ -99,14 +99,22 @@ def run_study(output: Path) -> dict:
                 provisional_error = _score_error_cents(
                     result["provisional"]["frequency_hz"], truth_hz
                 )
+                selected_center = (
+                    end - WINDOWS[result["selected_window"]] / 2
+                ) / SAMPLE_RATE
+                selected_truth_hz = float(np.interp(
+                    selected_center * SAMPLE_RATE / 128.0,
+                    np.arange(len(truth)), truth,
+                ))
                 selected_error = _score_error_cents(
-                    result["selected"]["frequency_hz"], truth_hz
+                    result["selected"]["frequency_hz"], selected_truth_hz
                 )
                 rows.append({
                     "fixture": fixture_id,
                     "channel": channel,
                     "end_sample": end,
-                    "truth_hz": truth_hz,
+                    "provisional_truth_hz": truth_hz,
+                    "selected_truth_hz": selected_truth_hz,
                     "provisional_tracker": result["provisional"]["tracker"],
                     "provisional_confidence": result["provisional"]["confidence"],
                     "provisional_error_cents": provisional_error,
