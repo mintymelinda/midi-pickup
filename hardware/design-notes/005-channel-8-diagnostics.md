@@ -72,8 +72,8 @@ Initial input protection and identification:
 - Provide matched low-capacitance ESD protection footprints for Tip and Ring 1 at the connector, referenced to AGND; select the exact device after reviewing capacitance, clamp voltage, and the expected analog range.
 - Route Tip and Ring 1 through matched 1.0 kΩ series resistors to the TMUX1136 witness-side inputs.
 - The witness coil remains electrically floating. Its differential signal is sensed only through the selected switch and the symmetric 1 MΩ VCM bias network.
-- Connect Sleeve/SHIELD to AGND at one controlled point through a 1 MΩ || 1 nF network. Revisit this bond after enclosure/chassis construction; do not create multiple shield-to-ground paths.
-- Put a 10 kΩ pull-up from MODULE_ID to +3V3_A and a 100 nF filter capacitor to AGND. The detachable module contains a 10 kΩ ID resistor from Ring 2 to Sleeve/AGND, yielding approximately 1.65 V at the Teensy analog input when present. Open circuit means absent; near 0 V indicates a short/fault. Define ADC thresholds with tolerance margins in firmware.
+- Connect Sleeve/SHIELD to AGND at one controlled point through 100 Ω in parallel with 1 nF. The 100 Ω path provides a defined DC return for the module-ID resistor while keeping the cable shield connection localized; revisit this bond after enclosure/chassis construction and do not create multiple shield-to-ground paths.
+- Put a 10 kΩ pull-up from MODULE_ID to +3V3_A and a 100 nF filter capacitor to AGND. The detachable module contains a 10 kΩ ID resistor from Ring 2 to Sleeve. With the 100 Ω sleeve-to-AGND path and 10 kΩ host pull-up, the nominal Teensy analog-input voltage is approximately 1.66 V when present. Open circuit means absent; near 0 V indicates a short/fault. Define ADC thresholds with tolerance margins in firmware.
 - JACK_DETECT_N has a 10 kΩ pull-up to +3V3_A and 100 nF to AGND. The jack's mechanical detect contact pulls it low when a plug is inserted. This signal is independent of the resistor-coded ID and must be checked separately.
 
 The jack insertion signal indicates a plug, not a valid witness coil. Firmware should require both insertion detection and an in-range module ID before entering Witness. A mismatch is a Fault; unplugging must immediately prevent old witness samples from being treated as current data.
@@ -143,7 +143,7 @@ The analog RC network, source impedance of the physical coil, ADS131M08 digital 
 - With 10 kΩ calibration series resistors, a single-leg short from 3.3 V to ground is limited to approximately 0.33 mA by the resistor alone.
 - A 0.20 V peak per leg yields 0.40 V peak differential, one third of the ADS131M08 gain-1 ±1.2 V range.
 - The 1 kΩ / 1 kΩ / 10 nF ADC filter retains the existing approximately 7.96 kHz differential corner.
-- A 10 kΩ module ID resistor and 10 kΩ host pull-up produce a nominal 1.65 V detect level; tolerance, ADC input impedance, cable leakage, and contamination must be included in threshold margins.
+- A 10 kΩ module ID resistor, 10 kΩ host pull-up, and 100 Ω sleeve return produce a nominal 1.66 V detect level; tolerance, ADC input impedance, cable leakage, and contamination must be included in threshold margins.
 - A 10 kΩ pull-up and 100 nF capacitor give a nominal 1 ms jack-detect time constant.
 - Each 10 kΩ / 10 nF PWM reconstruction pole has a nominal 1.59 kHz corner before inter-stage loading. Simulate the cascaded response and carrier rejection; verify PWM frequency and timer resolution on Teensy 4.0.
 
