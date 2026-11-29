@@ -49,7 +49,7 @@ Seven linear Hall sensors + seven localized magnetic sensing regions → seven i
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
-**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. The current ADC input topology candidate and its full-scale correction are documented in [hardware/design-notes/001-adc-input-topology.md](hardware/design-notes/001-adc-input-topology.md). These are design notes, not released CAD.
+**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. ADC input topology and VCM decisions are documented in [design note 001](hardware/design-notes/001-adc-input-topology.md) and [design note 002](hardware/design-notes/002-vcm-and-input-network.md). The first KiCad controller schematic and un-routed placement study are in [hardware/kicad](hardware/kicad/README.md); these are not fabrication-ready.
 
 ## 3. Hall pickup and analog front end
 
