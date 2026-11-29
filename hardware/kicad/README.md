@@ -186,17 +186,17 @@ python3 -m unittest discover \\
 9. Keep the sensor-row geometry open until the target guitar is measured.
 
 
-## Current main-branch CI evidence
+## Latest PR #22 CI evidence
 
-The hardware validation workflow now runs the KiCad container as the GitHub runner UID/GID, checks that each report is non-empty, and treats a missing report artifact as a job failure. Workflow run 26 produced and verified a downloadable `kicad-reports` artifact containing controller ERC, sensor-strip ERC, and controller DRC JSON.
+Hardware design workflow run 92 generated the KiCad reports and passed the netlist architecture checker plus all seven unit tests, including the new Teensy 4.0 pin-map mutations. The exported architecture summary reports the expected J2/J3 1×14 connector footprint and ADC signal-to-pad assignments.
 
-The current main-branch report is not clean:
+The report-only design findings are:
 
 - Controller ERC: 114 warnings, zero errors.
 - Sensor-strip ERC: 34 warnings, zero errors.
-- Controller DRC: 5 errors (two shorts, two solder-mask bridges, one courtyard overlap), all involving C8 too close to U1.
+- Controller DRC: 5 errors (two shorts, two solder-mask bridges, one courtyard overlap), all involving C8 near U1. These are the same pre-existing placement defects, not introduced by the Teensy 4.0 socket migration.
 - DRC warnings: 55 footprint text-height and 54 library-footprint mismatch warnings.
-- 126 unconnected items are expected while the PCB remains unrouted.
-- 199 schematic-parity findings include root-sheet net-name path mismatches and explicit no-connect pins.
+- 124 unconnected items remain while the PCB is unrouted.
+- 188 schematic-parity findings are net-name path conflicts.
 
-The DRC workflow remains report-only for design violations. A green CI job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate.
+The KiCad CLI successfully loaded the migrated schematic and PCB, exported the netlist, and completed the checker. The DRC workflow remains report-only for design violations. A green job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate. The report artifact is attached to [workflow run 92](https://github.com/mintymelinda/midi-pickup/actions/runs/46320464128).
