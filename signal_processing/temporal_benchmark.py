@@ -199,7 +199,7 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
                     row["trackers"][name] = {
                         "estimate_hz": estimate,
                         "processing_time_us": elapsed_us,
-                        "error_cents": _score_error_cents(estimate, expected["f0_hz"]) if expected else None,
+                        "error_cents": _score_error_cents(estimate, expected_pitch["f0_hz"]) if expected_pitch else None,
                     }
             frames.append(row)
 
