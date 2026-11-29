@@ -1060,7 +1060,7 @@
     (dnp no)
     (uuid "00000000-0000-4000-8000-00000000012e")
     (property "Reference" "C6" (at 75 55 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "10uF" (at 75 65 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10uF X7R" (at 75 65 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 75 60 0) (effects (font (size 0.001 0.001)) (hide yes)))
     (property "Datasheet" "" (at 75 60 0) (effects (font (size 0.001 0.001)) (hide yes)))
     (property "Description" "" (at 75 60 0) (effects (font (size 0.001 0.001)) (hide yes)))
