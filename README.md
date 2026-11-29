@@ -1,13 +1,13 @@
 # MIDI Pickup — System Architecture
 
 **Status:** Hall-sensor architecture selected; magnetic geometry and analog implementation are design items to calculate and validate.  
-**Target:** Six-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
+**Target:** Seven-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
 
 ## 1. Product requirements
 
-- Six independent linear analog Hall-effect sensors, one dedicated to each guitar string, sensing the vibration of magnetically biased steel strings.
-- Six separate analog signal paths. Do not sum the pickup outputs before conversion.
-- Detect simultaneous notes on all six strings.
+- Seven independent linear analog Hall-effect sensors, one dedicated to each guitar string, sensing the vibration of magnetically biased steel strings.
+- Seven separate analog signal paths. Do not sum the pickup outputs before conversion.
+- Detect simultaneous notes on all seven strings.
 - Track continuous pitch movement, vibrato, and bends independently per string.
 - Emit class-compliant USB MIDI directly to a computer/DAW.
 - Use one MIDI member channel per string, following the MPE lower-zone convention.
@@ -25,19 +25,19 @@ The Teensy 4.1 replaces the earlier Arduino Nano + external bridge arrangement.
 - SPI interface for the external ADC.
 - DMA-capable peripherals for continuous acquisition and low-jitter processing.
 
-The Teensy performs acquisition control, signal processing, six pitch trackers, MIDI event generation, and USB MIDI transport. No separate USB bridge MCU is planned.
+The Teensy performs acquisition control, signal processing, seven pitch trackers, MIDI event generation, and USB MIDI transport. No separate USB bridge MCU is planned.
 
 ### External ADC: Texas Instruments ADS131M08
 
 Use the ADS131M08 as the primary pickup acquisition device.
 
-- Eight simultaneous-sampling input channels; six are used for the strings and two remain spare.
+- Eight simultaneous-sampling input channels; seven are used for the strings and one remains spare.
 - 24-bit output words. Do not treat this as 24 effective noise-free bits; effective performance depends on data rate, gain, analog front end, reference, layout, and interference.
 - SPI interface and data-ready signaling.
 - Programmable gain and configurable digital filtering.
 - Target initial output data rate: 32 kSPS per channel, subject to confirming the exact filter mode, clock configuration, and end-to-end latency.
 
-The simultaneous-sampling property is a key reason for selecting this part over a multiplexed ADC. All six string channels should represent the same sampling instant.
+The simultaneous-sampling property is a key reason for selecting this part over a multiplexed ADC. All seven string channels should represent the same sampling instant.
 
 **Important latency qualification:** the ADS131M08 is a delta-sigma ADC. Its digital decimation filter contributes group delay and settling behavior. Firmware latency budgets must use the selected filter's documented delay, not assume that the nominal sample interval is the complete conversion latency. Evaluate the fast-settling and sinc filter options against pitch quality and note-on latency before finalizing configuration.
 
@@ -45,7 +45,7 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 ### Data path
 
-Six linear Hall sensors + six localized magnetic sensing regions → six independent analog front-end channels → ADS131M08 → SPI + DRDY → Teensy 4.1 → six independent pitch trackers → USB MIDI/MPE.
+Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 → SPI + DRDY → Teensy 4.1 → seven independent pitch trackers → USB MIDI/MPE.
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
@@ -53,7 +53,7 @@ The Teensy's internal ADCs are not the primary acquisition path in this architec
 
 ### Selected sensing direction
 
-Use six independent **linear analog Hall-effect sensors**, one assigned to each steel guitar string. The pickup is not a conventional inductive coil design. Each sensor measures the changing magnetic field caused by its assigned string vibrating in a permanent-magnet bias field.
+Use seven independent **linear analog Hall-effect sensors**, one assigned to each steel guitar string. The pickup is not a conventional inductive coil design. Each sensor measures the changing magnetic field caused by its assigned string vibrating in a permanent-magnet bias field.
 
 The current sensor candidate is the **Texas Instruments DRV5055A2**, orderable SOT-23 part **DRV5055A2QDBZR**. It is a candidate selected for the first complete design, not a claim that the magnetic assembly has already been proven.
 
@@ -74,17 +74,17 @@ The A2 sensitivity/range trade-off is intentional: it provides more magnetic hea
 
 ### Magnetic and mechanical geometry
 
-The magnetic geometry is a primary design constraint, not something that can be repaired later with gain or DSP. Design the pickup as a six-channel assembly with one localized magnetic sensing region per string. The final pole-piece, magnet, return-path, and sensor arrangement must be derived together; do not assume that a particular magnet topology or pole-piece material is finalized yet.
+The magnetic geometry is a primary design constraint, not something that can be repaired later with gain or DSP. Design the pickup as a seven-channel assembly with one localized magnetic sensing region per string. The final pole-piece, magnet, return-path, and sensor arrangement must be derived together; do not assume that a particular magnet topology or pole-piece material is finalized yet.
 
 Mechanical requirements:
 
-1. Six Hall sensors, each aligned to its assigned string and with the sensing axis oriented according to the TI package drawing/datasheet.
+1. Seven Hall sensors, each aligned to its assigned string and with the sensing axis oriented according to the TI package drawing/datasheet.
 2. A localized magnetic circuit for each string, designed to maximize the field change caused by that string while limiting the field gradient and vibration response at neighboring sensors.
 3. A rigid, repeatable sensor-to-pole-piece relationship. PCB placement, package orientation, magnet placement, pole-piece dimensions, and vertical stack-up are controlled mechanical dimensions.
 4. Adjustable overall pickup height, with a starting string-to-polepiece clearance reference of approximately 1.6 mm on the treble side and 2.0 mm on the bass side, measured with the string fretted at the last fret. These are conventional single-coil setup starting points, not a guaranteed optimum for this Hall assembly. The Hall die-to-string distance is not the same dimension as polepiece-to-string clearance.
 5. Mechanical clearance for string excursion and adjustment, without allowing the strings to strike the pickup.
 
-Use actual target-guitar string spacing and the intended bridge/pickup mounting envelope to define the six sensor centerlines and assembly dimensions. Do not invent equal string spacing or assume all guitars share one mounting geometry.
+Use actual seven-string target-guitar string spacing and the intended bridge/pickup mounting envelope to define the seven sensor centerlines and assembly dimensions. Do not invent equal string spacing or assume all guitars share one mounting geometry.
 
 ### String isolation / crosstalk requirement
 
@@ -101,7 +101,7 @@ The dB target is an amplitude ratio measured from the channel's AC response, not
 
 ### Analog front end
 
-Each Hall output has its own analog channel. The front end must preserve six-channel separation and accommodate the sensor's DC output level plus the smaller AC vibration signal.
+Each Hall output has its own analog channel. The front end must preserve seven-channel separation and accommodate the sensor's DC output level plus the smaller AC vibration signal.
 
 Each channel is expected to provide:
 
@@ -115,7 +115,7 @@ Each channel is expected to provide:
 
 The front-end design is not yet a finalized schematic. Do not assume that the Hall sensor's VCC/2 output can be connected directly to an ADS131M08 input, or that a simple 1.65 V single-ended bias is automatically correct. Design the differential input range, common-mode limits, PGA settings, analog supply, reference, and input network directly from both devices' datasheets.
 
-Two quad op-amp packages may provide six channels, but the final amplifier must be selected after calculating noise, gain-bandwidth, input/output headroom, supply range, output drive, and stability with the ADC input network. MCP6004 remains an unselected candidate only.
+Two quad op-amp packages provide enough channels for seven sensors, with one spare, but the final amplifier must be selected after calculating noise, gain-bandwidth, input/output headroom, supply range, output drive, and stability with the ADC input network. MCP6004 remains an unselected candidate only.
 
 The analog layout should keep sensor outputs short, separate sensitive analog routing from USB/SPI/digital switching, provide a deliberate analog/digital grounding strategy, and decouple the sensors, ADC reference, and supplies per datasheet guidance.
 
@@ -123,14 +123,14 @@ The analog layout should keep sensor outputs short, separate sensitive analog ro
 
 ### Acquisition
 
-- Configure ADS131M08 for six active channels and the selected 32 kSPS output data rate.
+- Configure ADS131M08 for seven active channels and the selected 32 kSPS output data rate.
 - Use DRDY to identify completed conversion frames.
 - Read complete channel frames over SPI using DMA where practical.
-- Timestamp or sequence frames so the six simultaneous samples remain aligned.
+- Timestamp or sequence frames so the seven simultaneous samples remain aligned.
 - Use bounded double/ring buffers. Acquisition must not wait for pitch processing.
 - Detect and report missed DRDY events, SPI overruns, buffer overruns, clipping, and ADC faults.
 
-At 32 kSPS, six channels produce 192,000 channel samples/second. The transport and processing budget must be measured on the actual Teensy implementation.
+At 32 kSPS, seven channels produce 224,000 channel samples/second. The transport and processing budget must be measured on the actual Teensy implementation.
 
 ### Per-string signal processing
 
@@ -146,7 +146,7 @@ Each string has an independent state machine and tracker:
 - Note release detection.
 - Confidence/quality tracking.
 
-Use a hybrid periodicity detector. YIN/autocorrelation-style methods are candidates; benchmark alternatives on real pickup recordings, especially low E, strong second harmonics, muted strings, vibrato, and simultaneous notes. Avoid committing to one algorithm until the fixture tests demonstrate accuracy and latency.
+Use a hybrid periodicity detector. YIN/autocorrelation-style methods are candidates; benchmark alternatives on real pickup recordings, especially low B and low E fundamentals, strong second harmonics, muted strings, vibrato, and simultaneous notes. Avoid committing to one algorithm until the fixture tests demonstrate accuracy and latency.
 
 The note number should normally remain fixed while a note is bent. Continuous pitch movement is represented by pitch-wheel messages, not repeated semitone note retriggers.
 
@@ -198,7 +198,7 @@ docs/
 
 Use the Teensy 4.1 native USB device interface configured as USB MIDI. The intended host interface is class-compliant USB MIDI; no custom desktop driver or serial-to-MIDI bridge should be required.
 
-Use an MPE lower zone with one master channel and six member channels:
+Use an MPE lower zone with one master channel and seven member channels:
 
 | MIDI channel | Assignment |
 |---|---|
@@ -209,6 +209,7 @@ Use an MPE lower zone with one master channel and six member channels:
 | 5 | D |
 | 6 | A |
 | 7 | Low E |
+| 8 | Low B (7-string extension) |
 
 Each string independently emits Note On, Note Off, and 14-bit Pitch Bend on its member channel.
 
@@ -220,13 +221,13 @@ Prioritize Note Off and Note On lifecycle events over redundant bend updates. Co
 
 | Metric | Initial target |
 |---|---:|
-| Simultaneous strings | 6 |
-| ADC channels | 6 active, 2 spare |
+| Simultaneous strings | 7 |
+| ADC channels | 7 active, 1 spare |
 | ADC output data rate | 32 kSPS/channel |
 | Aggregate channel sample rate | 192 kSPS |
 | USB output | Class-compliant USB MIDI |
 | MIDI expression | Independent pitch bend per string |
-| Member channels | 2–7 |
+| Member channels | 2–8 |
 | Initial bend range | ±2 semitones |
 | Bend update target | Up to 100 Hz/member |
 | Note-on latency | Target <15 ms where signal and filter latency permit |
@@ -238,22 +239,22 @@ These are design goals, not performance claims. In particular, the note-on laten
 
 1. **Controller bring-up:** verify Teensy USB MIDI enumeration and basic Note On/Off/Pitch Bend messages.
 2. **ADC bring-up:** configure ADS131M08 clock, reference, gain, data rate, filter, SPI, DRDY, and fault reporting. Verify all channels with calibrated test signals.
-3. **Analog channel design review:** calculate sensor bias point, output headroom, front-end noise/gain, frequency response, and ADC compatibility. Preserve per-channel adjustment/calibration provisions in the six-channel design.
-4. **Six-channel acquisition:** demonstrate aligned six-channel 32 kSPS acquisition without missed frames or buffer overruns.
+3. **Analog channel design review:** calculate sensor bias point, output headroom, front-end noise/gain, frequency response, and ADC compatibility. Preserve per-channel adjustment/calibration provisions in the seven-channel design.
+4. **Seven-channel acquisition:** demonstrate aligned seven-channel 32 kSPS acquisition without missed frames or buffer overruns.
 5. **Single-string tracker:** measure note accuracy, octave errors, onset latency, bend noise, and release behavior from real pickup recordings.
-6. **Polyphonic tracking:** test all six strings simultaneously, including different note lengths and independent bend directions.
+6. **Polyphonic tracking:** test all seven strings simultaneously, including different note lengths and independent bend directions.
 7. **MPE integration:** verify channel allocation, bend range, note lifecycle, and DAW/plugin interoperability.
-8. **PCB design review:** finalize the six-sensor mechanical stack-up, magnetic circuit, sensor orientation, analog front end, gain/filter values, grounding, power, reference, connectors, and mounting details. Check the calculated magnetic operating points and crosstalk budget before releasing PCB files.
+8. **PCB design review:** finalize the seven-sensor mechanical stack-up, magnetic circuit, sensor orientation, analog front end, gain/filter values, grounding, power, reference, connectors, and mounting details. Check the calculated magnetic operating points and crosstalk budget before releasing PCB files.
 
 ### Required test cases
 
-- Open strings and fretted notes across the guitar range.
-- Low E fundamental versus stronger second harmonic.
+- Open strings and fretted notes across the seven-string guitar range, including the low B.
+- Low B and low E fundamentals versus stronger second harmonics.
 - Soft and hard plucks.
 - Sustained notes, vibrato, half-step and whole-step bends.
 - Bend release and string damping.
 - Palm-muted and lightly muted strings.
-- Simultaneous six-note chords.
+- Simultaneous seven-note chords.
 - Direct magnetic crosstalk from each neighboring string, plus sympathetic vibration (recorded and evaluated separately).
 - Weak pickup output, clipping, cable noise, and electrical interference.
 - USB disconnect/reconnect and recovery from acquisition faults.
@@ -275,6 +276,6 @@ The following are intentionally not locked until measured or calculated:
 
 ## 9. Architecture decision summary
 
-**Selected direction:** six independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + six analog front ends + ADS131M08 + Teensy 4.1 + native USB MIDI/MPE.
+**Selected direction:** seven independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + seven analog front ends + ADS131M08 + Teensy 4.1 + native USB MIDI/MPE.
 
 The external simultaneous-sampling ADC is part of the intended final acquisition architecture. The Teensy's internal ADC is not the primary pickup converter. The design remains a prototype specification until actual pickup measurements and latency/pitch tests validate the analog front end, ADC configuration, and tracking algorithm.
