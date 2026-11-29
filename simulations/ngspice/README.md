@@ -12,9 +12,9 @@ The single-channel small-signal model includes:
 - 1 MΩ bias resistor to the 1.65 V VCM node;
 - 1 kΩ series resistor in each differential ADC leg;
 - 10 nF differential capacitor;
-- 330 kΩ differential ADC input impedance.
+- 330 kΩ differential ADC input impedance, corresponding to the ADS131M08 high-resolution clock mode at PGA gain 1, 2, or 4.
 
-The source is ideal and has 1 V AC amplitude. The model does not include DRV5055 output impedance/noise, ADC switched-capacitor input behavior, ADC digital filtering, or parasitics. The 330 kΩ value represents the nominal ADS131M08 input-impedance assumption used in the Rev A design note; verify it against the selected clock/PGA configuration.
+The source is ideal and has 1 V AC amplitude. This original first-pass deck does not include DRV5055 output impedance/noise, ADC clock-dependent input loading, ADC digital filtering, or parasitics. The dedicated ADS131M08 model below now covers the clock-dependent average input impedance.
 
 The expected first-order response is approximately 0.64 Hz high-pass and 8 kHz low-pass. CI measures both -3 dB crossings from the simulated sweep rather than merely repeating the hand calculation.
 
@@ -55,3 +55,26 @@ The first automated run (workflow run 22) used ngspice 39.0 and passed all five 
 | VCM output settling to 1% | 233.5 ms |
 
 The `ngspice-results` artifact was uploaded and downloaded successfully. It contains the raw AC/transient data, both ngspice logs, ngspice version, numerical JSON summary, and two SVG plots. These values are simulation outputs for the stated idealized models, not measured circuit performance.
+
+
+## ADS131M08 input-loading model
+
+The dedicated [ADS131M08 runner](ads131m08/run_ads131m08.py) extends the original fixed-330-kΩ input deck with the clock-dependent input impedance specified in TI datasheet SBAS950B, Equation 4:
+
+\`ZIN = 330 kΩ × 4.096 MHz / fMOD\`, where \`fMOD = fCLKIN / 2\`.
+
+For PGA gains 1, 2, and 4, the runner evaluates all three clock/power modes:
+
+| Mode | CLKIN | Modulator clock | Data rate | Differential input impedance |
+|---|---:|---:|---:|---:|
+| High resolution | 8.192 MHz | 4.096 MHz | up to 32 kSPS | 330 kΩ |
+| Low power | 4.096 MHz | 2.048 MHz | up to 16 kSPS | 660 kΩ |
+| Very low power | 2.048 MHz | 1.024 MHz | up to 8 kSPS | 1.32 MΩ |
+
+The reported equivalent capacitance is calculated from \`Ceq = 1 / (ZIN × fMOD)\`. It is only the algebraic switched-capacitor equivalent of the average input impedance; it is **not** a claim about the physical internal sampling capacitor.
+
+The network retains the Rev A 1 µF AC-coupling capacitor, 1 MΩ VCM bias, 1 kΩ series resistors in both differential legs, and 10 nF differential capacitor. The 1 kΩ / 10 nF antialias network is consistent with TI's recommended Figure 9-1 circuit. The runner measures the -3 dB high-pass and low-pass corners for each clock mode and writes raw AC data, ngspice logs, and a JSON summary under \`artifacts/ngspice/ads131m08/\`.
+
+**Important model boundary:** TI's datasheet explains that the PGA input impedance dominates the input loading and gives Equation 4 for gains up to 4. It also describes the need for sufficient instantaneous charge at the ADC input sampling circuit, but does not publish a pin-level sampling capacitance or switch timing suitable for an edge-resolved switched-capacitor macromodel. This simulation therefore models the documented *average* switched-capacitor loading. It does not invent a sampling capacitor, simulate individual charge-kickback pulses, or model the internal modulator/PGA/digital filter. Gains 8 and above use the ADC's input precharge buffer and are outside this first model.
+
+The Hall source remains ideal. DRV5055 output impedance/noise, ADC conversion noise, digital-filter response, and PCB parasitics are not included. These are simulation results, not measured input behavior.
