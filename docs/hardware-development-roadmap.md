@@ -227,3 +227,6 @@ A green workflow means only that the checks configured for that workflow passed.
 - [Rev A hardware design](../hardware/README.md)
 - [KiCad project and validation status](../hardware/kicad/README.md)
 - [VCM and input-network design note](../hardware/design-notes/002-vcm-and-input-network.md)
+
+
+- **ngspice first-pass CI:** the Dockerized ngspice 39.0 testbench checks the AC-coupled Hall input and VCM divider/reservoir startup. The first run passed with a 0.6337 Hz high-pass corner, an 8.067 kHz low-pass corner, and 233.5 ms VCM output settling to 1%. The ideal-buffer model deliberately does not validate OPA320 stability/noise/output drive, DRV5055 noise/output impedance, or ADS131M08 switched-capacitor behavior. See [simulations/ngspice](../simulations/ngspice/README.md).
