@@ -1,8 +1,10 @@
+> **Controller target changed:** Teensy 4.0 is now selected. This committed Rev A CAD is still the legacy Teensy 4.1 implementation: it has two 1×24 socket rows and SPI1 assignments. It is not mechanically or electrically compatible with the selected Teensy 4.0 and must not be fabricated. The next CAD revision must use the 4.0 two-row socket footprint, move ADC SPI to accessible SPI0 pins 10–13, and preserve MCLK1/DRDY/RESET on 23/2/3. See [hardware design plan](../README.md#15-controller-selection-update-teensy-40).
+
 # Rev A controller KiCad project
 
 **Project:** Rev A controller / ADC board  
 **CAD target:** KiCad 9.x  
-**Status:** Schematic captured and first-pass component placement started. Not routed, not ERC/DRC-verified, and not fabrication-ready.
+**Status:** Legacy Teensy 4.1 schematic captured and first-pass component placement started. Superseded by the Teensy 4.0 controller decision; not routed, not ERC/DRC-verified, not mechanically compatible with the selected controller, and not fabrication-ready.
 
 ## Files
 
