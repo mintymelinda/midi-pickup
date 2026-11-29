@@ -66,7 +66,7 @@ class Netlist:
         self.nets: dict[str, set[tuple[str, str]]] = {}
         self.node_nets: dict[tuple[str, str], str] = {}
         for net in root.findall("./nets/net"):
-            name = net.get("name", "")
+            name = net.get("name", "").lstrip("/")
             nodes = {
                 (node.get("ref", ""), node.get("pin", ""))
                 for node in net.findall("./node")
@@ -226,9 +226,10 @@ def check_sensor_strip(netlist: Netlist, errors: list[str], checks: list[str]):
             errors.append(f"{netlist.path.name}: missing Hall sensor {ref}")
             continue
         netlist.require_net(ref, 1, "+3V3_A", errors)
-        netlist.require_net(ref, 2, "AGND", errors)
         signal = list(STRING_CHANNELS)[int(ref.removeprefix("U_H")) - 1]
-        netlist.require_net(ref, 3, signal, errors)
+        # TI DRV5055 DBZ SOT-23 pinout: 1=VCC, 2=OUT, 3=GND.
+        netlist.require_net(ref, 2, signal, errors)
+        netlist.require_net(ref, 3, "AGND", errors)
 
     netlist.require_value_count(
         "DRV5055A2QDBZR", 7, errors, "DRV5055A2 Hall sensors"
