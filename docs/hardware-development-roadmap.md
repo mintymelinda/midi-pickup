@@ -91,7 +91,7 @@ Automate checks for:
 - VCM network topology and matched per-channel component values;
 - regulator input/output and rail consumers;
 - ADC reference, clock, reset, chip-select, and DRDY connectivity;
-- Teensy 4.1 pin assignments and voltage-domain assumptions;
+- Teensy 4.0 pin assignments and voltage-domain assumptions;
 - connector pin numbering and ground-return adjacency;
 - expected component values, package identifiers, and footprint assignments.
 
@@ -111,7 +111,7 @@ Acceptance:
 **Purpose:** Develop and test acquisition firmware without a physical Teensy or ADS131M08.
 
 Tasks:
-1. Establish a reproducible Teensy 4.1 build using the selected toolchain and board support package.
+1. Establish a reproducible Teensy 4.0 build using the selected toolchain and board support package.
 2. Separate hardware register/SPI access from acquisition framing and higher-level logic so the latter can be compiled and tested on the host.
 3. Add host-side unit tests for ADS131M08 frame parsing, sign extension, channel ordering, status/CRC handling, reset/configuration sequences, and fault reporting.
 4. Create a deterministic ADS131M08 SPI peripheral model that can provide register responses, DRDY events, valid sample frames, malformed frames, timeouts, and reset behavior.
@@ -214,6 +214,8 @@ A green workflow means only that the checks configured for that workflow passed.
 
 ## Immediate execution order
 
+0. **New controller decision:** migrate the legacy Teensy 4.1 CAD interface to Teensy 4.0 before any controller-board fabrication. Use accessible SPI0 pins 10–13 for ADC CS/MOSI/MISO/SCK, MCLK1 pin 23 for ADC CLKIN, pin 2 for DRDY, and pin 3 for RESET/SYNC. Update the two socket rows, schematic/PCB parity, pin-to-net invariants, and the PlatformIO target together. The current Rev A 2×24 headers and SPI1 pin map are explicitly superseded.
+
 1. **Completed:** KiCad ERC/DRC reports and ngspice outputs are published as downloadable CI artifacts; the main-branch baseline findings are recorded below.
 2. **In progress (this PR):** export the controller's KiCad XML netlist, enforce seven-string differential input mapping and distinctness, check required analog rails, and explicitly lock the current grounded channel-8 placeholder until its auxiliary schematic is reviewed.
 3. **Next:** capture the channel-8 differential input, break-before-make source selector, current-limited calibration stimulus, TRRS jack/module-detect interface, and enclosure-control connectors in KiCad. Replace the channel-8 AGND placeholder and update the netlist contract in the same change. Do not claim the diagnostic hardware is implemented before ERC/netlist checks pass.
@@ -223,7 +225,7 @@ A green workflow means only that the checks configured for that workflow passed.
 7. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions. Include a detachable witness-coil placement envelope and enclosure control/connector keep-outs.
 8. Add manufacturing exports only after electrical and mechanical release gates can be enforced.
 
-**Already established foundations:** the pinned Teensy 4.1 PlatformIO compile target, host-tested 24-bit eight-channel frame decoder, bounded SPSC queue, auxiliary source-selection state machine, deterministic seven-string pitch corpus/benchmark, adaptive confidence tracker study, ADS131M08 sinc³ response/group-delay calculations, and first-pass ngspice/OPA320 model workflows are all in the repository. Physical SPI/DRDY/DMA acquisition, analog source switching, and real pickup validation remain deferred.
+**Already established foundations:** the pinned Teensy 4.0 PlatformIO compile target, host-tested 24-bit eight-channel frame decoder, bounded SPSC queue, auxiliary source-selection state machine, deterministic seven-string pitch corpus/benchmark, adaptive confidence tracker study, ADS131M08 sinc³ response/group-delay calculations, and first-pass ngspice/OPA320 model workflows are all in the repository. Physical SPI/DRDY/DMA acquisition, analog source switching, and real pickup validation remain deferred.
 
 ## Related design references
 
@@ -252,4 +254,4 @@ A green workflow means only that the checks configured for that workflow passed.
 - **ADS131M08 input-loading model:** the next ngspice stage models the clock-dependent differential PGA input impedance from TI SBAS950B Equation 4 for gains 1/2/4: 330 kΩ at 8.192 MHz CLKIN, 660 kΩ at 4.096 MHz, and 1.32 MΩ at 2.048 MHz. It applies these loads to the Rev A 1 µF coupling / 1 MΩ bias / 1 kΩ-per-leg / 10 nF differential input network and checks the -3 dB corners in all three clock modes. The model is the time-averaged equivalent of the switched-capacitor input, not an edge-resolved sample/hold model: TI does not publish the sampling capacitance or switch timing needed to create a defensible kickback waveform. The runner retains each raw AC sweep and log plus a machine-readable summary. The first successful ngspice job (workflow run 43) passed all 12 checks: simulated high-pass corners were 0.6337/0.3965/0.2774 Hz and low-pass corners were 8.067/8.043/8.031 kHz for high-resolution/low-power/very-low-power modes, respectively. These are model results only; instantaneous charge kickback and ADC conversion behavior remain unmodeled. See [ADS131M08 input-loading simulation](../simulations/ngspice/README.md#ads131m08-input-loading-model) and [design note 002](../hardware/design-notes/002-vcm-and-input-network.md#9-ads131m08-clock-dependent-input-impedance-model).
 
 
-- **Firmware acquisition foundation (PR #14):** host tests cover 24-bit sample sign extension, seven-channel ordering, malformed frame rejection, bounded FIFO behavior, wraparound, and overflow counting. The Teensy 4.1 PlatformIO environment is compile-only at this stage; no physical ADC traffic, register setup, SPI mode, pin assignment, or DRDY timing is claimed. See [firmware/README.md](../firmware/README.md).
+- **Firmware acquisition foundation (PR #14):** host tests cover 24-bit sample sign extension, seven-channel ordering, malformed frame rejection, bounded FIFO behavior, wraparound, and overflow counting. The Teensy 4.0 PlatformIO environment is compile-only at this stage; no physical ADC traffic, register setup, SPI mode, pin assignment, or DRDY timing is claimed. See [firmware/README.md](../firmware/README.md).
