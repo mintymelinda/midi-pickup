@@ -180,15 +180,15 @@ The remaining analog-input qualification item is to combine the selected clock/d
 
 TI datasheet SBAS950B Rev. B describes the steady-state decimation filter as a linear-phase sinc³ FIR for OSR values through 1024. Its magnitude response is given by Equation 7:
 
-[
-|H(f)|=left|rac{sin(Npi f/f_{MOD})}{Nsin(pi f/f_{MOD})}ight|^3
-]
+\[
+|H(f)|=\left|\frac{\sin(N\pi f/f_{MOD})}{N\sin(\pi f/f_{MOD})}\right|^3
+\]
 
-where (N) is the oversampling ratio and (f_{MOD}=f_{CLKIN}/2). The equivalent three-stage length-(N) moving-average FIR has group delay:
+where \(N\) is the oversampling ratio and \(f_{MOD}=f_{CLKIN}/2\). The equivalent three-stage length-\(N\) moving-average FIR has group delay:
 
-[
-t_{GD}=rac{3(N-1)}{2f_{MOD}}
-]
+\[
+t_{GD}=\frac{3(N-1)}{2f_{MOD}}
+\]
 
 For the selected high-resolution 8.192 MHz clock and OSR 128 (32 kSPS), the output period is 31.25 µs and the calculated sinc³ group delay is 46.51 µs. This is the filter's steady-state signal delay, not a complete instrument-to-host latency figure.
 
@@ -198,8 +198,7 @@ The reproducible calculation and the approximate analog/digital cascade are impl
 
 **Limits:** these are datasheet-equation calculations, not bench measurements. The filter model assumes steady-state sinc³ operation and zero programmed channel phase delay. It excludes modulator noise, PGA behavior, global-chop mode, SPI/DRDY service latency, buffering, pitch-estimator windows, and firmware execution. OSR values above 1024 use an additional sinc¹ stage and are not covered. The simplified analog cascade is not an exact circuit transfer model. Do not treat 46.51 µs as total pickup-to-MIDI latency.
 
-
-## 8. References
+## References
 
 - [ADS131M08 datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf), especially §§6.3, 6.5, 8.3.3–8.3.5, 9.1.1–9.1.3, and 11.
 - [DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf).
