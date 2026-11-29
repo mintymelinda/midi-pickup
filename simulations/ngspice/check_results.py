@@ -134,9 +134,11 @@ def main():
         "vcm_output_settles_before_0_30s": settle_s <= 0.30,
     }
     ads_report_path = args.report.parent / "ads131m08" / "summary.json"
-    ads_report = json.loads(ads_report_path.read_text(encoding="utf-8")) if ads_report_path.is_file() else None
+    if not ads_report_path.is_file():
+        raise FileNotFoundError(f"ADS131M08 simulation summary is missing: {ads_report_path}")
+    ads_report = json.loads(ads_report_path.read_text(encoding="utf-8"))
     report = {
-        "status": "passed" if all(checks.values()) and (ads_report is None or ads_report.get("status") == "passed") else "failed",
+        "status": "passed" if all(checks.values()) and ads_report.get("status") == "passed" else "failed",
         "evidence_class": "simulation",
         "model_scope": [
             "Ideal Hall voltage source with 1 V AC small-signal stimulus",
