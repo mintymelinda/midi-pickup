@@ -37,6 +37,8 @@ class AdaptiveTrackerStudyTests(unittest.TestCase):
         self.assertEqual(report["initial_window"], "64ms")
         self.assertAlmostEqual(report["initial_decision_latency_lower_bound_ms"], 64.0465088, places=6)
         self.assertIn("frames_requesting_refinement", report)
+        self.assertIn("low_b_fundamental", report["by_fixture"])
+        self.assertIn("low_b_upper_harmonics", report["by_fixture"])
         self.assertEqual(report["evidence_class"], "synthetic_test")
 
 
