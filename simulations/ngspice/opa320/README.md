@@ -1,6 +1,6 @@
 # TI OPA320 VCM buffer model
 
-This testbench fetches the official Texas Instruments OPAx320 PSpice model, Rev. G (SBOM437G), at run time. The archive actually declares the subcircuit `OPAx320-Q1` (pins `IN+ IN- VCC VEE OUT`), so this is explicitly treated as a TI Q1-family model proxy for the project's non-Q1 OPA320AIDBVR—not silently represented as an exact non-Q1 model. The archive SHA-256 is pinned in the runner. The vendor archive is not committed or redistributed. The downloaded archive SHA-256 and exact subcircuit declaration are recorded in the generated JSON evidence.
+This testbench fetches the official Texas Instruments OPAx320 PSpice model, Rev. G (SBOM437G), at run time. The archive declares the subcircuit `OPAx320-Q1` (pins `IN+ IN- VCC VEE OUT`). However, TI lists this exact Rev. G `OPAx320 PSpice Model` on the non-Q1 [OPA320 product page](https://www.ti.com/product/OPA320), and separately lists a distinct `OPAx320-Q1 PSpice Model` on the Q1 product page. The subcircuit's internal name is therefore ambiguous; it is not sufficient evidence by itself that the Rev. G archive is only a Q1 model. The model is catalog-associated with OPA320, but explicit TI support confirmation that its behavior is applicable to the orderable OPA320AIDBVR is still outstanding. The archive SHA-256 is pinned in the runner. The vendor archive is not committed or redistributed. The downloaded archive SHA-256 and exact subcircuit declaration are recorded in the generated JSON evidence.
 
 ## Test topology
 
@@ -32,3 +32,16 @@ The final testbench run (ngspice 39, workflow run 35) passed all nine checks:
 | Recovery to within 1% after pulse | 45 µs |
 
 The downloaded `opa320-vcm-results` artifact contains the model hash/identity, loop-gain and transient data, ngspice logs, JSON summary, and SVG plots. The model is the TI-linked `OPAx320-Q1` family proxy described above, not a confirmed exact non-Q1 model. All figures are model simulations, not bench measurements.
+
+
+## Model applicability investigation
+
+TI's current [OPA320 product page](https://www.ti.com/product/OPA320) lists **OPAx320 PSpice Model (Rev. G), SBOM437G.ZIP** under the non-Q1 catalog device. TI's [OPA320-Q1 product page](https://www.ti.com/product/OPA320-Q1) also lists that same Rev. G family model, while additionally listing a separate **OPAx320-Q1 PSpice Model** (SBOMBW3). This is stronger evidence for the Rev. G model's intended catalog applicability than the internal subcircuit name alone.
+
+The downloaded SBOM437 archive is hash-pinned and its declared subcircuit is OPAx320-Q1. TI's public product pages do not explain why the generic Rev. G archive uses that internal name or explicitly state whether its macromodel is validated for OPA320AIDBVR. Do not infer silicon identity solely from the subcircuit label. A direct TI support/E2E confirmation remains an open qualification item; until then, report the exact TI catalog association and archive declaration separately.
+
+## Supply and temperature corners
+
+The extended runner sweeps the analog rail at 3.267 V, 3.300 V, and 3.333 V (±1% around nominal 3.3 V) and model temperature at -40°C, 25°C, 85°C, and 125°C. Each of the 12 combinations runs both return-ratio AC and startup/load-step transient analyses. Per-corner raw data and ngspice logs are retained under artifacts/ngspice/opa320/corners/; the JSON summary records each corner's phase margin, unity-loop-gain frequency, startup settling, load droop, and recovery.
+
+The temperature endpoints match the OPA320 catalog operating range. The ±1% rail sweep is a project assumption for the 3.3 V analog rail, not a claim about the TPS7A2033's full guaranteed output tolerance over all conditions. All corner results remain simulations using the TI macromodel, not physical measurements.
