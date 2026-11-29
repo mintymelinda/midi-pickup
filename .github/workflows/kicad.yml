@@ -24,12 +24,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare report directory
-        run: mkdir -p artifacts/kicad
+        run: mkdir -p artifacts/kicad /tmp/kicad-home
 
       - name: Run KiCad CLI in the official container
         run: |
           docker pull kicad/kicad:9.0
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp/kicad-home \
+            --env XDG_CONFIG_HOME=/tmp/kicad-home/.config \
             --entrypoint /bin/sh \
             --volume "${{ github.workspace }}:/workspace" \
             --workdir /workspace/hardware/kicad \
@@ -44,7 +47,11 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
+              ls -lah /workspace/artifacts/kicad
             '
+          test -s artifacts/kicad/controller-erc.json
+          test -s artifacts/kicad/sensor-strip-erc.json
+          test -s artifacts/kicad/controller-drc.json
 
       - name: Upload KiCad reports
         if: always()
@@ -52,7 +59,7 @@ jobs:
         with:
           name: kicad-reports
           path: artifacts/kicad/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
   ngspice:
