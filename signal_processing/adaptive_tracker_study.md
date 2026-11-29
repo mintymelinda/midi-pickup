@@ -41,3 +41,35 @@ refinement usefulness require recorded pickup data and embedded profiling.
 Do not trade away the 64 ms provisional result to improve an offline accuracy
 summary. A policy is only useful if the first result stays within the latency
 budget and optional refinement is genuinely better on difficult real signals.
+
+
+## First synthetic run
+
+The first completed workflow analyzed 86 frames. 84 used the 64 ms path and
+two low-confidence low-B frames requested 96 ms refinement (2.33% of frames).
+In the two single-frame low-B fixtures:
+
+| Fixture | 64 ms provisional error | 96 ms refined error |
+|---|---:|---:|
+| Low-B fundamental | 20.72 cents | 10.46 cents |
+| Low-B upper-harmonic dominant | 20.48 cents | 2.88 cents |
+
+The bend and vibrato fixtures had high 64 ms YIN confidence and did not request
+longer windows. This is encouraging evidence that selective refinement can
+concentrate extra work on difficult low-B frames instead of increasing the
+window for every string.
+
+Important qualification: each static low-B fixture contributes only one
+scored frame in this first study. These values are diagnostic examples, not
+statistically meaningful accuracy claims or proof that the 96 ms refinement
+meets a production acceptance threshold. The aggregate median is dominated by
+the many easier dynamic frames; the report therefore includes per-fixture
+metrics, fallback counts, and per-fixture window selections. The first run
+also selected YIN for all 86 final estimates; the harmonic-summation fallback
+was invoked on two provisional frames but did not win the confidence-based
+refinement selection.
+
+The provisional 64 ms estimate remains unchanged and available first. The
+96 ms refinement is later; it must be treated as a subsequent pitch update,
+not as a faster note-on or as a replacement timestamp for the original
+64 ms estimate.
