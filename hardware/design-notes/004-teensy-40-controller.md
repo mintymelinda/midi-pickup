@@ -2,7 +2,7 @@
 
 **Decision:** Select the PJRC Teensy 4.0 as the replaceable controller module for the next controller-board revision. Retire Teensy 4.1 as the target.
 
-**Status:** Architecture decision recorded; PlatformIO and CI target updated. The existing Rev A KiCad schematic/PCB still has the legacy Teensy 4.1 connector arrangement and is explicitly not compatible with the selected 4.0. A separate CAD migration is required before fabrication.
+**Status:** Controller architecture, PlatformIO target, schematic connector symbols, PCB socket footprints, and netlist pin-map invariants have been migrated to Teensy 4.0. KiCad CI validation is pending for this change. The PCB remains unrouted and is not fabrication-ready; mechanical fit and SPI signal integrity have not been bench-validated.
 
 ## 1. Why Teensy 4.0 is sufficient
 
@@ -48,23 +48,32 @@ All Teensy 4.0 digital pins are 3.3 V logic and are not 5 V tolerant. The ADC di
 
 Pin 13 also drives the Teensy's onboard LED. Confirm the LED loading and signal integrity are acceptable for the selected SPI clock; if not, select a different valid SCK-capable SPI0 mapping or document the necessary series isolation. Do not assume the pin mux alone proves signal integrity.
 
-This is a planned pin map. The current firmware is still compile-only: it does not configure SPI, MCLK, DRDY, RESET/SYNC, DMA, or the ADC. No physical acquisition capability is claimed.
+The controller schematic and PCB now implement this CAD pin map. The current firmware is still compile-only: it does not configure SPI, MCLK, DRDY, RESET/SYNC, DMA, or the ADC. No physical acquisition capability is claimed.
 
 ## 3. Module and PCB implications
 
-The Teensy 4.0 uses two shorter 1×14 through-hole header rows rather than the legacy Teensy 4.1 1×24 rows. The next controller CAD revision must:
+The controller CAD now represents the socketed Teensy 4.0 with two 1×14 socket rows (J2/J3) at 15.24 mm row spacing. The schematic symbol definitions and instance pin lists were reduced from 24 pins to 14; the PCB footprints were changed to the matching 1×14 socket footprints and the module envelope shortened for the 4.0.
 
-1. Replace both 1×24 socket footprints with the correct Teensy 4.0 1×14 socket geometry and row spacing.
-2. Verify the physical pin order/orientation against the official front-side pinout card and the exact selected header/socket parts.
-3. Reassign ADC CS/MOSI/MISO/SCK nets to pins 10/11/12/13.
-4. Keep MCLK1/DRDY/RESET on pins 23/2/3.
-5. Remove the obsolete SPI1 pin 0/1/26/27 mapping from the controller schematic and all CAD annotations.
-6. Update the netlist architecture checker to assert every required signal-to-pin mapping, including that no required signal is assigned to an underside pad.
-7. Regenerate the PCB from the revised schematic or otherwise prove schematic/PCB parity; do not merely resize the old footprints.
-8. Check the USB connector, module outline, socket insertion/removal clearance, board edge, mounting holes, and the new shorter row envelope.
-9. Re-run KiCad ERC, DRC, netlist export, architecture mutation tests, and schematic/PCB parity checks.
+The controller connector mapping is:
 
-The Rev A controller CAD remains a legacy Teensy 4.1 placement study. It is unrouted and must not be fabricated or used as a mechanical fit reference for the Teensy 4.0.
+| Connector pad | Teensy 4.0 signal | Function | Net |
+|---|---:|---|---|
+| J2.1 | GND | Ground | AGND |
+| J2.4 | 2 | DRDY | ADC_DRDY |
+| J2.5 | 3 | RESET/SYNC | ADC_RESET |
+| J2.12 | 10 | SPI0 CS | ADC_CS |
+| J2.13 | 11 | SPI0 MOSI | ADC_MOSI |
+| J2.14 | 12 | SPI0 MISO | ADC_MISO |
+| J3.1 | VIN | USB/VIN 5 V | +5V_USB |
+| J3.2 | GND | Ground | AGND |
+| J3.4 | 23 | MCLK1 | ADC_CLKIN |
+| J3.14 | 13 | SPI0 SCK | ADC_SCK |
+
+Other connector positions are intentionally left unconnected. The Teensy 4.0 3.3 V output on J3.3 is not used to power the analog circuitry; the board's TPS7A2033 regulator remains the source for the analog 3.3 V rail.
+
+The KiCad XML netlist checker now verifies the J2/J3 values and 1×14 footprint identifiers, asserts each of the seven ADC control/SPI nets on the expected connector pad, and rejects the previous J2.18/J2.19 SPI1 assignments. Unit tests include a swapped-MOSI/MISO mutation and a legacy 1×24 footprint mutation.
+
+The migration is a CAD connectivity and footprint update, not a mechanical qualification. Confirm actual module orientation, header/socket part dimensions, insertion/removal clearance, USB connector clearance, mounting geometry, and the pin 13 LED loading against the selected module and PJRC documentation. The module envelope is shortened in the placement study but remains provisional. The PCB is still unrouted and must not be fabricated.
 
 ## 4. Firmware and CI implications
 
@@ -72,17 +81,17 @@ The Rev A controller CAD remains a legacy Teensy 4.1 placement study. It is unro
 - CI must compile `pio run --environment teensy40`.
 - Keep the existing pinned PlatformIO Core and Teensy platform versions unless a reproducible build failure requires a separate toolchain change.
 - Host tests for ADS131M08 frame parsing, auxiliary source selection, and ring buffering remain hardware-independent and unchanged.
-- Implement the new SPI0/clock/control mapping only in a later firmware acquisition increment, after the revised CAD pin map is reviewed.
+- Implement the SPI0/clock/control mapping in a later firmware acquisition increment. The CAD pin map is now captured, but the SPI driver and hardware timing remain unimplemented.
 - Benchmark DMA, interrupt latency, buffer service time, and worst-case pitch-processing load on the actual Teensy 4.0. Prior Teensy 4.1 host-build success is not a timing qualification.
 
 ## 5. Acceptance criteria for the controller migration
 
-- [ ] PlatformIO builds the `teensy40` environment from a clean checkout.
-- [ ] The schematic identifies Teensy 4.0 and uses the reviewed 1×14 row connector pinout.
-- [ ] ADC SPI nets map to pins 10/11/12/13 (SPI0).
-- [ ] ADC CLKIN, DRDY, and RESET/SYNC map to pins 23/2/3.
-- [ ] No required ADC signal depends on Teensy 4.0 underside pads.
-- [ ] The KiCad XML netlist checker rejects any intentional pin swap or stale Teensy 4.1 pin assignment.
+- [x] PlatformIO builds the `teensy40` environment from a clean checkout (validated by the controller-selection PR).
+- [x] The schematic identifies Teensy 4.0 and uses two 1×14 row connector symbols.
+- [x] ADC SPI nets map to pins 10/11/12/13 (SPI0) in the CAD connector mapping.
+- [x] ADC CLKIN, DRDY, and RESET/SYNC map to pins 23/2/3 in the CAD connector mapping.
+- [x] No required ADC signal depends on Teensy 4.0 underside pads.
+- [x] The KiCad XML netlist checker and mutation tests reject swapped SPI pins and legacy Teensy 4.1 connector footprints (CI run pending).
 - [ ] ERC/DRC reports are regenerated and reviewed; unrouted-board DRC remains report-only.
 - [ ] The module outline and connector placement are checked against the official Teensy 4.0 mechanical drawing.
 - [ ] Firmware SPI/MCLK/DRDY/DMA implementation is validated on physical hardware before acquisition is described as operational.
