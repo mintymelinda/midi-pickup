@@ -209,4 +209,13 @@ The first component-level schematic and controller-board placement are now in [h
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
 - [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The current board is a provisional 85 mm × 80 mm controller/ADC layout with 53 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
+
+
+## 14. Automated engineering workflow
+
+The initial KiCad 9 GitHub Actions workflow runs ERC on both schematics and DRC on the controller PCB inside the official KiCad container. Its first recorded run completed successfully, demonstrating that the container can load the current CAD inputs and execute the configured checks. A successful workflow run is not a claim of zero ERC/DRC findings, a routed board, or fabrication readiness.
+
+The current workflow is an execution/reporting baseline. The PCB is intentionally unrouted, so expected DRC connectivity findings must be reviewed separately from actual rule violations. The workflow is intended to evolve through the stages in the [hardware development roadmap](../docs/hardware-development-roadmap.md): report inspection and artifact verification, CAD/netlist invariants, circuit simulation, firmware and synthetic-signal tests, mechanical CAD, and finally controlled manufacturing exports.
+
+Reports are configured for upload by the workflow. Confirm that the artifact is actually downloadable from the run before relying on retention as an established capability; the first run's artifact listing was empty through the available artifact query.
