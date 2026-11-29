@@ -30,6 +30,8 @@ def fixture_paths(directory):
         "U2": "OPA320AIDBVR",
         "U3": "TPS7A2033PDBVR",
         "J1": "HALL ARRAY",
+        "R1": "10k", "R2": "10k", "R4": "10k", "R5": "10k",
+        "R3": "15R",
     }
     for index in range(7):
         controller_components.update({
@@ -53,8 +55,12 @@ def fixture_paths(directory):
         20: "ADC_MISO", 21: "ADC_MOSI", 23: "ADC_CLKIN", 24: "ADC_CAP",
     }.items():
         add(net, ("U1", pin))
+    add("+5V_USB", ("U3", 1), ("U3", 3))
+    add("+3V3_A", ("U3", 5))
+    add("AGND", ("U3", 2))
     add("VCM_DIV", ("U2", 3))
-    add("VCM_BUF_RAW", ("U2", 1), ("U2", 4))
+    add("VCM_BUF_RAW", ("U2", 1), ("U2", 4), ("R3", 1))
+    add("VCM_1V65", ("R3", 2))
 
     hall_order = ["HALL_HE", "HALL_B", "HALL_G", "HALL_D", "HALL_A", "HALL_LE", "HALL_LB"]
     adc_pins = {0: (29, 30), 1: (32, 31), 2: (1, 2), 3: (4, 3), 4: (5, 6), 5: (8, 7), 6: (9, 10)}
