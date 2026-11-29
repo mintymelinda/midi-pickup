@@ -10,7 +10,7 @@ Build one seven-string Hall pickup assembly and controller around:
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.1 for acquisition control, pitch tracking, and native USB MIDI.
 - Seven independent signal paths; ADC channel 8 is reserved for future use (not tied to a string).
-- A single PCB carrying the sensors, analog front end, ADC, power conditioning, and Teensy connections. The exact board outline and mechanical mounting pattern depend on the selected seven-string guitar.
+- A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The guitar-specific sensor-row spacing and final mechanical outline remain open.
 
 The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in the final magnetic circuit remains an engineering assumption until the static field and vibration field at each die have been calculated.
 
@@ -19,7 +19,7 @@ The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in th
 Use these schematic sheets (or equivalent hierarchical blocks):
 
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
-2. **Hall sensor array** — seven DRV5055A2 devices, sensor decoupling, orientation and channel labels.
+2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channel 8 spare.
 5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, ground, and power.
@@ -57,17 +57,27 @@ At 3.3 V, the A2 nominal sensitivity is 30 mV/mT and the linear magnetic range i
 
 ## 5. Common-mode and ADC input concept
 
-The initial direct-DC input idea (Hall output on AINxP, AINxN at ground) is invalid: at PGA gain 1 the ADS131M08 internal-reference differential range is ±1.2 V, while the Hall sensor's nominal zero-field output is 1.65 V. The pin voltage is legal, but the differential voltage is not.
+The first direct-DC input idea (Hall output on AINxP, AINxN at ground) is invalid: at PGA gain 1 the ADS131M08 internal-reference differential range is ±1.2 V, while the Hall sensor's nominal zero-field output is 1.65 V. The pin voltage is legal, but the differential voltage is not.
 
-The current Rev A candidate is to AC-couple each DRV5055A2 output into AINxP, bias AINxP to a quiet common-mode node, and connect AINxN to that same node. This rejects both the sensor's zero-field midpoint and the static DC shift from the permanent-magnet bias field, preserving ADC differential headroom for string-vibration AC.
+The Rev A circuit candidate now uses AC coupling and a buffered common-mode rail:
 
-- Generate VCM from the same analog 3.3 V rail as the Hall sensors (nominally 1.65 V), using a low-noise buffer.
-- Keep seven independent coupling capacitors and bias networks; VCM is only a shared bias reference, never a signal-summing node.
-- Start analytical sizing with Ccouple = 1.0 µF and Rbias = 1.0 MΩ. With the ADS131M08 nominal 330 kΩ differential input impedance at gain 1–4, the first-order equivalent resistance is about 248 kΩ and the estimated high-pass corner is about 0.64 Hz. This gives negligible ideal attenuation at the low-B fundamental (~61.7 Hz), but it is not yet a selected BOM value.
-- Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain.
-- Provide optional per-channel series-resistor and differential-capacitor footprints for the final input/anti-alias network.
+- Generate VCM_1V65 with a 10 kΩ / 10 kΩ divider from the dedicated analog 3.3 V rail.
+- Filter the divider node with 10 µF + 100 nF to AGND.
+- Buffer it with TI OPA320AIDBVR in unity gain.
+- Isolate the buffer from the VCM reservoir capacitor with 15 Ω; place 10 µF from VCM_1V65 to AGND after this resistor.
+- AC-couple each Hall output through a non-polar 1.0 µF capacitor.
+- Return each post-coupling node to VCM_1V65 through 1.0 MΩ.
+- Use 1.0 kΩ in each ADC input leg and a 10 nF C0G capacitor directly across the differential input pair.
 
-This candidate topology and its assumptions are recorded in [ADC input topology decision 001](design-notes/001-adc-input-topology.md). It is not a released pin-level schematic. Confirm the actual ADS131M08 input impedance at the chosen clock/modulator frequency, common-mode behavior, sensor output loading, capacitor leakage/voltage coefficient, midpoint-buffer noise/stability, and TI-recommended input filtering before freezing component values.
+The ADS131M08 datasheet's Figure 9-1 explicitly recommends 1 kΩ in each input leg and 10 nF across the pair for CLKIN frequencies from 2 MHz to 8.2 MHz. TI also recommends C0G capacitors on analog inputs. The differential RC corner is approximately 7.96 kHz.
+
+At 8.192 MHz CLKIN in high-resolution mode, f_MOD is 4.096 MHz and the gain-1/2/4 differential input impedance is 330 kΩ. Including the two 1 kΩ input resistors, the AC-coupling resistance is approximately 1 MΩ || 332 kΩ = 249 kΩ. With a nominal 1.0 µF coupling capacitor, the estimated high-pass corner is approximately 0.64 Hz and the five-time-constant startup settling interval is approximately 1.25 s.
+
+Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain. Both ADC input pins sit nominally near 1.65 V common mode, within the recommended absolute input range at gains 1–4 with AVDD = 3.3 V.
+
+Use the ADS131M08 internal 1.2 V reference initially. REFIN is left unconnected; datasheet revision B removed the previous recommendation for a REFIN decoupling capacitor. If current-detect mode is enabled later, TI prohibits capacitance on REFIN.
+
+The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation.
 
 ## 6. Filtering and protection
 
@@ -91,6 +101,7 @@ Choose filter values after checking the useful string/harmonic bandwidth, ADS131
 - Provide a stable clock source selected from the ADS131M08 datasheet timing requirements. Place the clock close to the ADC and keep its route short.
 - Route SCLK, MOSI/DIN, MISO/DOUT, CS, DRDY, RESET/SYNC between ADC and Teensy.
 - DRDY should have a dedicated Teensy interrupt-capable input.
+- Provide 10 kΩ pull-ups from active-low SYNC/RESET and CS to the 3.3 V ADC logic rail so the ADC is released from reset and deselected during Teensy startup.
 - Keep SPI routes away from Hall output and ADC input traces. Add series damping footprints on fast digital outputs if signal-integrity review indicates they are needed.
 - Provide accessible ADC reset, DRDY, SPI, reference, and analog test points.
 
@@ -116,7 +127,7 @@ Reserve optional pads for a future hardware trigger/debug signal, but do not add
 
 ### Functional zones
 
-1. **Sensor edge:** seven Hall sensors placed on the string centerlines and oriented to the required sensing axis. Keep each sensor close to its magnetic pole/return structure. Use a mechanically controlled sensor-to-string and sensor-to-magnet stack-up.
+1. **Sensor interface edge:** place the 2×10 sensor-array connector at the analog-board edge. The Hall sensor strip is not placed on this controller board yet; its seven sensor centerlines and magnetic structures remain adjustable until the target guitar is measured.
 2. **Analog zone:** analog conditioning immediately behind the sensor row. Keep Hall outputs short, matched, and away from USB, SPI, clock, and regulator switching/noise sources.
 3. **ADC zone:** place the ADS131M08 adjacent to the analog conditioning. Keep differential input pairs short and symmetric. Put reference and supply decoupling directly at the relevant pins.
 4. **Digital zone:** place Teensy headers and SPI routing on the opposite side of the ADC where practical. Keep the ADC clock and SPI away from sensor inputs.
@@ -144,8 +155,8 @@ A generic seven-string board outline must not be presented as universal. If the 
 | Hall sensors | 7 × DRV5055A2QDBZR | Selected candidate; magnetic operating point unverified |
 | ADC | ADS131M08, TQFP package | Selected |
 | MCU | PJRC Teensy 4.1 module | Selected |
-| Analog 3.3 V regulator | Low-noise 3.3 V LDO sized for sensor + ADC + AFE load | Part not selected |
-| Common-mode buffer | Low-noise rail-to-rail buffer suitable for 3.3 V | Part not selected |
+| Analog 3.3 V regulator | TI TPS7A2033PDBVR, SOT-23-5, 300 mA | Selected candidate; power/thermal review pending |
+| Common-mode buffer | TI OPA320AIDBVR, SOT-23-5 | Selected candidate; VCM stability/noise review pending |
 | Per-channel amplifier | Initially use ADC PGA; footprints for optional external gain/filter stage | Part not selected |
 | Clock | ADS131M08-compliant clock source | Part not selected |
 | Connectors | Teensy headers plus sensor/assembly connector as needed | Part not selected |
@@ -188,3 +199,14 @@ Before fabrication files are considered release-ready:
 - [TI ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08)
 - [PJRC Teensy 4.1](https://www.pjrc.com/store/teensy41.html)
 - [PJRC Teensy schematic diagrams](https://www.pjrc.com/teensy/schematic.html)
+
+## 13. KiCad Rev A controller project
+
+The first component-level schematic and controller-board placement are now in [hardware/kicad](kicad/README.md):
+
+- [KiCad project](kicad/rev-a-controller.kicad_pro)
+- [Controller schematic](kicad/rev-a-controller.kicad_sch)
+- [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
+- [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
+
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 53 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
