@@ -292,12 +292,12 @@ def benchmark_fixture(samples: np.ndarray, metadata: dict) -> dict:
     by_tracker = {}
     for name in ("yin_fft", "harmonic_summation"):
         subset = [row for row in results if row["tracker"] == name]
-        errors = [abs(row["error_cents_vs_fixture_midpoint"]) for row in subset if row["error_cents_vs_fixture_midpoint"] is not None]
+        errors = [abs(row["error_cents_vs_window_ground_truth"]) for row in subset if row["error_cents_vs_window_ground_truth"] is not None]
         by_tracker[name] = {
             "frames": len(subset),
             "median_absolute_error_cents": float(np.median(errors)) if errors else None,
             "max_absolute_error_cents": float(max(errors)) if errors else None,
-            "octave_error_frames_over_50_cents": sum(1 for row in subset if row["error_cents_vs_fixture_midpoint"] is not None and abs(row["error_cents_vs_fixture_midpoint"]) >= 1150.0),
+            "octave_error_frames_over_50_cents": sum(1 for row in subset if row["error_cents_vs_window_ground_truth"] is not None and abs(row["error_cents_vs_window_ground_truth"]) >= 1150.0),
             "max_processing_time_us": max((row["processing_time_us"] for row in subset), default=None),
         }
     return {"fixture_id": metadata["id"], "signal_class": metadata["signal_class"], "trackers": by_tracker, "frames": results}
