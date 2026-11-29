@@ -40,3 +40,18 @@ CI runs the same commands and uploads raw data, ngspice logs and version, a JSON
 ## Evidence policy
 
 All outputs are labelled **simulation**. They are not bench measurements and do not validate magnetic geometry, sensor noise, OPA320 stability, ADS131M08 dynamic input behavior, or final system performance.
+
+
+## First CI result
+
+The first automated run (workflow run 22) used ngspice 39.0 and passed all five numerical checks:
+
+| Result | Simulated value |
+|---|---:|
+| Hall input high-pass corner | 0.6337 Hz |
+| Hall input low-pass corner | 8.067 kHz |
+| VCM divider final voltage | 1.64992 V |
+| VCM output final voltage | 1.64967 V |
+| VCM output settling to 1% | 233.5 ms |
+
+The `ngspice-results` artifact was uploaded and downloaded successfully. It contains the raw AC/transient data, both ngspice logs, ngspice version, numerical JSON summary, and two SVG plots. These values are simulation outputs for the stated idealized models, not measured circuit performance.
