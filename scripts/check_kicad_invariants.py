@@ -163,6 +163,16 @@ def check_controller(netlist: Netlist, errors: list[str], checks: list[str]):
     netlist.require_net("U2", 2, "AGND", errors)
     checks.append("OPA320 VCM unity-follower topology and supply")
 
+    # LDO input, enable, ground, output and unused pin.
+    netlist.require_net("U3", 1, "+5V_USB", errors)
+    netlist.require_net("U3", 2, "AGND", errors)
+    netlist.require_net("U3", 3, "+5V_USB", errors)
+    netlist.require_unconnected("U3", 4, errors)
+    netlist.require_net("U3", 5, "+3V3_A", errors)
+    netlist.require_net("R3", 1, "VCM_BUF_RAW", errors)
+    netlist.require_net("R3", 2, "VCM_1V65", errors)
+    checks.append("TPS7A2033 rail topology and VCM buffer isolation resistor")
+
     # The first-pass matched input networks are seven repetitions of the
     # specified coupling, bias, series-leg and differential-capacitor values.
     for value, count, label in (
@@ -170,6 +180,8 @@ def check_controller(netlist: Netlist, errors: list[str], checks: list[str]):
         ("1M", 7, "Hall VCM bias resistors"),
         ("1k", 14, "ADC input-leg series resistors"),
         ("10nF C0G", 7, "differential filter capacitors"),
+        ("10k", 4, "VCM divider and ADC startup pull-up resistors"),
+        ("15R", 1, "VCM buffer isolation resistor"),
     ):
         netlist.require_value_count(value, count, errors, label)
     checks.append("seven matched AC-coupling, bias, and differential input networks")
