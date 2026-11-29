@@ -1,11 +1,11 @@
 # MIDI Pickup — System Architecture
 
-**Status:** Architecture selected; hardware details remain subject to prototype validation.  
+**Status:** Hall-sensor architecture selected; magnetic geometry and analog implementation are design items to calculate and validate.  
 **Target:** Six-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
 
 ## 1. Product requirements
 
-- Six electrically independent pickup coils, one dedicated to each guitar string.
+- Six independent linear analog Hall-effect sensors, one dedicated to each guitar string, sensing the vibration of magnetically biased steel strings.
 - Six separate analog signal paths. Do not sum the pickup outputs before conversion.
 - Detect simultaneous notes on all six strings.
 - Track continuous pitch movement, vibrato, and bends independently per string.
@@ -45,29 +45,79 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 ### Data path
 
-Six pickup coils → six independent analog front-end channels → ADS131M08 → SPI + DRDY → Teensy 4.1 → six independent pitch trackers → USB MIDI/MPE.
+Six linear Hall sensors + six localized magnetic sensing regions → six independent analog front-end channels → ADS131M08 → SPI + DRDY → Teensy 4.1 → six independent pitch trackers → USB MIDI/MPE.
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
-## 3. Pickup and analog front end
+## 3. Hall pickup and analog front end
 
-Each string has its own coil and analog channel. The front end must preserve channel separation and avoid loading the pickup.
+### Selected sensing direction
+
+Use six independent **linear analog Hall-effect sensors**, one assigned to each steel guitar string. The pickup is not a conventional inductive coil design. Each sensor measures the changing magnetic field caused by its assigned string vibrating in a permanent-magnet bias field.
+
+The current sensor candidate is the **Texas Instruments DRV5055A2**, orderable SOT-23 part **DRV5055A2QDBZR**. It is a candidate selected for the first complete design, not a claim that the magnetic assembly has already been proven.
+
+Relevant TI datasheet characteristics:
+
+- Ratiometric linear analog output, nominally VCC/2 at zero applied field.
+- Operates from 3.3 V or 5 V.
+- At 5 V: nominal sensitivity 50 mV/mT and linear magnetic range ±42 mT.
+- At 3.3 V: nominal sensitivity 30 mV/mT and linear magnetic range ±44 mT.
+- 20 kHz sensing bandwidth.
+- The sensor responds to magnetic flux perpendicular to the top of the SOT-23 package; package orientation must therefore be part of the mechanical design.
+- The A-series variant includes compensation for permanent-magnet temperature drift.
+
+Datasheet: https://www.ti.com/lit/ds/symlink/drv5055.pdf  
+TI orderable part: https://www.ti.com/product/DRV5055/part-details/DRV5055A2QDBZR
+
+The A2 sensitivity/range trade-off is intentional: it provides more magnetic headroom than the more sensitive A1 variant while retaining useful analog sensitivity. The actual static bias field and vibration-induced field excursion at the die must be calculated to keep the complete operating point inside the linear range and output-voltage limits.
+
+### Magnetic and mechanical geometry
+
+The magnetic geometry is a primary design constraint, not something that can be repaired later with gain or DSP. Design the pickup as a six-channel assembly with one localized magnetic sensing region per string. The final pole-piece, magnet, return-path, and sensor arrangement must be derived together; do not assume that a particular magnet topology or pole-piece material is finalized yet.
+
+Mechanical requirements:
+
+1. Six Hall sensors, each aligned to its assigned string and with the sensing axis oriented according to the TI package drawing/datasheet.
+2. A localized magnetic circuit for each string, designed to maximize the field change caused by that string while limiting the field gradient and vibration response at neighboring sensors.
+3. A rigid, repeatable sensor-to-pole-piece relationship. PCB placement, package orientation, magnet placement, pole-piece dimensions, and vertical stack-up are controlled mechanical dimensions.
+4. Adjustable overall pickup height, with a starting string-to-polepiece clearance reference of approximately 1.6 mm on the treble side and 2.0 mm on the bass side, measured with the string fretted at the last fret. These are conventional single-coil setup starting points, not a guaranteed optimum for this Hall assembly. The Hall die-to-string distance is not the same dimension as polepiece-to-string clearance.
+5. Mechanical clearance for string excursion and adjustment, without allowing the strings to strike the pickup.
+
+Use actual target-guitar string spacing and the intended bridge/pickup mounting envelope to define the six sensor centerlines and assembly dimensions. Do not invent equal string spacing or assume all guitars share one mounting geometry.
+
+### String isolation / crosstalk requirement
+
+Each sensor must predominantly respond to its assigned string. Adjacent-string rejection is a first-order magnetic-design requirement, not merely a DSP feature.
+
+Initial engineering targets (not yet demonstrated):
+
+- Assigned string is the dominant AC signal in its channel.
+- Each adjacent string's coupled AC signal is at least 20 dB below the assigned-string response under comparable excitation; 30 dB below is the preferred stretch target.
+- No sensor saturates under the strongest expected static bias field plus string vibration.
+- Residual coupling from sympathetic vibration is tracked separately from direct magnetic/electrical crosstalk.
+
+The dB target is an amplitude ratio measured from the channel's AC response, not a claim of zero coupling. The design should achieve isolation magnetically and mechanically first. Per-channel gain, filtering, calibration, and pitch-tracker confidence logic may handle residual variation, but must not be relied upon to recover a signal lost to saturation or inadequate magnetic-field modulation.
+
+### Analog front end
+
+Each Hall output has its own analog channel. The front end must preserve six-channel separation and accommodate the sensor's DC output level plus the smaller AC vibration signal.
 
 Each channel is expected to provide:
 
-1. High-impedance pickup input.
-2. Low-noise buffer.
-3. Adjustable or selectable gain.
-4. Input bias/common-mode conditioning compatible with the ADS131M08 analog input topology.
-5. Anti-alias filtering appropriate to the chosen sample rate and ADC digital filter.
+1. Sensor supply decoupling and a quiet, low-impedance supply return.
+2. Appropriate buffering and/or gain, with per-channel gain provision or calibration allowance.
+3. DC offset handling that preserves the AC string-vibration waveform without violating ADC input limits.
+4. Differential/common-mode conditioning compatible with the ADS131M08 input topology.
+5. Anti-alias filtering appropriate to the selected sample rate and ADC digital filter.
 6. Input protection that does not introduce excessive capacitance or noise.
-7. Test points for pickup input and conditioned output.
+7. Test points for sensor output and conditioned ADC input.
 
-The front-end design is not yet a finalized schematic. Do not assume that a simple 1.65 V single-ended bias is automatically correct for the ADS131M08. Its differential input range, common-mode limits, PGA settings, analog supply, reference, and input network must be designed directly from the TI datasheet.
+The front-end design is not yet a finalized schematic. Do not assume that the Hall sensor's VCC/2 output can be connected directly to an ADS131M08 input, or that a simple 1.65 V single-ended bias is automatically correct. Design the differential input range, common-mode limits, PGA settings, analog supply, reference, and input network directly from both devices' datasheets.
 
-Two quad op-amp packages may provide six channels, but the final amplifier must be selected after calculating input impedance, noise density, gain-bandwidth, input/output headroom, supply range, and stability with the ADC input network. MCP6004 is only an early candidate, not a locked component.
+Two quad op-amp packages may provide six channels, but the final amplifier must be selected after calculating noise, gain-bandwidth, input/output headroom, supply range, output drive, and stability with the ADC input network. MCP6004 remains an unselected candidate only.
 
-The analog layout should keep pickup inputs short and shielded where appropriate, separate sensitive analog routing from USB/SPI/digital switching, provide a deliberate analog/digital grounding strategy, and decouple the ADC reference and supplies per TI layout guidance.
+The analog layout should keep sensor outputs short, separate sensitive analog routing from USB/SPI/digital switching, provide a deliberate analog/digital grounding strategy, and decouple the sensors, ADC reference, and supplies per datasheet guidance.
 
 ## 4. Acquisition and firmware architecture
 
@@ -86,7 +136,7 @@ At 32 kSPS, six channels produce 192,000 channel samples/second. The transport a
 
 Each string has an independent state machine and tracker:
 
-- DC/common-mode removal and digital conditioning as appropriate.
+- Per-channel offset calibration and DC/common-mode removal, followed by digital conditioning as appropriate.
 - Noise-floor and amplitude-envelope estimation.
 - Pluck/onset detection.
 - Fundamental-period estimation.
@@ -188,12 +238,12 @@ These are design goals, not performance claims. In particular, the note-on laten
 
 1. **Controller bring-up:** verify Teensy USB MIDI enumeration and basic Note On/Off/Pitch Bend messages.
 2. **ADC bring-up:** configure ADS131M08 clock, reference, gain, data rate, filter, SPI, DRDY, and fault reporting. Verify all channels with calibrated test signals.
-3. **Analog channel prototype:** build one channel first; characterize noise, input impedance, headroom, gain, frequency response, and clipping. Then replicate six channels.
+3. **Analog channel design review:** calculate sensor bias point, output headroom, front-end noise/gain, frequency response, and ADC compatibility. Preserve per-channel adjustment/calibration provisions in the six-channel design.
 4. **Six-channel acquisition:** demonstrate aligned six-channel 32 kSPS acquisition without missed frames or buffer overruns.
 5. **Single-string tracker:** measure note accuracy, octave errors, onset latency, bend noise, and release behavior from real pickup recordings.
 6. **Polyphonic tracking:** test all six strings simultaneously, including different note lengths and independent bend directions.
 7. **MPE integration:** verify channel allocation, bend range, note lifecycle, and DAW/plugin interoperability.
-8. **PCB readiness review:** only after measurements, finalize op-amp selection, gain values, filter values, grounding, power, reference, connector and mechanical details.
+8. **PCB design review:** finalize the six-sensor mechanical stack-up, magnetic circuit, sensor orientation, analog front end, gain/filter values, grounding, power, reference, connectors, and mounting details. Check the calculated magnetic operating points and crosstalk budget before releasing PCB files.
 
 ### Required test cases
 
@@ -204,7 +254,7 @@ These are design goals, not performance claims. In particular, the note-on laten
 - Bend release and string damping.
 - Palm-muted and lightly muted strings.
 - Simultaneous six-note chords.
-- Adjacent-string crosstalk and sympathetic vibration.
+- Direct magnetic crosstalk from each neighboring string, plus sympathetic vibration (recorded and evaluated separately).
 - Weak pickup output, clipping, cable noise, and electrical interference.
 - USB disconnect/reconnect and recovery from acquisition faults.
 
@@ -214,7 +264,7 @@ Record latency distributions, pitch error in cents, false/missed notes, octave e
 
 The following are intentionally not locked until measured or calculated:
 
-- Exact pickup coil geometry, winding, magnet arrangement, and mounting.
+- Exact magnet grade, dimensions, pole-piece/return-path geometry, sensor-to-magnet spacing, and magnetic isolation geometry. The Hall-sensor architecture is selected, but these mechanical/magnetic dimensions still require calculation.
 - Op-amp part number and per-channel gain.
 - Analog input topology and component values.
 - ADS131M08 clock source, reference implementation, PGA gain, filter mode, and exact register configuration.
@@ -225,6 +275,6 @@ The following are intentionally not locked until measured or calculated:
 
 ## 9. Architecture decision summary
 
-**Selected direction:** Teensy 4.1 + ADS131M08 + six independent analog front ends + native USB MIDI/MPE.
+**Selected direction:** six independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + six analog front ends + ADS131M08 + Teensy 4.1 + native USB MIDI/MPE.
 
 The external simultaneous-sampling ADC is part of the intended final acquisition architecture. The Teensy's internal ADC is not the primary pickup converter. The design remains a prototype specification until actual pickup measurements and latency/pitch tests validate the analog front end, ADC configuration, and tracking algorithm.
