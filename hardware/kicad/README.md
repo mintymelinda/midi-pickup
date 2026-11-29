@@ -112,10 +112,13 @@ The 85 mm × 80 mm outline is a working placement boundary, not a final mechanic
 Programmatic checks performed on the committed CAD text:
 
 - Balanced KiCad S-expressions.
-- 53 schematic symbol instances and 53 PCB footprints.
+- 57 controller schematic symbol instances (55 on-board parts plus two non-BOM power flags) and 55 PCB footprints.
+- 17 sensor-strip schematic symbol instances (15 on-board parts plus two non-BOM power flags).
 - Unique PCB footprint references and UUIDs.
 - Every PCB footprint has a schematic path.
-- All 164 pad-to-net references resolve to declared board nets.
+- All 168 pad-to-net references resolve to declared board nets.
+- The 42 unique controller schematic labels match the 42 declared PCB nets.
+- Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
 
 **Not yet performed:** opening the project in KiCad, ERC, PCB DRC, 3D/mechanical inspection, signal-integrity review, analog simulation, or fabrication output generation. This environment does not currently have KiCad CLI available, so those checks must not be inferred from the text-level checks above.
