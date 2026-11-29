@@ -32,7 +32,7 @@ From the repository root:
 docker build -t midi-pickup-ngspice -f simulations/ngspice/Dockerfile .
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD:/workspace" -w /workspace \
-  midi-pickup-ngspice ./simulations/ngspice/run.sh
+  midi-pickup-ngspice sh ./simulations/ngspice/run.sh
 ~~~
 
 CI runs the same commands and uploads raw data, ngspice logs, a JSON summary, and SVG plots as the `ngspice-results` artifact.
