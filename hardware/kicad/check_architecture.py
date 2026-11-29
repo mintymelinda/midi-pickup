@@ -40,7 +40,15 @@ TEENSY_40_PIN_MAP = {
     ("J3", "2"): "AGND",
     ("J3", "4"): "ADC_CLKIN",
     ("J3", "14"): "ADC_SCK",
+    ("J2", "6"): "ENC1_A",
+    ("J2", "7"): "ENC1_B",
+    ("J2", "8"): "ENC1_SW",
+    ("J2", "9"): "ENC2_A",
+    ("J2", "10"): "ENC2_B",
+    ("J2", "11"): "ENC2_SW",
     ("J3", "7"): "CAL_PWM",
+    ("J3", "8"): "OLED_SDA",
+    ("J3", "9"): "OLED_SCL",
     ("J3", "10"): "AUX_SOURCE_SEL",
     ("J3", "11"): "JACK_DETECT_N",
     ("J3", "12"): "MODULE_ID",
@@ -93,10 +101,11 @@ def validate_controller_pin_map(
             f"{ref}.{pin}": net for (ref, pin), net in TEENSY_40_PIN_MAP.items()
             if net.startswith("ADC_")
         },
-        "auxiliary_gpio_map": {
-            "J3.7": "CAL_PWM",
-            "J3.10": "AUX_SOURCE_SEL",
-            "J3.11": "JACK_DETECT_N",
+        "controller_ui_gpio_map": {
+            "J2.6": "ENC1_A", "J2.7": "ENC1_B", "J2.8": "ENC1_SW",
+            "J2.9": "ENC2_A", "J2.10": "ENC2_B", "J2.11": "ENC2_SW",
+            "J3.7": "CAL_PWM", "J3.8": "OLED_SDA", "J3.9": "OLED_SCL",
+            "J3.10": "AUX_SOURCE_SEL", "J3.11": "JACK_DETECT_N",
             "J3.12": "MODULE_ID",
         },
         "evidence_class": "cad_netlist_check",
@@ -271,6 +280,9 @@ def inspect_netlist(path: Path) -> dict:
     require_component("U4", "TMUX1136DGS")
     require_component("U5", "OPA2320AIDR")
     require_component("J4", "TRRS WITNESS JACK - FOOTPRINT TBD")
+    require_component("J5", "ENCODER 1")
+    require_component("J6", "ENCODER 2")
+    require_component("J7", "OLED I2C")
     expected_mux_pins = {
         "1": "AUX_SOURCE_SEL", "2": "CAL_SW_P", "3": "AGND",
         "4": "CAL_SW_N", "5": "AUX_SOURCE_SEL", "6": "MUX_D2",
@@ -303,6 +315,20 @@ def inspect_netlist(path: Path) -> dict:
                 f"TRRS J4 pin {pin} must connect to {expected}, "
                 f"found {net_by_pin.get(('J4', pin))!r}"
             )
+    expected_control_pins = {
+        ("J5", "1"): "ENC1_A_PANEL", ("J5", "2"): "ENC1_B_PANEL",
+        ("J5", "3"): "ENC1_SW_PANEL", ("J5", "4"): "AGND",
+        ("J6", "1"): "ENC2_A_PANEL", ("J6", "2"): "ENC2_B_PANEL",
+        ("J6", "3"): "ENC2_SW_PANEL", ("J6", "4"): "AGND",
+        ("J7", "1"): "+3V3_A", ("J7", "2"): "AGND",
+        ("J7", "3"): "OLED_SDA", ("J7", "4"): "OLED_SCL",
+    }
+    for (ref, pin), expected in expected_control_pins.items():
+        if net_by_pin.get((ref, pin)) != expected:
+            raise InvariantError(
+                f"{ref} pin {pin} must connect to {expected}, "
+                f"found {net_by_pin.get((ref, pin))!r}"
+            )
 
     required_pairs = (
         ("R200", "MUX_D1", aux_p_net, "1k"),
@@ -328,6 +354,26 @@ def inspect_netlist(path: Path) -> dict:
         ("C205", "JACK_DETECT_N", "AGND", "100nF"),
         ("C206", "+3V3_A", "AGND", "100nF"),
         ("C207", "+3V3_A", "AGND", "100nF"),
+        ("R220", "ENC1_A_PANEL", "ENC1_A", "1k"),
+        ("R221", "ENC1_B_PANEL", "ENC1_B", "1k"),
+        ("R222", "ENC1_SW_PANEL", "ENC1_SW", "1k"),
+        ("R223", "ENC2_A_PANEL", "ENC2_A", "1k"),
+        ("R224", "ENC2_B_PANEL", "ENC2_B", "1k"),
+        ("R225", "ENC2_SW_PANEL", "ENC2_SW", "1k"),
+        ("R230", "+3V3_A", "ENC1_A", "10k"),
+        ("R231", "+3V3_A", "ENC1_B", "10k"),
+        ("R232", "+3V3_A", "ENC1_SW", "10k"),
+        ("R233", "+3V3_A", "ENC2_A", "10k"),
+        ("R234", "+3V3_A", "ENC2_B", "10k"),
+        ("R235", "+3V3_A", "ENC2_SW", "10k"),
+        ("C230", "ENC1_A", "AGND", "10nF"),
+        ("C231", "ENC1_B", "AGND", "10nF"),
+        ("C232", "ENC1_SW", "AGND", "10nF"),
+        ("C233", "ENC2_A", "AGND", "10nF"),
+        ("C234", "ENC2_B", "AGND", "10nF"),
+        ("C235", "ENC2_SW", "AGND", "10nF"),
+        ("R240", "+3V3_A", "OLED_SDA", "4.7k"),
+        ("R241", "+3V3_A", "OLED_SCL", "4.7k"),
     )
     for ref, net_a, net_b, value in required_pairs:
         require_pair(ref, net_a, net_b, value)
