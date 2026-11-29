@@ -146,3 +146,20 @@ The JSON reports are uploaded as the `kicad-reports` workflow artifact for 14 da
 7. Route the analog input network before the digital SPI/clock connections.
 8. Verify Teensy socket pin numbering and module/USB mechanical clearance.
 9. Keep the sensor-row geometry open until the target guitar is measured.
+
+
+## Project-specific electrical invariants
+
+The KiCad workflow exports XML netlists from both schematics and runs [check_kicad_invariants.py](../../scripts/check_kicad_invariants.py). The checker currently verifies:
+
+- J1's seven named Hall outputs, analog supply, and adjacent AGND returns.
+- ADS131M08 LQFP-32 input pin assignments for channels 0–6 and the intentionally grounded spare channel 7.
+- ADC supply, reference mode, clock, SPI, reset, DRDY, and CAP connections.
+- OPA320 unity-follower feedback and the 15 Ω isolation connection to VCM_1V65.
+- TPS7A2033 input, enable, ground, output, and unused-pin treatment.
+- The count of matched per-channel coupling capacitors, bias resistors, input resistors, and differential capacitors.
+- Seven sensor-strip DRV5055A2 devices, their signal assignments, supply/ground pins, and local bypass capacitors.
+
+Host-side unit tests include deliberate netlist mutations to demonstrate that incorrect channel assignments, connector pinout changes, and component-count changes are rejected. The KiCad PCB DRC command separately enables schematic parity; the Python checks validate the schematic netlist, not copper routing or analog performance.
+
+The workflow now checks that every expected report/netlist exists and is non-empty before upload, and the upload action treats missing files as an error. This closes the gap where an apparently successful KiCad job could otherwise produce no downloadable evidence.
