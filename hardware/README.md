@@ -57,17 +57,27 @@ At 3.3 V, the A2 nominal sensitivity is 30 mV/mT and the linear magnetic range i
 
 ## 5. Common-mode and ADC input concept
 
-The initial direct-DC input idea (Hall output on AINxP, AINxN at ground) is invalid: at PGA gain 1 the ADS131M08 internal-reference differential range is ±1.2 V, while the Hall sensor's nominal zero-field output is 1.65 V. The pin voltage is legal, but the differential voltage is not.
+The first direct-DC input idea (Hall output on AINxP, AINxN at ground) is invalid: at PGA gain 1 the ADS131M08 internal-reference differential range is ±1.2 V, while the Hall sensor's nominal zero-field output is 1.65 V. The pin voltage is legal, but the differential voltage is not.
 
-The current Rev A candidate is to AC-couple each DRV5055A2 output into AINxP, bias AINxP to a quiet common-mode node, and connect AINxN to that same node. This rejects both the sensor's zero-field midpoint and the static DC shift from the permanent-magnet bias field, preserving ADC differential headroom for string-vibration AC.
+The Rev A circuit candidate now uses AC coupling and a buffered common-mode rail:
 
-- Generate VCM from the same analog 3.3 V rail as the Hall sensors (nominally 1.65 V), using a low-noise buffer.
-- Keep seven independent coupling capacitors and bias networks; VCM is only a shared bias reference, never a signal-summing node.
-- Start analytical sizing with Ccouple = 1.0 µF and Rbias = 1.0 MΩ. With the ADS131M08 nominal 330 kΩ differential input impedance at gain 1–4, the first-order equivalent resistance is about 248 kΩ and the estimated high-pass corner is about 0.64 Hz. This gives negligible ideal attenuation at the low-B fundamental (~61.7 Hz), but it is not yet a selected BOM value.
-- Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain.
-- Provide optional per-channel series-resistor and differential-capacitor footprints for the final input/anti-alias network.
+- Generate VCM_1V65 with a 10 kΩ / 10 kΩ divider from the dedicated analog 3.3 V rail.
+- Filter the divider node with 10 µF + 100 nF to AGND.
+- Buffer it with TI OPA320AIDBVR in unity gain.
+- Isolate the buffer from the VCM reservoir capacitor with 15 Ω; place 10 µF from VCM_1V65 to AGND after this resistor.
+- AC-couple each Hall output through a non-polar 1.0 µF capacitor.
+- Return each post-coupling node to VCM_1V65 through 1.0 MΩ.
+- Use 1.0 kΩ in each ADC input leg and a 10 nF C0G capacitor directly across the differential input pair.
 
-This candidate topology and its assumptions are recorded in [ADC input topology decision 001](design-notes/001-adc-input-topology.md). It is not a released pin-level schematic. Confirm the actual ADS131M08 input impedance at the chosen clock/modulator frequency, common-mode behavior, sensor output loading, capacitor leakage/voltage coefficient, midpoint-buffer noise/stability, and TI-recommended input filtering before freezing component values.
+The ADS131M08 datasheet's Figure 9-1 explicitly recommends 1 kΩ in each input leg and 10 nF across the pair for CLKIN frequencies from 2 MHz to 8.2 MHz. TI also recommends C0G capacitors on analog inputs. The differential RC corner is approximately 7.96 kHz.
+
+At 8.192 MHz CLKIN in high-resolution mode, f_MOD is 4.096 MHz and the gain-1/2/4 differential input impedance is 330 kΩ. Including the two 1 kΩ input resistors, the AC-coupling resistance is approximately 1 MΩ || 332 kΩ = 249 kΩ. With a nominal 1.0 µF coupling capacitor, the estimated high-pass corner is approximately 0.64 Hz and the five-time-constant startup settling interval is approximately 1.25 s.
+
+Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain. Both ADC input pins sit nominally near 1.65 V common mode, within the recommended absolute input range at gains 1–4 with AVDD = 3.3 V.
+
+Use the ADS131M08 internal 1.2 V reference initially. Do not add a capacitor to REFIN in the internal-reference configuration based on outdated application assumptions; follow datasheet revision B pin/reference guidance.
+
+The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation.
 
 ## 6. Filtering and protection
 
@@ -144,8 +154,8 @@ A generic seven-string board outline must not be presented as universal. If the 
 | Hall sensors | 7 × DRV5055A2QDBZR | Selected candidate; magnetic operating point unverified |
 | ADC | ADS131M08, TQFP package | Selected |
 | MCU | PJRC Teensy 4.1 module | Selected |
-| Analog 3.3 V regulator | Low-noise 3.3 V LDO sized for sensor + ADC + AFE load | Part not selected |
-| Common-mode buffer | Low-noise rail-to-rail buffer suitable for 3.3 V | Part not selected |
+| Analog 3.3 V regulator | TI TPS7A2033PDBVR, SOT-23-5, 300 mA | Selected candidate; power/thermal review pending |
+| Common-mode buffer | TI OPA320AIDBVR, SOT-23-5 | Selected candidate; VCM stability/noise review pending |
 | Per-channel amplifier | Initially use ADC PGA; footprints for optional external gain/filter stage | Part not selected |
 | Clock | ADS131M08-compliant clock source | Part not selected |
 | Connectors | Teensy headers plus sensor/assembly connector as needed | Part not selected |
