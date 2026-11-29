@@ -52,9 +52,9 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 
 - ADS131M08 in TQFP-32.
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
-- Channel 8 (AIN7P/AIN7N) is currently tied to AGND in Rev A. This is a temporary CAD placeholder only; it is not yet a functional calibration or witness input. The approved target is a selectable, symmetric differential auxiliary path.
+- Channel 8 (AIN7P/AIN7N) is now captured as a selectable symmetric differential auxiliary path. TMUX1136 selects either the buffered calibration pair or the external TRRS witness coil; matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and a 10 nF C0G differential capacitor feed the ADC.
 
-The selected channel-8 circuit and enclosure interface are specified in [design note 005](../design-notes/005-channel-8-diagnostics.md): TMUX1136 dual-pole break-before-make source selection, symmetric 1 kΩ / 1 MΩ differential legs and 10 nF C0G filter, OPA2320 buffered/current-limited complementary calibration outputs, TRRS witness coil/module ID/jack detect, and encoder/OLED GPIO mapping. **This specification is not yet captured in the KiCad schematic or PCB.** The grounded channel-8 placeholder and its architecture-checker expectation remain in force until the CAD capture is complete. The new `auxiliary_design_contract.py` and `test_auxiliary_design_contract.py` provide executable pin-map and first-order calculation checks; these are design-contract tests, not KiCad netlist or analog simulation evidence.
+The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The connector's exact jack footprint and external ESD device remain unselected. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
@@ -82,7 +82,7 @@ Two 1×14 socket rows are placed at 15.24 mm spacing, matching the PJRC-recommen
 | J3.4 | 23 | MCLK1 | ADC_CLKIN |
 | J3.14 | 13 | SPI0 SCK | ADC_SCK |
 
-The remaining J2/J3 positions are left unconnected. Pin 13 also drives the Teensy's onboard LED; review its loading and SPI edge integrity during electrical review. Do not infer that the SPI pin mux alone establishes signal integrity.
+J3.7 (Teensy pin 20) carries CAL_PWM; J3.10 (pin 17) carries AUX_SOURCE_SEL; J3.11 (pin 16) carries JACK_DETECT_N; J3.12 (pin 15/A1) carries MODULE_ID. The remaining J2/J3 positions are unconnected in this increment. Pin 13 also drives the Teensy's onboard LED; review its loading and SPI edge integrity during electrical review. Do not infer that the SPI pin mux alone establishes signal integrity.
 
 The 4.0 socket footprint is intentionally represented as two 1×14 headers rather than a 1×24 pair. The connector row pitch is 2.54 mm and row spacing is 15.24 mm. Confirm the actual socket part, insertion depth, module orientation, USB clearance, and mounting envelope against the selected module before fabrication.
 
