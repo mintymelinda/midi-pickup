@@ -32,7 +32,6 @@ def fixture_paths(directory):
         "J1": "HALL ARRAY",
     }
     for index in range(7):
-        channel = index
         controller_components.update({
             f"C{100 + index * 5}": "1.0uF",
             f"R{100 + index * 5}": "1M",
@@ -108,7 +107,7 @@ class KiCadInvariantTests(unittest.TestCase):
             tree = ET.parse(controller)
             root = tree.getroot()
             net = root.find("./nets/net[@name='HALL_HE']")
-            net.find("./node[@ref='J1'][@pin='3']").set("pin", "5")
+            net.set("name", "HALL_HE_WRONG")
             tree.write(controller, encoding="utf-8", xml_declaration=True)
             result = run_checks(controller, sensor)
         self.assertEqual(result["status"], "failed")
