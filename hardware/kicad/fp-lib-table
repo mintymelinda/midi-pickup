@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "MIDI_Pickup") (type "KiCad") (uri "${KIPRJMOD}/MIDI_Pickup.pretty") (options "") (descr "Project-local MIDI pickup footprints"))
+)
