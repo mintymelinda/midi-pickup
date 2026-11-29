@@ -103,7 +103,7 @@ RISO VCM_RAW VCM_OUT 15
 CRESERVOIR VCM_OUT 0 10u
 RLOAD VCM_OUT 0 100k
 * A 1 mA, 10 ms load pulse stresses the buffer/isolation network.
-ILOAD VCM_OUT 0 PWL(0 0 0.5 0 0.5001 1m 0.51 1m 0.5101 0)
+ILOAD VCM_OUT 0 PWL(0 0 0.5 0 0.5001 2m 0.51 2m 0.5101 0)
 .control
 set wr_singlescale
 set wr_vecnames
@@ -274,8 +274,9 @@ def main() -> None:
             "divider_final_v": final_divider,
             "buffer_raw_final_v": final_raw,
             "reservoir_final_v": final_output,
-            "load_pulse_a": 0.001,
+            "load_pulse_a": 0.002,
             "load_pulse_duration_s": 0.01,
+            "startup_settling_time_to_1_percent_s": startup_settle_s,
             "load_step_droop_v": droop_v,
             "recovery_to_1_percent_s": recovery_s,
         },
