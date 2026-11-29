@@ -145,6 +145,108 @@ def unity_gain_crossing(rows: list[list[float]]) -> tuple[float, float]:
     raise RuntimeError("OPA320 loop gain did not cross 0 dB in the 1 Hz to 100 MHz sweep")
 
 
+def run_corner_sweep(model_copy: Path, subckt: str, temp_dir: Path, env: dict[str, str]) -> dict:
+    """Sweep the LDO rail tolerance and the OPA320 rated temperature range."""
+    supplies = [3.267, 3.300, 3.333]
+    temperatures = [-40.0, 25.0, 85.0, 125.0]
+    results = []
+    for supply_v in supplies:
+        for temp_c in temperatures:
+            tag = f"v{int(round(supply_v * 1000))}_t{int(temp_c):+d}".replace("+", "p").replace("-", "m")
+            corner_dir = OUT / "corners" / tag
+            corner_dir.mkdir(parents=True, exist_ok=True)
+            loop = temp_dir / f"{tag}-loop.cir"
+            tran = temp_dir / f"{tag}-tran.cir"
+            model = model_copy.as_posix()
+            target = supply_v / 2.0
+            loop.write_text(f""".include {model}
+.temp {temp_c}
+VRAIL VRAIL 0 {supply_v}
+VBIAS VCM_DIV 0 DC {target} AC 0
+RVDIV_TOP VRAIL VCM_DIV 10k
+RVDIV_BOTTOM VCM_DIV 0 10k
+CDIV_LARGE VCM_DIV 0 10u
+CDIV_SMALL VCM_DIV 0 100n
+XU1 VCM_DIV VCM_FB VRAIL 0 VCM_RAW {subckt}
+VLOOP VCM_RAW VCM_FB DC 0 AC 1
+RISO VCM_RAW VCM_OUT 15
+CRESERVOIR VCM_OUT 0 10u
+RLOAD VCM_OUT 0 100k
+.control
+set wr_singlescale
+set wr_vecnames
+ac dec 100 1 100Meg
+let loopgain = -v(VCM_RAW)/v(VCM_FB)
+let loop_db = db(loopgain)
+let loop_phase_deg = 180/PI*cph(loopgain)
+wrdata {corner_dir.as_posix()}/loopgain.dat loop_db loop_phase_deg
+quit
+.endc
+.end
+""", encoding="utf-8")
+            tran.write_text(f""".include {model}
+.temp {temp_c}
+VRAIL VRAIL 0 PWL(0 0 1u 0 1.001u {supply_v})
+RVDIV_TOP VRAIL VCM_DIV 10k
+RVDIV_BOTTOM VCM_DIV 0 10k
+CDIV_LARGE VCM_DIV 0 10u
+CDIV_SMALL VCM_DIV 0 100n
+XU1 VCM_DIV VCM_RAW VRAIL 0 VCM_RAW {subckt}
+RISO VCM_RAW VCM_OUT 15
+CRESERVOIR VCM_OUT 0 10u
+RLOAD VCM_OUT 0 100k
+ILOAD VCM_OUT 0 PWL(0 0 0.5 0 0.5001 2m 0.51 2m 0.5101 0)
+.control
+set wr_singlescale
+set wr_vecnames
+tran 10u 0.8
+wrdata {corner_dir.as_posix()}/transient.dat v(VCM_DIV) v(VCM_RAW) v(VCM_OUT)
+quit
+.endc
+.end
+""", encoding="utf-8")
+            run(["ngspice", "-b", "-o", str(corner_dir / "loopgain.log"), str(loop)], env=env)
+            run(["ngspice", "-b", "-o", str(corner_dir / "transient.log"), str(tran)], env=env)
+            ac_rows = read_table(corner_dir / "loopgain.dat")
+            tr_rows = read_table(corner_dir / "transient.dat")
+            ugf, phase = unity_gain_crossing(ac_rows)
+            pm = 180.0 + phase
+            pre = [row for row in tr_rows if row[0] < 0.49]
+            settle_idx = next((i for i in range(len(pre)) if all(abs(row[3] - target) <= target * .01 for row in pre[i:])), None)
+            startup = None if settle_idx is None else pre[settle_idx][0]
+            baseline_values = [row[3] for row in tr_rows if .48 <= row[0] < .499]
+            baseline = sum(baseline_values) / len(baseline_values)
+            pulse = [row[3] for row in tr_rows if .5001 <= row[0] <= .51]
+            droop = baseline - min(pulse)
+            post = [row for row in tr_rows if row[0] >= .5101]
+            recovery_idx = next((i for i in range(len(post)) if all(abs(row[3] - baseline) <= target * .01 for row in post[i:])), None)
+            recovery = None if recovery_idx is None else post[recovery_idx][0] - .5101
+            final = tr_rows[-1][3]
+            checks = {
+                "phase_margin_at_least_45_deg": pm >= 45.0,
+                "startup_settles_before_300ms": startup is not None and startup <= .30,
+                "reservoir_final_within_1_percent": abs(final - target) <= target * .01,
+                "load_step_droop_below_100mV": droop < .1,
+                "load_step_recovers_within_2ms": recovery is not None and recovery <= .002,
+            }
+            results.append({
+                "supply_v": supply_v, "temperature_c": temp_c,
+                "target_vcm_v": target, "unity_loop_gain_frequency_hz": ugf,
+                "phase_margin_deg": pm, "startup_settling_time_to_1_percent_s": startup,
+                "reservoir_final_v": final, "load_step_droop_v": droop,
+                "recovery_to_1_percent_s": recovery, "checks": checks,
+                "artifact_directory": tag,
+            })
+    all_passed = all(value for item in results for value in item["checks"].values())
+    return {
+        "supply_points_v": supplies, "temperature_points_c": temperatures,
+        "temperature_sweep_interpretation": "Diagnostic only: TI states that temperature effects are generally not explicitly modeled in PSpice/TINA-TI macromodels. .temp is recorded and run, but these cases do not qualify silicon temperature performance.",
+        "temperature_corner_is_device_qualified": False,
+        "corner_count": len(results), "status": "passed" if all_passed else "failed",
+        "all_corner_checks_passed": all_passed, "results": results,
+    }
+
+
 def write_svg(path: Path, points: list[tuple[float, float]], title: str, x_label: str, y_label: str, *, log_x: bool = False) -> None:
     width, height = 960, 420
     left, right, top, bottom = 84, 28, 42, 62
@@ -208,6 +310,7 @@ def main() -> None:
         env["HOME"] = str(home)
         run(["ngspice", "-b", "-o", str(OUT / "loopgain.log"), str(loop_deck)], log=None, env=env)
         run(["ngspice", "-b", "-o", str(OUT / "transient.log"), str(transient_deck)], log=None, env=env)
+        corner_sweep = run_corner_sweep(model_copy, subckt, temp_dir, env)
 
     loop_rows = read_table(OUT / "loopgain.dat")
     transient_rows = read_table(OUT / "transient.dat")
@@ -264,6 +367,9 @@ def main() -> None:
             "declared_pin_order": pins,
             "assumed_pin_mapping": ["non-inverting input", "inverting input", "positive supply", "negative supply", "output"],
             "compatibility_mode": "ngspice PSpice include compatibility (ngbehavior=ps)",
+            "ti_catalog_listing": "SBOM437G is listed under the non-Q1 OPA320 product page as OPAx320 PSpice Model Rev. G.",
+            "archive_subcircuit_name": "OPAx320-Q1",
+            "applicability_status": "TI catalog association supports use for OPA320, but the archive subcircuit naming is ambiguous; no explicit TI support confirmation has been obtained for OPA320AIDBVR.",
         },
         "loop_analysis": {
             "unity_loop_gain_frequency_hz": crossover_hz,
@@ -281,8 +387,12 @@ def main() -> None:
             "recovery_to_1_percent_s": recovery_s,
         },
         "checks": checks,
+        "supply_temperature_corner_sweep": corner_sweep,
         "limitations": [
             "TI vendor macromodel behavior is not a physical measurement.",
+            "TI E2E model guidance says temperature effects are generally not explicitly modeled in PSpice/TINA-TI macromodels; .temp sweep results are diagnostic only and do not qualify device temperature behavior.",
+            "TI lists this Rev G model on the non-Q1 OPA320 product page, but the archive subcircuit name includes Q1; explicit TI confirmation is still outstanding.",
+            "Corner sweep covers 3.267 V, 3.300 V, and 3.333 V rails at -40 C, 25 C, 85 C, and 125 C.",
             "The 2 mA load pulse is a stress test, not the expected steady VCM load.",
             "The model's noise behavior is not used as a validated noise prediction.",
             "The ADS131M08 switched-capacitor input and PCB parasitics are not included.",
@@ -294,7 +404,7 @@ def main() -> None:
     write_svg(OUT / "opa320-loop-phase.svg", [(r[0], r[2]) for r in loop_rows], "OPA320 VCM buffer loop phase", "Frequency (Hz, logarithmic)", "Phase (degrees)", log_x=True)
     write_svg(OUT / "opa320-load-step.svg", [(r[0], r[3]) for r in transient_rows], "OPA320 VCM reservoir load-step response", "Time (s)", "VCM output (V)")
     print(json.dumps(report, indent=2))
-    if not all(checks.values()):
+    if not all(checks.values()) or not corner_sweep["all_corner_checks_passed"]:
         raise SystemExit(1)
 
 
