@@ -1,10 +1,10 @@
-> **Controller target changed:** Teensy 4.0 is now selected. This committed Rev A CAD is still the legacy Teensy 4.1 implementation: it has two 1×24 socket rows and SPI1 assignments. It is not mechanically or electrically compatible with the selected Teensy 4.0 and must not be fabricated. The next CAD revision must use the 4.0 two-row socket footprint, move ADC SPI to accessible SPI0 pins 10–13, and preserve MCLK1/DRDY/RESET on 23/2/3. See [hardware design plan](../README.md#15-controller-selection-update-teensy-40).
+> **Controller migration:** The controller schematic and PCB socket footprints now target Teensy 4.0. J2/J3 are 1×14 socket rows; the ADC bus uses SPI0 pins 10–13, with MCLK1/DRDY/RESET on pins 23/2/3. The board is still a provisional, unrouted placement study and is not fabrication-ready.
 
 # Rev A controller KiCad project
 
 **Project:** Rev A controller / ADC board  
 **CAD target:** KiCad 9.x  
-**Status:** Legacy Teensy 4.1 schematic captured and first-pass component placement started. Superseded by the Teensy 4.0 controller decision; not routed, not ERC/DRC-verified, not mechanically compatible with the selected controller, and not fabrication-ready.
+**Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
 
 ## Files
 
@@ -22,7 +22,7 @@ The schematic embeds its custom symbol definitions. Standard passive, SOT-23-5, 
 
 ### Power
 
-- Teensy 4.1 USB/VIN 5 V feeds a TI TPS7A2033PDBVR 3.3 V LDO.
+- Teensy 4.0 VIN 5 V feeds a TI TPS7A2033PDBVR 3.3 V LDO.
 - The LDO's 3.3 V rail supplies the seven Hall sensors (through J1), ADS131M08 AVDD/DVDD, and OPA320.
 - The Teensy's own 3.3 V output is not used to power the sensors.
 - LDO input/output capacitors are 2.2 µF X7R (0805) and 10 µF X7R (1206) respectively, to retain margin after DC-bias derating.
@@ -60,23 +60,31 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - CAP has 220 nF to the common ground plane.
 - 8.192 MHz CLKIN is the current clock candidate; 32 kSPS/channel remains the target.
 
-### Teensy 4.1 module interface
+### Teensy 4.0 module interface
 
-Two 1×24 socket rows are placed at 15.24 mm spacing. The current pin assignment uses the Teensy's accessible SPI1 pins:
+Two 1×14 socket rows are placed at 15.24 mm spacing, matching the PJRC-recommended two 14-pin header strips. J2 is the bottom row and J3 is the top row. The selected ADC interface uses only the accessible through-hole pins; no underside-pad contacts are required.
 
-| Teensy pin | Function | ADC net |
-|---:|---|---|
-| 0 | CS1 | ADC_CS |
-| 1 | MISO1 | ADC_MISO |
-| 2 | GPIO / DRDY | ADC_DRDY |
-| 3 | GPIO / RESET | ADC_RESET |
-| 23 | MCLK1 | ADC_CLKIN |
-| 26 | MOSI1 | ADC_MOSI |
-| 27 | SCK1 | ADC_SCK |
-| VIN | USB/VIN 5 V | +5V_USB |
-| GND | Ground | AGND |
+| Connector pad | Teensy 4.0 signal | Function | ADC net |
+|---|---:|---|---|
+| J2.1 | GND | Ground | AGND |
+| J2.2 | 0 | Unused | — |
+| J2.3 | 1 | Unused | — |
+| J2.4 | 2 | DRDY interrupt | ADC_DRDY |
+| J2.5 | 3 | RESET/SYNC | ADC_RESET |
+| J2.12 | 10 | SPI0 CS | ADC_CS |
+| J2.13 | 11 | SPI0 MOSI | ADC_MOSI |
+| J2.14 | 12 | SPI0 MISO | ADC_MISO |
+| J3.1 | VIN | USB/VIN 5 V | +5V_USB |
+| J3.2 | GND | Ground | AGND |
+| J3.3 | 3.3V | Unused module output | — |
+| J3.4 | 23 | MCLK1 | ADC_CLKIN |
+| J3.14 | 13 | SPI0 SCK | ADC_SCK |
 
-The MCLK1 frequency generation and SPI clock relationship must be verified in firmware against the ADS131M08 timing recommendations before the design is frozen.
+The remaining J2/J3 positions are left unconnected. Pin 13 also drives the Teensy's onboard LED; review its loading and SPI edge integrity during electrical review. Do not infer that the SPI pin mux alone establishes signal integrity.
+
+The 4.0 socket footprint is intentionally represented as two 1×14 headers rather than a 1×24 pair. The connector row pitch is 2.54 mm and row spacing is 15.24 mm. Confirm the actual socket part, insertion depth, module orientation, USB clearance, and mounting envelope against the selected module before fabrication.
+
+The MCLK1 frequency generation and SPI clock relationship must be verified in firmware against ADS131M08 timing recommendations before the design is frozen.
 
 ## J1 sensor-array connector pinout
 
@@ -104,10 +112,10 @@ This is a provisional sensor-array interface. It does not lock the final product
 - The seven input RC networks are grouped between J1 and the ADC.
 - ADS131M08 is adjacent to the input network.
 - LDO and VCM circuitry are grouped in the upper-left analog/power area.
-- Teensy 4.1 module socket rows are placed on the right, with a module-envelope reference rectangle.
+- Teensy 4.0 1×14 socket rows are placed on the right, with a shortened module-envelope reference rectangle.
 - Sensor strip, magnets, pole pieces, mounting holes, and final guitar-specific geometry are intentionally not placed.
 
-The 85 mm × 80 mm outline is a working placement boundary, not a final mechanical dimension.
+The 85 mm × 80 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
 
 ## Validation status
 
@@ -146,6 +154,9 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 - Each named Hall signal reaches its documented ADS131M08 positive input through a passive AC-coupling-capacitor/series-resistor path; the corresponding negative input has its VCM bias resistor and differential capacitor.
 - The fourteen string input pins resolve to fourteen distinct nets; no active string input is directly grounded or shorted to its opposite input.
 - AGND, +3V3_A, and VCM_1V65 nets are present.
+- J2 and J3 identify the Teensy 4.0 bottom/top rows and both use the standard 1×14 socket footprint.
+- ADC control/data nets are locked to J2.4 (DRDY), J2.5 (RESET/SYNC), J2.12 (CS), J2.13 (MOSI), J2.14 (MISO), J3.4 (MCLK1/CLKIN), and J3.14 (SCK).
+- The checker rejects the legacy 1×24 connector footprint and old SPI1 assignments.
 - The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
 
 The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
@@ -171,21 +182,21 @@ python3 -m unittest discover \\
 5. Verify the ADC input network and all pin-to-net mappings against the datasheet.
 6. Add continuous ground copper and deliberate return routing.
 7. Route the analog input network before the digital SPI/clock connections.
-8. Verify Teensy socket pin numbering and module/USB mechanical clearance.
+8. Review the Teensy 4.0 socket pin numbering, pin 13 LED loading, and module/USB mechanical clearance.
 9. Keep the sensor-row geometry open until the target guitar is measured.
 
 
-## Current main-branch CI evidence
+## Latest PR #22 CI evidence
 
-The hardware validation workflow now runs the KiCad container as the GitHub runner UID/GID, checks that each report is non-empty, and treats a missing report artifact as a job failure. Workflow run 26 produced and verified a downloadable `kicad-reports` artifact containing controller ERC, sensor-strip ERC, and controller DRC JSON.
+Hardware design workflow run 92 generated the KiCad reports and passed the netlist architecture checker plus all seven unit tests, including the new Teensy 4.0 pin-map mutations. The exported architecture summary reports the expected J2/J3 1×14 connector footprint and ADC signal-to-pad assignments.
 
-The current main-branch report is not clean:
+The report-only design findings are:
 
 - Controller ERC: 114 warnings, zero errors.
 - Sensor-strip ERC: 34 warnings, zero errors.
-- Controller DRC: 5 errors (two shorts, two solder-mask bridges, one courtyard overlap), all involving C8 too close to U1.
+- Controller DRC: 5 errors (two shorts, two solder-mask bridges, one courtyard overlap), all involving C8 near U1. These are the same pre-existing placement defects, not introduced by the Teensy 4.0 socket migration.
 - DRC warnings: 55 footprint text-height and 54 library-footprint mismatch warnings.
-- 126 unconnected items are expected while the PCB remains unrouted.
-- 199 schematic-parity findings include root-sheet net-name path mismatches and explicit no-connect pins.
+- 124 unconnected items remain while the PCB is unrouted.
+- 188 schematic-parity findings are net-name path conflicts.
 
-The DRC workflow remains report-only for design violations. A green CI job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate.
+The KiCad CLI successfully loaded the migrated schematic and PCB, exported the netlist, and completed the checker. The DRC workflow remains report-only for design violations. A green job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate. The report artifact is attached to [workflow run 92](https://github.com/mintymelinda/midi-pickup/actions/runs/46320464128).

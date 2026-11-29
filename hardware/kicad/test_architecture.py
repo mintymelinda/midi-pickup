@@ -23,7 +23,14 @@ HALL_NETS = (
 )
 
 
-def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False, wrong_channel_mapping: bool = False) -> Path:
+def make_netlist(
+    *,
+    short_string_pair: bool = False,
+    aux_connected: bool = False,
+    wrong_channel_mapping: bool = False,
+    wrong_controller_pin_map: bool = False,
+    legacy_controller_footprint: bool = False,
+) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
     component_nodes = {}
@@ -35,6 +42,16 @@ def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False
         component_nodes[ref] = []
 
     add_component("U1", "ADS131M08")
+    add_component("J2", "TEENSY 4.0 BOTTOM ROW")
+    add_component("J3", "TEENSY 4.0 TOP ROW")
+    for ref in ("J2", "J3"):
+        component = component_nodes[ref]
+        component_node = next(x for x in components_node.findall("comp") if x.get("ref") == ref)
+        component_node.find("footprint").text = (
+            "Connector_PinSocket_2.54mm:PinSocket_1x24_P2.54mm_Vertical"
+            if legacy_controller_footprint
+            else "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
+        )
     for index in range(7):
         add_component(f"C{index * 2 + 1}", "1uF")
         add_component(f"C{index * 2 + 2}", "10nF")
@@ -61,6 +78,21 @@ def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False
     connect("U1", "28", "AGND")
     connect("U2", "1", "+3V3_A")
     connect("U3", "1", "VCM_1V65")
+
+    controller_pins = {
+        ("J2", "1"): "AGND",
+        ("J2", "4"): "ADC_DRDY",
+        ("J2", "5"): "ADC_RESET",
+        ("J2", "12"): "ADC_CS",
+        ("J2", "13"): "ADC_MISO" if wrong_controller_pin_map else "ADC_MOSI",
+        ("J2", "14"): "ADC_MOSI" if wrong_controller_pin_map else "ADC_MISO",
+        ("J3", "1"): "+5V_USB",
+        ("J3", "2"): "AGND",
+        ("J3", "4"): "ADC_CLKIN",
+        ("J3", "14"): "ADC_SCK",
+    }
+    for (ref, pin), net in controller_pins.items():
+        connect(ref, pin, net)
 
     for index, hall in enumerate(HALL_NETS):
         channel = index
@@ -97,7 +129,7 @@ def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False
 
 
 class ArchitectureInvariantTests(unittest.TestCase):
-    def test_current_rev_a_contract_passes(self):
+    def test_current_controller_contract_passes(self):
         path = make_netlist()
         try:
             report = inspect_netlist(path)
@@ -111,10 +143,39 @@ class ArchitectureInvariantTests(unittest.TestCase):
             "grounded_pending_differential_auxiliary_schematic",
         )
         self.assertEqual(report["evidence_class"], "cad_netlist_check")
+        self.assertEqual(report["controller"]["module"], "PJRC Teensy 4.0")
+        self.assertEqual(
+            report["controller"]["adc_pin_map"],
+            {
+                "J2.4": "ADC_DRDY",
+                "J2.5": "ADC_RESET",
+                "J2.12": "ADC_CS",
+                "J2.13": "ADC_MOSI",
+                "J2.14": "ADC_MISO",
+                "J3.4": "ADC_CLKIN",
+                "J3.14": "ADC_SCK",
+            },
+        )
         for channel in report["string_channels"]:
             self.assertEqual(len(channel["signal_path_components"]), 2)
             self.assertTrue(any(x["ref"].startswith("C") for x in channel["signal_path_components"]))
             self.assertTrue(any(x["ref"].startswith("R") for x in channel["signal_path_components"]))
+
+    def test_swapped_teensy_spi_pins_fail(self):
+        path = make_netlist(wrong_controller_pin_map=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "J2 pad 13 must be ADC_MOSI"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_legacy_teensy_41_socket_footprint_fails(self):
+        path = make_netlist(legacy_controller_footprint=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "1x14 socket footprint"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
 
     def test_short_positive_and_negative_input_fails(self):
         path = make_netlist(short_string_pair=True)

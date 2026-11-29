@@ -232,9 +232,9 @@ The next schematic revision will replace the currently grounded spare ADC channe
 
 The project has selected Teensy 4.0 as the controller module. The external ADS131M08, seven independent analog channels, eight-channel 32 kSPS acquisition target, USB-MIDI/MPE behavior, and signal-processing architecture are unchanged. The 4.0 retains the same i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM; its 2 MB flash is sufficient for the current firmware direction, and the design has no requirement for onboard Ethernet or a microSD socket.
 
-### Rev B planned ADC interface
+### Rev B CAD-assigned ADC interface
 
-Use the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pin 12 MISO, and pin 13 SCK. This avoids relying on SPI1 MOSI1 pin 26 and SCK1 pin 27, which are underside pads on Teensy 4.0. Keep pin 23 (MCLK1) for the ADC clock output, pin 2 for DRDY, and pin 3 for RESET/SYNC. Confirm pin mux, clock generation, SPI timing, and DMA behavior in firmware before activating hardware acquisition.
+The controller CAD assigns the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pin 12 MISO, and pin 13 SCK. This avoids relying on SPI1 MOSI1 pin 26 and SCK1 pin 27, which are underside pads on Teensy 4.0. Keep pin 23 (MCLK1) for the ADC clock output, pin 2 for DRDY, and pin 3 for RESET/SYNC. Confirm pin mux, clock generation, SPI timing, and DMA behavior in firmware before activating hardware acquisition.
 
 | Function | Teensy 4.0 pin |
 |---|---:|
@@ -246,8 +246,8 @@ Use the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pi
 | ADC RESET/SYNC | 3 |
 | ADC CLKIN / MCLK1 | 23 |
 
-### Rev A CAD migration warning
+### Teensy 4.0 CAD migration status
 
-The committed Rev A controller schematic and PCB still contain the original two 1×24 socket rows and SPI1 net mapping for Teensy 4.1. They are not a Teensy 4.0 footprint and must not be used to order or fabricate a controller PCB. The next CAD revision must replace them with the correct Teensy 4.0 two-row socket geometry, reassign the ADC nets to SPI0 pins 10–13, retain MCLK1/DRDY/RESET on pins 23/2/3, and add automated pin-to-net/footprint checks. Re-run KiCad ERC, netlist invariants, schematic/PCB parity, and DRC after the migration. The current board remains an unrouted placement study in any case.
+The controller schematic and PCB now use two 1×14 socket rows for Teensy 4.0. The ADC nets are assigned to SPI0 pins 10–13; MCLK1, DRDY, and RESET/SYNC remain on pins 23, 2, and 3. The KiCad netlist checker now verifies the connector footprints and exact signal-to-pad mapping and includes mutations for swapped SPI pins and legacy 1×24 footprints. The PCB remains an unrouted placement study; the CAD migration does not establish mechanical fit, signal integrity, or fabrication readiness.
 
 Implementation detail and acceptance criteria are recorded in [design note 004 — Teensy 4.0 controller selection](design-notes/004-teensy-40-controller.md). PJRC references: [Teensy 4.0 product/specifications and pinout](https://www.pjrc.com/store/teensy40.html), [official Teensy pinout reference](https://www.pjrc.com/teensy/pinout.html).

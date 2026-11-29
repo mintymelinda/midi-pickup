@@ -28,10 +28,71 @@ STRING_CHANNELS = (
 )
 AUXILIARY_PINS = (12, 11)
 REQUIRED_NETS = ("AGND", "+3V3_A", "VCM_1V65")
+TEENSY_40_CONNECTOR_FOOTPRINT = (
+    "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
+)
+TEENSY_40_PIN_MAP = {
+    ("J2", "1"): "AGND",
+    ("J2", "4"): "ADC_DRDY",
+    ("J2", "5"): "ADC_RESET",
+    ("J2", "12"): "ADC_CS",
+    ("J2", "13"): "ADC_MOSI",
+    ("J2", "14"): "ADC_MISO",
+    ("J3", "1"): "+5V_USB",
+    ("J3", "2"): "AGND",
+    ("J3", "4"): "ADC_CLKIN",
+    ("J3", "14"): "ADC_SCK",
+}
 
 
 class InvariantError(ValueError):
     """Raised when exported CAD connectivity violates the design contract."""
+
+
+def validate_controller_pin_map(
+    components: dict[str, dict[str, str]],
+    net_by_pin: dict[tuple[str, str], str],
+) -> dict:
+    """Verify the Teensy 4.0 socket footprints and ADC signal pin assignments."""
+    for ref, row in (("J2", "BOTTOM ROW"), ("J3", "TOP ROW")):
+        component = components.get(ref)
+        if component is None:
+            raise InvariantError(f"Teensy 4.0 connector {ref} is missing")
+        expected_value = f"TEENSY 4.0 {row}"
+        if component["value"] != expected_value:
+            raise InvariantError(
+                f"{ref} must be {expected_value!r}, found {component['value']!r}"
+            )
+        if component["footprint"] != TEENSY_40_CONNECTOR_FOOTPRINT:
+            raise InvariantError(
+                f"{ref} must use the Teensy 4.0 1x14 socket footprint "
+                f"{TEENSY_40_CONNECTOR_FOOTPRINT!r}, found {component['footprint']!r}"
+            )
+
+    for (ref, pin), expected_net in TEENSY_40_PIN_MAP.items():
+        actual_net = net_by_pin.get((ref, pin))
+        if actual_net != expected_net:
+            raise InvariantError(
+                f"Teensy 4.0 pin map mismatch: {ref} pad {pin} must be "
+                f"{expected_net}, found {actual_net!r}"
+            )
+
+    if ("J2", "18") in net_by_pin or ("J2", "19") in net_by_pin:
+        raise InvariantError(
+            "legacy Teensy 4.1 SPI1 assignments remain on J2 pads 18/19"
+        )
+    if any(("J3", str(pin)) in net_by_pin for pin in range(15, 25)):
+        raise InvariantError("legacy Teensy 4.1 J3 pads 15–24 remain connected")
+
+    return {
+        "module": "PJRC Teensy 4.0",
+        "connector_footprint": TEENSY_40_CONNECTOR_FOOTPRINT,
+        "adc_pin_map": {
+            f"{ref}.{pin}": net for (ref, pin), net in TEENSY_40_PIN_MAP.items()
+            if net.startswith("ADC_")
+        },
+        "evidence_class": "cad_netlist_check",
+    }
 
 
 def inspect_netlist(path: Path) -> dict:
@@ -86,6 +147,8 @@ def inspect_netlist(path: Path) -> dict:
     missing = [name for name in REQUIRED_NETS if name not in nodes_by_net]
     if missing:
         raise InvariantError(f"required analog nets are missing: {', '.join(missing)}")
+
+    controller = validate_controller_pin_map(components, net_by_pin)
 
     passive_edges: dict[str, list[tuple[str, str, str]]] = {}
     components_between: dict[frozenset[str], list[tuple[str, str]]] = {}
@@ -187,6 +250,7 @@ def inspect_netlist(path: Path) -> dict:
         "schema_version": 1,
         "evidence_class": "cad_netlist_check",
         "adc": {"reference": ADC_REF, "value": ADC_VALUE},
+        "controller": controller,
         "string_channels": channels,
         "string_adc_input_net_count": len(set(all_string_input_nets)),
         "required_analog_nets": list(REQUIRED_NETS),
@@ -204,6 +268,7 @@ def inspect_netlist(path: Path) -> dict:
             "Checks exported connectivity, not component-value matching or analog performance.",
             "Channel 8 remains grounded in Rev A and is not yet a usable auxiliary input.",
             "PCB is unrouted; this report does not establish fabrication readiness.",
+            "Teensy 4.0 connector pin mapping is CAD-checked, not bench-validated.",
         ],
     }
 
@@ -226,7 +291,7 @@ def main() -> int:
     else:
         print(rendered, end="")
     print(
-        "CAD invariants passed: 7 independent string channels; "
+        "CAD invariants passed: 7 independent string channels; Teensy 4.0 pin map verified; "
         "channel 8 is explicitly grounded pending its auxiliary schematic.",
         file=sys.stderr,
     )
