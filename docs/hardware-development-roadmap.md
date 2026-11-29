@@ -232,4 +232,7 @@ A green workflow means only that the checks configured for that workflow passed.
 ## Execution notes
 
 - **KiCad container baseline:** the first official KiCad 9 container run completed successfully. Its artifact list was empty through the available query, so report publication is being made an explicit CI assertion rather than assumed from a successful upload step.
-- **CAD invariants increment:** the follow-on CI increment exports controller and sensor-strip XML netlists, validates the J1 and ADS131M08 channel maps, VCM/LDO topology, repeated analog component counts, and sensor-strip assignments, and includes mutation tests. Its CI result is pending review in the corresponding pull request.
+- **CAD invariants increment:** [PR #6](https://github.com/mintymelinda/midi-pickup/pull/6) exports controller and sensor-strip XML netlists, validates J1 and ADS131M08 channel maps, the complete seven-channel passive paths, VCM/LDO topology, no-connect markers, repeated component counts, and the DRV5055 SOT-23 pinout. Four mutation tests pass. KiCad 9.0.9, the project checker, and artifact upload all pass on workflow run 13; the six-file artifact was downloaded and inspected.
+
+
+- **Initial CAD findings:** both schematics have zero ERC errors; the warnings are missing project symbol-library configuration and off-grid endpoints. The controller DRC baseline includes five real placement errors around C8/U1, 109 non-blocking library/text warnings, 126 expected unrouted connections, and 199 root-sheet net-name parity warnings. The next board fix is tracked separately so the CI/checker increment remains focused.
