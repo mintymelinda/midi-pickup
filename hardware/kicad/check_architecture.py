@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import deque
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -86,6 +87,39 @@ def inspect_netlist(path: Path) -> dict:
     if missing:
         raise InvariantError(f"required analog nets are missing: {', '.join(missing)}")
 
+    passive_edges: dict[str, list[tuple[str, str, str]]] = {}
+    components_between: dict[frozenset[str], list[tuple[str, str]]] = {}
+    for ref, component in components.items():
+        if not ref.startswith(("C", "R")):
+            continue
+        pin1 = net_by_pin.get((ref, "1"))
+        pin2 = net_by_pin.get((ref, "2"))
+        if not pin1 or not pin2 or pin1 == pin2:
+            continue
+        passive_edges.setdefault(pin1, []).append((pin2, ref, component["value"]))
+        passive_edges.setdefault(pin2, []).append((pin1, ref, component["value"]))
+        components_between.setdefault(frozenset((pin1, pin2)), []).append(
+            (ref, component["value"])
+        )
+
+    def find_signal_path(start: str, end: str) -> list[dict]:
+        queue = deque([(start, [])])
+        visited = {start}
+        while queue:
+            current, path = queue.popleft()
+            if current == end and any(item["ref"].startswith("C") for item in path) and any(
+                item["ref"].startswith("R") for item in path
+            ):
+                return path
+            if len(path) >= 4:
+                continue
+            for next_net, ref, value in passive_edges.get(current, []):
+                if next_net in visited:
+                    continue
+                visited.add(next_net)
+                queue.append((next_net, path + [{"ref": ref, "value": value}]))
+        return []
+
     channels = []
     all_string_input_nets = []
     for string_name, hall_net, p_pin, n_pin in STRING_CHANNELS:
@@ -100,6 +134,24 @@ def inspect_netlist(path: Path) -> dict:
             raise InvariantError(
                 f"{string_name}: an active string input is tied directly to AGND"
             )
+
+        signal_path = find_signal_path(hall_net, p_net)
+        if not signal_path:
+            raise InvariantError(
+                f"{string_name}: {hall_net} does not reach ADS131M08 AIN{STRING_CHANNELS.index((string_name, hall_net, p_pin, n_pin))}P "
+                "through an AC-coupling capacitor and series resistor"
+            )
+        differential_caps = components_between.get(frozenset((p_net, n_net)), [])
+        if not any(ref.startswith("C") for ref, _ in differential_caps):
+            raise InvariantError(
+                f"{string_name}: no differential capacitor connects ADC input nets {p_net} and {n_net}"
+            )
+        bias_resistors = components_between.get(frozenset((n_net, "VCM_1V65")), [])
+        if not any(ref.startswith("R") for ref, _ in bias_resistors):
+            raise InvariantError(
+                f"{string_name}: ADC negative input is not returned to VCM_1V65 through a resistor"
+            )
+
         channels.append({
             "string": string_name,
             "hall_net": hall_net,
@@ -107,6 +159,9 @@ def inspect_netlist(path: Path) -> dict:
             "adc_positive_net": p_net,
             "adc_negative_pin": n_pin,
             "adc_negative_net": n_net,
+            "signal_path_components": signal_path,
+            "differential_capacitors": differential_caps,
+            "negative_bias_resistors": bias_resistors,
         })
         all_string_input_nets.extend((p_net, n_net))
 
