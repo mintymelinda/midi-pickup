@@ -44,12 +44,17 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
+              chmod -R a+rwX /workspace/artifacts/kicad
               kicad-cli sch export netlist --format kicadxml \
-                --output /workspace/artifacts/kicad/controller-netlist.xml \
+                --output /tmp/controller-netlist.xml \
                 rev-a-controller.kicad_sch
               kicad-cli sch export netlist --format kicadxml \
-                --output /workspace/artifacts/kicad/sensor-strip-netlist.xml \
+                --output /tmp/sensor-strip-netlist.xml \
                 rev-a-sensor-strip.kicad_sch
+              cp /tmp/controller-netlist.xml /workspace/artifacts/kicad/
+              cp /tmp/sensor-strip-netlist.xml /workspace/artifacts/kicad/
+              chmod -R a+rX /workspace/artifacts/kicad
+              ls -lah /workspace/artifacts/kicad
             '
 
       - name: Run project electrical invariants
