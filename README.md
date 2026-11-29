@@ -50,7 +50,7 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 channels 0–6 → SPI + DRDY → Teensy 4.0 → seven independent pitch trackers → USB MIDI/MPE. ADC channel 7 is a separate selectable calibration/witness input and never enters pitch tracking.
 
-The Teensy's internal ADCs are not the primary acquisition path in this architecture. The selected controller is Teensy 4.0; its SPI0 pins 10–13 are used in the planned controller pin map so no underside-pad contacts are required for the ADC bus. The Rev A CAD header footprint is still a Teensy 4.1 layout and must be migrated before fabrication.
+The Teensy's internal ADCs are not the primary acquisition path in this architecture. The selected controller is Teensy 4.0; its SPI0 pins 10–13 are used in the planned controller pin map so no underside-pad contacts are required for the ADC bus. The Rev A CAD header footprint is still a Teensy 4.1 layout and must be migrated before fabrication. See [design note 004](hardware/design-notes/004-teensy-40-controller.md) for the controller decision and planned pin map.
 
 **First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. ADC input topology and VCM decisions are documented in [design note 001](hardware/design-notes/001-adc-input-topology.md) and [design note 002](hardware/design-notes/002-vcm-and-input-network.md). The first KiCad controller schematic and un-routed placement study are in [hardware/kicad](hardware/kicad/README.md); these are not fabrication-ready.
 
@@ -275,7 +275,7 @@ The following are intentionally not locked until measured or calculated:
 - Analog input topology and component values.
 - ADS131M08 clock source, reference implementation, PGA gain, filter mode, and exact register configuration.
 - Whether 32 kSPS is the best final rate versus a lower rate with lower filter delay/noise.
-- Exact Teensy pin assignments and SPI clock after validating board pin muxing and DMA implementation.
+- Planned Teensy 4.0 ADC pin assignment is documented in [design note 004](hardware/design-notes/004-teensy-40-controller.md); SPI clock generation, pin-mux configuration, DMA implementation, and timing remain to be validated.
 - Final pitch algorithm and its window/latency settings.
 - PCB dimensions, connectors, shielding, and enclosure.
 
