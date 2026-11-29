@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "filename": "rev-a-controller",
+    "version": 1
+  },
+  "board": {
+    "design_settings": {
+      "defaults": {
+        "board_outline_line_width": 0.05,
+        "copper_line_width": 0.2,
+        "silk_line_width": 0.12
+      }
+    }
+  }
+}
