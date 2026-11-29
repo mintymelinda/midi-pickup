@@ -103,11 +103,11 @@ RISO VCM_RAW VCM_OUT 15
 CRESERVOIR VCM_OUT 0 10u
 RLOAD VCM_OUT 0 100k
 * A 1 mA, 10 ms load pulse stresses the buffer/isolation network.
-ILOAD VCM_OUT 0 PWL(0 0 0.2 0 0.2001 1m 0.21 1m 0.2101 0)
+ILOAD VCM_OUT 0 PWL(0 0 0.5 0 0.5001 1m 0.51 1m 0.5101 0)
 .control
 set wr_singlescale
 set wr_vecnames
-tran 10u 0.5
+tran 10u 0.8
 wrdata /workspace/artifacts/ngspice/opa320/transient.dat v(VCM_DIV) v(VCM_RAW) v(VCM_OUT)
 quit
 .endc
@@ -214,12 +214,21 @@ def main() -> None:
     crossover_hz, phase_deg = unity_gain_crossing(loop_rows)
     phase_margin_deg = 180.0 + phase_deg
 
-    before_load = [row[3] for row in transient_rows if 0.18 <= row[0] < 0.199]
+    pre_load_rows = [row for row in transient_rows if row[0] < 0.49]
+    startup_settle_index = None
+    for index, row in enumerate(pre_load_rows):
+        if all(abs(item[3] - 1.65) <= 0.0165 for item in pre_load_rows[index:]):
+            startup_settle_index = index
+            break
+    if startup_settle_index is None:
+        raise RuntimeError("VCM output did not settle to 1% before the load-step test")
+    startup_settle_s = pre_load_rows[startup_settle_index][0]
+    before_load = [row[3] for row in transient_rows if 0.48 <= row[0] < 0.499]
     baseline = sum(before_load) / len(before_load)
-    pulse_rows = [row for row in transient_rows if 0.2001 <= row[0] <= 0.21]
+    pulse_rows = [row for row in transient_rows if 0.5001 <= row[0] <= 0.51]
     minimum_during_load = min(row[3] for row in pulse_rows)
     droop_v = baseline - minimum_during_load
-    after_release = [row for row in transient_rows if row[0] >= 0.2101]
+    after_release = [row for row in transient_rows if row[0] >= 0.5101]
     settled_index = None
     for index in range(len(after_release)):
         if all(abs(row[3] - baseline) <= 0.01 * 1.65 for row in after_release[index:]):
@@ -227,7 +236,7 @@ def main() -> None:
             break
     if settled_index is None:
         raise RuntimeError("VCM output did not recover to 1% after the load pulse")
-    recovery_s = after_release[settled_index][0] - 0.2101
+    recovery_s = after_release[settled_index][0] - 0.5101
 
     final_divider = transient_rows[-1][1]
     final_raw = transient_rows[-1][2]
@@ -239,6 +248,7 @@ def main() -> None:
         "vcm_divider_final_within_1_percent": abs(final_divider - 1.65) <= 0.0165,
         "vcm_raw_output_final_within_1_percent": abs(final_raw - 1.65) <= 0.0165,
         "vcm_reservoir_final_within_1_percent": abs(final_output - 1.65) <= 0.0165,
+        "vcm_startup_settles_before_300ms": startup_settle_s <= 0.30,
         "load_step_droop_below_100mV": droop_v < 0.1,
         "load_step_recovers_within_2ms": recovery_s <= 0.002,
     }
