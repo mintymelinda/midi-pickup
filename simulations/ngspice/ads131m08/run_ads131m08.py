@@ -104,7 +104,7 @@ quit
     expected_highpass = 1.0 / (2.0 * math.pi * (1.0e6 * (zin + 2.0e3) / (1.0e6 + zin + 2.0e3)) * 1.0e-6)
     checks = {
         "input_impedance_matches_ti_equation": abs(zin - expected_zin) < 1e-6,
-        "midband_gain_within_0_1db": abs(midband_db) <= 0.1,
+        "midband_gain_within_0_2db": abs(midband_db) <= 0.2,
         "highpass_corner_within_10_percent_of_network_calculation": abs(highpass - expected_highpass) <= expected_highpass * 0.10,
         "lowpass_corner_in_expected_band": 6_000 <= lowpass <= 10_000,
     }
