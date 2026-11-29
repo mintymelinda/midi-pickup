@@ -10,7 +10,7 @@ Build one seven-string Hall pickup assembly and controller around:
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.1 for acquisition control, pitch tracking, and native USB MIDI.
 - Seven independent signal paths; ADC channel 8 is reserved for future use (not tied to a string).
-- A single PCB carrying the sensors, analog front end, ADC, power conditioning, and Teensy connections. The exact board outline and mechanical mounting pattern depend on the selected seven-string guitar.
+- A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The guitar-specific sensor-row spacing and final mechanical outline remain open.
 
 The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in the final magnetic circuit remains an engineering assumption until the static field and vibration field at each die have been calculated.
 
@@ -19,7 +19,7 @@ The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in th
 Use these schematic sheets (or equivalent hierarchical blocks):
 
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
-2. **Hall sensor array** — seven DRV5055A2 devices, sensor decoupling, orientation and channel labels.
+2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channel 8 spare.
 5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, ground, and power.
@@ -126,7 +126,7 @@ Reserve optional pads for a future hardware trigger/debug signal, but do not add
 
 ### Functional zones
 
-1. **Sensor edge:** seven Hall sensors placed on the string centerlines and oriented to the required sensing axis. Keep each sensor close to its magnetic pole/return structure. Use a mechanically controlled sensor-to-string and sensor-to-magnet stack-up.
+1. **Sensor interface edge:** place the 2×10 sensor-array connector at the analog-board edge. The Hall sensor strip is not placed on this controller board yet; its seven sensor centerlines and magnetic structures remain adjustable until the target guitar is measured.
 2. **Analog zone:** analog conditioning immediately behind the sensor row. Keep Hall outputs short, matched, and away from USB, SPI, clock, and regulator switching/noise sources.
 3. **ADC zone:** place the ADS131M08 adjacent to the analog conditioning. Keep differential input pairs short and symmetric. Put reference and supply decoupling directly at the relevant pins.
 4. **Digital zone:** place Teensy headers and SPI routing on the opposite side of the ADC where practical. Keep the ADC clock and SPI away from sensor inputs.
@@ -198,3 +198,13 @@ Before fabrication files are considered release-ready:
 - [TI ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08)
 - [PJRC Teensy 4.1](https://www.pjrc.com/store/teensy41.html)
 - [PJRC Teensy schematic diagrams](https://www.pjrc.com/teensy/schematic.html)
+
+## 13. KiCad Rev A controller project
+
+The first component-level schematic and controller-board placement are now in [hardware/kicad](kicad/README.md):
+
+- [KiCad project](kicad/rev-a-controller.kicad_pro)
+- [Controller schematic](kicad/rev-a-controller.kicad_sch)
+- [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
+
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 53 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The Hall sensor strip itself is intentionally not placed; J1 is the adjustable sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
