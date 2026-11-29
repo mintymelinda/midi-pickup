@@ -1,6 +1,6 @@
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface
 
-**Decision status:** Circuit architecture and initial component/value candidates selected for KiCad capture. This note is a design specification, not a claim that the Rev A schematic or PCB has been updated, simulated, or bench-validated. The current schematic still grounds ADS131M08 channel 8 until the dedicated CAD-capture increment replaces that placeholder.
+**Decision status:** Component-level schematic capture is now present in `hardware/kicad/rev-a-controller.kicad_sch`, with a netlist checker enforcing the selector, buffer, differential filter, calibration, and TRRS connectivity. The PCB placement/routing, analog simulation, jack-specific footprint, ESD selection, and bench validation remain outstanding.
 
 ## 1. Functional partition
 
@@ -147,8 +147,10 @@ The analog RC network, source impedance of the physical coil, ADS131M08 digital 
 - A 10 kΩ pull-up and 100 nF capacitor give a nominal 1 ms jack-detect time constant.
 - Each 10 kΩ / 10 nF PWM reconstruction pole has a nominal 1.59 kHz corner before inter-stage loading. Simulate the cascaded response and carrier rejection; verify PWM frequency and timer resolution on Teensy 4.0.
 
-Before fabrication, add:
-- KiCad component-level schematic capture and netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping.
+Before fabrication, complete:
+- PCB footprint placement and schematic-parity review for the new channel-8 components; the TRRS jack footprint is still TBD.
+- ESD part selection and connector-specific pinout verification.
+- KiCad netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping (now implemented in `check_architecture.py`).
 - ngspice transient/AC analyses for the PWM filter, differential buffer, current-limited outputs, switch resistance/leakage, witness source impedance, and ADC input filter.
 - Worst-case resistor/capacitor tolerance sweeps and supply/temperature corners where models support them.
 - ESD part selection and jack-specific pinout verification.
