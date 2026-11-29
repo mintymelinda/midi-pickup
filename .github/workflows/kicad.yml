@@ -1,0 +1,56 @@
+name: KiCad CAD checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kicad-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kicad-cli:
+    name: KiCad 9 ERC and DRC
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare report directory
+        run: mkdir -p artifacts/kicad
+
+      - name: Run KiCad CLI in the official container
+        run: |
+          docker pull kicad/kicad:9.0
+          docker run --rm \
+            --entrypoint /bin/sh \
+            --volume "${{ github.workspace }}:/workspace" \
+            --workdir /workspace/hardware/kicad \
+            kicad/kicad:9.0 -eu -c '
+              kicad-cli version
+              kicad-cli sch erc --format json --severity-all \
+                --output /workspace/artifacts/kicad/controller-erc.json \
+                rev-a-controller.kicad_sch
+              kicad-cli sch erc --format json --severity-all \
+                --output /workspace/artifacts/kicad/sensor-strip-erc.json \
+                rev-a-sensor-strip.kicad_sch
+              kicad-cli pcb drc --format json --severity-all --schematic-parity \
+                --output /workspace/artifacts/kicad/controller-drc.json \
+                rev-a-controller.kicad_pcb
+            '
+
+      - name: Upload KiCad reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-reports
+          path: artifacts/kicad/
+          if-no-files-found: warn
+          retention-days: 14

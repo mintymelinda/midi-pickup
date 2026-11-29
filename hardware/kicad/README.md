@@ -123,6 +123,18 @@ Programmatic checks performed on the committed CAD text:
 
 **Not yet performed:** opening the project in KiCad, ERC, PCB DRC, 3D/mechanical inspection, signal-integrity review, analog simulation, or fabrication output generation. This environment does not currently have KiCad CLI available, so those checks must not be inferred from the text-level checks above.
 
+## Automated KiCad checks
+
+The `.github/workflows/kicad.yml` workflow runs the official `kicad/kicad:9.0` container on pull requests, pushes to `main`, and manual dispatches. It invokes the KiCad CLI directly to generate:
+
+- Controller schematic ERC report.
+- Sensor-strip schematic ERC report.
+- Controller PCB DRC report, including schematic parity checks.
+
+The JSON reports are uploaded as the `kicad-reports` workflow artifact for 14 days, including when a check command fails.
+
+**Current gate behavior:** this is an execution/reporting baseline, not yet a zero-violation gate. The controller PCB is intentionally still unrouted, so DRC will report expected unconnected items. The workflow fails if KiCad cannot load a design or execute a check, but currently records ERC/DRC violations without failing the job. Once the PCB is routed and intentional ERC findings are resolved or documented, tighten the CLI commands with `--exit-code-violations` so new rule violations fail CI.
+
 ## Next CAD tasks
 
 1. Open in KiCad 9 and resolve any import/schema issues.
