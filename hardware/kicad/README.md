@@ -21,15 +21,15 @@ The schematic embeds its custom symbol definitions. Standard passive, SOT-23-5, 
 - Teensy 4.1 USB/VIN 5 V feeds a TI TPS7A2033PDBVR 3.3 V LDO.
 - The LDO's 3.3 V rail supplies the seven Hall sensors (through J1), ADS131M08 AVDD/DVDD, and OPA320.
 - The Teensy's own 3.3 V output is not used to power the sensors.
-- LDO input/output capacitors are 1 µF and 10 µF respectively.
+- LDO input/output capacitors are 2.2 µF X7R (0805) and 10 µF X7R (1206) respectively, to retain margin after DC-bias derating.
 
 ### VCM
 
 - 10 kΩ / 10 kΩ divider from +3V3_A to VCM_DIV.
-- 10 µF + 100 nF divider filtering.
+- 10 µF X7R (1206) + 100 nF divider filtering.
 - TI OPA320AIDBVR unity-gain buffer.
 - 15 Ω output isolation resistor.
-- 10 µF reservoir capacitor after the isolation resistor.
+- 10 µF X7R (1206) reservoir capacitor after the isolation resistor.
 - The buffer feedback is taken before the 15 Ω resistor.
 
 ### Seven independent analog channels
