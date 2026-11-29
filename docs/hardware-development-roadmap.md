@@ -239,3 +239,9 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **Controller PCB parity/placement correction:** [PR #7](https://github.com/mintymelinda/midi-pickup/pull/7) aligns the PCB's 42 named nets with KiCad's root-sheet paths and moves C8 clear of U1 and the Teensy header courtyard. Workflow run 16 passes KiCad CLI, all project invariants, and artifact upload. The latest DRC report has zero violations at error severity; 109 warnings remain (55 silk-text-height and 54 library-footprint mismatch), 126 expected unrouted connections, and 40 intentional no-connect parity notices. This is still not a routed/fabrication-ready board.
+
+
+- **First-pass simulation implementation:** the follow-on ngspice work adds a Dockerized AC sweep of the AC-coupled Hall input and a transient VCM-divider/reservoir startup model. The first VCM model uses an ideal unity buffer and is deliberately limited to passive startup/settling; it does not establish OPA320 stability, noise, or output-drive performance. See [the ngspice simulation README](../simulations/ngspice/README.md). CI will check the simulated -3 dB corners and VCM settling, and retain raw data, logs, JSON, and SVG plots.
+
+
+- **ngspice first-pass CI:** [PR #8](https://github.com/mintymelinda/midi-pickup/pull/8) adds a Dockerized ngspice 39.0 job alongside KiCad in the hardware validation workflow. Workflow run 22 passes both jobs and uploads both artifacts. The input-channel simulation measured 0.6337 Hz high-pass and 8.067 kHz low-pass corners; the ideal-buffer VCM model settled to 1% in 233.5 ms. These results validate the passive first-order calculations only; OPA320 dynamics/noise/stability and sensor/ADC non-ideal models remain future work.
