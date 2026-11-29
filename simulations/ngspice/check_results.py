@@ -137,14 +137,19 @@ def main():
     if not ads_report_path.is_file():
         raise FileNotFoundError(f"ADS131M08 simulation summary is missing: {ads_report_path}")
     ads_report = json.loads(ads_report_path.read_text(encoding="utf-8"))
+    filter_report_path = Path("artifacts/ads131m08-digital-filter/summary.json")
+    if not filter_report_path.is_file():
+        raise FileNotFoundError(f"ADS131M08 digital-filter summary is missing: {filter_report_path}")
+    filter_report = json.loads(filter_report_path.read_text(encoding="utf-8"))
     report = {
-        "status": "passed" if all(checks.values()) and ads_report.get("status") == "passed" else "failed",
+        "status": "passed" if all(checks.values()) and ads_report.get("status") == "passed" and filter_report.get("status") == "passed" else "failed",
         "evidence_class": "simulation",
         "model_scope": [
             "Ideal Hall voltage source with 1 V AC small-signal stimulus",
             "Legacy first-pass AC deck uses 330 kOhm, the high-resolution-mode ADS131M08 differential input impedance at 8.192 MHz CLKIN",
             "ADS131M08 clock-dependent average input loading is separately modeled for high-resolution, low-power, and very-low-power modes in ads131m08/summary.json",
-            "ADS131M08 model is a time-averaged switched-capacitor equivalent; edge-resolved charge kickback, internal PGA/modulator, and digital filtering are not modeled",
+            "ADS131M08 input-loading model is a time-averaged switched-capacitor equivalent; edge-resolved charge kickback and internal PGA/modulator are not modeled",
+            "ADS131M08 digital-filter summary separately calculates the datasheet sinc3 FIR response, group delay, and startup settling; it does not model modulator noise or SPI/firmware latency",
             "Ideal unity-gain VCM buffer in the passive startup deck; OPA320 dynamics/noise/stability are reported separately by the vendor-model testbench",
             "No DRV5055 output impedance/noise or PCB parasitics",
         ],
@@ -160,6 +165,7 @@ def main():
         },
         "checks": checks,
         "ads131m08_input_loading": ads_report,
+        "ads131m08_digital_filter": filter_report,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.plot_dir.mkdir(parents=True, exist_ok=True)

@@ -216,10 +216,11 @@ A green workflow means only that the checks configured for that workflow passed.
 1. Confirm the KiCad report artifact is actually downloadable; inspect the ERC/DRC findings.
 2. Add CAD/netlist architecture invariants and a design-summary report.
 3. Add ngspice simulation infrastructure and the first VCM/input-channel testbenches.
-4. Add the Teensy build and host-side ADS131M08 model/tests.
-5. Establish the synthetic signal corpus and pitch benchmark harness.
-6. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions.
-7. Add manufacturing exports only after the electrical and mechanical release gates can be enforced.
+4. Model the ADS131M08 sinc³ digital-filter response, group delay, and startup settling at candidate data rates; combine it with the simulated analog input response and quantify the seven-string bandwidth/latency trade-off.
+5. Add the Teensy build and host-side ADS131M08 model/tests, including DRDY timing, frame parsing, and bounded buffering.
+6. Establish the synthetic signal corpus and pitch benchmark harness, using the ADC's actual output cadence and filter delay in the latency budget.
+7. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions.
+8. Add manufacturing exports only after the electrical and mechanical release gates can be enforced.
 
 ## Related design references
 
