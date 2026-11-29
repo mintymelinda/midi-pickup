@@ -227,3 +227,9 @@ A green workflow means only that the checks configured for that workflow passed.
 - [Rev A hardware design](../hardware/README.md)
 - [KiCad project and validation status](../hardware/kicad/README.md)
 - [VCM and input-network design note](../hardware/design-notes/002-vcm-and-input-network.md)
+
+
+## Execution notes
+
+- **KiCad container baseline:** the first official KiCad 9 container run completed successfully. Its artifact list was empty through the available query, so report publication is being made an explicit CI assertion rather than assumed from a successful upload step.
+- **CAD invariants increment:** the follow-on CI increment exports controller and sensor-strip XML netlists, validates the J1 and ADS131M08 channel maps, VCM/LDO topology, repeated analog component counts, and sensor-strip assignments, and includes mutation tests. Its CI result is pending review in the corresponding pull request.
