@@ -129,7 +129,7 @@ def make_netlist(
 
 
 class ArchitectureInvariantTests(unittest.TestCase):
-    def test_current_rev_a_contract_passes(self):
+    def test_current_controller_contract_passes(self):
         path = make_netlist()
         try:
             report = inspect_netlist(path)
