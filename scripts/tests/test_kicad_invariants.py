@@ -63,6 +63,10 @@ def fixture_paths(directory):
     add("AGND", ("U3", 2))
     add("VCM_BUF_RAW", ("U2", 1), ("U2", 4), ("R3", 1))
     add("VCM_1V65", ("R3", 2))
+    add("unconnected-(U1-REFIN-Pad14)", ("U1", 14))
+    add("unconnected-(U1-XTAL2-Pad22)", ("U1", 22))
+    add("unconnected-(U1-NC-Pad27)", ("U1", 27))
+    add("unconnected-(U3-NC-Pad4)", ("U3", 4))
 
     hall_order = ["HALL_HE", "HALL_B", "HALL_G", "HALL_D", "HALL_A", "HALL_LE", "HALL_LB"]
     adc_pins = {0: (29, 30), 1: (32, 31), 2: (1, 2), 3: (4, 3), 4: (5, 6), 5: (8, 7), 6: (9, 10)}
