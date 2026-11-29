@@ -1439,8 +1439,6 @@
 (label "+5V_USB" (at 367.380 160.790 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "00000000-0000-4000-8000-0000000001b5"))
 (label "AGND" (at 367.380 163.330 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "00000000-0000-4000-8000-0000000001b6"))
 (label "ADC_CLKIN" (at 367.380 168.410 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "00000000-0000-4000-8000-0000000001b8"))
-(label "AGND" (at 367.380 193.810 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "00000000-0000-4000-8000-0000000001c2"))
-(label "AGND" (at 367.380 219.210 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "00000000-0000-4000-8000-0000000001cc"))
   (no_connect (at 62.620 50.540) (uuid "00000000-0000-4000-8000-00000000000b"))
 (no_connect (at 315.240 124.760) (uuid "00000000-0000-4000-8000-000000000048"))
 (no_connect (at 315.240 132.380) (uuid "00000000-0000-4000-8000-00000000004b"))
