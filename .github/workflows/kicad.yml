@@ -29,7 +29,11 @@ jobs:
       - name: Run KiCad CLI in the official container
         run: |
           docker pull kicad/kicad:9.0
+          mkdir -p /tmp/kicad-home
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp/kicad-home \
+            --env XDG_CONFIG_HOME=/tmp/kicad-home/.config \
             --entrypoint /bin/sh \
             --volume "${{ github.workspace }}:/workspace" \
             --workdir /workspace/hardware/kicad \
@@ -44,7 +48,28 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
+              kicad-cli sch export netlist --format kicadxml \
+                --output /workspace/artifacts/kicad/controller-netlist.xml \
+                rev-a-controller.kicad_sch
+              kicad-cli sch export netlist --format kicadxml \
+                --output /workspace/artifacts/kicad/sensor-strip-netlist.xml \
+                rev-a-sensor-strip.kicad_sch
+              ls -lah /workspace/artifacts/kicad
             '
+
+      - name: Run project electrical invariants
+        run: |
+          python3 -m unittest discover -s scripts/tests -v
+          python3 scripts/check_kicad_invariants.py \
+            --controller artifacts/kicad/controller-netlist.xml \
+            --sensor-strip artifacts/kicad/sensor-strip-netlist.xml \
+            --report artifacts/kicad/design-invariants.json
+          test -s artifacts/kicad/controller-erc.json
+          test -s artifacts/kicad/sensor-strip-erc.json
+          test -s artifacts/kicad/controller-drc.json
+          test -s artifacts/kicad/controller-netlist.xml
+          test -s artifacts/kicad/sensor-strip-netlist.xml
+          test -s artifacts/kicad/design-invariants.json
 
       - name: Upload KiCad reports
         if: always()
@@ -52,5 +77,5 @@ jobs:
         with:
           name: kicad-reports
           path: artifacts/kicad/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
