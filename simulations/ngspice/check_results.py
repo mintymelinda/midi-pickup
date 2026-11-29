@@ -133,14 +133,18 @@ def main():
         "vcm_buffer_output_final_v": abs(final_output - 1.65) <= 0.0165,
         "vcm_output_settles_before_0_30s": settle_s <= 0.30,
     }
+    ads_report_path = args.report.parent / "ads131m08" / "summary.json"
+    ads_report = json.loads(ads_report_path.read_text(encoding="utf-8")) if ads_report_path.is_file() else None
     report = {
-        "status": "passed" if all(checks.values()) else "failed",
+        "status": "passed" if all(checks.values()) and (ads_report is None or ads_report.get("status") == "passed") else "failed",
         "evidence_class": "simulation",
         "model_scope": [
             "Ideal Hall voltage source with 1 V AC small-signal stimulus",
-            "330 kOhm differential ADC input impedance assumption",
-            "Ideal unity-gain VCM buffer; OPA320 dynamics/noise/stability are not modeled",
-            "No DRV5055 output impedance/noise or ADS131M08 switched-capacitor behavior",
+            "Legacy first-pass AC deck uses 330 kOhm, the high-resolution-mode ADS131M08 differential input impedance at 8.192 MHz CLKIN",
+            "ADS131M08 clock-dependent average input loading is separately modeled for high-resolution, low-power, and very-low-power modes in ads131m08/summary.json",
+            "ADS131M08 model is a time-averaged switched-capacitor equivalent; edge-resolved charge kickback, internal PGA/modulator, and digital filtering are not modeled",
+            "Ideal unity-gain VCM buffer in the passive startup deck; OPA320 dynamics/noise/stability are reported separately by the vendor-model testbench",
+            "No DRV5055 output impedance/noise or PCB parasitics",
         ],
         "input_channel": {
             "midband_gain_db_at_near_100_hz": midband_db,
@@ -153,6 +157,7 @@ def main():
             "output_settling_time_to_1_percent_s": settle_s,
         },
         "checks": checks,
+        "ads131m08_input_loading": ads_report,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.plot_dir.mkdir(parents=True, exist_ok=True)
