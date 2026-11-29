@@ -79,6 +79,8 @@ Use the ADS131M08 internal 1.2 V reference initially. REFIN is left unconnected;
 
 The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation.
 
+The channel-8 calibration/witness path, TMUX1136 break-before-make selector, symmetric differential input, buffered PWM-derived calibration source, TRRS module detection, and Teensy 4.0 enclosure-control pin map are specified in [design note 005](design-notes/005-channel-8-diagnostics.md). This is the selected circuit architecture for the next CAD capture; the current Rev A schematic still grounds channel 8 and must not be treated as having this circuit implemented.
+
 ## 6. Filtering and protection
 
 Each of the seven channels needs matched analog bandwidth and anti-alias conditioning. The DRV5055 has a nominal 20 kHz sensing bandwidth; the ADC target output rate is 32 kSPS/channel.

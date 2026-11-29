@@ -53,6 +53,8 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - ADS131M08 in TQFP-32.
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
 - Channel 8 (AIN7P/AIN7N) is currently tied to AGND in Rev A. This is a temporary CAD placeholder only; it is not yet a functional calibration or witness input. The approved target is a selectable, symmetric differential auxiliary path.
+
+The selected channel-8 circuit and enclosure interface are specified in [design note 005](../design-notes/005-channel-8-diagnostics.md): TMUX1136 dual-pole break-before-make source selection, symmetric 1 kΩ / 1 MΩ differential legs and 10 nF C0G filter, OPA2320 buffered/current-limited complementary calibration outputs, TRRS witness coil/module ID/jack detect, and encoder/OLED GPIO mapping. **This specification is not yet captured in the KiCad schematic or PCB.** The grounded channel-8 placeholder and its architecture-checker expectation remain in force until the CAD capture is complete. The new `auxiliary_design_contract.py` and `test_auxiliary_design_contract.py` provide executable pin-map and first-order calculation checks; these are design-contract tests, not KiCad netlist or analog simulation evidence.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
