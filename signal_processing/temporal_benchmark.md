@@ -47,3 +47,22 @@ zero-padded analog/ADC frequency response. Crosstalk is a controlled scenario,
 not a measured property. Host timings are not Teensy 4.1 measurements. The
 DRV5055A2 transfer function, string mechanics, magnet geometry, and real noise
 remain unvalidated.
+
+## Initial CI baseline
+
+The first passing temporal run reports the following controlled synthetic
+results for the simple RMS gate:
+
+| Scenario | Onset delay | Release delay | Missed active frames | False active frames |
+|---|---:|---:|---:|---:|
+| Open low B | 12.05 ms | 60.05 ms | 1.33% | 6.25% |
+| Seven-string chord | 16.05 ms median | 54.05 ms median | 1.87% | 7.5–8.75% per channel |
+| Noise-only negative control | — | — | — | 0% |
+
+The open-low-B YIN median absolute pitch error with the 64 ms window is
+22.81 cents in this run. This is notably worse than the first benchmark's
+128 ms window, and is a real latency/accuracy trade-off to investigate rather
+than something to hide. The two-note transition sequence has a 19.7% false-
+active frame rate, showing that the simple gate can bridge the inter-note gap.
+These numbers are synthetic baselines from one deterministic fixture set, not
+production acceptance claims.
