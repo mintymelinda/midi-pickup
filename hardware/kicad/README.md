@@ -163,3 +163,12 @@ The KiCad workflow exports XML netlists from both schematics and runs [check_kic
 Host-side unit tests include deliberate netlist mutations to demonstrate that incorrect channel assignments, connector pinout changes, and component-count changes are rejected. The KiCad PCB DRC command separately enables schematic parity; the Python checks validate the schematic netlist, not copper routing or analog performance.
 
 The workflow now checks that every expected report/netlist exists and is non-empty before upload, and the upload action treats missing files as an error. This closes the gap where an apparently successful KiCad job could otherwise produce no downloadable evidence.
+
+
+## 15. First real ERC/DRC report review
+
+The KiCad 9.0.9 report artifact from the first successful netlist/invariant workflow run was inspected. Both schematics have zero ERC errors. Their warnings are currently limited to off-grid symbol endpoints and the missing project symbol-library configuration (114 controller warnings; 34 sensor-strip warnings).
+
+The controller PCB report has 5 DRC errors: two shorting-item findings, two solder-mask bridge findings, and one courtyard overlap, all caused by the C8 decoupling capacitor being placed too close to U1. It also reports 126 unconnected items, expected for the intentionally unrouted board. The remaining 109 DRC findings are warnings: 55 footprint silk-text-height warnings and 54 library-footprint mismatch warnings.
+
+The 199 schematic-parity warnings are caused primarily by the PCB using bare net names while the root-sheet schematic netlist uses slash-prefixed hierarchical names, plus explicit no-connect pseudo-nets. The follow-up board revision aligns PCB net names with the root-sheet path and moves C8 clear of U1. These fixes must be rechecked by KiCad DRC; they are not considered validated until that run completes.
