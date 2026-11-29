@@ -35,7 +35,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   midi-pickup-ngspice sh ./simulations/ngspice/run.sh
 ~~~
 
-CI runs the same commands and uploads raw data, ngspice logs, a JSON summary, and SVG plots as the `ngspice-results` artifact.
+CI runs the same commands and uploads raw data, ngspice logs and version, a JSON summary, and SVG plots as the `ngspice-results` artifact.
 
 ## Evidence policy
 
