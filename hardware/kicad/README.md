@@ -8,7 +8,7 @@
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
-- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 53 footprints and the schematic netlist (42 named nets); no copper tracks yet.
+- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 55 footprints and the schematic netlist (42 named nets); no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
@@ -53,6 +53,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - Channel 8 (AIN7P/AIN7N) is tied to AGND and reserved/disabled.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
+- R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
 - AVDD and DVDD each have 1 µF local bypassing.
 - CAP has 220 nF to the common ground plane.
 - 8.192 MHz CLKIN is the current clock candidate; 32 kSPS/channel remains the target.
