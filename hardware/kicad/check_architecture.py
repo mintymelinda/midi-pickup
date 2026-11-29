@@ -60,7 +60,7 @@ def inspect_netlist(path: Path) -> dict:
     net_by_pin: dict[tuple[str, str], str] = {}
     nodes_by_net: dict[str, list[tuple[str, str]]] = {}
     for net in root.findall("./nets/net"):
-        name = net.get("name")
+        name = (net.get("name") or "").lstrip("/")
         if not name:
             raise InvariantError("net without a name in exported netlist")
         nodes = []
