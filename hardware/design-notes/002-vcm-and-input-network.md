@@ -150,6 +150,7 @@ The connector does not force the final product to use a separate sensor PCB. If 
 - Confirm OPA320 stability with the chosen output resistor and VCM capacitor footprint/value.
 - Run full noise and headroom calculations with the calculated magnetic modulation.
 - Confirm the 32 kSPS digital filter response, group delay, and input RC response together.
+- The ADS131M08 input-loading simulation currently represents the datasheet average impedance only; an edge-resolved kickback model would require a TI-published sampling-capacitance/switching model or measured input-current data.
 - Confirm the Teensy 4.1 MCLK1/SPI clock-tree implementation and exact header pin numbering before finalizing the controller schematic.
 - Complete ERC/DRC with the actual KiCad symbol/footprint libraries.
 - Keep the sensor-row mechanical dimensions and controller/sensor board interconnect provisional until the target instrument is measured.
