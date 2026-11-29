@@ -232,9 +232,9 @@ The next schematic revision will replace the currently grounded spare ADC channe
 
 The project has selected Teensy 4.0 as the controller module. The external ADS131M08, seven independent analog channels, eight-channel 32 kSPS acquisition target, USB-MIDI/MPE behavior, and signal-processing architecture are unchanged. The 4.0 retains the same i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM; its 2 MB flash is sufficient for the current firmware direction, and the design has no requirement for onboard Ethernet or a microSD socket.
 
-### Rev B planned ADC interface
+### Rev B CAD-assigned ADC interface
 
-Use the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pin 12 MISO, and pin 13 SCK. This avoids relying on SPI1 MOSI1 pin 26 and SCK1 pin 27, which are underside pads on Teensy 4.0. Keep pin 23 (MCLK1) for the ADC clock output, pin 2 for DRDY, and pin 3 for RESET/SYNC. Confirm pin mux, clock generation, SPI timing, and DMA behavior in firmware before activating hardware acquisition.
+The controller CAD assigns the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pin 12 MISO, and pin 13 SCK. This avoids relying on SPI1 MOSI1 pin 26 and SCK1 pin 27, which are underside pads on Teensy 4.0. Keep pin 23 (MCLK1) for the ADC clock output, pin 2 for DRDY, and pin 3 for RESET/SYNC. Confirm pin mux, clock generation, SPI timing, and DMA behavior in firmware before activating hardware acquisition.
 
 | Function | Teensy 4.0 pin |
 |---|---:|
