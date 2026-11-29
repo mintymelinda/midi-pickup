@@ -55,6 +55,7 @@ DESIGN = {
     "calibration_series_ohm": 10_000.0,
     "module_id_pullup_ohm": 10_000.0,
     "module_id_resistor_ohm": 10_000.0,
+    "shield_ground_ohm": 100.0,
     "jack_detect_pullup_ohm": 10_000.0,
     "jack_detect_cap_f": 100e-9,
     "pwm_filter_r_ohm": 10_000.0,
@@ -74,7 +75,7 @@ def calibration_fault_current_a() -> float:
 
 def module_id_voltage_v() -> float:
     pullup = DESIGN["module_id_pullup_ohm"]
-    ident = DESIGN["module_id_resistor_ohm"]
+    ident = DESIGN["module_id_resistor_ohm"] + DESIGN["shield_ground_ohm"]
     return DESIGN["analog_supply_v"] * ident / (pullup + ident)
 
 
