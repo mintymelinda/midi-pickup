@@ -49,7 +49,7 @@ Seven linear Hall sensors + seven localized magnetic sensing regions → seven i
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
-**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the proposed power tree, differential Hall-to-ADC input topology, schematic sheet breakdown, PCB placement/routing zones, and calculations required before fabrication release. This is a design plan, not released CAD.
+**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. The current ADC input topology candidate and its full-scale correction are documented in [hardware/design-notes/001-adc-input-topology.md](hardware/design-notes/001-adc-input-topology.md). These are design notes, not released CAD.
 
 ## 3. Hall pickup and analog front end
 
