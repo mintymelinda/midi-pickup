@@ -97,9 +97,9 @@ class Netlist:
 
     def require_unconnected(self, ref: str, pin: int | str, errors: list[str]):
         actual = self.net_for(ref, pin)
-        if actual is not None:
+        if actual is None or not actual.startswith("unconnected-"):
             errors.append(
-                f"{self.path.name}: {ref}.{pin} must be unconnected, got net {actual!r}"
+                f"{self.path.name}: {ref}.{pin} must have an explicit no-connect marker, got {actual!r}"
             )
 
     def require_value_count(
