@@ -57,7 +57,11 @@ def make_netlist(
         add_component(f"C{index * 2 + 2}", "10nF")
         add_component(f"R{index * 2 + 1}", "1k")
         add_component(f"R{index * 2 + 2}", "1k")
-    for ref, value in (("U4", "TMUX1136DGS"), ("U5", "OPA2320AIDR"), ("J4", "TRRS WITNESS JACK - FOOTPRINT TBD")):
+    for ref, value in (
+        ("U4", "TMUX1136DGS"), ("U5", "OPA2320AIDR"),
+        ("J4", "TRRS WITNESS JACK - FOOTPRINT TBD"),
+        ("J5", "ENCODER 1"), ("J6", "ENCODER 2"), ("J7", "OLED I2C"),
+    ):
         add_component(ref, value)
     for ref, value in {
         "R200": "1k", "R201": "1k", "R202": "1M", "R203": "1M",
@@ -66,6 +70,10 @@ def make_netlist(
         "R212": "10k", "R213": "100R", "R214": "10k",
         "C200": "10nF C0G", "C201": "10nF", "C202": "10nF", "C203": "100nF",
         "C204": "1nF", "C205": "100nF", "C206": "100nF", "C207": "100nF",
+        "R220": "1k", "R221": "1k", "R222": "1k", "R223": "1k", "R224": "1k", "R225": "1k",
+        "R230": "10k", "R231": "10k", "R232": "10k", "R233": "10k", "R234": "10k", "R235": "10k",
+        "C230": "10nF", "C231": "10nF", "C232": "10nF", "C233": "10nF", "C234": "10nF", "C235": "10nF",
+        "R240": "4.7k", "R241": "4.7k",
     }.items():
         add_component(ref, value)
 
@@ -105,6 +113,9 @@ def make_netlist(
         ("J3", "10"): "AUX_SOURCE_SEL",
         ("J3", "11"): "JACK_DETECT_N",
         ("J3", "12"): "MODULE_ID",
+        ("J2", "6"): "ENC1_A", ("J2", "7"): "ENC1_B", ("J2", "8"): "ENC1_SW",
+        ("J2", "9"): "ENC2_A", ("J2", "10"): "ENC2_B", ("J2", "11"): "ENC2_SW",
+        ("J3", "8"): "OLED_SDA", ("J3", "9"): "OLED_SCL",
     }
     for (ref, pin), net in controller_pins.items():
         connect(ref, pin, net)
@@ -136,6 +147,9 @@ def make_netlist(
         "U4": {1:"AUX_SOURCE_SEL",2:"CAL_SW_P",3:"AGND",4:"CAL_SW_N",5:"AUX_SOURCE_SEL",6:"MUX_D2",7:"WITNESS_MUX_N",8:"+3V3_A",9:"WITNESS_MUX_P",10:"MUX_D1"},
         "U5": {1:"CAL_P",2:"CAL_P",3:"CAL_F2",4:"AGND",5:"VCM_1V65",6:"CAL_INV_SUM",7:"CAL_N",8:"+3V3_A"},
         "J4": {1:"WITNESS_P",2:"WITNESS_N",3:"MODULE_ID",4:"SHIELD",5:"JACK_DETECT_N"},
+        "J5": {1:"ENC1_A_PANEL",2:"ENC1_B_PANEL",3:"ENC1_SW_PANEL",4:"AGND"},
+        "J6": {1:"ENC2_A_PANEL",2:"ENC2_B_PANEL",3:"ENC2_SW_PANEL",4:"AGND"},
+        "J7": {1:"+3V3_A",2:"AGND",3:"OLED_SDA",4:"OLED_SCL"},
     }
     for ref, pins in aux_connections.items():
         for pin, net in pins.items():
@@ -154,6 +168,16 @@ def make_netlist(
         "C203": ("MODULE_ID", "AGND"), "C204": ("SHIELD", "AGND"),
         "C205": ("JACK_DETECT_N", "AGND"), "C206": ("+3V3_A", "AGND"),
         "C207": ("+3V3_A", "AGND"),
+        "R220": ("ENC1_A_PANEL", "ENC1_A"), "R221": ("ENC1_B_PANEL", "ENC1_B"),
+        "R222": ("ENC1_SW_PANEL", "ENC1_SW"), "R223": ("ENC2_A_PANEL", "ENC2_A"),
+        "R224": ("ENC2_B_PANEL", "ENC2_B"), "R225": ("ENC2_SW_PANEL", "ENC2_SW"),
+        "R230": ("+3V3_A", "ENC1_A"), "R231": ("+3V3_A", "ENC1_B"),
+        "R232": ("+3V3_A", "ENC1_SW"), "R233": ("+3V3_A", "ENC2_A"),
+        "R234": ("+3V3_A", "ENC2_B"), "R235": ("+3V3_A", "ENC2_SW"),
+        "C230": ("ENC1_A", "AGND"), "C231": ("ENC1_B", "AGND"),
+        "C232": ("ENC1_SW", "AGND"), "C233": ("ENC2_A", "AGND"),
+        "C234": ("ENC2_B", "AGND"), "C235": ("ENC2_SW", "AGND"),
+        "R240": ("+3V3_A", "OLED_SDA"), "R241": ("+3V3_A", "OLED_SCL"),
     }
     for ref, (net1, net2) in passive_connections.items():
         connect(ref, "1", net1)
@@ -200,12 +224,15 @@ class ArchitectureInvariantTests(unittest.TestCase):
             },
         )
         self.assertEqual(
-            report["controller"]["auxiliary_gpio_map"],
+            report["controller"]["controller_ui_gpio_map"],
             {
                 "J3.7": "CAL_PWM",
                 "J3.10": "AUX_SOURCE_SEL",
                 "J3.11": "JACK_DETECT_N",
                 "J3.12": "MODULE_ID",
+                "J2.6": "ENC1_A", "J2.7": "ENC1_B", "J2.8": "ENC1_SW",
+                "J2.9": "ENC2_A", "J2.10": "ENC2_B", "J2.11": "ENC2_SW",
+                "J3.8": "OLED_SDA", "J3.9": "OLED_SCL",
             },
         )
         for channel in report["string_channels"]:
