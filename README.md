@@ -49,6 +49,8 @@ Seven linear Hall sensors + seven localized magnetic sensing regions → seven i
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
+**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the proposed power tree, differential Hall-to-ADC input topology, schematic sheet breakdown, PCB placement/routing zones, and calculations required before fabrication release. This is a design plan, not released CAD.
+
 ## 3. Hall pickup and analog front end
 
 ### Selected sensing direction
@@ -115,7 +117,7 @@ Each channel is expected to provide:
 
 The front-end design is not yet a finalized schematic. Do not assume that the Hall sensor's VCC/2 output can be connected directly to an ADS131M08 input, or that a simple 1.65 V single-ended bias is automatically correct. Design the differential input range, common-mode limits, PGA settings, analog supply, reference, and input network directly from both devices' datasheets.
 
-Two quad op-amp packages provide enough channels for seven sensors, with one spare, but the final amplifier must be selected after calculating noise, gain-bandwidth, input/output headroom, supply range, output drive, and stability with the ADC input network. MCP6004 remains an unselected candidate only.
+The first-pass design will use the ADS131M08's per-channel PGA and avoid adding fixed external gain before the sensor signal and noise budget are bounded. Reserve footprints/options for external buffering or active filtering if calculations show they are needed; no op-amp has been selected.
 
 The analog layout should keep sensor outputs short, separate sensitive analog routing from USB/SPI/digital switching, provide a deliberate analog/digital grounding strategy, and decouple the sensors, ADC reference, and supplies per datasheet guidance.
 
@@ -146,7 +148,7 @@ Each string has an independent state machine and tracker:
 - Note release detection.
 - Confidence/quality tracking.
 
-Use a hybrid periodicity detector. YIN/autocorrelation-style methods are candidates; benchmark alternatives on real pickup recordings, especially low B and low E fundamentals, strong second harmonics, muted strings, vibrato, and simultaneous notes. Avoid committing to one algorithm until the fixture tests demonstrate accuracy and latency.
+Use a hybrid periodicity detector. YIN/autocorrelation-style methods are candidates; benchmark alternatives on real pickup recordings, especially low B and low E fundamentals, strong second harmonics, muted strings, vibrato, and simultaneous notes. Avoid committing to one algorithm until recorded-signal tests and analytical benchmarks demonstrate accuracy and latency.
 
 The note number should normally remain fixed while a note is bent. Continuous pitch movement is represented by pitch-wheel messages, not repeated semitone note retriggers.
 
@@ -224,7 +226,7 @@ Prioritize Note Off and Note On lifecycle events over redundant bend updates. Co
 | Simultaneous strings | 7 |
 | ADC channels | 7 active, 1 spare |
 | ADC output data rate | 32 kSPS/channel |
-| Aggregate channel sample rate | 192 kSPS |
+| Aggregate channel sample rate | 224 kSPS |
 | USB output | Class-compliant USB MIDI |
 | MIDI expression | Independent pitch bend per string |
 | Member channels | 2–8 |
