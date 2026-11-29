@@ -172,18 +172,23 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
         above_count = below_count = 0
         frames = []
         for end, frame in _frame_sequence(samples, channel):
-            rms = float(np.sqrt(np.mean(np.square(frame, dtype=np.float64))))
+            # Use only the newest hop for activity decisions. The full pitch
+            # window is intentionally longer and must not smear release timing.
+            gate_samples = frame[-HOP_SIZE:]
+            rms = float(np.sqrt(np.mean(np.square(gate_samples, dtype=np.float64))))
             active, above_count, below_count = _activity_state(rms, active, above_count, below_count)
             center_input_time = ((end - (WINDOW_SIZE + 1) / 2.0) / SAMPLE_RATE) - GROUP_DELAY_S
-            expected = _ground_truth_at(events, center_input_time)
+            available_time = end / SAMPLE_RATE + GROUP_DELAY_S
+            expected_pitch = _ground_truth_at(events, center_input_time)
+            expected_activity = _ground_truth_at(events, available_time)
             row = {
                 "end_sample": end,
-                "available_time_s": end / SAMPLE_RATE + GROUP_DELAY_S,
+                "available_time_s": available_time,
                 "center_input_time_s": center_input_time,
                 "rms": rms,
                 "detected_active": active,
-                "expected_active": expected is not None,
-                "expected_f0_hz": expected["f0_hz"] if expected else None,
+                "expected_active": expected_activity is not None,
+                "expected_f0_hz": expected_pitch["f0_hz"] if expected_pitch else None,
                 "trackers": {},
             }
             if active:
@@ -198,7 +203,8 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
                     }
             frames.append(row)
 
-        scored = [row for row in frames if row["expected_active"]]
+        activity_scored = [row for row in frames if row["expected_active"]]
+        pitch_scored = [row for row in frames if row["expected_f0_hz"] is not None]
         false = [row for row in frames if not row["expected_active"]]
         active_frames = [row for row in frames if row["detected_active"]]
         onset_delays = []
@@ -213,7 +219,7 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
 
         tracker_summary = {}
         for name in ("yin_fft", "harmonic_summation"):
-            pitch_rows = [row["trackers"][name] for row in scored if name in row["trackers"] and row["trackers"][name]["estimate_hz"] is not None]
+            pitch_rows = [row["trackers"][name] for row in pitch_scored if name in row["trackers"] and row["trackers"][name]["estimate_hz"] is not None]
             errors = [abs(row["error_cents"]) for row in pitch_rows if row["error_cents"] is not None]
             times = [row["processing_time_us"] for row in pitch_rows]
             tracker_summary[name] = {
@@ -223,8 +229,8 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
                 "max_processing_time_us": max(times) if times else None,
             }
 
-        expected_active_frames = len(scored)
-        missed_frames = sum(1 for row in scored if not row["detected_active"])
+        expected_active_frames = len(activity_scored)
+        missed_frames = sum(1 for row in activity_scored if not row["detected_active"])
         false_positive_frames = sum(1 for row in false if row["detected_active"])
         channel_reports.append({
             "channel": channel,

@@ -24,8 +24,10 @@ can be acted upon are not interchangeable.
 
 ## Baseline detector
 
-A common RMS gate uses a 0.035 normalized-sample threshold, two consecutive
-above-threshold frames to open, and three below-threshold frames to close.
+A common RMS gate measures only the newest 8 ms hop, using a 0.035
+normalized-sample threshold, two consecutive above-threshold frames to open,
+and three below-threshold frames to close. The full 64 ms window is reserved
+for pitch estimation so its historical samples do not smear activity release.
 This is intentionally simple baseline logic, not a production-tuned detector.
 It does not claim calibrated confidence or universal sympathetic-string
 rejection.
