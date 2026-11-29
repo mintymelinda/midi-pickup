@@ -127,14 +127,14 @@ The analog layout should keep sensor outputs short, separate sensitive analog ro
 
 ### Acquisition
 
-- Configure ADS131M08 for seven active channels and the selected 32 kSPS output data rate.
+- Configure ADS131M08 for eight simultaneous channels: seven strings plus the selected auxiliary diagnostic source, at the target 32 kSPS output data rate.
 - Use DRDY to identify completed conversion frames.
 - Read complete channel frames over SPI using DMA where practical.
 - Timestamp or sequence frames so the seven simultaneous samples remain aligned.
 - Use bounded double/ring buffers. Acquisition must not wait for pitch processing.
 - Detect and report missed DRDY events, SPI overruns, buffer overruns, clipping, and ADC faults.
 
-At 32 kSPS, seven channels produce 224,000 channel samples/second. The transport and processing budget must be measured on the actual Teensy implementation.
+At 32 kSPS, all eight channels produce 256,000 channel samples/second (224,000 string samples plus 32,000 auxiliary samples). The transport and processing budget must be measured on the actual Teensy implementation.
 
 ### Per-string signal processing
 
@@ -226,7 +226,7 @@ Prioritize Note Off and Note On lifecycle events over redundant bend updates. Co
 | Metric | Initial target |
 |---|---:|
 | Simultaneous strings | 7 |
-| ADC channels | 7 active, 1 spare |
+| ADC channels | 7 string + 1 diagnostic |
 | ADC output data rate | 32 kSPS/channel |
 | Aggregate channel sample rate | 224 kSPS |
 | USB output | Class-compliant USB MIDI |
