@@ -8,6 +8,7 @@ ngspice -b -o artifacts/ngspice/input-channel.log simulations/ngspice/input-chan
 ngspice -b -o artifacts/ngspice/vcm-startup.log simulations/ngspice/vcm-startup.cir
 
 python3 simulations/ngspice/ads131m08/run_ads131m08.py
+python3 simulations/ngspice/ads131m08/run_ads131m08_filter.py
 
 python3 simulations/ngspice/check_results.py \
   --input-ac artifacts/ngspice/input-channel-ac.dat \
@@ -28,3 +29,5 @@ test -s artifacts/ngspice/ads131m08/summary.json
 test -s artifacts/ngspice/ads131m08/high_resolution-ac.dat
 test -s artifacts/ngspice/ads131m08/low_power-ac.dat
 test -s artifacts/ngspice/ads131m08/very_low_power-ac.dat
+test -s artifacts/ads131m08-digital-filter/summary.json
+test -s artifacts/ads131m08-digital-filter/frequency-response.csv
