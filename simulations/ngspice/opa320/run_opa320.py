@@ -23,12 +23,12 @@ MODEL_REVISION = "TI OPAx320 PSpice model Rev. G (SBOM437G)"
 EXPECTED_SHA256 = ""  # Set after the first successful CI download is inspected.
 
 
-def run(command: list[str], *, log: Path | None = None) -> None:
+def run(command: list[str], *, log: Path | None = None, env: dict[str, str] | None = None) -> None:
     if log:
         with log.open("w", encoding="utf-8") as stream:
-            subprocess.run(command, check=True, stdout=stream, stderr=subprocess.STDOUT)
+            subprocess.run(command, check=True, stdout=stream, stderr=subprocess.STDOUT, env=env)
     else:
-        subprocess.run(command, check=True)
+        subprocess.run(command, check=True, env=env)
 
 
 def find_vendor_subcircuit(extract_dir: Path) -> tuple[Path, str, list[str]]:
@@ -199,8 +199,8 @@ def main() -> None:
         import os
         env = os.environ.copy()
         env["HOME"] = str(home)
-        run(["ngspice", "-b", "-o", str(OUT / "loopgain.log"), str(loop_deck)], log=None)
-        run(["ngspice", "-b", "-o", str(OUT / "transient.log"), str(transient_deck)], log=None)
+        run(["ngspice", "-b", "-o", str(OUT / "loopgain.log"), str(loop_deck)], log=None, env=env)
+        run(["ngspice", "-b", "-o", str(OUT / "transient.log"), str(transient_deck)], log=None, env=env)
 
     loop_rows = read_table(OUT / "loopgain.dat")
     transient_rows = read_table(OUT / "transient.dat")
