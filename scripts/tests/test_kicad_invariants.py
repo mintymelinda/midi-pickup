@@ -47,9 +47,12 @@ def fixture_paths(directory):
     def add(net, *nodes):
         controller_nets.setdefault(net, []).extend(nodes)
 
-    add("+3V3_A", ("J1", 1), ("U1", 15), ("U1", 26), ("U2", 5))
+    add("+3V3_A", ("J1", 1), ("U1", 15), ("U1", 26), ("U2", 5), ("R1", 1), ("R4", 1), ("R5", 1))
     add("AGND", *(("J1", pin) for pin in (2, 4, 6, 8, 10, 12, 14, 16, 17, 18, 19, 20)))
-    add("AGND", ("U1", 11), ("U1", 12), ("U1", 13), ("U1", 25), ("U1", 28), ("U2", 2))
+    add("AGND", ("U1", 11), ("U1", 12), ("U1", 13), ("U1", 25), ("U1", 28), ("U2", 2), ("R2", 2))
+    add("ADC_RESET", ("U1", 16), ("R4", 2))
+    add("ADC_CS", ("U1", 17), ("R5", 2))
+    add("VCM_DIV", ("U2", 3), ("R1", 2), ("R2", 1))
     for pin, net in {
         16: "ADC_RESET", 17: "ADC_CS", 18: "ADC_DRDY", 19: "ADC_SCK",
         20: "ADC_MISO", 21: "ADC_MOSI", 23: "ADC_CLKIN", 24: "ADC_CAP",
@@ -58,17 +61,20 @@ def fixture_paths(directory):
     add("+5V_USB", ("U3", 1), ("U3", 3))
     add("+3V3_A", ("U3", 5))
     add("AGND", ("U3", 2))
-    add("VCM_DIV", ("U2", 3))
     add("VCM_BUF_RAW", ("U2", 1), ("U2", 4), ("R3", 1))
     add("VCM_1V65", ("R3", 2))
 
     hall_order = ["HALL_HE", "HALL_B", "HALL_G", "HALL_D", "HALL_A", "HALL_LE", "HALL_LB"]
     adc_pins = {0: (29, 30), 1: (32, 31), 2: (1, 2), 3: (4, 3), 4: (5, 6), 5: (8, 7), 6: (9, 10)}
     for pin, signal in zip((3, 5, 7, 9, 11, 13, 15), hall_order):
-        add(signal, ("J1", pin))
+        add(signal, ("J1", pin), (f"C{100 + hall_order.index(signal) * 5}", 1))
     for channel, (p_pin, n_pin) in adc_pins.items():
-        add(f"ADC{channel}_P", ("U1", p_pin))
-        add(f"ADC{channel}_N", ("U1", n_pin))
+        offset = channel * 5
+        source = f"CH{channel}_SRC"
+        add(source, (f"C{100 + offset}", 2), (f"R{100 + offset}", 1), (f"R{101 + offset}", 1))
+        add("VCM_1V65", (f"R{100 + offset}", 2), (f"R{102 + offset}", 1))
+        add(f"ADC{channel}_P", ("U1", p_pin), (f"R{101 + offset}", 2), (f"C{101 + offset}", 1))
+        add(f"ADC{channel}_N", ("U1", n_pin), (f"R{102 + offset}", 2), (f"C{101 + offset}", 2))
 
     controller_path = Path(directory) / "controller.xml"
     write_netlist(controller_path, controller_components, controller_nets)
