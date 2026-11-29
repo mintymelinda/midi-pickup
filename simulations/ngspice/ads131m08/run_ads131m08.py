@@ -101,10 +101,11 @@ quit
         raise RuntimeError(f"{name}: unable to find both -3 dB corners")
 
     expected_zin = ZIN_REFERENCE_OHM * F_MOD_REFERENCE_HZ / fmod
+    expected_highpass = 1.0 / (2.0 * math.pi * (1.0e6 * (zin + 2.0e3) / (1.0e6 + zin + 2.0e3)) * 1.0e-6)
     checks = {
         "input_impedance_matches_ti_equation": abs(zin - expected_zin) < 1e-6,
         "midband_gain_within_0_1db": abs(midband_db) <= 0.1,
-        "highpass_corner_in_expected_band": 0.50 <= highpass <= 0.85,
+        "highpass_corner_within_10_percent_of_network_calculation": abs(highpass - expected_highpass) <= expected_highpass * 0.10,
         "lowpass_corner_in_expected_band": 6_000 <= lowpass <= 10_000,
     }
     return {
@@ -116,6 +117,7 @@ quit
         "differential_input_impedance_ohm": zin,
         "equivalent_switched_capacitance_f": 1.0 / (zin * fmod),
         "highpass_corner_hz": highpass,
+        "expected_highpass_corner_hz": expected_highpass,
         "lowpass_corner_hz": lowpass,
         "midband_gain_db_at_near_100_hz": midband_db,
         "checks": checks,
