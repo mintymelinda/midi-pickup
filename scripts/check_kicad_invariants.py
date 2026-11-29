@@ -151,6 +151,7 @@ def check_controller(netlist: Netlist, errors: list[str], checks: list[str]):
     for pin, expected in TEENSY_ADC_CONTROL_PINS.items():
         netlist.require_net("U1", pin, expected, errors)
     netlist.require_unconnected("U1", 14, errors)  # REFIN, internal reference mode
+    netlist.require_unconnected("U1", 22, errors)  # XTAL2, external CLKIN used
     netlist.require_unconnected("U1", 27, errors)  # package NC
     checks.append("ADS131M08 power, reference mode, clock, SPI and control pins")
 
@@ -171,7 +172,38 @@ def check_controller(netlist: Netlist, errors: list[str], checks: list[str]):
     netlist.require_net("U3", 5, "+3V3_A", errors)
     netlist.require_net("R3", 1, "VCM_BUF_RAW", errors)
     netlist.require_net("R3", 2, "VCM_1V65", errors)
-    checks.append("TPS7A2033 rail topology and VCM buffer isolation resistor")
+    # VCM divider and active-low ADC startup pull-ups.
+    netlist.require_net("R1", 1, "+3V3_A", errors)
+    netlist.require_net("R1", 2, "VCM_DIV", errors)
+    netlist.require_net("R2", 1, "VCM_DIV", errors)
+    netlist.require_net("R2", 2, "AGND", errors)
+    netlist.require_net("R4", 1, "+3V3_A", errors)
+    netlist.require_net("R4", 2, "ADC_RESET", errors)
+    netlist.require_net("R5", 1, "+3V3_A", errors)
+    netlist.require_net("R5", 2, "ADC_CS", errors)
+    checks.append("TPS7A2033 rails, VCM divider/buffer, and ADC startup pull-ups")
+
+    # Verify every channel's complete passive topology, not merely that
+    # the expected number of components exists.
+    for signal, channel in STRING_CHANNELS.items():
+        offset = channel * 5
+        coupling = f"C{100 + offset}"
+        bias = f"R{100 + offset}"
+        series_p = f"R{101 + offset}"
+        series_n = f"R{102 + offset}"
+        differential = f"C{101 + offset}"
+        source = f"CH{channel}_SRC"
+        netlist.require_net(coupling, 1, signal, errors)
+        netlist.require_net(coupling, 2, source, errors)
+        netlist.require_net(bias, 1, source, errors)
+        netlist.require_net(bias, 2, "VCM_1V65", errors)
+        netlist.require_net(series_p, 1, source, errors)
+        netlist.require_net(series_p, 2, f"ADC{channel}_P", errors)
+        netlist.require_net(series_n, 1, "VCM_1V65", errors)
+        netlist.require_net(series_n, 2, f"ADC{channel}_N", errors)
+        netlist.require_net(differential, 1, f"ADC{channel}_P", errors)
+        netlist.require_net(differential, 2, f"ADC{channel}_N", errors)
+    checks.append("each Hall signal follows its own AC-coupled, VCM-biased differential input path")
 
     # The first-pass matched input networks are seven repetitions of the
     # specified coupling, bias, series-leg and differential-capacitor values.
