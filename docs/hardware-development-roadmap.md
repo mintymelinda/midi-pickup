@@ -236,3 +236,6 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **Initial CAD findings:** both schematics have zero ERC errors; the warnings are missing project symbol-library configuration and off-grid endpoints. The controller DRC baseline includes five real placement errors around C8/U1, 109 non-blocking library/text warnings, 126 expected unrouted connections, and 199 root-sheet net-name parity warnings. The next board fix is tracked separately so the CI/checker increment remains focused.
+
+
+- **Controller PCB parity/placement correction:** [PR #7](https://github.com/mintymelinda/midi-pickup/pull/7) aligns the PCB's 42 named nets with KiCad's root-sheet paths and moves C8 clear of U1 and the Teensy header courtyard. Workflow run 16 passes KiCad CLI, all project invariants, and artifact upload. The latest DRC report has zero violations at error severity; 109 warnings remain (55 silk-text-height and 54 library-footprint mismatch), 126 expected unrouted connections, and 40 intentional no-connect parity notices. This is still not a routed/fabrication-ready board.
