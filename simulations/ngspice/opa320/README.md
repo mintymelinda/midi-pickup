@@ -16,3 +16,19 @@ The model is included using ngspice's PSpice compatibility mode. The model's dec
 These are vendor-macromodel simulations, not measurements. They do not include PCB parasitics, ADS131M08 switched-capacitor behavior, DRV5055 loading/noise, or a validated noise analysis. The 1 mA pulse is a stress test rather than an estimate of steady-state VCM load. A passing 45-degree phase-margin threshold is a project screening criterion, not a TI specification.
 
 The upstream model is available from [TI's OPA320 product page](https://www.ti.com/product/OPA320), under Tools & Software → OPAx320 PSpice Model (Rev. G), archive SBOM437G.ZIP.
+
+
+## First successful CI qualification run
+
+The final testbench run (ngspice 39, workflow run 35) passed all nine checks:
+
+| Measurement | Simulated result |
+|---|---:|
+| Unity-loop-gain frequency | 2.924 MHz |
+| Estimated phase margin | 87.18° |
+| VCM startup settling to 1% | 233.38 ms |
+| Final VCM reservoir voltage | 1.64978 V |
+| 2 mA load-pulse droop | 29.97 mV |
+| Recovery to within 1% after pulse | 45 µs |
+
+The downloaded `opa320-vcm-results` artifact contains the model hash/identity, loop-gain and transient data, ngspice logs, JSON summary, and SVG plots. The model is the TI-linked `OPAx320-Q1` family proxy described above, not a confirmed exact non-Q1 model. All figures are model simulations, not bench measurements.
