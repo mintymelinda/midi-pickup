@@ -57,21 +57,17 @@ At 3.3 V, the A2 nominal sensitivity is 30 mV/mT and the linear magnetic range i
 
 ## 5. Common-mode and ADC input concept
 
-The ADS131M08 accepts differential inputs. The first-pass channel concept is to preserve the Hall sensor's DC level and measure its variation differentially:
+The initial direct-DC input idea (Hall output on AINxP, AINxN at ground) is invalid: at PGA gain 1 the ADS131M08 internal-reference differential range is ±1.2 V, while the Hall sensor's nominal zero-field output is 1.65 V. The pin voltage is legal, but the differential voltage is not.
 
-- AINxP receives the conditioned Hall output, nominally centered near 1.65 V.
-- AINxN receives a quiet 1.65 V common-mode reference.
-- The differential signal is therefore approximately zero at the sensor's zero-field point, while the Hall-induced AC variation appears as the ADC differential input.
-- Generate the common-mode reference from the same analog 3.3 V rail as the sensors, using a low-noise divider and buffer or equivalent low-impedance reference network. This makes the midpoint track the ratiometric sensor supply.
-- Give each ADC negative input its own isolation resistor/decoupling footprint so channel return currents do not share narrow traces.
+The current Rev A candidate is to AC-couple each DRV5055A2 output into AINxP, bias AINxP to a quiet common-mode node, and connect AINxN to that same node. This rejects both the sensor's zero-field midpoint and the static DC shift from the permanent-magnet bias field, preserving ADC differential headroom for string-vibration AC.
 
-This is a proposed topology, not a final pin-level schematic. Confirm ADS131M08 input common-mode, absolute input voltage, PGA, and input-current limits for the selected gain and clock configuration. Confirm the DRV5055 output can drive the chosen filter and ADC network without instability or excess distortion.
+- Generate VCM from the same analog 3.3 V rail as the Hall sensors (nominally 1.65 V), using a low-noise buffer.
+- Keep seven independent coupling capacitors and bias networks; VCM is only a shared bias reference, never a signal-summing node.
+- Start analytical sizing with Ccouple = 1.0 µF and Rbias = 1.0 MΩ. With the ADS131M08 nominal 330 kΩ differential input impedance at gain 1–4, the first-order equivalent resistance is about 248 kΩ and the estimated high-pass corner is about 0.64 Hz. This gives negligible ideal attenuation at the low-B fundamental (~61.7 Hz), but it is not yet a selected BOM value.
+- Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain.
+- Provide optional per-channel series-resistor and differential-capacitor footprints for the final input/anti-alias network.
 
-### Gain strategy
-
-Start with the ADS131M08 PGA at gain 1 for initial bring-up. The ADC full-scale differential input is ±1.2 V with the internal 1.2 V reference at gain 1; higher PGA gains reduce this range by the gain factor. The Hall signal is expected to be much smaller, so higher gain may ultimately be useful, but it must be selected from calculated magnetic modulation and measured noise/headroom. Leave the per-channel PGA independently configurable in firmware.
-
-Do not add a fixed high-gain amplifier before the ADC until the magnetic operating point and expected vibration amplitude are bounded. The ADC's integrated PGA provides a low-risk first gain adjustment.
+This candidate topology and its assumptions are recorded in [ADC input topology decision 001](design-notes/001-adc-input-topology.md). It is not a released pin-level schematic. Confirm the actual ADS131M08 input impedance at the chosen clock/modulator frequency, common-mode behavior, sensor output loading, capacitor leakage/voltage coefficient, midpoint-buffer noise/stability, and TI-recommended input filtering before freezing component values.
 
 ## 6. Filtering and protection
 
