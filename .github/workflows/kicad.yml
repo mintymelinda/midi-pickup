@@ -93,3 +93,35 @@ jobs:
           path: artifacts/ngspice/
           if-no-files-found: error
           retention-days: 14
+
+  opa320:
+    name: TI OPA320 VCM buffer model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare model simulation output directory
+        run: mkdir -p artifacts/ngspice/opa320
+
+      - name: Build ngspice container
+        run: docker build --tag midi-pickup-ngspice:ci --file simulations/ngspice/Dockerfile .
+
+      - name: Fetch TI model and run loop/transient analyses
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            midi-pickup-ngspice:ci \
+            python3 simulations/ngspice/opa320/run_opa320.py
+
+      - name: Upload OPA320 simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opa320-vcm-results
+          path: artifacts/ngspice/opa320/
+          if-no-files-found: error
+          retention-days: 14
