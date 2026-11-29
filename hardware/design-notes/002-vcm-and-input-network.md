@@ -70,7 +70,7 @@ This is the recommended ADS131M08 differential input filter topology: TI's datas
 
 | Ref family | Value | Function |
 |---|---:|---|
-| C_COUPLE_x | 1.0 µF, non-polar X7R, 16 V | AC coupling; verify effective capacitance at applied DC bias |
+| C_COUPLE_x | 1.0 µF, non-polar X7R, 16 V, 0805 | AC coupling; verify effective capacitance at applied DC bias |
 | R_BIAS_x | 1.0 MΩ | Return post-coupling node to VCM |
 | R_P_x | 1.0 kΩ | Positive input series/filter resistor |
 | R_N_x | 1.0 kΩ | Negative input series/filter resistor |
@@ -138,7 +138,7 @@ References:
 
 ## 6. Connector and mechanical boundary
 
-The first controller-board placement will use a keyed 2×10 sensor-array connector. Its pin assignment alternates each Hall output with an AGND return and provides 3.3 V plus additional grounds. This is a provisional modular boundary that lets the controller/ADC board be placed now while the seven-sensor strip's exact centerlines, board outline, and mounting remain adjustable.
+The first controller-board placement uses a pin-1-marked 2×10 sensor-array socket; mechanical keying is still open. Its pin assignment alternates each Hall output with an AGND return and provides 3.3 V plus additional grounds. This is a provisional modular boundary that lets the controller/ADC board be placed now while the seven-sensor strip's exact centerlines, board outline, and mounting remain adjustable.
 
 The connector does not force the final product to use a separate sensor PCB. If the selected guitar geometry allows a single integrated PCB, the sensor circuits can be brought onto the same board later without changing the analog topology.
 
