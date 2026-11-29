@@ -2,9 +2,7 @@
 """Validate architecture-level invariants from a KiCad XML netlist.
 
 This checks electrical connectivity exported by KiCad, not schematic text.
-The current Rev A baseline intentionally keeps ADS131M08 channel 8 grounded;
-the report makes that deferred implementation explicit so it cannot be
-mistaken for a completed calibration/witness input.
+The controller netlist must contain a complete, selectable differential channel-8 diagnostic path. The checker validates component-level connectivity and rejects a grounded or partially wired auxiliary input.
 """
 from __future__ import annotations
 
@@ -42,6 +40,10 @@ TEENSY_40_PIN_MAP = {
     ("J3", "2"): "AGND",
     ("J3", "4"): "ADC_CLKIN",
     ("J3", "14"): "ADC_SCK",
+    ("J3", "7"): "CAL_PWM",
+    ("J3", "10"): "AUX_SOURCE_SEL",
+    ("J3", "11"): "JACK_DETECT_N",
+    ("J3", "12"): "MODULE_ID",
 }
 
 
@@ -240,11 +242,89 @@ def inspect_netlist(path: Path) -> dict:
         )
 
     aux_p_net, aux_n_net = (pin_net(pin) for pin in AUXILIARY_PINS)
-    if (aux_p_net, aux_n_net) != ("AGND", "AGND"):
-        raise InvariantError(
-            "Rev A channel 8 baseline changed unexpectedly; update this contract "
-            "only with the reviewed differential auxiliary-input schematic"
-        )
+    if aux_p_net == aux_n_net or "AGND" in (aux_p_net, aux_n_net):
+        raise InvariantError("channel 8 must be a distinct, differential input pair, not grounded")
+
+    def require_component(ref: str, value: str | None = None) -> None:
+        component = components.get(ref)
+        if component is None:
+            raise InvariantError(f"channel-8 component {ref} is missing")
+        if value is not None and component["value"] != value:
+            raise InvariantError(
+                f"channel-8 component {ref} must be {value!r}, found {component['value']!r}"
+            )
+
+    def require_pair(ref: str, net_a: str, net_b: str, value: str | None = None) -> None:
+        require_component(ref, value)
+        actual = {net_by_pin.get((ref, "1")), net_by_pin.get((ref, "2"))}
+        if actual != {net_a, net_b}:
+            raise InvariantError(
+                f"{ref} must connect {net_a} and {net_b}, found {sorted(str(x) for x in actual)}"
+            )
+
+    require_component("U4", "TMUX1136DGS")
+    require_component("U5", "OPA2320AIDR")
+    require_component("J4", "TRRS WITNESS JACK - FOOTPRINT TBD")
+    expected_mux_pins = {
+        "1": "AUX_SOURCE_SEL", "2": "CAL_SW_P", "3": "AGND",
+        "4": "CAL_SW_N", "5": "AUX_SOURCE_SEL", "6": "MUX_D2",
+        "7": "WITNESS_MUX_N", "8": "+3V3_A", "9": "WITNESS_MUX_P",
+        "10": "MUX_D1",
+    }
+    for pin, expected in expected_mux_pins.items():
+        if net_by_pin.get(("U4", pin)) != expected:
+            raise InvariantError(
+                f"TMUX1136 U4 pin {pin} must connect to {expected}, "
+                f"found {net_by_pin.get(('U4', pin))!r}"
+            )
+    expected_opa_pins = {
+        "1": "CAL_P", "2": "CAL_P", "3": "CAL_F2", "4": "AGND",
+        "5": "VCM_1V65", "6": "CAL_INV_SUM", "7": "CAL_N", "8": "+3V3_A",
+    }
+    for pin, expected in expected_opa_pins.items():
+        if net_by_pin.get(("U5", pin)) != expected:
+            raise InvariantError(
+                f"OPA2320 U5 pin {pin} must connect to {expected}, "
+                f"found {net_by_pin.get(('U5', pin))!r}"
+            )
+    expected_jack_pins = {
+        "1": "WITNESS_P", "2": "WITNESS_N", "3": "MODULE_ID",
+        "4": "SHIELD", "5": "JACK_DETECT_N",
+    }
+    for pin, expected in expected_jack_pins.items():
+        if net_by_pin.get(("J4", pin)) != expected:
+            raise InvariantError(
+                f"TRRS J4 pin {pin} must connect to {expected}, "
+                f"found {net_by_pin.get(('J4', pin))!r}"
+            )
+
+    required_pairs = (
+        ("R200", "MUX_D1", aux_p_net, "1k"),
+        ("R201", "MUX_D2", aux_n_net, "1k"),
+        ("R202", aux_p_net, "VCM_1V65", "1M"),
+        ("R203", aux_n_net, "VCM_1V65", "1M"),
+        ("C200", aux_p_net, aux_n_net, "10nF C0G"),
+        ("R204", "CAL_PWM", "CAL_F1", "10k"),
+        ("R205", "CAL_F1", "CAL_F2", "10k"),
+        ("C201", "CAL_F1", "VCM_1V65", "10nF"),
+        ("C202", "CAL_F2", "VCM_1V65", "10nF"),
+        ("R206", "CAL_P", "CAL_INV_SUM", "10k 0.1%"),
+        ("R207", "CAL_N", "CAL_INV_SUM", "10k 0.1%"),
+        ("R208", "CAL_P", "CAL_SW_P", "10k"),
+        ("R209", "CAL_N", "CAL_SW_N", "10k"),
+        ("R210", "WITNESS_P", "WITNESS_MUX_P", "1k"),
+        ("R211", "WITNESS_N", "WITNESS_MUX_N", "1k"),
+        ("R212", "+3V3_A", "MODULE_ID", "10k"),
+        ("R213", "SHIELD", "AGND", "100R"),
+        ("R214", "+3V3_A", "JACK_DETECT_N", "10k"),
+        ("C203", "MODULE_ID", "AGND", "100nF"),
+        ("C204", "SHIELD", "AGND", "1nF"),
+        ("C205", "JACK_DETECT_N", "AGND", "100nF"),
+        ("C206", "+3V3_A", "AGND", "100nF"),
+        ("C207", "+3V3_A", "AGND", "100nF"),
+    )
+    for ref, net_a, net_b, value in required_pairs:
+        require_pair(ref, net_a, net_b, value)
 
     return {
         "schema_version": 1,
@@ -259,14 +339,15 @@ def inspect_netlist(path: Path) -> dict:
             "adc_positive_net": aux_p_net,
             "adc_negative_pin": AUXILIARY_PINS[1],
             "adc_negative_net": aux_n_net,
-            "cad_state": "grounded_pending_differential_auxiliary_schematic",
+            "cad_state": "selectable_differential_calibration_or_witness",
             "intended_sources": ["internal_calibration", "external_witness_coil"],
         },
         "component_count": len(components),
         "net_count": len(nodes_by_net),
         "limitations": [
             "Checks exported connectivity, not component-value matching or analog performance.",
-            "Channel 8 remains grounded in Rev A and is not yet a usable auxiliary input.",
+            "TRRS jack footprint and connector-specific ESD device remain unselected.",
+            "PCB placement and routing for the channel-8 components are not yet captured.",
             "PCB is unrouted; this report does not establish fabrication readiness.",
             "Teensy 4.0 connector pin mapping is CAD-checked, not bench-validated.",
         ],
@@ -292,7 +373,7 @@ def main() -> int:
         print(rendered, end="")
     print(
         "CAD invariants passed: 7 independent string channels; Teensy 4.0 pin map verified; "
-        "channel 8 is explicitly grounded pending its auxiliary schematic.",
+        "channel 8 differential selector, calibration source, witness interface, and ADC filter verified.",
         file=sys.stderr,
     )
     return 0
