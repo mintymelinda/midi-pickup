@@ -240,6 +240,8 @@ quit
     all_passed = all(value for item in results for value in item["checks"].values())
     return {
         "supply_points_v": supplies, "temperature_points_c": temperatures,
+        "temperature_sweep_interpretation": "Diagnostic only: TI states that temperature effects are generally not explicitly modeled in PSpice/TINA-TI macromodels. .temp is recorded and run, but these cases do not qualify silicon temperature performance.",
+        "temperature_corner_is_device_qualified": False,
         "corner_count": len(results), "status": "passed" if all_passed else "failed",
         "all_corner_checks_passed": all_passed, "results": results,
     }
@@ -388,6 +390,7 @@ def main() -> None:
         "supply_temperature_corner_sweep": corner_sweep,
         "limitations": [
             "TI vendor macromodel behavior is not a physical measurement.",
+            "TI E2E model guidance says temperature effects are generally not explicitly modeled in PSpice/TINA-TI macromodels; .temp sweep results are diagnostic only and do not qualify device temperature behavior.",
             "TI lists this Rev G model on the non-Q1 OPA320 product page, but the archive subcircuit name includes Q1; explicit TI confirmation is still outstanding.",
             "Corner sweep covers 3.267 V, 3.300 V, and 3.333 V rails at -40 C, 25 C, 85 C, and 125 C.",
             "The 2 mA load pulse is a stress test, not the expected steady VCM load.",
