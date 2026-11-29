@@ -103,21 +103,27 @@ def inspect_netlist(path: Path) -> dict:
         )
 
     def find_signal_path(start: str, end: str) -> list[dict]:
-        queue = deque([(start, [])])
-        visited = {start}
+        queue = deque([(start, [], False, False)])
+        visited = {(start, False, False)}
         while queue:
-            current, path = queue.popleft()
-            if current == end and any(item["ref"].startswith("C") for item in path) and any(
-                item["ref"].startswith("R") for item in path
-            ):
+            current, path, has_capacitor, has_resistor = queue.popleft()
+            if current == end and has_capacitor and has_resistor:
                 return path
             if len(path) >= 4:
                 continue
             for next_net, ref, value in passive_edges.get(current, []):
-                if next_net in visited:
+                next_has_capacitor = has_capacitor or ref.startswith("C")
+                next_has_resistor = has_resistor or ref.startswith("R")
+                state = (next_net, next_has_capacitor, next_has_resistor)
+                if state in visited:
                     continue
-                visited.add(next_net)
-                queue.append((next_net, path + [{"ref": ref, "value": value}]))
+                visited.add(state)
+                queue.append((
+                    next_net,
+                    path + [{"ref": ref, "value": value}],
+                    next_has_capacitor,
+                    next_has_resistor,
+                ))
         return []
 
     channels = []
