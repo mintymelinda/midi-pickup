@@ -93,6 +93,12 @@ def validate_controller_pin_map(
             f"{ref}.{pin}": net for (ref, pin), net in TEENSY_40_PIN_MAP.items()
             if net.startswith("ADC_")
         },
+        "auxiliary_gpio_map": {
+            "J3.7": "CAL_PWM",
+            "J3.10": "AUX_SOURCE_SEL",
+            "J3.11": "JACK_DETECT_N",
+            "J3.12": "MODULE_ID",
+        },
         "evidence_class": "cad_netlist_check",
     }
 
