@@ -1,0 +1,52 @@
+name: Analog simulations
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/ngspice.yml"
+      - "simulations/ngspice/**"
+      - "hardware/design-notes/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ngspice.yml"
+      - "simulations/ngspice/**"
+      - "hardware/design-notes/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ngspice:
+    name: ngspice analog network checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare output directory
+        run: mkdir -p artifacts/ngspice
+
+      - name: Build ngspice container
+        run: docker build --tag midi-pickup-ngspice:ci --file simulations/ngspice/Dockerfile .
+
+      - name: Run simulations and numerical checks
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            midi-pickup-ngspice:ci \
+            ./simulations/ngspice/run.sh
+
+      - name: Upload simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngspice-results
+          path: artifacts/ngspice/
+          if-no-files-found: error
+          retention-days: 14
