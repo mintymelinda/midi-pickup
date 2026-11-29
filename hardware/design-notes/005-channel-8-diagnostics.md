@@ -55,7 +55,7 @@ The calibration generator is a functional self-test, not a traceable voltage ref
 
 ## 3. TRRS witness-coil interface and module detection
 
-Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
+Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The schematic connector J4 is captured with the five logical contacts. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
 
 Project-specific connector assignment:
 
@@ -102,6 +102,8 @@ The committed ADS131M08 pins remain unchanged: pin 2 DRDY, pin 3 RESET/SYNC, pin
 Add a 100 kΩ pull-up from AUX_SOURCE_SEL to +3V3_A so the hardware defaults to calibration during reset. Firmware should still initialize the GPIO explicitly before enabling ADC acquisition. Use the Teensy 4.0 default Wire pins 18 (SDA0) and 19 (SCL0); provide 4.7 kΩ I²C pull-ups to +3V3_A at the controller, with an assembly note to avoid duplicate strong pull-ups on the OLED module.
 
 ## 5. Encoder and OLED connectors
+
+J5/J6/J7 and their passive conditioning/pull-up networks are now captured in the controller schematic. The six encoder lines each use 1 kΩ series, 10 kΩ pull-up, and 10 nF to AGND. OLED SDA/SCL have 4.7 kΩ pull-ups. The exact panel control and display modules remain mechanical/electrical selection items.
 
 The two rotary encoders are panel-mounted controls with integrated push switches. Use one 1×4 connector per encoder:
 
