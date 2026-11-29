@@ -197,6 +197,11 @@ class ArchitectureInvariantTests(unittest.TestCase):
                 "J2.14": "ADC_MISO",
                 "J3.4": "ADC_CLKIN",
                 "J3.14": "ADC_SCK",
+            },
+        )
+        self.assertEqual(
+            report["controller"]["auxiliary_gpio_map"],
+            {
                 "J3.7": "CAL_PWM",
                 "J3.10": "AUX_SOURCE_SEL",
                 "J3.11": "JACK_DETECT_N",
