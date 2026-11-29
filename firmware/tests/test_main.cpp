@@ -23,7 +23,7 @@ int main() {
  check(decoded.frame.channels[2]==-8388608,"negative limit");
  check(decoded.frame.channels[3]==-1,"negative one");
  check(decoded.frame.channels[4]==0x123456,"channel order");
- check(decoded.frame.channels[5]==-0x2346,"negative middle value");
+ check(decoded.frame.channels[5]==-0x12346,"negative middle value");
  check(decoded.frame.channels[6]==0x400000,"seventh channel");
  check(decodeFrame(nullptr,bytes.size(),0).error==DecodeError::NullInput,"null rejected");
  check(decodeFrame(bytes.data(),26,0).error==DecodeError::WrongLength,"short rejected");
