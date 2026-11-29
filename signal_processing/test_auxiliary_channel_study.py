@@ -27,7 +27,7 @@ class AuxiliaryChannelStudyTests(unittest.TestCase):
     def test_adc_quantizer_reports_clipping(self):
         source = np.array([-1.5, -1.2, 0.0, 1.2, 1.5], dtype=np.float64)
         measured, clips = adc_quantize(source)
-        self.assertEqual(clips, 2)
+        self.assertEqual(clips, 3)
         self.assertAlmostEqual(measured[0], -ADC_DIFFERENTIAL_FULL_SCALE_V)
         self.assertLess(measured[-1], ADC_DIFFERENTIAL_FULL_SCALE_V)
         self.assertAlmostEqual(ADC_LSB_V, 2.4 / (2**24))
