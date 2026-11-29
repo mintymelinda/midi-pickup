@@ -32,7 +32,7 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-These items remain blocked on reconciling the clock/XTAL, SPI pin map, reset/DRDY wiring, frame/CRC configuration, and final KiCad schematic. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is now documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). Hardware acquisition remains blocked on implementing and validating the clock/XTAL configuration, SPI mode and timing, reset/DRDY wiring, frame/CRC configuration, and matching KiCad schematic. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
 
 ## Build and test
 
