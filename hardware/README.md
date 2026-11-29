@@ -75,7 +75,7 @@ At 8.192 MHz CLKIN in high-resolution mode, f_MOD is 4.096 MHz and the gain-1/2/
 
 Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias excursion, and ADC headroom must be calculated before increasing gain. Both ADC input pins sit nominally near 1.65 V common mode, within the recommended absolute input range at gains 1–4 with AVDD = 3.3 V.
 
-Use the ADS131M08 internal 1.2 V reference initially. Do not add a capacitor to REFIN in the internal-reference configuration based on outdated application assumptions; follow datasheet revision B pin/reference guidance.
+Use the ADS131M08 internal 1.2 V reference initially. REFIN is left unconnected; datasheet revision B removed the previous recommendation for a REFIN decoupling capacitor. If current-detect mode is enabled later, TI prohibits capacitance on REFIN.
 
 The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation.
 
