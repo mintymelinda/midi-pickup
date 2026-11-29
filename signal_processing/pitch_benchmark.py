@@ -56,7 +56,10 @@ def adc_group_delay_seconds() -> float:
 def apply_front_end_and_adc(samples: np.ndarray) -> np.ndarray:
     """Apply the modeled analog corners and ADS131M08 sinc^3 baseband response."""
     count = samples.shape[0]
-    frequency = np.fft.rfftfreq(count, d=1.0 / SAMPLE_RATE)
+    # Zero-pad to make the frequency-domain filtering effectively linear over
+    # the one-second fixture instead of wrapping the release transient to t=0.
+    fft_count = 4 * count
+    frequency = np.fft.rfftfreq(fft_count, d=1.0 / SAMPLE_RATE)
     omega = 2.0 * np.pi * frequency
     # sinc^3 decimator magnitude: [sin(pi*f/fDR) /
     # (OSR*sin(pi*f/fMOD))]^3, with its linear-phase group delay.
@@ -65,8 +68,8 @@ def apply_front_end_and_adc(samples: np.ndarray) -> np.ndarray:
     hp = 1j * frequency / (1j * frequency + ANALOG_HP_HZ)
     lp = 1.0 / (1.0 + 1j * frequency / ANALOG_LP_HZ)
     transfer = digital * hp * lp
-    spectrum = np.fft.rfft(samples, axis=0)
-    filtered = np.fft.irfft(spectrum * transfer[:, None], n=count, axis=0)
+    spectrum = np.fft.rfft(samples, n=fft_count, axis=0)
+    filtered = np.fft.irfft(spectrum * transfer[:, None], n=fft_count, axis=0)[:count]
     return filtered.astype(np.float32)
 
 
