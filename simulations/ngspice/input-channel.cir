@@ -1,0 +1,28 @@
+* Seven-string Hall pickup: representative single-channel AC model.
+* Assumptions:
+* - Ideal Hall output source (1 V small-signal AC around 1.65 V DC).
+* - ADS131M08 differential input impedance represented as 330 kOhm.
+* - No sensor output impedance, ADC switched-capacitor detail, or noise model.
+* - This is a first-order passive network check, not a complete device model.
+
+VHAL HALL 0 DC 1.65 AC 1
+VVCM VCM 0 DC 1.65 AC 0
+
+CCOUPLE HALL SRC 1u
+RBIAS SRC VCM 1Meg
+RSERP SRC AINP 1k
+RSERN VCM AINN 1k
+CDIFF AINP AINN 10n
+RADC AINP AINN 330k
+
+.control
+set wr_singlescale
+set wr_vecnames
+ac dec 100 0.01 100k
+let vdiff = v(AINP) - v(AINN)
+let gain_db = db(vdiff)
+wrdata /workspace/artifacts/ngspice/input-channel-ac.dat gain_db
+quit
+.endc
+
+.end
