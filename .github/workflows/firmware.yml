@@ -22,10 +22,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile host tests with warnings as errors
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \\
-            -Ifirmware/include \\
-            firmware/src/ads131m08/frame_decoder.cpp \\
-            firmware/tests/test_main.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/include \
+            firmware/src/ads131m08/frame_decoder.cpp \
+            firmware/tests/test_main.cpp \
             -o /tmp/ads131m08-host-tests
       - name: Run host tests
         run: /tmp/ads131m08-host-tests
