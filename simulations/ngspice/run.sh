@@ -2,6 +2,7 @@
 set -eu
 
 mkdir -p artifacts/ngspice/plots
+ngspice --version > artifacts/ngspice/ngspice-version.txt 2>&1
 
 ngspice -b -o artifacts/ngspice/input-channel.log simulations/ngspice/input-channel.cir
 ngspice -b -o artifacts/ngspice/vcm-startup.log simulations/ngspice/vcm-startup.cir
@@ -14,6 +15,7 @@ python3 simulations/ngspice/check_results.py \
 
 test -s artifacts/ngspice/input-channel.log
 test -s artifacts/ngspice/vcm-startup.log
+test -s artifacts/ngspice/ngspice-version.txt
 test -s artifacts/ngspice/input-channel-ac.dat
 test -s artifacts/ngspice/vcm-startup.dat
 test -s artifacts/ngspice/simulation-summary.json
