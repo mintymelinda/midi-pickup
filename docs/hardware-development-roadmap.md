@@ -230,3 +230,7 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **ngspice first-pass CI:** the Dockerized ngspice 39.0 testbench checks the AC-coupled Hall input and VCM divider/reservoir startup. The first run passed with a 0.6337 Hz high-pass corner, an 8.067 kHz low-pass corner, and 233.5 ms VCM output settling to 1%. The ideal-buffer model deliberately does not validate OPA320 stability/noise/output drive, DRV5055 noise/output impedance, or ADS131M08 switched-capacitor behavior. See [simulations/ngspice](../simulations/ngspice/README.md).
+
+
+- **KiCad report handoff:** the main-based hardware workflow now runs KiCad as the host runner UID/GID, asserts that all three JSON reports are non-empty, and fails if upload finds no files. Workflow run 26 confirms both `kicad-reports` and `ngspice-results` are downloadable artifacts.
+- **Current main CAD baseline (workflow run 26):** both schematics have zero ERC errors, but 114 controller warnings and 34 sensor-strip warnings remain (off-grid endpoints and missing `MIDI` symbol-library configuration). The controller PCB has 5 DRC errors from C8 overlapping U1 (two shorts, two solder-mask bridges, one courtyard overlap), 109 DRC warnings (55 silk-text-height and 54 library-footprint mismatch), 126 expected unconnected items while unrouted, and 199 schematic-parity findings from the root-sheet net-name prefix mismatch and explicit no-connects. These findings remain unresolved on main; the CI is report-only for design violations.
