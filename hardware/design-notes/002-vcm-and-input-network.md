@@ -155,16 +155,7 @@ The connector does not force the final product to use a separate sensor PCB. If 
 - Complete ERC/DRC with the actual KiCad symbol/footprint libraries.
 - Keep the sensor-row mechanical dimensions and controller/sensor board interconnect provisional until the target instrument is measured.
 
-## 8. References
-
-- [ADS131M08 datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf), especially §§6.3, 6.5, 8.3.3–8.3.5, 9.1.1–9.1.3, and 11.
-- [DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf).
-- [OPA320 datasheet](https://www.ti.com/lit/ds/symlink/opa320.pdf).
-- [TPS7A20 datasheet](https://www.ti.com/lit/ds/symlink/tps7a20.pdf).
-- [PJRC Teensy 4.1 pinout](https://www.pjrc.com/teensy/pinout.html).
-
-
-## 9. ADS131M08 clock-dependent input impedance model
+## 8. ADS131M08 clock-dependent input impedance model
 
 The ADS131M08 differential input impedance is clock dependent; 330 kΩ is not a universal constant. TI datasheet SBAS950B Equation 4 specifies:
 
@@ -184,3 +175,34 @@ For PGA gains 1, 2, and 4, the nominal values are:
 The ngspice ADS131M08 input-loading testbench uses this equation for each mode. It represents the switched-capacitor PGA input as its **time-averaged differential input resistance**. TI does not publish a pin-level sampling-capacitance value or switch timing in this datasheet, so this model does not claim to simulate individual charge-kickback edges. PGA gains 8 and above enable an input precharge buffer and are outside the first model.
 
 The remaining analog-input qualification item is to combine the selected clock/data-rate mode with the ADS131M08 digital-filter response and the seven-channel signal-processing bandwidth. An edge-resolved kickback model requires a TI-published sampling-capacitance/switching model or measured input-current data; do not invent those parameters.
+
+## 9. ADS131M08 digital-filter response and latency
+
+TI datasheet SBAS950B Rev. B describes the steady-state decimation filter as a linear-phase sinc³ FIR for OSR values through 1024. Its magnitude response is given by Equation 7:
+
+[
+|H(f)|=left|rac{sin(Npi f/f_{MOD})}{Nsin(pi f/f_{MOD})}ight|^3
+]
+
+where (N) is the oversampling ratio and (f_{MOD}=f_{CLKIN}/2). The equivalent three-stage length-(N) moving-average FIR has group delay:
+
+[
+t_{GD}=rac{3(N-1)}{2f_{MOD}}
+]
+
+For the selected high-resolution 8.192 MHz clock and OSR 128 (32 kSPS), the output period is 31.25 µs and the calculated sinc³ group delay is 46.51 µs. This is the filter's steady-state signal delay, not a complete instrument-to-host latency figure.
+
+TI Table 8-3 separately specifies startup settling after power-up or resynchronization. At OSR 128, 856 CLKIN cycles correspond to 104.49 µs. The first two conversions after reset use the faster sinc¹ path before the device switches to sinc³; the ADC does not gate unsettled output data. Firmware must discard data until the first DRDY falling edge after the Table 8-3 settling interval. The same settling requirement must be considered after channel enable, input-mux changes, gain changes, or resynchronization.
+
+The reproducible calculation and the approximate analog/digital cascade are implemented in [run_ads131m08_filter.py](../../simulations/ngspice/ads131m08/run_ads131m08_filter.py). The model evaluates HR/LP/VLP OSR-128 configurations and HR OSR 256/512/1024 alternatives. It uses the PR #12 simulated analog -3 dB corners as first-order HP/LP approximations. The resulting amplitude response indicates very small attenuation at the low-B and high-E fundamentals for HR 32 kSPS, while higher harmonics are attenuated progressively; see the simulation README for the response table.
+
+**Limits:** these are datasheet-equation calculations, not bench measurements. The filter model assumes steady-state sinc³ operation and zero programmed channel phase delay. It excludes modulator noise, PGA behavior, global-chop mode, SPI/DRDY service latency, buffering, pitch-estimator windows, and firmware execution. OSR values above 1024 use an additional sinc¹ stage and are not covered. The simplified analog cascade is not an exact circuit transfer model. Do not treat 46.51 µs as total pickup-to-MIDI latency.
+
+
+## 8. References
+
+- [ADS131M08 datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf), especially §§6.3, 6.5, 8.3.3–8.3.5, 9.1.1–9.1.3, and 11.
+- [DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf).
+- [OPA320 datasheet](https://www.ti.com/lit/ds/symlink/opa320.pdf).
+- [TPS7A20 datasheet](https://www.ti.com/lit/ds/symlink/tps7a20.pdf).
+- [PJRC Teensy 4.1 pinout](https://www.pjrc.com/teensy/pinout.html).
