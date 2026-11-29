@@ -206,5 +206,6 @@ The first component-level schematic and controller-board placement are now in [h
 - [KiCad project](kicad/rev-a-controller.kicad_pro)
 - [Controller schematic](kicad/rev-a-controller.kicad_sch)
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
+- [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The current board is a provisional 85 mm × 80 mm controller/ADC layout with 53 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The Hall sensor strip itself is intentionally not placed; J1 is the adjustable sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 53 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
