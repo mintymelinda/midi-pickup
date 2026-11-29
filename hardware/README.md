@@ -101,6 +101,7 @@ Choose filter values after checking the useful string/harmonic bandwidth, ADS131
 - Provide a stable clock source selected from the ADS131M08 datasheet timing requirements. Place the clock close to the ADC and keep its route short.
 - Route SCLK, MOSI/DIN, MISO/DOUT, CS, DRDY, RESET/SYNC between ADC and Teensy.
 - DRDY should have a dedicated Teensy interrupt-capable input.
+- Provide 10 kΩ pull-ups from active-low SYNC/RESET and CS to the 3.3 V ADC logic rail so the ADC is released from reset and deselected during Teensy startup.
 - Keep SPI routes away from Hall output and ADC input traces. Add series damping footprints on fast digital outputs if signal-integrity review indicates they are needed.
 - Provide accessible ADC reset, DRDY, SPI, reference, and analog test points.
 
