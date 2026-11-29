@@ -114,7 +114,9 @@ This is the starting anti-alias network. TI explains that the ADS131M08 digital 
 - The input signal is the Hall AC variation, not the Hall sensor's 1.65 V DC output.
 - REFIN is not driven in the internal-reference configuration. The current datasheet revision removed the earlier recommendation for a REFIN decoupling capacitor, so this schematic leaves REFIN unconnected. If current-detect mode is enabled later, TI specifically prohibits capacitance on REFIN.
 
-Unused ADC channel 7 may be left floating or tied to AGND per TI's unused-input guidance. The Rev A schematic will tie both channel-7 inputs to AGND and leave the channel disabled in firmware.
+Unused ADC channel 7 may be left floating or tied to AGND per TI's unused-input guidance. The Rev A schematic ties both channel-7 inputs to AGND and leaves the channel disabled in firmware.
+
+Add 10 kΩ pull-ups from SYNC/RESET and CS to +3V3_A. SYNC/RESET is active low; TI says to tie it to DVDD if unused. The pull-up ensures the ADC is not held in reset while the Teensy boots, while still allowing GPIO control. The CS pull-up keeps the active-low SPI interface deselected during MCU startup.
 
 ## 5. Analog 3.3 V rail
 
