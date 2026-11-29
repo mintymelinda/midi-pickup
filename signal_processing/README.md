@@ -92,3 +92,8 @@ corners are controlled scenarios. They do not claim to represent the actual
 DRV5055A2 magnetic transfer function, string motion, pole-piece geometry,
 sensor noise, ADC noise, or instrument-specific behavior. Processing-time
 figures are host diagnostics, not Teensy 4.1 benchmarks.
+
+
+## Temporal note-tracking stage
+
+The companion `temporal_benchmark.py` adds causal note-activity sequences and measures onset/release delay, missed/false active frames, and pitch accuracy with a 2048-sample window and 256-sample hop. See [temporal benchmark notes](temporal_benchmark.md).
