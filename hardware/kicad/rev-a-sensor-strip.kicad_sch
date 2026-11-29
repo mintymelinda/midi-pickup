@@ -258,7 +258,7 @@
   (uuid "00000000-0000-4000-8000-000000000c0d")
   (property "Reference" "J1" (at 220 125 0) (effects (font (size 1.27 1.27))))
   (property "Value" "SENSOR STRIP OUTPUT" (at 220 135 0) (effects (font (size 1.27 1.27))))
-  (property "Footprint" "MIDI_Pickup:PinSocket_2x10_P2.54mm" (at 220 130 0) (effects (font (size 0.001 0.001)) (hide yes)))
+  (property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical" (at 220 130 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (property "Datasheet" "" (at 220 130 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (property "Description" "" (at 220 130 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (pin "1" (uuid "00000000-0000-4000-8000-000000000c0e"))
