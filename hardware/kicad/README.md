@@ -146,3 +146,19 @@ The JSON reports are uploaded as the `kicad-reports` workflow artifact for 14 da
 7. Route the analog input network before the digital SPI/clock connections.
 8. Verify Teensy socket pin numbering and module/USB mechanical clearance.
 9. Keep the sensor-row geometry open until the target guitar is measured.
+
+
+## Current main-branch CI evidence
+
+The hardware validation workflow now runs the KiCad container as the GitHub runner UID/GID, checks that each report is non-empty, and treats a missing report artifact as a job failure. Workflow run 26 produced and verified a downloadable `kicad-reports` artifact containing controller ERC, sensor-strip ERC, and controller DRC JSON.
+
+The current main-branch report is not clean:
+
+- Controller ERC: 114 warnings, zero errors.
+- Sensor-strip ERC: 34 warnings, zero errors.
+- Controller DRC: 5 errors (two shorts, two solder-mask bridges, one courtyard overlap), all involving C8 too close to U1.
+- DRC warnings: 55 footprint text-height and 54 library-footprint mismatch warnings.
+- 126 unconnected items are expected while the PCB remains unrouted.
+- 199 schematic-parity findings include root-sheet net-name path mismatches and explicit no-connect pins.
+
+The DRC workflow remains report-only for design violations. A green CI job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate.
