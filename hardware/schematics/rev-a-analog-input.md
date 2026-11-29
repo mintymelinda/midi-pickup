@@ -57,7 +57,7 @@ Initial calculation values only:
 - ADC PGA = 1.
 - VCM nominal = 1.65 V from the same 3.3 V rail that powers the Hall sensors.
 
-The estimated high-pass corner is about 0.64 Hz using the ADS131M08 nominal 330 kΩ differential input impedance in parallel with 1 MΩ. See [topology decision 001](../design-notes/001-adc-input-topology.md) for the derivation and caveats.
+The estimated high-pass corner is about 0.64 Hz using the ADS131M08 nominal 330 kΩ differential input impedance in parallel with 1 MΩ. The associated time constant is about 0.248 s (approximately 1.24 s for five time constants after power-up). See [topology decision 001](../design-notes/001-adc-input-topology.md) for the derivation and caveats.
 
 ## ADS131M08 TQFP support connections
 
