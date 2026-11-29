@@ -21,7 +21,7 @@ Use these schematic sheets (or equivalent hierarchical blocks):
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
 2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
-4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channel 8 spare.
+4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channels 0–6 for strings and channel 8 for selectable diagnostics.
 5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
 6. **Connectors and mechanical** — Teensy headers/socket footprint, programming/USB access clearance, mounting holes, sensor/magnet alignment references, test points.
 
@@ -105,7 +105,7 @@ Choose filter values after checking the useful string/harmonic bandwidth, ADS131
 - Keep SPI routes away from Hall output and ADC input traces. Add series damping footprints on fast digital outputs if signal-integrity review indicates they are needed.
 - Provide accessible ADC reset, DRDY, SPI, reference, and analog test points.
 
-At 32 kSPS/channel, seven active channels produce **224,000 channel samples/second**. The SPI frame rate is 32,000 frames/second; size the SPI clock and DMA/buffer implementation for the complete ADC frame, status/CRC configuration, and processing margin.
+At 32 kSPS/channel, all eight simultaneous channels produce **256,000 channel samples/second** (224,000 string samples plus 32,000 diagnostic samples). The SPI frame rate is 32,000 frames/second; size the SPI clock and DMA/buffer implementation for the complete eight-channel ADC frame, status/CRC configuration, and processing margin.
 
 ## 8. Teensy interface
 
@@ -185,7 +185,7 @@ Before fabrication files are considered release-ready:
 - All seven sensor channels have identical, documented signal conditioning.
 - Sensor supply, ADC supply/reference, and Teensy logic levels are compatible.
 - No ADC or Teensy pin exceeds documented absolute maximum or common-mode limits.
-- All seven ADC channels sample simultaneously; channel 8 is available for expansion/diagnostics.
+- All eight ADC channels sample simultaneously: seven dedicated string channels plus the selectable diagnostic channel. The current Rev A CAD still grounds the diagnostic input pending its differential circuit.
 - SPI bandwidth and Teensy buffering have calculated margin at 32 kSPS.
 - ADC reference, clock, decoupling, and ground layout follow datasheet guidance.
 - Hall sensor orientation and mechanical datums are unambiguous in PCB and assembly documentation.
