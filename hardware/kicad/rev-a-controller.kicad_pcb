@@ -705,7 +705,7 @@
   (pad "2" smd roundrect (at 0.825 0) (size 0.8 0.95) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25) (net 19 "ADC_CS"))
  )
 (gr_rect (start 0 0) (end 85 80) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts") (uuid "00000000-0000-4000-8000-0000000008df"))
- (gr_rect (start 56.5 8.5) (end 75 46.1) (stroke (width 0.12) (type default)) (fill none) (layer "Cmts.User") (uuid "00000000-0000-4000-8000-0000000008e0"))
+ (gr_rect (start 56.73 9.52) (end 74.51 45.08) (stroke (width 0.12) (type default)) (fill none) (layer "Cmts.User") (uuid "00000000-0000-4000-8000-0000000008e0"))
  (gr_text "REV A CONTROLLER — PLACEMENT STUDY ONLY" (at 42.5 76 0) (layer "Dwgs.User") (uuid "00000000-0000-4000-8000-0000000008e1") (effects (font (size 1.2 1.2) (thickness 0.15))))
  (gr_text "J1 SENSOR ARRAY" (at 7 26 0) (layer "Dwgs.User") (uuid "00000000-0000-4000-8000-0000000008e2") (effects (font (size 0.8 0.8) (thickness 0.12))))
  (gr_text "ADS131M08 + 7 INPUT FILTERS" (at 43 30 0) (layer "Dwgs.User") (uuid "00000000-0000-4000-8000-0000000008e3") (effects (font (size 0.8 0.8) (thickness 0.12))))
