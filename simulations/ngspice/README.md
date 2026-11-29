@@ -78,3 +78,18 @@ The network retains the Rev A 1 µF AC-coupling capacitor, 1 MΩ VCM bias, 1 kΩ
 **Important model boundary:** TI's datasheet explains that the PGA input impedance dominates the input loading and gives Equation 4 for gains up to 4. It also describes the need for sufficient instantaneous charge at the ADC input sampling circuit, but does not publish a pin-level sampling capacitance or switch timing suitable for an edge-resolved switched-capacitor macromodel. This simulation therefore models the documented *average* switched-capacitor loading. It does not invent a sampling capacitor, simulate individual charge-kickback pulses, or model the internal modulator/PGA/digital filter. Gains 8 and above use the ADC's input precharge buffer and are outside this first model.
 
 The Hall source remains ideal. DRV5055 output impedance/noise, ADC conversion noise, digital-filter response, and PCB parasitics are not included. These are simulation results, not measured input behavior.
+
+
+### First ADS131M08 simulation result
+
+The first successful ADS131M08 input-loading run (hardware workflow run 43, ngspice job) passed all 12 numerical checks across the three clock modes:
+
+| Mode | Differential input impedance | Simulated high-pass corner | Simulated low-pass corner |
+|---|---:|---:|---:|
+| High resolution | 330 kΩ | 0.6337 Hz | 8.067 kHz |
+| Low power | 660 kΩ | 0.3965 Hz | 8.043 kHz |
+| Very low power | 1.32 MΩ | 0.2774 Hz | 8.031 kHz |
+
+The mode-dependent high-pass shift is expected: as the ADC's effective input impedance increases at slower modulator clocks, the coupling-capacitor return resistance increases. The low-pass corner remains close to 8 kHz because the 2 kΩ differential series resistance and 10 nF capacitor dominate it.
+
+The run's ADS131M08 summary records a 0.7398 pF algebraic switched-capacitor equivalent in all three modes. This is not a measured or asserted internal sampling capacitor. The ngspice-results artifact contains the generated decks, raw AC sweeps, logs, and JSON results. This confirms only the documented average input-loading model and passive network response; it does not validate instantaneous charge kickback or actual ADC conversion performance.
