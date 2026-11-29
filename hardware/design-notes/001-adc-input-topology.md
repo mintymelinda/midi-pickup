@@ -84,7 +84,7 @@ R_{EQ}=330\text{ k}\Omega\parallel1.0\text{ M}\Omega\approx248\text{ k}\Omega
 f_c\approx\frac{1}{2\pi R_{EQ}C_x}\approx0.64\text{ Hz}
 \]
 
-At the low-B open-string fundamental (approximately 61.7 Hz), this ideal first-order high-pass estimate gives approximately 0.0005 dB amplitude loss and 0.59° phase lead. That is comfortably below the fundamental frequency, but the final capacitor type/value and the real ADC input network still need review for leakage, dielectric absorption, voltage coefficient, tolerance, and startup/settling behavior.
+At the low-B open-string fundamental (approximately 61.7 Hz), this ideal first-order high-pass estimate gives approximately 0.0005 dB amplitude loss and 0.59° phase lead. The corresponding time constant is about 0.248 s; allow roughly 1.24 s for five time constants after power-up before treating the coupling network as fully settled. That startup delay may be shortened by choosing a smaller capacitor or a lower effective resistance, but the cutoff must remain well below the lowest string fundamental. The final capacitor type/value and real ADC input network still need review for leakage, dielectric absorption, voltage coefficient, tolerance, and settling behavior.
 
 This calculation is not a substitute for the ADS131M08 input model or a complete analog transfer-function simulation. The ADC input impedance depends on clock/modulator conditions, and the input network must be reviewed against TI's recommended drive/filter circuit.
 
