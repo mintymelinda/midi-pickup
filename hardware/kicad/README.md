@@ -9,6 +9,8 @@
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
 - [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 53 footprints and the schematic netlist (42 named nets); no copper tracks yet.
+- [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
+- [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
 - [MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod](MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod) — project-local sensor-array connector footprint.
 
