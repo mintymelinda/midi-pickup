@@ -50,7 +50,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 
 - ADS131M08 in TQFP-32.
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
-- Channel 8 (AIN7P/AIN7N) is tied to AGND and reserved/disabled.
+- Channel 8 (AIN7P/AIN7N) is currently tied to AGND in Rev A. This is a temporary CAD placeholder only; it is not yet a functional calibration or witness input. The approved target is a selectable, symmetric differential auxiliary path.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
@@ -121,7 +121,7 @@ Programmatic checks performed on the committed CAD text:
 - Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
 
-**Not yet performed:** opening the project in KiCad, ERC, PCB DRC, 3D/mechanical inspection, signal-integrity review, analog simulation, or fabrication output generation. This environment does not currently have KiCad CLI available, so those checks must not be inferred from the text-level checks above.
+Text-level structural checks are separate from KiCad's electrical and design-rule checks. The GitHub Actions workflow runs KiCad 9 ERC/DRC and exports a KiCad XML netlist for architecture checks; see the CI evidence section below. The board remains unrouted and is not fabrication-ready.
 
 ## Automated KiCad checks
 
@@ -131,9 +131,34 @@ The `.github/workflows/kicad.yml` workflow runs the official `kicad/kicad:9.0` c
 - Sensor-strip schematic ERC report.
 - Controller PCB DRC report, including schematic parity checks.
 
-The JSON reports are uploaded as the `kicad-reports` workflow artifact for 14 days, including when a check command fails.
+The JSON reports, exported controller netlist, and machine-readable architecture summary are uploaded as the `kicad-reports` workflow artifact for 14 days, including when a check command fails.
 
 **Current gate behavior:** this is an execution/reporting baseline, not yet a zero-violation gate. The controller PCB is intentionally still unrouted, so DRC will report expected unconnected items. The workflow fails if KiCad cannot load a design or execute a check, but currently records ERC/DRC violations without failing the job. Once the PCB is routed and intentional ERC findings are resolved or documented, tighten the CLI commands with `--exit-code-violations` so new rule violations fail CI.
+
+## Netlist architecture invariants
+
+`check_architecture.py` validates the KiCad-exported XML netlist rather than parsing schematic text. It currently checks:
+
+- U1 is the ADS131M08.
+- Seven named Hall nets exist: HALL_HE, HALL_B, HALL_G, HALL_D, HALL_A, HALL_LE, and HALL_LB.
+- Each named Hall signal reaches its documented ADS131M08 positive input through a passive AC-coupling-capacitor/series-resistor path; the corresponding negative input has its VCM bias resistor and differential capacitor.
+- The fourteen string input pins resolve to fourteen distinct nets; no active string input is directly grounded or shorted to its opposite input.
+- AGND, +3V3_A, and VCM_1V65 nets are present.
+- The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
+
+The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
+
+Run locally against a KiCad XML export:
+
+```sh
+python3 hardware/kicad/check_architecture.py \\
+  --netlist controller-netlist.xml \\
+  --output architecture-summary.json
+python3 -m unittest discover \\
+  --start-directory hardware/kicad \\
+  --pattern 'test_*.py' \\
+  --verbose
+```
 
 ## Next CAD tasks
 

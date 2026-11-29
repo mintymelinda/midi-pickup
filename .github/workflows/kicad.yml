@@ -47,11 +47,26 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
+              kicad-cli sch export netlist --format kicadxml \
+                --output /workspace/artifacts/kicad/controller-netlist.xml \
+                rev-a-controller.kicad_sch
               ls -lah /workspace/artifacts/kicad
             '
           test -s artifacts/kicad/controller-erc.json
           test -s artifacts/kicad/sensor-strip-erc.json
           test -s artifacts/kicad/controller-drc.json
+          test -s artifacts/kicad/controller-netlist.xml
+
+      - name: Run CAD architecture invariants
+        run: |
+          python3 hardware/kicad/check_architecture.py \
+            --netlist artifacts/kicad/controller-netlist.xml \
+            --output artifacts/kicad/architecture-summary.json
+          python3 -m unittest discover \
+            --start-directory hardware/kicad \
+            --pattern 'test_*.py' \
+            --verbose
+          test -s artifacts/kicad/architecture-summary.json
 
       - name: Upload KiCad reports
         if: always()

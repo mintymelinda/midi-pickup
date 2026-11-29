@@ -21,7 +21,7 @@ This roadmap describes work that can be completed in the development environment
 - The sensor-strip schematic captures seven DRV5055A2 devices and bypass capacitors. Its physical layout remains deferred.
 - The controller PCB is a placement/connectivity study, not routed and not fabrication-ready.
 - The first GitHub Actions run of the official KiCad 9 container workflow completed successfully. This establishes that the container can execute the current ERC/DRC commands; it does **not** mean the design has zero violations or that the board is fabrication-ready.
-- The first workflow run's job succeeded, but its artifact listing was not visible through the available GitHub artifact query. Verify report publication and downloadability before treating report retention as proven.
+- KiCad ERC/DRC report publication has been verified: workflow run 26 produced downloadable `kicad-reports` and `ngspice-results` artifacts. The current CAD findings are recorded below; artifact retention is no longer an open task.
 - The initial KiCad workflow is deliberately report-only for design violations. It should become a blocking gate incrementally, after the design and rule set are mature.
 
 ## Workstreams and sequence
@@ -36,7 +36,7 @@ Tasks:
 3. Add machine-readable design invariants for the seven-channel architecture:
    - exactly seven assigned Hall signal nets;
    - expected mapping from each Hall signal to its ADS131M08 input pair;
-   - channel 8 remains spare/disabled according to the documented design;
+   - channels 0–6 remain seven independent string inputs; channel 8 is the approved selectable calibration/witness diagnostic path, but the current Rev A schematic still ties both channel-8 pins to AGND until its differential circuit is captured;
    - required supply and ground nets reach the intended components;
    - matched channel component values remain consistent;
    - footprint references and schematic/PCB parity remain valid.
@@ -48,6 +48,7 @@ Acceptance:
 - KiCad CLI opens both schematics and the PCB in the official container.
 - ERC/DRC reports are accessible from the workflow run.
 - Invariant checks fail on deliberate test mutations and pass on the current design.
+- The auxiliary-channel placeholder is explicit: CI must not silently accept a partially wired or accidentally repurposed channel 8.
 - Generated review artifacts correspond to the exact commit being reviewed.
 
 ### 2. Circuit simulation with ngspice
@@ -213,14 +214,16 @@ A green workflow means only that the checks configured for that workflow passed.
 
 ## Immediate execution order
 
-1. Confirm the KiCad report artifact is actually downloadable; inspect the ERC/DRC findings.
-2. Add CAD/netlist architecture invariants and a design-summary report.
-3. Add ngspice simulation infrastructure and the first VCM/input-channel testbenches.
-4. Model the ADS131M08 sinc³ digital-filter response, group delay, and startup settling at candidate data rates; combine it with the simulated analog input response and quantify the seven-string bandwidth/latency trade-off.
-5. Add the Teensy build and host-side ADS131M08 model/tests, including DRDY timing, frame parsing, and bounded buffering. The first increment now provides a pinned PlatformIO Teensy 4.1 compile target, a host-tested 24-bit frame decoder (CRC disabled framing contract), and a bounded SPSC queue with overflow accounting; see [firmware notes](../firmware/README.md). Actual SPI/DRDY/DMA acquisition remains deferred until the ADC clock, pin map, reset wiring, and CRC/frame configuration are resolved against the schematic.
-6. **Synthetic signal corpus and pitch benchmark established:** `signal_processing/` generates eight deterministic seven-channel fixtures and compares YIN-FFT with a harmonic-summation baseline at the ADS131M08 32 kSPS output cadence. The benchmark applies the modeled sinc³ response and Rev A analog corners, retains per-channel ground truth, and reports window-aligned pitch error and acquisition timing. See [signal-processing notes](../signal_processing/README.md).
-7. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions.
-8. Add manufacturing exports only after the electrical and mechanical release gates can be enforced.
+1. **Completed:** KiCad ERC/DRC reports and ngspice outputs are published as downloadable CI artifacts; the main-branch baseline findings are recorded below.
+2. **In progress (this PR):** export the controller's KiCad XML netlist, enforce seven-string differential input mapping and distinctness, check required analog rails, and explicitly lock the current grounded channel-8 placeholder until its auxiliary schematic is reviewed.
+3. **Next:** capture the channel-8 differential input, break-before-make source selector, current-limited calibration stimulus, TRRS jack/module-detect interface, and enclosure-control connectors in KiCad. Replace the channel-8 AGND placeholder and update the netlist contract in the same change. Do not claim the diagnostic hardware is implemented before ERC/netlist checks pass.
+4. Extend ngspice with the selected channel-8 network and realistic bounded source models: passive witness-coil impedance, calibration-driver output impedance, selector on-resistance/leakage/charge injection, cable capacitance, protection leakage, and transition settling. Keep idealized assumptions clearly labelled until component models are selected.
+5. Resolve the existing Rev A ERC/DRC findings and schematic/PCB parity issues; keep DRC report-only while the board remains unrouted.
+6. Complete the electrical invariants and power/timing budgets: matched channel values, rail consumers, ADC clock/reference/reset/CS/DRDY, Teensy pin assignments, connector numbering, SPI/DMA bandwidth, and measured/derived timing margins.
+7. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions. Include a detachable witness-coil placement envelope and enclosure control/connector keep-outs.
+8. Add manufacturing exports only after electrical and mechanical release gates can be enforced.
+
+**Already established foundations:** the pinned Teensy 4.1 PlatformIO compile target, host-tested 24-bit eight-channel frame decoder, bounded SPSC queue, auxiliary source-selection state machine, deterministic seven-string pitch corpus/benchmark, adaptive confidence tracker study, ADS131M08 sinc³ response/group-delay calculations, and first-pass ngspice/OPA320 model workflows are all in the repository. Physical SPI/DRDY/DMA acquisition, analog source switching, and real pickup validation remain deferred.
 
 ## Related design references
 
