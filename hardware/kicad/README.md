@@ -88,6 +88,14 @@ The 4.0 socket footprint is intentionally represented as two 1×14 headers rathe
 
 The MCLK1 frequency generation and SPI clock relationship must be verified in firmware against ADS131M08 timing recommendations before the design is frozen.
 
+## Encoder and OLED interfaces
+
+- J5 and J6 are 1×4 panel encoder headers: A, B, SW, AGND.
+- Each of the six encoder/button signals has a 1 kΩ series resistor, a 10 kΩ pull-up to +3V3_A, and a 10 nF shunt capacitor to AGND. Firmware still performs quadrature decoding and switch debounce.
+- J7 is a 1×4 3.3 V I²C OLED header: +3V3_A, AGND, SDA, SCL.
+- 4.7 kΩ pull-ups are provided on OLED_SDA and OLED_SCL. Do not populate additional strong pull-ups on an OLED module that already includes them.
+- The controller pin assignment and passive network are checked from the exported KiCad netlist. Exact panel connector mechanics and the OLED module remain to be selected.
+
 ## J1 sensor-array connector pinout
 
 J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint orientation. Each analog output is adjacent to an AGND return.
