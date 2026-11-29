@@ -29,7 +29,11 @@ jobs:
       - name: Run KiCad CLI in the official container
         run: |
           docker pull kicad/kicad:9.0
+          mkdir -p /tmp/kicad-home
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp/kicad-home \
+            --env XDG_CONFIG_HOME=/tmp/kicad-home/.config \
             --entrypoint /bin/sh \
             --volume "${{ github.workspace }}:/workspace" \
             --workdir /workspace/hardware/kicad \
@@ -44,16 +48,12 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
-              chmod -R a+rwX /workspace/artifacts/kicad
               kicad-cli sch export netlist --format kicadxml \
-                --output /tmp/controller-netlist.xml \
+                --output /workspace/artifacts/kicad/controller-netlist.xml \
                 rev-a-controller.kicad_sch
               kicad-cli sch export netlist --format kicadxml \
-                --output /tmp/sensor-strip-netlist.xml \
+                --output /workspace/artifacts/kicad/sensor-strip-netlist.xml \
                 rev-a-sensor-strip.kicad_sch
-              cp /tmp/controller-netlist.xml /workspace/artifacts/kicad/
-              cp /tmp/sensor-strip-netlist.xml /workspace/artifacts/kicad/
-              chmod -R a+rX /workspace/artifacts/kicad
               ls -lah /workspace/artifacts/kicad
             '
 
