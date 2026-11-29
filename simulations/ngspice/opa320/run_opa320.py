@@ -19,8 +19,8 @@ from pathlib import Path
 ROOT = Path("/workspace")
 OUT = ROOT / "artifacts/ngspice/opa320"
 MODEL_URL = "https://www.ti.com/lit/zip/SBOM437"
-MODEL_REVISION = "TI OPAx320 PSpice model Rev. G (SBOM437G)"
-EXPECTED_SHA256 = ""  # Set after the first successful CI download is inspected.
+MODEL_REVISION = "TI OPAx320 PSpice model Rev. G (SBOM437G; archive declares OPAx320-Q1)"
+EXPECTED_SHA256 = "04060dbd12c8a07601290ad22b6de2865132619860741c5577956c2f79232bd6"
 
 
 def run(command: list[str], *, log: Path | None = None, env: dict[str, str] | None = None) -> None:
@@ -51,7 +51,14 @@ def find_vendor_subcircuit(extract_dir: Path) -> tuple[Path, str, list[str]]:
     if not candidates:
         raise RuntimeError("TI archive contains no five-terminal OPAx320 .SUBCKT declaration")
     exact = [item for item in candidates if "opa320" in item[1].lower()]
-    return (exact or candidates)[0]
+    selected = (exact or candidates)[0]
+    expected = ["IN+", "IN-", "VCC", "VEE", "OUT"]
+    if [pin.upper() for pin in selected[2]] != expected:
+        raise RuntimeError(
+            f"Unexpected TI model pin order {selected[2]}; expected {expected}. "
+            "Do not run with an assumed pin mapping."
+        )
+    return selected
 
 
 def write_decks(model_path: Path, subckt: str, temp_dir: Path) -> tuple[Path, Path]:
@@ -74,7 +81,7 @@ RLOAD VCM_OUT 0 100k
 set wr_singlescale
 set wr_vecnames
 ac dec 100 1 100Meg
-let loopgain = -v(VCM_FB)/v(VCM_RAW)
+let loopgain = -v(VCM_RAW)/v(VCM_FB)
 let loop_db = db(loopgain)
 let loop_phase_deg = 180/PI*cph(loopgain)
 wrdata /workspace/artifacts/ngspice/opa320/loopgain.dat loop_db loop_phase_deg
@@ -91,7 +98,7 @@ RVDIV_TOP VRAIL VCM_DIV 10k
 RVDIV_BOTTOM VCM_DIV 0 10k
 CDIV_LARGE VCM_DIV 0 10u
 CDIV_SMALL VCM_DIV 0 100n
-XU1 VCM_DIV VCM_DIV VRAIL 0 VCM_RAW {subckt}
+XU1 VCM_DIV VCM_RAW VRAIL 0 VCM_RAW {subckt}
 RISO VCM_RAW VCM_OUT 15
 CRESERVOIR VCM_OUT 0 10u
 RLOAD VCM_OUT 0 100k
@@ -226,6 +233,7 @@ def main() -> None:
     final_raw = transient_rows[-1][2]
     final_output = transient_rows[-1][3]
     checks = {
+        "ti_model_pin_order_is_expected": [pin.upper() for pin in pins] == ["IN+", "IN-", "VCC", "VEE", "OUT"],
         "loop_gain_has_unity_crossing": crossover_hz > 0,
         "phase_margin_at_least_45_deg": phase_margin_deg >= 45,
         "vcm_divider_final_within_1_percent": abs(final_divider - 1.65) <= 0.0165,
