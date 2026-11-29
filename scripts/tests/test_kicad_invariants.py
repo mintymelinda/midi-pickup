@@ -85,8 +85,8 @@ def fixture_paths(directory):
         sensor_components[f"U_H{index}"] = "DRV5055A2QDBZR"
         sensor_components[f"C{99 + index}"] = "100nF X7R"
         sensor_nets.setdefault("+3V3_A", []).append((f"U_H{index}", 1))
-        sensor_nets.setdefault("AGND", []).append((f"U_H{index}", 2))
-        sensor_nets.setdefault(signal, []).append((f"U_H{index}", 3))
+        sensor_nets.setdefault(signal, []).append((f"U_H{index}", 2))
+        sensor_nets.setdefault("AGND", []).append((f"U_H{index}", 3))
 
     sensor_path = Path(directory) / "sensor-strip.xml"
     write_netlist(sensor_path, sensor_components, sensor_nets)
