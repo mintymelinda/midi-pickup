@@ -25,12 +25,22 @@ HALL_NETS = (
 
 def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False) -> Path:
     root = ET.Element("export")
-    components = ET.SubElement(root, "components")
-    component = ET.SubElement(components, "comp", {"ref": "U1"})
-    ET.SubElement(component, "value").text = "ADS131M08"
-    ET.SubElement(component, "footprint").text = "Package_QFP:TQFP-32_7x7mm_P0.8mm"
+    components_node = ET.SubElement(root, "components")
+    component_nodes = {}
 
-    nets = ET.SubElement(root, "nets")
+    def add_component(ref: str, value: str) -> None:
+        component = ET.SubElement(components_node, "comp", {"ref": ref})
+        ET.SubElement(component, "value").text = value
+        ET.SubElement(component, "footprint").text = "Test:Footprint"
+        component_nodes[ref] = []
+
+    add_component("U1", "ADS131M08")
+    for index in range(7):
+        add_component(f"C{index * 2 + 1}", "1uF")
+        add_component(f"C{index * 2 + 2}", "10nF")
+        add_component(f"R{index * 2 + 1}", "1k")
+        add_component(f"R{index * 2 + 2}", "1k")
+
     pin_to_net = {}
     for channel, (p_pin, n_pin) in ADC_PINS.items():
         p_net = f"ADC{channel}_P"
@@ -40,18 +50,41 @@ def make_netlist(*, short_string_pair: bool = False, aux_connected: bool = False
 
     pin_to_net[12] = "AUX_P" if aux_connected else "AGND"
     pin_to_net[11] = "AUX_N" if aux_connected else "AGND"
-
     grouped = {}
-    for pin, name in pin_to_net.items():
-        grouped.setdefault(name, []).append(("U1", str(pin)))
-    for hall in HALL_NETS:
-        grouped.setdefault(hall, []).append(("J1", str(3 + HALL_NETS.index(hall) * 2)))
-    grouped["AGND"].extend([("U1", "13"), ("U1", "28")])
-    grouped["+3V3_A"] = [("U2", "1")]
-    grouped["VCM_1V65"] = [("U3", "1")]
 
+    def connect(ref: str, pin: str, net: str) -> None:
+        grouped.setdefault(net, []).append((ref, pin))
+
+    for pin, net in pin_to_net.items():
+        connect("U1", str(pin), net)
+    connect("U1", "13", "AGND")
+    connect("U1", "28", "AGND")
+    connect("U2", "1", "+3V3_A")
+    connect("U3", "1", "VCM_1V65")
+
+    for index, hall in enumerate(HALL_NETS):
+        channel = index
+        p_pin, n_pin = ADC_PINS[channel]
+        p_net, n_net = pin_to_net[p_pin], pin_to_net[n_pin]
+        intermediate = f"{hall}_AC"
+        c_couple = f"C{index * 2 + 1}"
+        c_diff = f"C{index * 2 + 2}"
+        r_series = f"R{index * 2 + 1}"
+        r_bias = f"R{index * 2 + 2}"
+
+        connect("J1", str(3 + index * 2), hall)
+        connect(c_couple, "1", hall)
+        connect(c_couple, "2", intermediate)
+        connect(r_series, "1", intermediate)
+        connect(r_series, "2", p_net)
+        connect(r_bias, "1", n_net)
+        connect(r_bias, "2", "VCM_1V65")
+        connect(c_diff, "1", p_net)
+        connect(c_diff, "2", n_net)
+
+    nets_node = ET.SubElement(root, "nets")
     for index, (name, nodes) in enumerate(grouped.items(), start=1):
-        net = ET.SubElement(nets, "net", {"code": str(index), "name": name})
+        net = ET.SubElement(nets_node, "net", {"code": str(index), "name": name})
         for ref, pin in nodes:
             ET.SubElement(net, "node", {"ref": ref, "pin": pin})
 
@@ -76,6 +109,10 @@ class ArchitectureInvariantTests(unittest.TestCase):
             "grounded_pending_differential_auxiliary_schematic",
         )
         self.assertEqual(report["evidence_class"], "cad_netlist_check")
+        for channel in report["string_channels"]:
+            self.assertEqual(len(channel["signal_path_components"]), 2)
+            self.assertTrue(any(x["ref"].startswith("C") for x in channel["signal_path_components"]))
+            self.assertTrue(any(x["ref"].startswith("R") for x in channel["signal_path_components"]))
 
     def test_short_positive_and_negative_input_fails(self):
         path = make_netlist(short_string_pair=True)
@@ -97,9 +134,10 @@ class ArchitectureInvariantTests(unittest.TestCase):
         path = make_netlist()
         try:
             tree = ET.parse(path)
-            for net in tree.findall("./nets/net"):
+            nets = tree.getroot().find("./nets")
+            for net in list(nets):
                 if net.get("name") == "HALL_LB":
-                    tree.getroot().find("./nets").remove(net)
+                    nets.remove(net)
             tree.write(path, encoding="utf-8", xml_declaration=True)
             with self.assertRaisesRegex(InvariantError, "HALL_LB is missing"):
                 inspect_netlist(path)
