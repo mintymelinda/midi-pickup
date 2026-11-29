@@ -162,3 +162,25 @@ The connector does not force the final product to use a separate sensor PCB. If 
 - [OPA320 datasheet](https://www.ti.com/lit/ds/symlink/opa320.pdf).
 - [TPS7A20 datasheet](https://www.ti.com/lit/ds/symlink/tps7a20.pdf).
 - [PJRC Teensy 4.1 pinout](https://www.pjrc.com/teensy/pinout.html).
+
+
+## 9. ADS131M08 clock-dependent input impedance model
+
+The ADS131M08 differential input impedance is clock dependent; 330 kΩ is not a universal constant. TI datasheet SBAS950B Equation 4 specifies:
+
+\[
+Z_{IN}=330\text{ k}\Omega\times\frac{4.096\text{ MHz}}{f_{MOD}},
+\qquad f_{MOD}=\frac{f_{CLKIN}}{2}
+\]
+
+For PGA gains 1, 2, and 4, the nominal values are:
+
+| Clock mode | CLKIN | fMOD | Nominal ZIN |
+|---|---:|---:|---:|
+| High resolution | 8.192 MHz | 4.096 MHz | 330 kΩ |
+| Low power | 4.096 MHz | 2.048 MHz | 660 kΩ |
+| Very low power | 2.048 MHz | 1.024 MHz | 1.32 MΩ |
+
+The ngspice ADS131M08 input-loading testbench uses this equation for each mode. It represents the switched-capacitor PGA input as its **time-averaged differential input resistance**. TI does not publish a pin-level sampling-capacitance value or switch timing in this datasheet, so this model does not claim to simulate individual charge-kickback edges. PGA gains 8 and above enable an input precharge buffer and are outside the first model.
+
+The remaining analog-input qualification item is to combine the selected clock/data-rate mode with the ADS131M08 digital-filter response and the seven-channel signal-processing bandwidth. An edge-resolved kickback model requires a TI-published sampling-capacitance/switching model or measured input-current data; do not invent those parameters.
