@@ -141,12 +141,12 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 
 - U1 is the ADS131M08.
 - Seven named Hall nets exist: HALL_HE, HALL_B, HALL_G, HALL_D, HALL_A, HALL_LE, and HALL_LB.
-- Each string is assigned to its documented ADS131M08 differential input pin pair.
+- Each named Hall signal reaches its documented ADS131M08 positive input through a passive AC-coupling-capacitor/series-resistor path; the corresponding negative input has its VCM bias resistor and differential capacitor.
 - The fourteen string input pins resolve to fourteen distinct nets; no active string input is directly grounded or shorted to its opposite input.
 - AGND, +3V3_A, and VCM_1V65 nets are present.
 - The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
 
-The summary is labelled `cad_netlist_check`. It validates connectivity only; it does not yet check matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
+The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
 
 Run locally against a KiCad XML export:
 
