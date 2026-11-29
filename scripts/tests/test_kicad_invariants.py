@@ -96,7 +96,7 @@ class KiCadInvariantTests(unittest.TestCase):
             root = tree.getroot()
             net = root.find("./nets/net[@name='ADC0_P']")
             node = net.find("./node[@ref='U1'][@pin='29']")
-            node.set("pin", "30")
+            node.set("pin", "99")
             tree.write(controller, encoding="utf-8", xml_declaration=True)
             result = run_checks(controller, sensor)
         self.assertEqual(result["status"], "failed")
