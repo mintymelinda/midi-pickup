@@ -1,4 +1,4 @@
-name: KiCad CAD checks
+name: Hardware design checks
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kicad-${{ github.workflow }}-${{ github.ref }}
+  group: hardware-design-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,4 +53,36 @@ jobs:
           name: kicad-reports
           path: artifacts/kicad/
           if-no-files-found: warn
+          retention-days: 14
+
+  ngspice:
+    name: ngspice analog network checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare simulation output directory
+        run: mkdir -p artifacts/ngspice
+
+      - name: Build ngspice container
+        run: docker build --tag midi-pickup-ngspice:ci --file simulations/ngspice/Dockerfile .
+
+      - name: Run simulations and numerical checks
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            midi-pickup-ngspice:ci \
+            sh ./simulations/ngspice/run.sh
+
+      - name: Upload simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngspice-results
+          path: artifacts/ngspice/
+          if-no-files-found: error
           retention-days: 14
