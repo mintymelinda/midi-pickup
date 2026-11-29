@@ -40,7 +40,7 @@ jobs:
             --volume "$GITHUB_WORKSPACE:/workspace" \
             --workdir /workspace \
             midi-pickup-ngspice:ci \
-            ./simulations/ngspice/run.sh
+            sh ./simulations/ngspice/run.sh
 
       - name: Upload simulation evidence
         if: always()
