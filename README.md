@@ -3,6 +3,8 @@
 **Status:** Hall-sensor architecture selected; magnetic geometry and analog implementation are design items to calculate and validate.  
 **Target:** Seven-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
 
+**Engineering roadmap:** [Hardware development and validation roadmap](docs/hardware-development-roadmap.md) defines the staged CAD, simulation, firmware, signal-processing, mechanical, and manufacturing work, including what automated results do—and do not—prove.
+
 ## 1. Product requirements
 
 - Seven independent linear analog Hall-effect sensors, one dedicated to each guitar string, sensing the vibration of magnetically biased steel strings.
