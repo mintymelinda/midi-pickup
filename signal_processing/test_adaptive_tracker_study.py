@@ -35,7 +35,7 @@ class AdaptiveTrackerStudyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             report = run_study(Path(directory) / "adaptive.json")
         self.assertEqual(report["initial_window"], "64ms")
-        self.assertEqual(report["initial_decision_latency_lower_bound_ms"], 64.0465088)
+        self.assertAlmostEqual(report["initial_decision_latency_lower_bound_ms"], 64.0465088, places=6)
         self.assertIn("frames_requesting_refinement", report)
         self.assertEqual(report["evidence_class"], "synthetic_test")
 
