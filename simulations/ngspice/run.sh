@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+mkdir -p artifacts/ngspice/plots
+
+ngspice -b -o artifacts/ngspice/input-channel.log simulations/ngspice/input-channel.cir
+ngspice -b -o artifacts/ngspice/vcm-startup.log simulations/ngspice/vcm-startup.cir
+
+python3 simulations/ngspice/check_results.py \
+  --input-ac artifacts/ngspice/input-channel-ac.dat \
+  --vcm-transient artifacts/ngspice/vcm-startup.dat \
+  --report artifacts/ngspice/simulation-summary.json \
+  --plot-dir artifacts/ngspice/plots
+
+test -s artifacts/ngspice/input-channel.log
+test -s artifacts/ngspice/vcm-startup.log
+test -s artifacts/ngspice/input-channel-ac.dat
+test -s artifacts/ngspice/vcm-startup.dat
+test -s artifacts/ngspice/simulation-summary.json
+test -s artifacts/ngspice/plots/input-channel-response.svg
+test -s artifacts/ngspice/plots/vcm-startup.svg
