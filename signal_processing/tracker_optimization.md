@@ -32,3 +32,25 @@ Signals are deterministic corpus fixtures with the existing analog-corner and
 ADS131M08 sinc³ model. Host timings are not Teensy measurements. Confidence
 calibration, octave rejection, low-B accuracy, and bend jitter require recorded
 pickup data before production use.
+
+
+## First synthetic study result
+
+The first completed GitHub Actions run selected the 64 ms window under the
+published thresholds:
+
+| Window | Low-B median / p95 | Bend median | Bend jitter RMS | Octave errors | Window + ADC delay | Result |
+|---|---:|---:|---:|---:|---:|---|
+| 64 ms | 11.13 / 15.24 cents | 1.20 cents | 0.0208 cents | 0% | 64.05 ms | Pass |
+| 96 ms | 6.63 / 9.93 cents | 0.53 cents | 0.0180 cents | 0% | 96.05 ms | Latency fail |
+| 128 ms | 3.99 / 6.07 cents | 0.27 cents | 0.0168 cents | 0% | 128.05 ms | Latency fail |
+
+The 64 ms configuration is the shortest passing configuration. The longer
+windows improve synthetic pitch accuracy and bend residuals, but exceed the
+70 ms full-window latency budget. The octave-up guard compares harmonic
+salience before accepting a doubled period, avoiding a false octave-down
+correction on the clean bend fixtures.
+
+These values are benchmark results from the deterministic synthetic corpus;
+they are not measured pickup performance. The report artifact remains the
+machine-readable source for per-window details and host timing.
