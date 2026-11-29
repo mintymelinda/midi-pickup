@@ -112,7 +112,7 @@ This is the starting anti-alias network. TI explains that the ADS131M08 digital 
 - Both ADC input pins sit nominally near 1.65 V common mode.
 - With a 3.3 V AVDD, the gain-1/2/4 recommended absolute input range is AGND − 1.3 V to AVDD. A 1.65 V common-mode level is inside this range.
 - The input signal is the Hall AC variation, not the Hall sensor's 1.65 V DC output.
-- Do not place a capacitor on REFIN when using the internal reference in the standard mode; follow the datasheet reference configuration. Do not copy older 1 µF REFIN decoupling assumptions.
+- REFIN is not driven in the internal-reference configuration. The current datasheet revision removed the earlier recommendation for a REFIN decoupling capacitor, so this schematic leaves REFIN unconnected. If current-detect mode is enabled later, TI specifically prohibits capacitance on REFIN.
 
 Unused ADC channel 7 may be left floating or tied to AGND per TI's unused-input guidance. The Rev A schematic will tie both channel-7 inputs to AGND and leave the channel disabled in firmware.
 
