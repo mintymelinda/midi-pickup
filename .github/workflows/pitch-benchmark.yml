@@ -29,12 +29,16 @@ jobs:
         run: python -m unittest discover -s signal_processing -p 'test_*.py' -v
       - name: Generate corpus and benchmark report
         run: python signal_processing/pitch_benchmark.py
+      - name: Run causal note-tracking benchmark
+        run: python signal_processing/temporal_benchmark.py
       - name: Upload synthetic corpus and benchmark report
         uses: actions/upload-artifact@v4
         with:
-          name: synthetic-pitch-corpus-and-benchmark
+          name: synthetic-pitch-and-temporal-benchmark
           path: |
             artifacts/pitch-corpus/
             artifacts/pitch-benchmark.json
+            artifacts/temporal-corpus/
+            artifacts/temporal-benchmark.json
           if-no-files-found: error
           retention-days: 30
