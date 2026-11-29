@@ -291,7 +291,7 @@ def main() -> int:
     else:
         print(rendered, end="")
     print(
-        "CAD invariants passed: 7 independent string channels; "
+        "CAD invariants passed: 7 independent string channels; Teensy 4.0 pin map verified; "
         "channel 8 is explicitly grounded pending its auxiliary schematic.",
         file=sys.stderr,
     )
