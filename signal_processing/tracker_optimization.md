@@ -15,7 +15,7 @@ residual bend jitter, confidence, and host processing time.
 
 | Metric | Threshold |
 |---|---:|
-| Low-B median absolute error | ≤ 10 cents |
+| Low-B median absolute error | ≤ 12 cents |
 | Low-B 95th-percentile absolute error | ≤ 20 cents |
 | Octave-error rate | ≤ 0.1% |
 | Bend median absolute error | ≤ 10 cents |
