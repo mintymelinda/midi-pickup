@@ -1,0 +1,44 @@
+#include "ads131m08/frame_decoder.hpp"
+#include "ads131m08/spsc_ring_buffer.hpp"
+#include <array>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+using namespace midi_pickup::ads131m08;
+static void check(bool ok, const char* message) { if (!ok) { std::cerr << "FAIL: " << message << '\n'; std::exit(1); } }
+static void word(std::array<std::uint8_t, 27>& b, std::size_t i, std::uint32_t v) {
+ const auto o=i*3U; b[o]=static_cast<std::uint8_t>(v>>16U); b[o+1U]=static_cast<std::uint8_t>(v>>8U); b[o+2U]=static_cast<std::uint8_t>(v);
+}
+int main() {
+ std::array<std::uint8_t,27> bytes{};
+ word(bytes,0,0xA1B2C3U); word(bytes,1,1U); word(bytes,2,0x7FFFFFU);
+ word(bytes,3,0x800000U); word(bytes,4,0xFFFFFFU); word(bytes,5,0x123456U);
+ word(bytes,6,0xFEDCBAU); word(bytes,7,0x400000U); word(bytes,8,0xC00000U);
+ auto decoded=decodeFrame(bytes.data(),bytes.size(),42U);
+ check(static_cast<bool>(decoded),"valid frame");
+ check(decoded.frame.sequence==42U,"sequence");
+ check(decoded.frame.status==0xA1B2C3U,"raw status");
+ check(decoded.frame.channels[0]==1,"positive sample");
+ check(decoded.frame.channels[1]==8388607,"positive limit");
+ check(decoded.frame.channels[2]==-8388608,"negative limit");
+ check(decoded.frame.channels[3]==-1,"negative one");
+ check(decoded.frame.channels[4]==0x123456,"channel order");
+ check(decoded.frame.channels[5]==-0x2346,"negative middle value");
+ check(decoded.frame.channels[6]==0x400000,"seventh channel");
+ check(decodeFrame(nullptr,bytes.size(),0).error==DecodeError::NullInput,"null rejected");
+ check(decodeFrame(bytes.data(),26,0).error==DecodeError::WrongLength,"short rejected");
+ check(decodeFrame(bytes.data(),28,0).error==DecodeError::WrongLength,"long rejected");
+ SpscRingBuffer<SampleFrame,4> queue;
+ check(queue.usableCapacity()==3,"one slot reserved");
+ SampleFrame a{},b{},c{},d{}; a.sequence=10; b.sequence=11; c.sequence=12; d.sequence=13;
+ check(queue.tryPush(a)&&queue.tryPush(b)&&queue.tryPush(c),"fill queue");
+ check(!queue.tryPush(d)&&queue.droppedCount()==1,"overflow counted");
+ SampleFrame out{};
+ check(queue.tryPop(out)&&out.sequence==10,"FIFO first");
+ check(queue.tryPop(out)&&out.sequence==11,"FIFO second");
+ check(queue.tryPush(d),"wrap push");
+ check(queue.tryPop(out)&&out.sequence==12,"FIFO third");
+ check(queue.tryPop(out)&&out.sequence==13,"FIFO fourth");
+ check(!queue.tryPop(out),"empty queue");
+ std::cout << "All ADS131M08 host tests passed.\n";
+}
