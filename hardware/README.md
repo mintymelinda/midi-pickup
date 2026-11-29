@@ -9,7 +9,7 @@ Build one seven-string Hall pickup assembly and controller around:
 - 7 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3).
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.1 for acquisition control, pitch tracking, and native USB MIDI.
-- Seven independent signal paths; ADC channel 8 is reserved for future use (not tied to a string).
+- Seven independent string signal paths plus a selectable diagnostic source on ADC channel 8.
 - A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The guitar-specific sensor-row spacing and final mechanical outline remain open.
 
 The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in the final magnetic circuit remains an engineering assumption until the static field and vibration field at each die have been calculated.
@@ -22,7 +22,7 @@ Use these schematic sheets (or equivalent hierarchical blocks):
 2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channel 8 spare.
-5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, ground, and power.
+5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
 6. **Connectors and mechanical** — Teensy headers/socket footprint, programming/USB access clearance, mounting holes, sensor/magnet alignment references, test points.
 
 ## 3. Power architecture
@@ -96,7 +96,7 @@ Choose filter values after checking the useful string/harmonic bandwidth, ADS131
 ## 7. ADC and digital interface
 
 - U_ADC: ADS131M08. Prefer the TQFP package for the first PCB unless board-area constraints clearly justify WQFN.
-- Use all eight differential input pairs as documented; seven are connected to sensors, channel 8 remains spare and is not silently tied to a sensor.
+- Use all eight differential input pairs as documented; channels 0–6 connect to the seven strings and channel 7 is the selectable diagnostic input.
 - Use the internal 1.2 V reference for the first revision unless the noise/reference budget demonstrates a need for an external reference.
 - Provide a stable clock source selected from the ADS131M08 datasheet timing requirements. Place the clock close to the ADC and keep its route short.
 - Route SCLK, MOSI/DIN, MISO/DOUT, CS, DRDY, RESET/SYNC between ADC and Teensy.
@@ -219,3 +219,10 @@ The initial KiCad 9 GitHub Actions workflow runs ERC on both schematics and DRC 
 The current workflow is an execution/reporting baseline. The PCB is intentionally unrouted, so expected DRC connectivity findings must be reviewed separately from actual rule violations. The workflow is intended to evolve through the stages in the [hardware development roadmap](../docs/hardware-development-roadmap.md): report inspection and artifact verification, CAD/netlist invariants, circuit simulation, firmware and synthetic-signal tests, mechanical CAD, and finally controlled manufacturing exports.
 
 Reports are configured for upload by the workflow. Confirm that the artifact is actually downloadable from the run before relying on retention as an established capability; the first run's artifact listing was empty through the available artifact query.
+
+
+## Auxiliary channel and enclosure controls
+
+The next schematic revision will replace the currently grounded spare ADC channel with a symmetric differential input and break-before-make source selector. The selector chooses either a buffered/current-limited internal calibration stimulus or a detachable passive witness coil on a project-specific TRRS jack. Tip/Ring 1 carry the floating differential coil pair, Ring 2 is module identification, and Sleeve is the cable shield. An independent jack-detect contact requests witness mode; no module selects calibration mode. Two push encoders and an OLED provide the enclosure interface. See [design note 003](design-notes/003-auxiliary-channel-and-controls.md) for the pinout, state machine, circuit constraints, placement experiment, and synthetic validation plan.
+
+**CAD status:** the committed Rev A KiCad schematic still grounds channel 8. This document and host-side software establish the intended next revision; they do not claim the analog selector, TRRS connector, OLED, or encoders are already captured in CAD. The existing spare-channel grounding invariant must be replaced when the schematic is updated.
