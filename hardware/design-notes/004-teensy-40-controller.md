@@ -92,7 +92,7 @@ The migration is a CAD connectivity and footprint update, not a mechanical quali
 - [x] ADC CLKIN, DRDY, and RESET/SYNC map to pins 23/2/3 in the CAD connector mapping.
 - [x] No required ADC signal depends on Teensy 4.0 underside pads.
 - [x] The KiCad XML netlist checker and mutation tests reject swapped SPI pins and legacy Teensy 4.1 connector footprints (CI run pending).
-- [ ] ERC/DRC reports are regenerated and reviewed; unrouted-board DRC remains report-only.
+- [x] KiCad 9 schematic/PCB load, ERC/DRC report generation, netlist export, and architecture unit tests pass. The report-only DRC still records the existing C8/U1 placement errors; the board remains unrouted.
 - [ ] The module outline and connector placement are checked against the official Teensy 4.0 mechanical drawing.
 - [ ] Firmware SPI/MCLK/DRDY/DMA implementation is validated on physical hardware before acquisition is described as operational.
 
