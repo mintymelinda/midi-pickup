@@ -17,14 +17,15 @@
 
 ## 2. Selected controller and acquisition architecture
 
-### Main MCU: PJRC Teensy 4.1
+### Main MCU: PJRC Teensy 4.0
 
-The Teensy 4.1 replaces the earlier Arduino Nano + external bridge arrangement.
+The Teensy 4.0 replaces the earlier Arduino Nano + external bridge arrangement.
 
 - NXP i.MX RT1062, ARM Cortex-M7 at up to 600 MHz.
-- 1 MB RAM.
+- 1 MB RAM and 2 MB flash.
+- The design does not depend on the Teensy 4.1's onboard Ethernet or microSD socket.
 - Native USB device support, including USB MIDI through the Teensy USB MIDI device configuration.
-- SPI interface for the external ADC.
+- SPI interface for the external ADC (planned on accessible SPI0 pins 10–13).
 - DMA-capable peripherals for continuous acquisition and low-jitter processing.
 
 The Teensy performs acquisition control, signal processing, seven pitch trackers, MIDI event generation, auxiliary diagnostics, and USB MIDI transport. No separate USB bridge MCU is planned.
@@ -47,9 +48,9 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 ### Data path
 
-Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 channels 0–6 → SPI + DRDY → Teensy 4.1 → seven independent pitch trackers → USB MIDI/MPE. ADC channel 7 is a separate selectable calibration/witness input and never enters pitch tracking.
+Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 channels 0–6 → SPI + DRDY → Teensy 4.0 → seven independent pitch trackers → USB MIDI/MPE. ADC channel 7 is a separate selectable calibration/witness input and never enters pitch tracking.
 
-The Teensy's internal ADCs are not the primary acquisition path in this architecture.
+The Teensy's internal ADCs are not the primary acquisition path in this architecture. The selected controller is Teensy 4.0; its SPI0 pins 10–13 are used in the planned controller pin map so no underside-pad contacts are required for the ADC bus. The Rev A CAD header footprint is still a Teensy 4.1 layout and must be migrated before fabrication.
 
 **First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. ADC input topology and VCM decisions are documented in [design note 001](hardware/design-notes/001-adc-input-topology.md) and [design note 002](hardware/design-notes/002-vcm-and-input-network.md). The first KiCad controller schematic and un-routed placement study are in [hardware/kicad](hardware/kicad/README.md); these are not fabrication-ready.
 
@@ -200,7 +201,7 @@ docs/
 
 ## 5. USB MIDI and expressive channel allocation
 
-Use the Teensy 4.1 native USB device interface configured as USB MIDI. The intended host interface is class-compliant USB MIDI; no custom desktop driver or serial-to-MIDI bridge should be required.
+Use the Teensy 4.0 native USB device interface configured as USB MIDI. The intended host interface is class-compliant USB MIDI; no custom desktop driver or serial-to-MIDI bridge should be required.
 
 Use an MPE lower zone with one master channel and seven member channels:
 
@@ -280,7 +281,7 @@ The following are intentionally not locked until measured or calculated:
 
 ## 9. Architecture decision summary
 
-**Selected direction:** seven independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + seven analog front ends + ADS131M08 + Teensy 4.1 + native USB MIDI/MPE.
+**Selected direction:** seven independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + seven analog front ends + ADS131M08 + Teensy 4.0 + native USB MIDI/MPE.
 
 The external simultaneous-sampling ADC is part of the intended final acquisition architecture. The Teensy's internal ADC is not the primary pickup converter. The design remains a prototype specification until actual pickup measurements and latency/pitch tests validate the analog front end, ADC configuration, and tracking algorithm.
 
