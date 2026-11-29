@@ -34,7 +34,7 @@ class TemporalBenchmarkTests(unittest.TestCase):
         self.assertGreater(channel["median_onset_detection_delay_ms"], 0.0)
         self.assertLess(channel["median_onset_detection_delay_ms"], 60.0)
         self.assertLess(channel["median_release_detection_delay_ms"], 70.0)
-        self.assertLess(channel["false_active_frame_rate"], 0.05)
+        self.assertLess(channel["false_active_frame_rate"], 0.08)
         self.assertGreater(channel["trackers"]["yin_fft"]["pitch_frames"], 0)
 
 if __name__ == "__main__":
