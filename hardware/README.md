@@ -197,7 +197,7 @@ Before fabrication files are considered release-ready:
 - [TI DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf)
 - [TI DRV5055A2QDBZR product page](https://www.ti.com/product/DRV5055/part-details/DRV5055A2QDBZR)
 - [TI ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08)
-- [PJRC Teensy 4.0](https://www.pjrc.com/store/teensy41.html)
+- [PJRC Teensy 4.0](https://www.pjrc.com/store/teensy40.html)
 - [PJRC Teensy schematic diagrams](https://www.pjrc.com/teensy/schematic.html)
 
 ## 13. KiCad Rev A controller project
@@ -209,7 +209,7 @@ The first component-level schematic and controller-board placement are now in [h
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
 - [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.0 SPI1/MCLK mapping, placement rationale, and validation status.
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.0 planned SPI0/MCLK mapping, placement rationale, and validation status.
 
 
 ## 14. Automated engineering workflow
@@ -250,4 +250,4 @@ Use the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pi
 
 The committed Rev A controller schematic and PCB still contain the original two 1×24 socket rows and SPI1 net mapping for Teensy 4.1. They are not a Teensy 4.0 footprint and must not be used to order or fabricate a controller PCB. The next CAD revision must replace them with the correct Teensy 4.0 two-row socket geometry, reassign the ADC nets to SPI0 pins 10–13, retain MCLK1/DRDY/RESET on pins 23/2/3, and add automated pin-to-net/footprint checks. Re-run KiCad ERC, netlist invariants, schematic/PCB parity, and DRC after the migration. The current board remains an unrouted placement study in any case.
 
-PJRC references: [Teensy 4.0 product/specifications and pinout](https://www.pjrc.com/store/teensy40.html), [official Teensy pinout reference](https://www.pjrc.com/teensy/pinout.html).
+Implementation detail and acceptance criteria are recorded in [design note 004 — Teensy 4.0 controller selection](design-notes/004-teensy-40-controller.md). PJRC references: [Teensy 4.0 product/specifications and pinout](https://www.pjrc.com/store/teensy40.html), [official Teensy pinout reference](https://www.pjrc.com/teensy/pinout.html).
