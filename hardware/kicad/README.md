@@ -154,6 +154,9 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 - Each named Hall signal reaches its documented ADS131M08 positive input through a passive AC-coupling-capacitor/series-resistor path; the corresponding negative input has its VCM bias resistor and differential capacitor.
 - The fourteen string input pins resolve to fourteen distinct nets; no active string input is directly grounded or shorted to its opposite input.
 - AGND, +3V3_A, and VCM_1V65 nets are present.
+- J2 and J3 identify the Teensy 4.0 bottom/top rows and both use the standard 1×14 socket footprint.
+- ADC control/data nets are locked to J2.4 (DRDY), J2.5 (RESET/SYNC), J2.12 (CS), J2.13 (MOSI), J2.14 (MISO), J3.4 (MCLK1/CLKIN), and J3.14 (SCK).
+- The checker rejects the legacy 1×24 connector footprint and old SPI1 assignments.
 - The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
 
 The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
