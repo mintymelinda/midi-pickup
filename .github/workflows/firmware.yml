@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   host-tests:
-    name: ADS131M08 host parser and buffer tests
+    name: ADS131M08 host parser, buffer, and auxiliary-input tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
             -Ifirmware/include \
             firmware/src/ads131m08/frame_decoder.cpp \
+            firmware/src/ads131m08/auxiliary_input.cpp \
             firmware/tests/test_main.cpp \
             -o /tmp/ads131m08-host-tests
       - name: Run host tests

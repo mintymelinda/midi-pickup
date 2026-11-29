@@ -27,13 +27,13 @@ The Teensy 4.1 replaces the earlier Arduino Nano + external bridge arrangement.
 - SPI interface for the external ADC.
 - DMA-capable peripherals for continuous acquisition and low-jitter processing.
 
-The Teensy performs acquisition control, signal processing, seven pitch trackers, MIDI event generation, and USB MIDI transport. No separate USB bridge MCU is planned.
+The Teensy performs acquisition control, signal processing, seven pitch trackers, MIDI event generation, auxiliary diagnostics, and USB MIDI transport. No separate USB bridge MCU is planned.
 
 ### External ADC: Texas Instruments ADS131M08
 
 Use the ADS131M08 as the primary pickup acquisition device.
 
-- Eight simultaneous-sampling input channels; seven are used for the strings and one remains spare.
+- Eight simultaneous-sampling input channels; seven are dedicated to strings and the eighth is a selectable diagnostic input.
 - 24-bit output words. Do not treat this as 24 effective noise-free bits; effective performance depends on data rate, gain, analog front end, reference, layout, and interference.
 - SPI interface and data-ready signaling.
 - Programmable gain and configurable digital filtering.
@@ -47,7 +47,7 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 ### Data path
 
-Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 → SPI + DRDY → Teensy 4.1 → seven independent pitch trackers → USB MIDI/MPE.
+Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 channels 0–6 → SPI + DRDY → Teensy 4.1 → seven independent pitch trackers → USB MIDI/MPE. ADC channel 7 is a separate selectable calibration/witness input and never enters pitch tracking.
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture.
 
@@ -283,3 +283,8 @@ The following are intentionally not locked until measured or calculated:
 **Selected direction:** seven independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + seven analog front ends + ADS131M08 + Teensy 4.1 + native USB MIDI/MPE.
 
 The external simultaneous-sampling ADC is part of the intended final acquisition architecture. The Teensy's internal ADC is not the primary pickup converter. The design remains a prototype specification until actual pickup measurements and latency/pitch tests validate the analog front end, ADC configuration, and tracking algorithm.
+
+
+## Auxiliary diagnostic input
+
+The eighth ADS131M08 channel is reserved for a mutually exclusive internal calibration source or detachable differential noise-witness coil module. The module uses a project-specific 3.5 mm TRRS pinout and independent jack detection. The enclosure interface uses two rotary encoders with push buttons and an OLED. See [hardware design decision 003](hardware/design-notes/003-auxiliary-channel-and-controls.md). The current Rev A KiCad schematic still grounds channel 8; schematic capture is a follow-up, not a completed hardware change in this PR.

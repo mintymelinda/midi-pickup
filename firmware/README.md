@@ -1,11 +1,12 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested frame decoding and bounded buffering, plus a compile-only Teensy 4.1 firmware shell. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering, plus a compile-only Teensy 4.1 firmware shell. CI does not require physical hardware.
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 24-bit frame contract and seven-string sample type.
-- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension.
+- `include/ads131m08/frame_decoder.hpp`: 24-bit frame contract, seven-string sample array, and separate auxiliary sample.
+- `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
+- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `src/main.cpp`: compile-only Teensy entry point; intentionally does not configure or clock an ADC.
@@ -13,7 +14,7 @@
 
 ## Frame contract
 
-The decoder accepts exactly 27 bytes: nine big-endian 24-bit words consisting of one status word followed by ADC channels 0 through 7. It retains the raw status word, sign-extends channels 0 through 6 into signed 32-bit values, and omits channel 7 from the seven-string payload.
+The decoder accepts exactly 27 bytes: nine big-endian 24-bit words consisting of one status word followed by ADC channels 0 through 7. It retains the raw status word, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array.
 
 This is the 24-bit data-word framing contract with CRC disabled. It is not a complete SPI transaction driver. The caller must supply one aligned, complete frame. CRC-enabled frames, alternate word lengths, command/response pipeline behavior, register programming, and status-bit interpretation are not implemented. The parser rejects any other byte count rather than silently accepting a truncated or misaligned frame.
 
@@ -54,3 +55,10 @@ pio run --environment teensy41
 ```
 
 The GitHub Actions workflow runs both jobs for pull requests. PlatformIO documents the `teensy41` board identifier and Arduino framework for the Teensy 4.1: https://docs.platformio.org/en/latest/boards/teensy/teensy41.html
+
+
+## Auxiliary source-selection contract
+
+No witness module detected requests calibration mode; a detected module requests witness mode. Any source change enters `Transition` and auxiliary samples are rejected until the analog integration layer calls `markSettled()` after a calculated/validated settling interval. Hardware/detection faults enter `Fault` and invalidate the auxiliary stream. The selector does not debounce a GPIO, drive the analog switch, or invent a settling time. The analog switch must be break-before-make and must never connect the calibration driver to the external coil simultaneously. See [design decision 003](../hardware/design-notes/003-auxiliary-channel-and-controls.md).
+
+The seven string channels remain unchanged and the auxiliary sample is never sent to the pitch tracker.
