@@ -54,7 +54,7 @@ class AuxiliaryDesignContractTests(unittest.TestCase):
         self.assertAlmostEqual(calibration_fault_current_a(), 0.00033)
 
     def test_module_id_divider_and_jack_detect_rc(self):
-        self.assertAlmostEqual(module_id_voltage_v(), 1.657, delta=0.001)
+        self.assertAlmostEqual(module_id_voltage_v(), 1.6582, delta=0.0001)
         self.assertAlmostEqual(jack_detect_time_constant_s(), 0.001)
 
     def test_filter_corner_calculations(self):
