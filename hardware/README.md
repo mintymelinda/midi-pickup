@@ -8,7 +8,7 @@ Build one seven-string Hall pickup assembly and controller around:
 
 - 7 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3).
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
-- 1 × PJRC Teensy 4.1 for acquisition control, pitch tracking, and native USB MIDI.
+- 1 × PJRC Teensy 4.0 for acquisition control, pitch tracking, and native USB MIDI.
 - Seven independent string signal paths plus a selectable diagnostic source on ADC channel 8.
 - A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The guitar-specific sensor-row spacing and final mechanical outline remain open.
 
@@ -22,7 +22,7 @@ Use these schematic sheets (or equivalent hierarchical blocks):
 2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channels 0–6 for strings and channel 8 for selectable diagnostics.
-5. **Teensy 4.1 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
+5. **Teensy 4.0 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
 6. **Connectors and mechanical** — Teensy headers/socket footprint, programming/USB access clearance, mounting holes, sensor/magnet alignment references, test points.
 
 ## 3. Power architecture
@@ -109,7 +109,7 @@ At 32 kSPS/channel, all eight simultaneous channels produce **256,000 channel sa
 
 ## 8. Teensy interface
 
-Use a socket/header arrangement for a Teensy 4.1 module rather than embedding the MCU in the first custom PCB. This keeps the complex USB-capable MCU replaceable and reduces first-revision assembly risk.
+Use a socket/header arrangement for a Teensy 4.0 module rather than embedding the MCU in the first custom PCB. This keeps the complex USB-capable MCU replaceable and reduces first-revision assembly risk. The 4.0 retains the i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM, with 2 MB flash; the project does not need the 4.1's onboard Ethernet or microSD socket.
 
 The schematic must show:
 
@@ -119,7 +119,7 @@ The schematic must show:
 - ADC reset/sync control.
 - Shared ground.
 - USB connector access and mechanical keep-out.
-- No 5 V signal presented to Teensy GPIO; Teensy 4.1 pins are not 5 V tolerant.
+- No 5 V signal presented to Teensy GPIO; Teensy 4.0 pins are not 5 V tolerant.
 
 Reserve optional pads for a future hardware trigger/debug signal, but do not add unnecessary user controls to Rev A.
 
@@ -154,7 +154,7 @@ A generic seven-string board outline must not be presented as universal. If the 
 |---|---|---|
 | Hall sensors | 7 × DRV5055A2QDBZR | Selected candidate; magnetic operating point unverified |
 | ADC | ADS131M08, TQFP package | Selected |
-| MCU | PJRC Teensy 4.1 module | Selected |
+| MCU | PJRC Teensy 4.0 module | Selected |
 | Analog 3.3 V regulator | TI TPS7A2033PDBVR, SOT-23-5, 300 mA | Selected candidate; power/thermal review pending |
 | Common-mode buffer | TI OPA320AIDBVR, SOT-23-5 | Selected candidate; VCM stability/noise review pending |
 | Per-channel amplifier | Initially use ADC PGA; footprints for optional external gain/filter stage | Part not selected |
@@ -197,7 +197,7 @@ Before fabrication files are considered release-ready:
 - [TI DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf)
 - [TI DRV5055A2QDBZR product page](https://www.ti.com/product/DRV5055/part-details/DRV5055A2QDBZR)
 - [TI ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08)
-- [PJRC Teensy 4.1](https://www.pjrc.com/store/teensy41.html)
+- [PJRC Teensy 4.0](https://www.pjrc.com/store/teensy40.html)
 - [PJRC Teensy schematic diagrams](https://www.pjrc.com/teensy/schematic.html)
 
 ## 13. KiCad Rev A controller project
@@ -209,7 +209,7 @@ The first component-level schematic and controller-board placement are now in [h
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
 - [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.1 SPI1/MCLK mapping, placement rationale, and validation status.
+The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.0 planned SPI0/MCLK mapping, placement rationale, and validation status.
 
 
 ## 14. Automated engineering workflow
@@ -226,3 +226,28 @@ Reports are configured for upload by the workflow. Confirm that the artifact is 
 The next schematic revision will replace the currently grounded spare ADC channel with a symmetric differential input and break-before-make source selector. The selector chooses either a buffered/current-limited internal calibration stimulus or a detachable passive witness coil on a project-specific TRRS jack. Tip/Ring 1 carry the floating differential coil pair, Ring 2 is module identification, and Sleeve is the cable shield. An independent jack-detect contact requests witness mode; no module selects calibration mode. Two push encoders and an OLED provide the enclosure interface. See [design note 003](design-notes/003-auxiliary-channel-and-controls.md) for the pinout, state machine, circuit constraints, placement experiment, and synthetic validation plan.
 
 **CAD status:** the committed Rev A KiCad schematic still grounds channel 8. This document and host-side software establish the intended next revision; they do not claim the analog selector, TRRS connector, OLED, or encoders are already captured in CAD. The existing spare-channel grounding invariant must be replaced when the schematic is updated.
+
+
+## 15. Controller selection update: Teensy 4.0
+
+The project has selected Teensy 4.0 as the controller module. The external ADS131M08, seven independent analog channels, eight-channel 32 kSPS acquisition target, USB-MIDI/MPE behavior, and signal-processing architecture are unchanged. The 4.0 retains the same i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM; its 2 MB flash is sufficient for the current firmware direction, and the design has no requirement for onboard Ethernet or a microSD socket.
+
+### Rev B planned ADC interface
+
+Use the accessible primary SPI port rather than SPI1: pin 10 CS, pin 11 MOSI, pin 12 MISO, and pin 13 SCK. This avoids relying on SPI1 MOSI1 pin 26 and SCK1 pin 27, which are underside pads on Teensy 4.0. Keep pin 23 (MCLK1) for the ADC clock output, pin 2 for DRDY, and pin 3 for RESET/SYNC. Confirm pin mux, clock generation, SPI timing, and DMA behavior in firmware before activating hardware acquisition.
+
+| Function | Teensy 4.0 pin |
+|---|---:|
+| ADC CS | 10 |
+| ADC MOSI | 11 |
+| ADC MISO | 12 |
+| ADC SCK | 13 |
+| ADC DRDY | 2 |
+| ADC RESET/SYNC | 3 |
+| ADC CLKIN / MCLK1 | 23 |
+
+### Rev A CAD migration warning
+
+The committed Rev A controller schematic and PCB still contain the original two 1×24 socket rows and SPI1 net mapping for Teensy 4.1. They are not a Teensy 4.0 footprint and must not be used to order or fabricate a controller PCB. The next CAD revision must replace them with the correct Teensy 4.0 two-row socket geometry, reassign the ADC nets to SPI0 pins 10–13, retain MCLK1/DRDY/RESET on pins 23/2/3, and add automated pin-to-net/footprint checks. Re-run KiCad ERC, netlist invariants, schematic/PCB parity, and DRC after the migration. The current board remains an unrouted placement study in any case.
+
+Implementation detail and acceptance criteria are recorded in [design note 004 — Teensy 4.0 controller selection](design-notes/004-teensy-40-controller.md). PJRC references: [Teensy 4.0 product/specifications and pinout](https://www.pjrc.com/store/teensy40.html), [official Teensy pinout reference](https://www.pjrc.com/teensy/pinout.html).
