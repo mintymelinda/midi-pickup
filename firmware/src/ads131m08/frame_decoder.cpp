@@ -3,7 +3,7 @@
 namespace midi_pickup::ads131m08 {
 namespace {
 std::uint32_t readWord24(const std::uint8_t* p) { return (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | static_cast<std::uint32_t>(p[2]); }
-std::int32_t signExtend24(std::uint32_t value) { if ((value & 0x00800000U) != 0U) value |= 0xFF000000U; return static_cast<std::int32_t>(value); }
+std::int32_t signExtend24(std::uint32_t value) { if ((value & 0x00800000U) != 0U) return static_cast<std::int32_t>(value) - 0x01000000; return static_cast<std::int32_t>(value); }
 }
 DecodeResult decodeFrame(const std::uint8_t* bytes, std::size_t length, std::uint32_t sequence) {
  DecodeResult result{};
