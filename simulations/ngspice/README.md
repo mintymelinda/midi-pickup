@@ -93,3 +93,46 @@ The first successful ADS131M08 input-loading run (hardware workflow run 43, ngsp
 The mode-dependent high-pass shift is expected: as the ADC's effective input impedance increases at slower modulator clocks, the coupling-capacitor return resistance increases. The low-pass corner remains close to 8 kHz because the 2 kΩ differential series resistance and 10 nF capacitor dominate it.
 
 The run's ADS131M08 summary records a 0.7398 pF algebraic switched-capacitor equivalent in all three modes. This is not a measured or asserted internal sampling capacitor. The ngspice-results artifact contains the generated decks, raw AC sweeps, logs, and JSON results. This confirms only the documented average input-loading model and passive network response; it does not validate instantaneous charge kickback or actual ADC conversion performance.
+
+
+## ADS131M08 digital-filter response and latency
+
+The [digital-filter runner](ads131m08/run_ads131m08_filter.py) evaluates the ADS131M08 sinc³ decimation filter using TI datasheet SBAS950B Rev. B, Equations 5–7 and Tables 8-2/8-3. The magnitude model is:
+
+`|H(f)| = |sin(Nπf/fMOD) / (N sin(πf/fMOD))|³`
+
+where `N` is OSR and `fMOD = fCLKIN / 2`. For OSR 128–1024, the filter is a three-stage moving-average FIR. Its exact linear-phase group delay is:
+
+`tGD = 3(N − 1) / (2 fMOD)`
+
+The runner covers the maximum-rate OSR-128 setting in all three power modes, plus slower OSR 256/512/1024 settings in high-resolution mode. It reports the digital response, an approximate cascade with the analog input network, the first -3 dB frequency, group delay, and TI's startup-settling clock counts. Results are written to `artifacts/ads131m08-digital-filter/summary.json` and `frequency-response.csv`, then included in the combined ngspice report.
+
+### Calculated timing comparison
+
+| Configuration | Data rate | OSR | Sinc³ group delay | TI startup settling |
+|---|---:|---:|---:|---:|
+| High resolution | 32 kSPS | 128 | 46.51 µs | 104.49 µs |
+| High resolution | 16 kSPS | 256 | 93.38 µs | 135.74 µs |
+| High resolution | 8 kSPS | 512 | 187.13 µs | 198.24 µs |
+| High resolution | 4 kSPS | 1024 | 374.63 µs | 323.24 µs |
+| Low power | 16 kSPS | 128 | 93.02 µs | 208.98 µs |
+| Very low power | 8 kSPS | 128 | 186.04 µs | 417.97 µs |
+
+These are calculations from the datasheet FIR and startup-cycle table, not measured device timings. At the current 32 kSPS target, one output period is 31.25 µs and the sinc³ group delay is about 1.49 output periods. The TI startup settling interval is separate: after reset or resynchronization, the first two outputs use the fast-settling sinc¹ path, and the ADC does not suppress unsettled data. Firmware must discard data until the first DRDY event after the applicable Table 8-3 settling interval.
+
+### Analog + digital passband interaction
+
+For the high-resolution 32 kSPS configuration, the calculated sinc³ response and the PR #12 analog -3 dB corners are combined as a first-order high-pass/low-pass approximation. Representative combined attenuation is:
+
+| Frequency | Digital sinc³ | Approx. analog + digital |
+|---:|---:|---:|
+| 61.7 Hz (low B fundamental) | -0.0002 dB | -0.0009 dB |
+| 329.6 Hz (high E fundamental) | -0.0045 dB | -0.0118 dB |
+| 1 kHz | -0.0419 dB | -0.1081 dB |
+| 3 kHz | -0.3778 dB | -0.9404 dB |
+| 5 kHz | -1.0549 dB | -2.4668 dB |
+| 8 kHz | -2.7361 dB | -5.7104 dB |
+
+This suggests negligible attenuation at the open-string fundamentals in the simplified model, with progressively greater attenuation of upper harmonics. It is not yet a pitch-tracking pass/fail result: the desired harmonic bandwidth and estimator performance must be established with the synthetic seven-string signal corpus.
+
+**Important boundaries:** the analog cascade is approximated from the PR #12 simulated -3 dB corners, not an exact extracted network transfer function. The digital model assumes the steady-state sinc³ path and zero programmed phase delay. It does not include modulator quantization/noise, PGA behavior, global-chop operation, SPI frame timing, DRDY service jitter, buffering, pitch-window latency, or firmware execution. OSR above 1024 adds a sinc¹ stage and is not included in this first filter model.
