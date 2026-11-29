@@ -214,7 +214,7 @@ A green workflow means only that the checks configured for that workflow passed.
 
 ## Immediate execution order
 
-0. **New controller decision:** migrate the legacy Teensy 4.1 CAD interface to Teensy 4.0 before any controller-board fabrication. Use accessible SPI0 pins 10–13 for ADC CS/MOSI/MISO/SCK, MCLK1 pin 23 for ADC CLKIN, pin 2 for DRDY, and pin 3 for RESET/SYNC (see [design note 004](../hardware/design-notes/004-teensy-40-controller.md)). Update the two socket rows, schematic/PCB parity, pin-to-net invariants, and the PlatformIO target together. The current Rev A 2×24 headers and SPI1 pin map are explicitly superseded.
+0. **Review the Teensy 4.0 controller CAD migration:** confirm the 1×14 socket-row geometry and module orientation against the exact Teensy and socket parts, review pin 13 LED loading for SPI integrity, and inspect the updated KiCad ERC/DRC and schematic/PCB parity reports. The netlist checker now locks ADC SPI0 pins 10–13 and MCLK1/DRDY/RESET pins 23/2/3 (see [design note 004](../hardware/design-notes/004-teensy-40-controller.md)). Keep the board unrouted and not fabrication-ready until mechanical review, routing, and rule cleanup are complete.
 
 1. **Completed:** KiCad ERC/DRC reports and ngspice outputs are published as downloadable CI artifacts; the main-branch baseline findings are recorded below.
 2. **In progress (this PR):** export the controller's KiCad XML netlist, enforce seven-string differential input mapping and distinctness, check required analog rails, and explicitly lock the current grounded channel-8 placeholder until its auxiliary schematic is reviewed.
