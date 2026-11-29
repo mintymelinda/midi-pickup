@@ -237,3 +237,6 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **OPA320-family VCM model qualification:** [PR #10](https://github.com/mintymelinda/midi-pickup/pull/10) adds a TI Rev G PSpice model simulation with a return-ratio sweep and VCM startup/load-step transient. The TI archive declares `OPAx320-Q1`, not a generic non-Q1 subcircuit, so the test is explicitly a family-model proxy for the selected OPA320AIDBVR until TI confirms model applicability. The runner pins the TI archive SHA-256 and asserts the five-terminal pin order before simulation.
+
+
+- **OPA320-family VCM simulation result:** workflow run 35 passed all nine model checks. The TI-linked OPAx320-Q1 proxy produced an estimated 87.18° phase margin at 2.924 MHz unity-loop gain; VCM startup settled to 1% in 233.38 ms; a 2 mA / 10 ms load pulse caused 29.97 mV droop and returned to within 1% in 45 µs. The downloadable artifact includes raw data, logs, model identity/hash, JSON, and SVG plots. These remain vendor-model simulation results, not measured performance or proof that the Q1 model exactly represents the non-Q1 OPA320AIDBVR.
