@@ -385,7 +385,9 @@ def main() -> None:
 
     average_error=max(r["absolute_error_v"] for r in average)
     fc=[r["high_frequency_3db_hz"] for r in ac]
+    valid_fc=[value for value in fc if value is not None]
     settle=[r["settling_after_control_edge_s"] for r in transients]
+    valid_settle=[value for value in settle if value is not None]
     checks={
         "nominal_thevenin_is_5kohm":abs(r_thevenin(0,0)-5_000)<1e-9,
         "ngspice_average_matches_analytic_within_1uv":average_error<1e-6,
@@ -434,13 +436,13 @@ def main() -> None:
       "ambient_average":{"scenario_count":len(average),"max_simulation_analytic_error_v":average_error,
                          "thevenin_range_ohm":[min(r["thevenin_ohm"] for r in average),max(r["thevenin_ohm"] for r in average)],
                          "csv":"ambient-average-corners.csv","results":average},
-      "ac_response":{"scenario_count":len(ac),"high_frequency_3db_range_hz":[min(fc),max(fc)],
+      "ac_response":{"scenario_count":len(ac),"high_frequency_3db_range_hz":[min(valid_fc),max(valid_fc)] if valid_fc else None,
                      "results":ac,"plot":"ambient-frequency-response.svg"},
       "headroom":{"adc_differential_fsr_v":VREF,"adc_absolute_min_v":ABS_MIN,
                   "adc_absolute_max_is_avdd":True,"results":headroom,
                   "interpretation":"The Hall sensor full linear output range exceeds AIN7 gain-1 differential full scale around VCM. This is an electrical envelope, not evidence that the installed outer sensors reach those endpoints."},
       "switch_transients":{"scenario_count":len(transients),
-                           "settling_range_s":[min(settle),max(settle)],
+                           "settling_range_s":[min(valid_settle),max(valid_settle)] if valid_settle else None,
                            "results":transients,"plot":"ambient-switch-settling.svg"}
     }
     (OUT/"ambient-summary.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
