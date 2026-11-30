@@ -1,6 +1,6 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering; Teensy 4.0 PLL4/SAI1 MCLK1 generation is implemented and compile-tested. The ADC remains held in reset; SPI, DMA, DRDY service, and register programming are not yet implemented. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding and auxiliary-source state selection; Teensy 4.0 MCLK1 plus SPI0 mode-1 DMA transport and a gated DRDY ISR hook are implemented and compile-tested. The 30-byte/10-word ADS131M08 frame is used; the output CRC word is preserved but not validated. DRDY capture remains disabled and the ADC held in reset until register configuration and readiness sequencing are added. CI does not require physical hardware.
 
 ## Source layout
 
@@ -10,13 +10,14 @@
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, provide a gated DRDY ISR, transfer 30-byte/10-word frames asynchronously, maintain the M7 data cache, preserve the output CRC word, and queue frames for main-loop decoding.
 - `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
-- `src/main.cpp`: starts MCLK1 while holding ADC RESET low and CS high; no conversion or SPI traffic starts.
+- `src/main.cpp`: starts MCLK1 and SPI0 DMA while holding ADC RESET low and CS high; the ADC cannot convert until the later register/startup stage releases reset.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
 
-The decoder accepts exactly 27 bytes: nine big-endian 24-bit words consisting of one status word followed by ADC channels 0 through 7. It retains the raw status word, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array.
+The decoder accepts exactly 30 bytes: ten big-endian 24-bit words consisting of one status word, ADC channels 0 through 7, and the always-present output CRC word. It retains the raw status and CRC words, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array. The output CRC is preserved but not yet validated.
 
 This is the 24-bit data-word framing contract with CRC disabled. It is not a complete SPI transaction driver. The caller must supply one aligned, complete frame. CRC-enabled frames, alternate word lengths, command/response pipeline behavior, register programming, and status-bit interpretation are not implemented. The parser rejects any other byte count rather than silently accepting a truncated or misaligned frame.
 
@@ -29,12 +30,12 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 ## Deliberately not implemented yet
 
 - ADS131M08 register configuration and release-from-reset/startup sequencing.
-- SPI mode, DMA, or DRDY ISR. MCLK1 generation is implemented, but its physical frequency/duty/jitter still needs scope verification.
-- CRC verification, timeout recovery, or command/response pipeline handling.
+- Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The transport is implemented but is not yet validated against a running ADC.
+- Output CRC verification, timeout recovery, or command/response pipeline handling. Input CRC is disabled; the output CRC word is still part of every frame.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). The nominal 8.192 MHz MCLK1 clock plan is implemented in firmware and documented in [design note 007](../hardware/design-notes/007-teensy4-mclk.md); scope validation remains open. Hardware acquisition is still blocked on SPI mode/timing, DMA/DRDY service, ADC register/CRC configuration, and physical validation. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). MCLK1 and the first SPI0 DMA/DRDY transport stage are implemented in firmware; see [design note 007](../hardware/design-notes/007-teensy4-mclk.md) and [design note 008](../hardware/design-notes/008-teensy4-spi-dma.md). Hardware acquisition remains blocked on ADC register/CRC configuration, reset release, and physical validation. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
 
 ## Build and test
 
@@ -82,4 +83,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-The board-level pin map is implemented in CAD. Firmware now configures the nominal 8.192 MHz MCLK1 output on pin 23 and holds ADC RESET low with CS inactive; SPI, DRDY service, DMA, and ADC register programming remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.
+The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport; the DRDY hook is not enabled until ADC register setup is complete. RESET remains low and CS inactive; ADC register programming and reset release remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.

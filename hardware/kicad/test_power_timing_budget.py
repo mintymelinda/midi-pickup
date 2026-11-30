@@ -30,19 +30,25 @@ class AcquisitionBudgetTests(unittest.TestCase):
     def test_32ksps_frame_and_filter_timing(self):
         adc = budget.calculate_acquisition_budget()["adc"]
         self.assertEqual(adc["sample_period_us"], 31.25)
-        self.assertEqual(adc["frame_bytes"], 27)
-        self.assertEqual(adc["frame_bits"], 216)
-        self.assertEqual(adc["raw_frame_bytes_per_s"], 864_000)
-        self.assertEqual(adc["raw_frame_bits_per_s"], 6_912_000)
+        self.assertEqual(adc["frame_words"], 10)
+        self.assertEqual(adc["frame_bytes"], 30)
+        self.assertEqual(adc["frame_bits"], 240)
+        self.assertEqual(adc["raw_frame_bytes_per_s"], 960_000)
+        self.assertEqual(adc["raw_frame_bits_per_s"], 7_680_000)
+        self.assertFalse(adc["rx_crc_enabled"])
+        self.assertTrue(adc["output_crc_word_present"])
+        self.assertFalse(adc["output_crc_validation_enabled"])
         self.assertAlmostEqual(adc["sinc3_group_delay_us"], 46.5087890625, places=9)
 
     def test_spi_wire_time_and_margin(self):
         report = budget.calculate_acquisition_budget()
         self.assertEqual(report["spi"]["datasheet_max_sclk_hz_at_3v3"], 25_000_000.0)
         cases = {c["sclk_hz"]: c for c in report["spi"]["cases"]}
-        self.assertAlmostEqual(cases[25_000_000]["idealized_transaction_us"], 8.681, places=6)
-        self.assertAlmostEqual(cases[25_000_000]["time_before_next_sample_us"], 22.569, places=6)
-        self.assertAlmostEqual(cases[8_000_000]["time_before_next_sample_us"], 4.209, places=6)
+        self.assertAlmostEqual(cases[25_000_000]["idealized_transaction_us"], 9.641, places=6)
+        self.assertAlmostEqual(cases[25_000_000]["time_before_next_sample_us"], 21.609, places=6)
+        self.assertAlmostEqual(cases[8_000_000]["time_before_next_sample_us"], 1.209, places=6)
+        self.assertAlmostEqual(cases[16_000_000]["idealized_transaction_us"], 15.041, places=6)
+        self.assertAlmostEqual(cases[16_000_000]["time_before_next_sample_us"], 16.209, places=6)
 
     def test_reset_and_host_queue_fixture(self):
         report = budget.calculate_acquisition_budget()
@@ -50,7 +56,12 @@ class AcquisitionBudgetTests(unittest.TestCase):
         queue = report["host_queue_test_fixture"]
         self.assertEqual(queue["usable_frames"], 3)
         self.assertAlmostEqual(queue["consumer_stall_tolerance_us"], 93.75)
-        self.assertFalse(queue["production_queue_configured"])
+        self.assertTrue(queue["production_queue_configured"])
+        production = report["production_raw_frame_queue"]
+        self.assertEqual(production["storage_slots"], 8)
+        self.assertEqual(production["usable_frames"], 7)
+        self.assertAlmostEqual(production["consumer_stall_tolerance_us"], 218.75)
+        self.assertFalse(production["physical_validation_complete"])
 
 
 if __name__ == "__main__":

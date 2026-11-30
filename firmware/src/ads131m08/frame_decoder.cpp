@@ -33,7 +33,9 @@ DecodeResult decodeFrame(const std::uint8_t* bytes, std::size_t length, std::uin
             signExtend24(readWord24(bytes + (channel + 1U) * kWordBytes));
     }
     result.frame.auxiliary =
-        signExtend24(readWord24(bytes + (kChannelCount) * kWordBytes));
+        signExtend24(readWord24(bytes + kChannelCount * kWordBytes));
+    result.frame.outputCrcWord =
+        readWord24(bytes + (kChannelCount + 1U) * kWordBytes);
     return result;
 }
 }

@@ -48,7 +48,7 @@ All Teensy 4.0 digital pins are 3.3 V logic and are not 5 V tolerant. The ADC di
 
 Pin 13 also drives the Teensy's onboard LED. Confirm the LED loading and signal integrity are acceptable for the selected SPI clock; if not, select a different valid SCK-capable SPI0 mapping or document the necessary series isolation. Do not assume the pin mux alone proves signal integrity.
 
-The controller schematic and PCB now implement this CAD pin map. Firmware configures the nominal 8.192 MHz MCLK1 output and holds the ADC in reset; SPI, DRDY service, RESET/SYNC release, DMA, and ADC register programming remain unimplemented. No physical acquisition capability is claimed.
+The controller schematic and PCB now implement this CAD pin map. Firmware configures nominal 8.192 MHz MCLK1 and a 16 MHz SPI0 mode-1 DMA/DRDY transport, while holding the ADC in reset. ADC register programming, RESET/SYNC release, and physical validation remain open. No live acquisition capability is claimed.
 
 ## 3. Module and PCB implications
 
@@ -94,9 +94,9 @@ The migration is a CAD connectivity and footprint update, not a mechanical quali
 - [x] The KiCad XML netlist checker and mutation tests reject swapped SPI pins and legacy Teensy 4.1 connector footprints; CI passes.
 - [x] KiCad 9 schematic/PCB load, ERC/DRC report generation, netlist export, and architecture unit tests pass with zero ERC violations, zero non-unconnected DRC violations, and zero parity findings. The board remains unrouted with 227 unconnected items.
 - [ ] The module outline and connector placement are checked against the official Teensy 4.0 mechanical drawing.
-- [x] The Teensy target calculates and configures the nominal 8.192 MHz SAI1 MCLK1 output while holding ADC RESET low and CS high.
-- [ ] Scope-verify MCLK frequency, duty cycle, startup behavior, and jitter on the physical Teensy 4.0.
-- [ ] Firmware SPI/DRDY/DMA implementation is validated on physical hardware before acquisition is described as operational.
+- [x] The Teensy target calculates and configures nominal 8.192 MHz SAI1 MCLK1 and a 16 MHz SPI0 mode-1 asynchronous DMA frame transport; ADC RESET remains low and CS is inactive at startup.
+- [ ] Scope-verify MCLK frequency/duty/jitter, SPI signal integrity, DRDY-to-DMA latency, and overrun behavior on the physical Teensy 4.0.
+- [ ] Configure ADS131M08 registers/CRC and validate release-from-reset and live frame acquisition before operation is described as available.
 
 ## References
 
