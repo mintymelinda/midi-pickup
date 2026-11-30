@@ -283,3 +283,17 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **Dedicated Teensy DMA fault-test image:** `teensy40-dma-fault-test` now builds a separate image that excludes production `main.cpp`. Test-only hooks exercise the owned TX and RX eDMA channels independently with software-triggered SRAM transfers, real NVIC pending/late interrupt behavior, 10,000 repeated target DMA start/complete/abort/reinitialize cycles, 32-byte cache-line canaries, and the ADS131M08 MODE/CLOCK/SYNC/four-frame CRC-checked restart sequence over the owned LPSPI4 transport. CI compiles this image; no physical run is claimed. The channel-isolation tests do not yet emulate independent LPSPI4 TX-only/RX-only request routes. See [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md).
+
+
+- **LPSPI4 request-level fault injection (next dedicated-image increment):** the
+  test-only transport now arms the real LPSPI4 TX and RX DMAMUX request sources
+  independently. TX-only requires observable CITER progress with RX DMA and
+  RDDE disabled; RX-only supplies paced CPU TDR writes and requires eight
+  corresponding RX DMA beats with TX DMA and TDDE disabled. Both cases abort
+  through the owned recovery path and check DER/DMAMUX/HRS/ACTIVE quiescence,
+  CS high, lease release, Idle state, and generation advancement. The ADC
+  RESET pin remains low during these request-path cases. This extends the
+  dedicated image but is still compile evidence only: run it on the physical
+  Teensy 4.0 + ADS131M08 fixture and archive serial plus logic-analyzer evidence
+  before calling the DMA path bench-validated. Production SPIClass acquisition
+  remains untouched. See [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md).
