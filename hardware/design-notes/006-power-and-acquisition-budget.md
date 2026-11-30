@@ -1,0 +1,100 @@
+# Design note 006 — Rev A power and acquisition timing budget
+
+**Status:** First-pass datasheet-derived budget. This closes the arithmetic and documents the major unknowns; it is not a measured power result, an approved USB-current rating, or a validated real-time firmware budget.
+
+## 1. Power domains
+
+- USB/VIN 5 V powers the Teensy 4.0 module and the input of the board's TPS7A2033PDBVR regulator.
+- TPS7A2033PDBVR generates +3V3_A for the seven DRV5055A2 sensors, ADS131M08 AVDD/DVDD, OPA320, OPA2320, TMUX1136, and controller pull-up networks.
+- The Teensy's onboard 3.3 V output is not used to power the analog rail. The Teensy is a separate USB/VIN load.
+- The OLED module is external. Its own supply current is not included; only the two on-board I²C pull-ups are counted.
+
+## 2. +3V3_A current reference case
+
+The following subtotal combines datasheet maxima where available with explicit worst-case resistor loading. The ADS131M08 current figures are only specified under the datasheet's 4 kSPS high-resolution test condition, not the project's 32 kSPS target.
+
+| Load | Calculation / source | Current |
+|---|---|---:|
+| Seven DRV5055A2 sensors | 7 × 4.0 mA maximum at 3.3 V | 28.000 mA |
+| ADS131M08 | AVDD 7.7 mA + DVDD 0.9 mA maximum, high-resolution mode at 4 kSPS | 8.600 mA |
+| OPA320 | 1.85 mA maximum per amplifier over temperature | 1.850 mA |
+| OPA2320 | 2 × 1.70 mA maximum per amplifier over temperature | 3.400 mA |
+| Logic pull-ups | R4/R5, R212/R214, R230–R235: 10 × 3.3 V / 10 kΩ, all low | 3.300 mA |
+| OLED I²C pull-ups | R240/R241: 2 × 3.3 V / 4.7 kΩ, both low | 1.404 mA |
+| VCM divider | 3.3 V / (10 kΩ + 10 kΩ) | 0.165 mA |
+| Calibration output branches | R206/R207/R208/R209: 4 × 3.3 V / 10 kΩ rail-to-ground stress bound | 1.320 mA |
+| **Documented 3.3 V load subtotal** | | **48.039 mA** |
+
+TMUX1136 supply current is 3 nA typical in TI's product data and is not a maximum specification, so it is recorded separately and omitted from the subtotal. TPS7A20 ground current is an input-side load, not an output-rail load: use 15 µA maximum when estimating the 5 V input current. ESD leakage and external OLED-module current are not included.
+
+The resulting LDO input-current reference is approximately 48.054 mA including the regulator's 15 µA maximum ground current. PJRC lists approximately 100 mA typical Teensy 4.0 consumption at 600 MHz, giving an indicative USB input reference near 148.1 mA before external module current. This is not a worst-case USB budget: the Teensy figure is typical, and the ADC current table does not characterize the target 32 kSPS operating point or active SPI traffic.
+
+### Important ADC current limitation
+
+TI's ADS131M08 Rev. B electrical-characteristics table gives 7.7 mA AVDD and 0.9 mA DVDD maximum in high-resolution mode under its stated 4 kSPS test conditions. The table footnote says the digital-current measurement uses SPI idle and the internal oscillator disabled. The signal-processing benchmark uses 32 kSPS high-resolution mode. Do not treat the 8.6 mA table value as a guaranteed upper bound at 32 kSPS with active SPI. The analog-rail budget remains provisional until current is measured at the actual clock, data rate, enabled-channel configuration, and SPI activity.
+
+## 3. LDO dissipation reference
+
+The fitted schematic candidate is TPS7A2033PDBVR (SOT-23-5). TI specifies 300 mA output capability, 145 mV maximum dropout for the DBV package at 300 mA, and 187.1 °C/W junction-to-ambient thermal resistance under the datasheet test condition.
+
+Using the 48.039 mA output-load reference and 15 µA regulator ground current:
+
+| USB input case | Estimated LDO dissipation | Datasheet θJA temperature rise |
+|---|---:|---:|
+| 5.00 V | 79.5 mW | 14.9 °C |
+| 5.25 V | 91.2 mW | 17.5 °C |
+
+This is a first-order package estimate, not a board thermal simulation or measurement. Actual copper area, enclosure temperature, airflow, and the uncharacterized 32 kSPS ADC load affect junction temperature. The 300 mA electrical rating does not by itself prove thermal suitability at every load and ambient.
+
+## 4. ADS131M08 frame and SPI timing
+
+The current firmware decoder accepts 27 bytes: one 24-bit status word plus eight 24-bit channel words. This contract assumes CRC is disabled. The selected high-resolution benchmark operating point is:
+
+- CLKIN: 8.192 MHz
+- fMOD: 4.096 MHz
+- OSR: 128
+- Output rate: 32 kSPS (31.25 µs per frame)
+- Sinc³ group delay: 46.5088 µs
+- Frame: 216 bits, or 864 kB/s at 32 kSPS
+
+At DVDD from 2.7 V to 3.6 V, TI specifies a 40 ns minimum SCLK period (25 MHz maximum), 16 ns CS-to-first-clock delay, 10 ns final-clock-to-CS delay, and 15 ns minimum CS-high interval. The table below includes those three CS allowances in addition to the ideal 216-clock transfer:
+
+| SCLK | Ideal wire time | Transaction with 41 ns CS allowance | Sample-period occupancy | Time before next DRDY period |
+|---:|---:|---:|---:|---:|
+| 8 MHz | 27.000 µs | 27.041 µs | 86.53% | 4.209 µs |
+| 16 MHz | 13.500 µs | 13.541 µs | 43.33% | 17.709 µs |
+| 25 MHz | 8.640 µs | 8.681 µs | 27.78% | 22.569 µs |
+
+The 25 MHz case is the ADS131M08 timing ceiling, not a selected or bench-verified Teensy SPI setting. These figures are idealized bus occupancy only. They exclude driver gaps, DMA setup, interrupt latency, chip-select GPIO overhead beyond the datasheet minima, and signal-integrity constraints. The time remaining before the next sample is not a CPU-processing budget.
+
+The datasheet SPI mode is CPOL=0, CPHA=1. The firmware currently has no SPI driver, DMA path, MCLK setup, or DRDY interrupt. The Teensy 4.0 MCLK1 output on pin 23 still needs a measured 8.192 MHz configuration and clock-quality check.
+
+## 5. Filter delay, reset, and buffering
+
+The ADS131M08 sinc³ group delay is:
+
+\[
+t_g=\frac{3(128-1)}{2(4.096\,\text{MHz})}=46.5088\ \mu s
+\]
+
+The ADS131M08 reset pulse requirement is 2048 CLKIN cycles, or 250 µs at 8.192 MHz. The datasheet's typical power-on-reset interval is also 250 µs. Firmware must still sequence supply stabilization, clock start, reset, register configuration, and first valid DRDY; no sequence is implemented yet.
+
+The current host unit test instantiates SpscRingBuffer<SampleFrame, 4>, which has three usable frames because one slot distinguishes full from empty. At 32 kSPS this fixture would tolerate 93.75 µs of consumer stall before overflow. This is only the tested example capacity, not a production queue selection. The acquisition task must choose and measure a production queue depth against the worst-case service stall.
+
+## 6. Open validation items
+
+1. Measure +3V3_A current with all seven sensors, the ADS131M08 in 32 kSPS high-resolution mode, active SPI, both amplifiers, and the external OLED/module attached.
+2. Measure TPS7A2033PDBVR temperature on the actual PCB at worst-case ambient and USB input.
+3. Configure Teensy 4.0 MCLK1 at 8.192 MHz and verify frequency, duty cycle, jitter, and startup ordering.
+4. Implement SPI mode 1 (CPOL=0, CPHA=1), DMA/DRDY service, and a CRC-disabled or CRC-enabled frame contract that matches the decoder.
+5. Measure DRDY-to-complete-frame latency, missed-frame/overrun behavior, and worst-case seven-channel processing time on the actual Teensy 4.0.
+6. Revisit the queue depth after measured processing and interrupt stalls are available.
+
+## 7. References
+
+- [TI DRV5055 datasheet, SBAS640C Rev. C](https://www.ti.com/lit/ds/symlink/drv5055.pdf)
+- [TI ADS131M08 datasheet, SBAS950B Rev. B](https://www.ti.com/lit/ds/symlink/ads131m08.pdf)
+- [TI OPA320 / OPA2320 datasheet, SBOS513F](https://www.ti.com/lit/ds/symlink/opa320.pdf)
+- [TI TMUX1136 datasheet, SCDS402B Rev. B](https://www.ti.com/lit/ds/symlink/tmux1136.pdf)
+- [TI TPS7A20 datasheet, SBVS338H Rev. H](https://www.ti.com/lit/ds/symlink/tps7a20.pdf)
+- [PJRC Teensy 4.0 technical information](https://www.pjrc.com/store/teensy40.html)
