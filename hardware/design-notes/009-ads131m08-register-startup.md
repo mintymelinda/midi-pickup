@@ -62,7 +62,7 @@ At 16 MHz SPI, a 30-byte frame requires 240 SCLKs and 15.0 µs ideal wire time. 
 - Verify MCLK1 frequency, duty cycle, startup, and jitter on the physical Teensy 4.0.
 - Scope SCLK, MOSI, MISO, CS, RESET/SYNC, and DRDY; verify the SPI-ready edge and register readback.
 - Confirm 32 kSPS data cadence, channel ordering, differential polarity, and the 30-byte frame.
-- Implement and test output CRC-16 validation; input CRC remains disabled for this initial configuration.
+- Verify output CRC-16 behavior against physical ADC frames; input CRC remains disabled for this initial configuration.
 - Measure DRDY-to-DMA-start/completion latency, queue high-water mark, drops, and worst-case processing time.
 - Validate actual Hall sensor amplitude and common-mode margins against the ADS131M08 input range.
 
