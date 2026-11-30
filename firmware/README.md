@@ -7,6 +7,7 @@
 - `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.
 - `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, MSB-aligned command frames, and response helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
+- `include/input/sensor_profile.hpp`: sensor-neutral profile metadata for the native Hall Rev A path and the Nu Multi 7 compatibility investigation. This is descriptive only; it does not switch analog hardware, configure ADC gain, or control sensor power. Nu capsule-family electrical figures are explicitly marked as reference/characterization data, not guaranteed Nu Multi connector limits.
 - `include/ads131m08/peripheral_model.hpp` / `src/ads131m08/peripheral_model.cpp`: deterministic host peripheral with WREG/RREG pipeline, CLKIN/DRDY cadence, settling markers, CRC generation, and injected faults.
 - `include/ads131m08/acquisition_lifecycle.hpp`: production-used host-testable DMA/DRDY lifecycle with ticketed completion, overrun invalidation, timeout, and latched recovery.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
@@ -17,9 +18,14 @@
 - `include/ads131m08/teensy4_spi_dma_plan.hpp`: pure SPI/DMA frame, clock, and queue timing plan.
 - `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
+- `tests/sensor_profile_test.cpp`: verifies seven-string/auxiliary channel mapping, preserves the native Hall 3.3 V profile, and keeps Nu Multi capsule-family values explicitly qualified.
 - `tests/peripheral_model_test.cpp`: protocol/timing tests using production command-frame builders and frame decoder.
 - `tests/acquisition_lifecycle_test.cpp`: lifecycle tests for pending replacement, active overrun, DMA start rejection, timeout/micros wrap, stale callback suppression, and fail-closed recovery.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
+
+## Sensor input profile boundary
+
+The ADC frame contract remains sensor-neutral: seven simultaneous string samples (channels 0–6) plus the independent auxiliary sample (channel 7). `input/sensor_profile.hpp` currently adds descriptive metadata for the native Hall Rev A configuration and a Nu Multi 7 investigation profile. It is deliberately not connected to production acquisition or analog switching. The Nu profile records Cycfi Nu v2 Capsule published values (5–18 V, 580–740 mVpp under the vendor's stated moderate-picking characterization, and 10 kΩ output impedance) with an explicit capsule-family-only evidence scope. Do not use these figures as guaranteed limits at a Nu Multi 7 connector. Exact adapter pinout, output reference, power path/current, and connector-level signal range remain to be confirmed before hardware integration.
 
 ## Frame contract
 
