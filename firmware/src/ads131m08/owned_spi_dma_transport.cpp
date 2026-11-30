@@ -1,0 +1,236 @@
+#include "ads131m08/owned_spi_dma_transport.hpp"
+
+#include <Arduino.h>
+#include <SPI.h>
+#include <imxrt.h>
+
+#include "ads131m08/dma_recovery_sequence.hpp"
+#include "ads131m08/teensy4_spi_dma_plan.hpp"
+
+namespace midi_pickup::ads131m08::teensy4 {
+namespace {
+constexpr std::uint32_t kLpspiDmaRequests = LPSPI_DER_TDDE | LPSPI_DER_RDDE;
+constexpr std::uint32_t kDmaQuiescePollLimitUs = 1000U;
+
+bool cacheAligned(const void* pointer) {
+    return (reinterpret_cast<std::uintptr_t>(pointer) & (kDCacheLineBytes - 1U)) == 0U;
+}
+}  // namespace
+
+OwnedSpiDmaTransport* OwnedSpiDmaTransport::activeInstance_ = nullptr;
+
+bool OwnedSpiDmaTransport::begin() {
+    if (state_ != OwnedSpiDmaState::Uninitialized || activeInstance_ != nullptr) return false;
+
+    txDma_.begin();
+    rxDma_.begin();
+    if (txDma_.TCD == nullptr || rxDma_.TCD == nullptr) {
+        state_ = OwnedSpiDmaState::Faulted;
+        return false;
+    }
+    channelsAllocated_ = true;
+
+    // Reuse the core's documented pin mux, clock root, and SPISettings setup,
+    // but never call SPI.transfer(): both DMA channels are owned below.
+    SPI.begin();
+    SPI.beginTransaction(SPISettings(kSpiClockHz, MSBFIRST, SPI_MODE1));
+    LPSPI4_TCR = (LPSPI4_TCR & ~LPSPI_TCR_FRAMESZ(0x1FU)) |
+                 LPSPI_TCR_FRAMESZ(7U);
+    LPSPI4_FCR = 0U;
+    LPSPI4_DER = 0U;
+    LPSPI4_SR = 0x3F00U;
+
+    if (!configureDmaDescriptors()) {
+        state_ = OwnedSpiDmaState::Faulted;
+        return false;
+    }
+    activeInstance_ = this;
+    rxDma_.attachInterrupt(onRxDmaInterrupt);
+    state_ = OwnedSpiDmaState::Idle;
+    return true;
+}
+
+bool OwnedSpiDmaTransport::configureDmaDescriptors() {
+    if (!channelsAllocated_) return false;
+
+    txDma_.disable();
+    rxDma_.disable();
+    txDma_.disableOnCompletion();
+    rxDma_.disableOnCompletion();
+    txDma_.sourceBuffer(const_cast<std::uint8_t*>(txBuffer_ == nullptr
+        ? reinterpret_cast<const std::uint8_t*>(txDma_.TCD) : txBuffer_), 1U);
+    txDma_.destination(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_TDR));
+    rxDma_.source(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_RDR));
+    rxDma_.destinationBuffer(rxBuffer_ == nullptr
+        ? reinterpret_cast<std::uint8_t*>(rxDma_.TCD) : rxBuffer_, 1U);
+    txDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_TX);
+    rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
+    return true;
+}
+
+bool OwnedSpiDmaTransport::start(const std::uint8_t* tx, std::uint8_t* rx,
+                                 std::size_t length, std::uint32_t& generation) {
+    if (state_ != OwnedSpiDmaState::Idle || tx == nullptr || rx == nullptr ||
+        length != kSpiFrameBytes || !cacheAligned(tx) || !cacheAligned(rx)) {
+        return false;
+    }
+
+    txBuffer_ = tx;
+    rxBuffer_ = rx;
+    transferLength_ = length;
+    rxInterruptSeen_ = false;
+    generation = generation_;
+
+    arm_dcache_flush_delete(const_cast<std::uint8_t*>(txBuffer_), transferLength_);
+    arm_dcache_delete(rxBuffer_, transferLength_);
+    LPSPI4_CR = LPSPI_CR_RRF | LPSPI_CR_RTF | LPSPI_CR_MEN;
+    LPSPI4_SR = 0x3F00U;
+    LPSPI4_DER = kLpspiDmaRequests;
+
+    digitalWriteFast(kAdcChipSelectPin, LOW);
+    state_ = OwnedSpiDmaState::InFlight;
+    rxDma_.enable();
+    txDma_.enable();
+    return true;
+}
+
+void OwnedSpiDmaTransport::onRxDmaInterrupt() {
+    OwnedSpiDmaTransport* instance = activeInstance_;
+    if (instance == nullptr) return;
+    instance->rxDma_.clearInterrupt();
+    if (instance->state_ == OwnedSpiDmaState::InFlight) {
+        instance->rxInterruptSeen_ = true;
+    }
+}
+
+bool OwnedSpiDmaTransport::service() {
+    if (state_ != OwnedSpiDmaState::InFlight) return false;
+    if (txDma_.error() || rxDma_.error()) {
+        markFaulted();
+        return false;
+    }
+    if (!rxInterruptSeen_ || !txDma_.complete() || !rxDma_.complete()) return false;
+    if ((LPSPI4_SR & LPSPI_SR_MBF) != 0U) return false;
+
+    LPSPI4_DER = 0U;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    arm_dcache_delete(rxBuffer_, transferLength_);
+    state_ = OwnedSpiDmaState::Completed;
+    return true;
+}
+
+bool OwnedSpiDmaTransport::takeCompleted(std::uint32_t generation) {
+    if (state_ != OwnedSpiDmaState::Completed || generation != generation_) return false;
+    txBuffer_ = nullptr;
+    rxBuffer_ = nullptr;
+    transferLength_ = 0U;
+    state_ = OwnedSpiDmaState::Idle;
+    return true;
+}
+
+void OwnedSpiDmaTransport::markFaulted() {
+    LPSPI4_DER = 0U;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    state_ = OwnedSpiDmaState::Faulted;
+}
+
+bool OwnedSpiDmaTransport::abortAndReinitialize(std::uint32_t quiesceTimeoutUs) {
+    if (state_ != OwnedSpiDmaState::InFlight &&
+        state_ != OwnedSpiDmaState::Faulted &&
+        state_ != OwnedSpiDmaState::Completed) return false;
+
+    state_ = OwnedSpiDmaState::Recovering;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    RecoveryBackend backend(*this);
+    const DmaRecoveryResult result = recoverOwnedDmaTransport(backend, quiesceTimeoutUs);
+    if (result != DmaRecoveryResult::Recovered) {
+        // Keep the buffer lease and both channels owned. Caller must not reuse
+        // either DMA buffer after an unproven cancellation.
+        state_ = OwnedSpiDmaState::Faulted;
+        return false;
+    }
+
+    txBuffer_ = nullptr;
+    rxBuffer_ = nullptr;
+    transferLength_ = 0U;
+    ++generation_;
+    rxInterruptSeen_ = false;
+    state_ = OwnedSpiDmaState::Idle;
+    return true;
+}
+
+bool OwnedSpiDmaTransport::RecoveryBackend::maskCompletionInterrupt() {
+    owner_.rxDma_.detachInterrupt();
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + owner_.rxDma_.channel);
+    return true;
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::disablePeripheralDmaRequests() {
+    LPSPI4_DER = 0U;
+    (&DMAMUX_CHCFG0)[owner_.txDma_.channel] = 0U;
+    (&DMAMUX_CHCFG0)[owner_.rxDma_.channel] = 0U;
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::disableDmaChannels() {
+    owner_.txDma_.disable();
+    owner_.rxDma_.disable();
+}
+
+bool OwnedSpiDmaTransport::RecoveryBackend::waitForDmaChannelsInactive(
+    std::uint32_t timeoutUs) {
+    const std::uint32_t startedAt = micros();
+    while (((owner_.txDma_.TCD->CSR | owner_.rxDma_.TCD->CSR) &
+            DMA_TCD_CSR_ACTIVE) != 0U) {
+        if (static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
+    }
+    return true;
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::clearDmaInterruptState() {
+    owner_.txDma_.detachInterrupt();
+    owner_.rxDma_.detachInterrupt();
+    owner_.txDma_.clearInterrupt();
+    owner_.rxDma_.clearInterrupt();
+    owner_.txDma_.clearComplete();
+    owner_.rxDma_.clearComplete();
+    owner_.txDma_.clearError();
+    owner_.rxDma_.clearError();
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + owner_.txDma_.channel);
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + owner_.rxDma_.channel);
+}
+
+bool OwnedSpiDmaTransport::RecoveryBackend::resetSpiPeripheral() {
+    LPSPI4_DER = 0U;
+    LPSPI4_CR = LPSPI_CR_RST;
+    const std::uint32_t startedAt = micros();
+    while ((LPSPI4_CR & LPSPI_CR_RST) != 0U) {
+        if (static_cast<std::uint32_t>(micros() - startedAt) >=
+            kDmaQuiescePollLimitUs) return false;
+    }
+
+    // SPI.begin() re-establishes the Teensy 4.0 LPSPI4 clock/pin setup after
+    // module reset. The asynchronous SPIClass DMA API is deliberately unused.
+    SPI.begin();
+    SPI.beginTransaction(SPISettings(kSpiClockHz, MSBFIRST, SPI_MODE1));
+    return (LPSPI4_CR & LPSPI_CR_MEN) != 0U;
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::clearSpiFifosAndStatus() {
+    LPSPI4_DER = 0U;
+    LPSPI4_CR = LPSPI_CR_RRF | LPSPI_CR_RTF | LPSPI_CR_MEN;
+    LPSPI4_FCR = 0U;
+    LPSPI4_SR = 0x3F00U;
+    LPSPI4_TCR = (LPSPI4_TCR & ~LPSPI_TCR_FRAMESZ(0x1FU)) |
+                 LPSPI_TCR_FRAMESZ(7U);
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::rebuildDmaDescriptors() {
+    owner_.configureDmaDescriptors();
+}
+
+void OwnedSpiDmaTransport::RecoveryBackend::restoreCompletionInterrupt() {
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + owner_.rxDma_.channel);
+    owner_.rxDma_.attachInterrupt(OwnedSpiDmaTransport::onRxDmaInterrupt);
+}
+
+}  // namespace midi_pickup::ads131m08::teensy4
