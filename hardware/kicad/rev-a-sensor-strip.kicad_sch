@@ -296,7 +296,7 @@
   (uuid "00000000-0000-4000-8000-000000000c0d")
   (property "Reference" "J1" (at 219.71 124.54 0) (effects (font (size 1.27 1.27))))
   (property "Value" "2x10_SENSOR_ARRAY" (at 219.71 134.54 0) (effects (font (size 1.27 1.27))))
-  (property "Footprint" "MIDI_Pickup:PinSocket_2x10_P2.54mm" (at 219.71 129.54 0) (effects (font (size 0.001 0.001)) (hide yes)))
+  (property "Footprint" "MIDI_Pickup:SensorStripHeader_2x10" (at 219.71 129.54 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (property "Datasheet" "" (at 219.71 129.54 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (property "Description" "" (at 219.71 129.54 0) (effects (font (size 0.001 0.001)) (hide yes)))
   (pin "1" (uuid "00000000-0000-4000-8000-000000000c0e"))
