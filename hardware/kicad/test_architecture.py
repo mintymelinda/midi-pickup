@@ -59,7 +59,7 @@ def make_netlist(
         add_component(f"R{index * 2 + 2}", "1k")
     for ref, value in (
         ("U4", "TMUX1136DGS"), ("U5", "OPA2320AIDR"),
-        ("J4", "TRRS WITNESS JACK - FOOTPRINT TBD"),
+        ("J4", "SJ2-35894D-SMT-TR"), ("D200", "ESD341DPLR"), ("D201", "ESD341DPLR"),
         ("J5", "ENCODER 1"), ("J6", "ENCODER 2"), ("J7", "OLED I2C"),
     ):
         add_component(ref, value)
@@ -76,6 +76,14 @@ def make_netlist(
         "R240": "4.7k", "R241": "4.7k",
     }.items():
         add_component(ref, value)
+
+    for ref, footprint in (
+        ("J4", "MIDI_Pickup:SameSky_SJ2-35894D-SMT"),
+        ("D200", "MIDI_Pickup:ESD341_X2SON-2"),
+        ("D201", "MIDI_Pickup:ESD341_X2SON-2"),
+    ):
+        component = next(x for x in components_node.findall("comp") if x.get("ref") == ref)
+        component.find("footprint").text = footprint
 
     pin_to_net = {}
     for channel, (p_pin, n_pin) in ADC_PINS.items():
@@ -146,7 +154,9 @@ def make_netlist(
     aux_connections = {
         "U4": {1:"AUX_SOURCE_SEL",2:"CAL_SW_P",3:"AGND",4:"CAL_SW_N",5:"AUX_SOURCE_SEL",6:"MUX_D2",7:"WITNESS_MUX_N",8:"+3V3_A",9:"WITNESS_MUX_P",10:"MUX_D1"},
         "U5": {1:"CAL_P",2:"CAL_P",3:"CAL_F2",4:"AGND",5:"VCM_1V65",6:"CAL_INV_SUM",7:"CAL_N",8:"+3V3_A"},
-        "J4": {1:"WITNESS_P",2:"WITNESS_N",3:"MODULE_ID",4:"SHIELD",5:"JACK_DETECT_N"},
+        "J4": {1:"SHIELD",2:"WITNESS_P",3:"WITNESS_N",4:"MODULE_ID",10:"JACK_DETECT_N"},
+        "D200": {1:"WITNESS_P",2:"AGND"},
+        "D201": {1:"WITNESS_N",2:"AGND"},
         "J5": {1:"ENC1_A_PANEL",2:"ENC1_B_PANEL",3:"ENC1_SW_PANEL",4:"AGND"},
         "J6": {1:"ENC2_A_PANEL",2:"ENC2_B_PANEL",3:"ENC2_SW_PANEL",4:"AGND"},
         "J7": {1:"+3V3_A",2:"AGND",3:"OLED_SDA",4:"OLED_SCL"},

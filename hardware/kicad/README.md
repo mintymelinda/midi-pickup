@@ -4,13 +4,13 @@
 
 **Project:** Rev A controller / ADC board  
 **CAD target:** KiCad 9.x  
-**Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
+**Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; the channel-8/UI component footprints are now placed, including the selected six-contact TRRS jack and two ESD devices. Mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
 
 ## Files
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
-- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 55 footprints and the schematic netlist (42 named nets); no copper tracks yet.
+- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
@@ -54,7 +54,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
 - Channel 8 (AIN7P/AIN7N) is now captured as a selectable symmetric differential auxiliary path. TMUX1136 selects either the buffered calibration pair or the external TRRS witness coil; matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and a 10 nF C0G differential capacitor feed the ADC.
 
-The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The connector's exact jack footprint and external ESD device remain unselected. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
+The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The witness connector and protection are now captured in the CAD: Same Sky SJ2-35894D-SMT-TR with six physical contacts (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC), plus two TI ESD341DPLR shunts from the witness leads to AGND. The jack and ESD use project-local footprints. Their placement is provisional pending the manufacturer drawing/enclosure review and CI DRC inspection. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
@@ -117,27 +117,27 @@ This is a provisional sensor-array interface. It does not lock the final product
 
 ## Initial placement study
 
-- Provisional controller-board outline: 85 mm × 80 mm.
+- Provisional controller-board outline: 184 mm × 104 mm.
 - J1 is on the left edge.
 - The seven input RC networks are grouped between J1 and the ADC.
 - ADS131M08 is adjacent to the input network.
 - LDO and VCM circuitry are grouped in the upper-left analog/power area.
-- Teensy 4.0 1×14 socket rows are placed on the right, with a shortened module-envelope reference rectangle.
+- Teensy 4.0 1×14 socket rows remain in the original controller area; the added channel-8 and UI circuits occupy the expanded right/bottom placement region.
 - Sensor strip, magnets, pole pieces, mounting holes, and final guitar-specific geometry are intentionally not placed.
 
-The 85 mm × 80 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
+The 184 mm × 104 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
 
 ## Validation status
 
 Programmatic checks performed on the committed CAD text:
 
 - Balanced KiCad S-expressions.
-- 57 controller schematic symbol instances (55 on-board parts plus two non-BOM power flags) and 55 PCB footprints.
+- 59 controller schematic symbol instances (57 on-board parts plus two non-BOM power flags) and 106 PCB footprints.
 - 17 sensor-strip schematic symbol instances (15 on-board parts plus two non-BOM power flags).
 - Unique PCB footprint references and UUIDs.
 - Every PCB footprint has a schematic path.
-- All 168 pad-to-net references resolve to declared board nets.
-- The 42 unique controller schematic labels match the 42 declared PCB nets.
+- All PCB pad-to-net references resolve to the canonical 76 connected schematic nets.
+- The PCB net table contains 76 connected hierarchical schematic nets plus 11 isolated unconnected-pad nets; the KiCad-exported schematic/PCB parity report is zero.
 - Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
 
@@ -167,9 +167,10 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 - J2 and J3 identify the Teensy 4.0 bottom/top rows and both use the standard 1×14 socket footprint.
 - ADC control/data nets are locked to J2.4 (DRDY), J2.5 (RESET/SYNC), J2.12 (CS), J2.13 (MOSI), J2.14 (MISO), J3.4 (MCLK1/CLKIN), and J3.14 (SCK).
 - The checker rejects the legacy 1×24 connector footprint and old SPI1 assignments.
-- The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
+- J4 must use the project-local six-contact Same Sky footprint; D200/D201 must be ESD341DPLR with protected witness lead on pin 1 and AGND on pin 2.
+- Channel 8 is a distinct differential pair selected between calibration and witness sources; the Same Sky SJ2-35894D-SMT physical pad map is enforced (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC).
 
-The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
+The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths, channel-8 selector/buffer/filter networks, the six-contact jack pinout, and the two ESD shunts; it does not establish analog performance, PCB routing, enclosure fit, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
 
 Run locally against a KiCad XML export:
 
@@ -187,7 +188,7 @@ python3 -m unittest discover \\
 
 1. Open in KiCad 9 and resolve any import/schema issues.
 2. Run ERC and correct all genuine errors; document intentional unused pins.
-3. Confirm footprints against the exact selected orderable packages.
+3. Review the Same Sky recommended jack land pattern and mechanical keep-outs against the enclosure drawing; review ESD341 land pattern and return routing against TI's package guidance.
 4. Check OPA320 output isolation and reservoir-capacitor stability.
 5. Verify the ADC input network and all pin-to-net mappings against the datasheet.
 6. Add continuous ground copper and deliberate return routing.
@@ -210,3 +211,8 @@ The report-only design findings are:
 - 188 schematic-parity findings are net-name path conflicts.
 
 The KiCad CLI successfully loaded the migrated schematic and PCB, exported the netlist, and completed the checker. The DRC workflow remains report-only for design violations. A green job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate. The report artifact is attached to [workflow run 92](https://github.com/mintymelinda/midi-pickup/actions/runs/46320464128).
+
+
+## Channel-8/UI placement increment (KiCad 9 CI validated)
+
+The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OPA2320 SOIC-8, two encoder headers and their six RC/pull-up networks, OLED header and pull-ups, Same Sky SJ2-35894D-SMT-TR six-contact jack, and two TI ESD341DPLR shunt footprints. The board outline is expanded to 184 mm × 104 mm to hold the placement study. The jack footprint uses the six physical contact numbers and two 1.4 mm non-plated locating holes shown in the manufacturer drawing. The board is still unrouted. KiCad 9 schematic load/netlist export, architecture invariants, and all 15 architecture tests pass. The schematic/PCB parity report has zero findings. DRC is report-only and currently records 5 inherited U1/C8 errors, 160 warnings (105 footprint-library mismatches and 55 original-board text-height warnings), and 227 unrouted/unconnected items. The board remains a placement study, not fabrication-ready.
