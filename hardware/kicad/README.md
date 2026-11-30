@@ -23,11 +23,14 @@ These are visualizations of the current KiCad placement study, not evidence of r
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
 - [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
+- [rev-a-sensor-strip.kicad_pcb](rev-a-sensor-strip.kicad_pcb) — new provisional native Hall pickup placement study; seven sensor footprints, seven bypass capacitors, and J1. It is unrouted and not a fabrication output.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
 - [sym-lib-table](sym-lib-table) — project-local symbol library registration.
 - [MIDI.kicad_sym](MIDI.kicad_sym) — shared custom symbols used by the controller and sensor-strip schematics.
 - [MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod](MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod) — project-local sensor-array connector footprint.
+
+The native sensor-strip PCB starts as a 77.2 mm × 20 mm placement study with seven sensor centers at a nominal 10.2 mm pitch. The 2×10 connector is rotated along the board's long axis to keep the connector and sensor row on the same compact strip. These dimensions are placeholders for CAD review, not a guitar-specific mechanical fit; the sensor pitch, sensing face/orientation, magnet geometry, sensor height, mounting and strain relief must be measured against the target guitar. The board contains 15 footprints and no copper tracks. Its DRC report is now generated separately from the controller board.
 
 The controller and sensor-strip schematics embed symbol snapshots that are now backed by the shared project-local MIDI.kicad_sym library. The project symbol table registers the MIDI library for KiCad 9. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
 
@@ -278,3 +281,10 @@ The controller board remains unrouted and is not fabrication-ready. Keep DRC rep
 ## Power and acquisition timing budget
 
 The first-pass load and timing calculations are captured in [design note 006](../design-notes/006-power-and-acquisition-budget.md) and reproduced by [power_timing_budget.py](power_timing_budget.py). The 48.039 mA +3V3_A subtotal uses ADS131M08 4 kSPS current-test data; it is explicitly not a 32 kSPS active-SPI maximum. The same report calculates the 27-byte frame's idealized SPI occupancy and documents the still-unmeasured Teensy clock/DMA/DRDY path.
+
+
+## Dual-input Rev A direction
+
+The native Hall sensor strip retains the low-cost 2×10, 2.54 mm interface. The controller is planned to accept either the native Hall strip or a Nu Multi installation through an optional 19-pin Nexus-GK-compatible cable interface. The official Nu internal-breakout schematic shows single-ended channel outputs referenced to common ground; verify the installed adapter revision before wiring. Cycfi's Nexus-GK document describes the 19-pin cable mapping; it is not treated as a verified Nu Multi 7 internal connector pinout. See [design note 014](../design-notes/014-nu-multi-7-compatibility.md) and [design note 015](../design-notes/015-rev-a-dual-input-and-native-pickup-pcb.md).
+
+No 19-pin connector footprint, Nu supply converter, or source-selection links have been released in the controller CAD yet. The next controller increment must verify the exact cable, mating connector, Nu adapter revision, signal reference and power requirements before assigning a footprint or enabling power. The native Hall strip does not use the 19-pin connector or cable.

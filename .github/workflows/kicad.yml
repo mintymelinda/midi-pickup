@@ -47,6 +47,9 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/controller-drc.json \
                 rev-a-controller.kicad_pcb
+              kicad-cli pcb drc --format json --severity-all --schematic-parity \
+                --output /workspace/artifacts/kicad/sensor-strip-drc.json \
+                rev-a-sensor-strip.kicad_pcb
               kicad-cli sch export netlist --format kicadxml \
                 --output /workspace/artifacts/kicad/controller-netlist.xml \
                 rev-a-controller.kicad_sch
@@ -55,6 +58,7 @@ jobs:
           test -s artifacts/kicad/controller-erc.json
           test -s artifacts/kicad/sensor-strip-erc.json
           test -s artifacts/kicad/controller-drc.json
+          test -s artifacts/kicad/sensor-strip-drc.json
           test -s artifacts/kicad/controller-netlist.xml
 
       - name: Run CAD architecture invariants
