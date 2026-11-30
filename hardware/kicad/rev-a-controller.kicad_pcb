@@ -1364,7 +1364,7 @@
   (pad "14" thru_hole oval (at 1.27 3.81) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "15" thru_hole oval (at -1.27 6.35) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 61 "/HALL_LB"))
   (pad "16" thru_hole oval (at 1.27 6.35) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
-  (pad "17" thru_hole oval (at -1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 85 "$/HALL_AMBIENT"))
+  (pad "17" thru_hole oval (at -1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 85 "/HALL_AMBIENT"))
   (pad "18" thru_hole oval (at 1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "19" thru_hole oval (at -1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "20" thru_hole oval (at 1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
