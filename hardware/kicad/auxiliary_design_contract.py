@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from math import pi
 
-ADC_CONTROL_PINS = frozenset({2, 3, 10, 11, 12, 13, 14, 23})
+ADC_CONTROL_PINS = frozenset({2, 3, 10, 11, 12, 13, 23})
 
 # Teensy 4.0 through-hole GPIO assignments; connector pads refer to J2/J3.
 AUX_GPIO_MAP = {
