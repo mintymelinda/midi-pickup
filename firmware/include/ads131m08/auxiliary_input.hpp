@@ -31,6 +31,10 @@ public:
     bool ambientSelected() const { return mode_ == AuxiliaryInputMode::Ambient; }
     bool witnessSelected() const { return mode_ == AuxiliaryInputMode::Witness; }
     bool calibrationSelected() const { return mode_ == AuxiliaryInputMode::Calibration; }
+    // U6 is active-low for ambient: high keeps the existing CAL/WITNESS path.
+    bool ambientMuxSelectHigh() const { return mode_ != AuxiliaryInputMode::Ambient; }
+    // U4 is high for calibration and low for the external witness coil.
+    bool calibrationWitnessSelectHigh() const { return mode_ != AuxiliaryInputMode::Witness; }
 
 private:
     AuxiliaryInputMode mode_ = AuxiliaryInputMode::Transition;
