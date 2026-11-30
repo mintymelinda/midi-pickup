@@ -11,10 +11,10 @@ void setup() {
     Serial.begin(115200);
 
     // Keep the converter inactive until SPI, register setup, and DRDY service exist.
-    pinMode(midi_pickup::ads131m08::teensy4::kAdcResetPin, OUTPUT);
     digitalWrite(midi_pickup::ads131m08::teensy4::kAdcResetPin, LOW);
-    pinMode(midi_pickup::ads131m08::teensy4::kAdcChipSelectPin, OUTPUT);
+    pinMode(midi_pickup::ads131m08::teensy4::kAdcResetPin, OUTPUT);
     digitalWrite(midi_pickup::ads131m08::teensy4::kAdcChipSelectPin, HIGH);
+    pinMode(midi_pickup::ads131m08::teensy4::kAdcChipSelectPin, OUTPUT);
     pinMode(midi_pickup::ads131m08::teensy4::kAdcDrdyPin, INPUT);
 
     const MclkStartResult result = startMclk1();

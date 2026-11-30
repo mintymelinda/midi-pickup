@@ -82,4 +82,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-This is a planned board-level mapping, not an implemented SPI driver. Firmware currently remains compile-only and does not configure SPI, DRDY, MCLK, or the ADC. The CAD migration must verify the exact physical header orientation and all pin-to-net mappings before the new controller board is treated as electrically checked.
+The board-level pin map is implemented in CAD. Firmware now configures the nominal 8.192 MHz MCLK1 output on pin 23 and holds ADC RESET low with CS inactive; SPI, DRDY service, DMA, and ADC register programming remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.
