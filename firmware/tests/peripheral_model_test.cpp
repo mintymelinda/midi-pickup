@@ -7,7 +7,7 @@
 using namespace midi_pickup::ads131m08;
 using namespace midi_pickup::ads131m08::model;
 namespace {
-void check(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\\n';std::exit(1);}}
+void check(bool ok,const char* message){if(!ok){std::cerr<<"FAIL: "<<message<<'\n';std::exit(1);}}
 TransferResult transfer(Ads131m08Peripheral& adc,const std::array<std::uint8_t,kFrameBytes>& tx){
  check(adc.beginTransfer(tx)==TransferError::None,"begin SPI frame");
  auto result=adc.completeTransfer();check(static_cast<bool>(result),"complete SPI frame");return result;
@@ -60,5 +60,5 @@ int main(){
  check(adc.advanceClkinCycles(256U)==0U,"no conversions during reset");
  adc.releaseReset();check(adc.registerValue(kModeRegisterAddress)==static_cast<std::uint16_t>(kModeRegisterValue|kModeResetMask),"reset restores MODE reset status");
  check(adc.counters().conversions>=before,"conversion counter monotonic across reset");
- std::cout<<"All deterministic ADS131M08 peripheral-model tests passed.\\n";
+ std::cout<<"All deterministic ADS131M08 peripheral-model tests passed.\n";
 }
