@@ -49,7 +49,7 @@ SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> frameQueue;
 
 std::uint32_t saveAndDisableInterrupts() {
     std::uint32_t state = 0;
-    asm volatile("mrs %0, primask\\n\\tcpsid i" : "=r"(state) : : "memory");
+    asm volatile("mrs %0, primask\n\tcpsid i" : "=r"(state) : : "memory");
     return state;
 }
 

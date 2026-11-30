@@ -1,4 +1,5 @@
 #include "ads131m08/acquisition_lifecycle.hpp"
+#include "ads131m08/spsc_ring_buffer.hpp"
 #include <cstdlib>
 #include <iostream>
 using namespace midi_pickup::ads131m08;
@@ -38,5 +39,18 @@ int main(){
  check(normal.phase()==AcquisitionPhase::Idle,"returns idle after success");
  normal.disable();check(normal.phase()==AcquisitionPhase::Disabled,"clean disable");
  check(normal.onDrdy(600U)==DrdyDisposition::Ignored,"disabled capture remains gated");
+ AcquisitionLifecycle sequence;check(sequence.arm(),"arm sequence test");
+ for(std::uint32_t expected=0;expected<3U;++expected){
+  sequence.onDrdy(700U+expected);check(sequence.claim(701U+expected,t),"claim sequential frame");
+  check(t.sequence==expected,"sequence increments only for claimed transfers");
+  check(sequence.complete(t)==TransferCompletion::Accepted,"sequential completion accepted");
+ }
+ SpscRingBuffer<std::uint32_t,4> queue;
+ check(queue.tryPush(0U)&&queue.tryPush(1U)&&queue.tryPush(2U),"queue accepts entries");
+ check(!queue.tryPush(3U)&&queue.droppedCount()==1U,"full queue rejects newest and counts pressure");
+ std::uint32_t item=99U;
+ check(queue.tryPop(item)&&item==0U,"queue pressure preserves oldest entry");
+ check(queue.tryPop(item)&&item==1U,"queue pressure preserves FIFO order");
+ check(queue.tryPop(item)&&item==2U,"queue pressure preserves final accepted entry");
  std::cout<<"All ADS131M08 acquisition lifecycle tests passed.\n";
 }
