@@ -241,3 +241,8 @@ The controlling mechanical reference is the current Same Sky SJ2-3589X-SMT datas
 The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, J4.4=MODULE_ID, J4.10=JACK_DETECT_N, and J4.11=NC. The D-variant ring-1 switch on pin 11 is intentionally unconnected.
 
 **Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
+
+
+## Silkscreen text-height cleanup
+
+The 55 reference fields that were below the 0.8 mm minimum were increased from 0.7 mm to 0.8 mm without moving the text, changing thickness, or changing component placement. KiCad 9.0.9 CI DRC now reports **zero violations** and **zero schematic-parity findings**. The 227 unconnected items remain because the board is still unrouted; the zero-violation result does not imply electrical completion or fabrication readiness.
