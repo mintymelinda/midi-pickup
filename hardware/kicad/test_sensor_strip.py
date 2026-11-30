@@ -72,7 +72,7 @@ class NineSensorStripTests(unittest.TestCase):
         self.assertIn('(net 12 "/HALL_AMBIENT")', pcb)
         self.assertIn('(property "Reference" "R100"', pcb)
         self.assertIn('(property "Reference" "R101"', pcb)
-        self.assertIn('(label "HALL_AMBIENT" (at 212.09 140.97 180)', schematic)
+        self.assertIn('(label "HALL_AMBIENT" (at 212.09 138.43 180)', schematic)
         self.assertNotIn("HALL_8", pcb + schematic)
 
     def test_pin_17_is_ambient_and_pin_19_remains_ground(self):
