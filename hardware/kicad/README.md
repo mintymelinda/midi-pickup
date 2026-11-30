@@ -114,7 +114,7 @@ The MCLK1 frequency generation and SPI clock relationship must be verified in fi
 
 ## J1 sensor-array connector pinout
 
-J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint orientation. Each analog output is adjacent to an AGND return.
+J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint orientation. Each analog output is adjacent to an AGND return. The eighth output uses J1 pin 19 (HALL_8) with AGND on pin 20.
 
 | Pin | Net | Pin | Net |
 |---:|---|---:|---|
@@ -127,7 +127,7 @@ J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint ori
 | 13 | HALL_LE | 14 | AGND |
 | 15 | HALL_LB | 16 | AGND |
 | 17 | AGND | 18 | AGND |
-| 19 | AGND | 20 | AGND |
+| 19 | HALL_8 | 20 | AGND |
 
 This is a provisional sensor-array interface. It does not lock the final product to a separate sensor PCB: the sensor channels can be integrated onto the same PCB later if the selected guitar geometry supports it. No sensor-row coordinates or guitar-specific board outline have been committed.
 
