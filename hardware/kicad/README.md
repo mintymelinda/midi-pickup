@@ -249,15 +249,17 @@ The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, 
 **Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
 
 
-## Current KiCad 9.0.9 CI report (PR #33)
+## Current KiCad 9.0.9 CI report (PR #35)
 
-Workflow run [46339670586](https://github.com/mintymelinda/midi-pickup/actions/runs/46339670586) on the project-symbol-library baseline reports:
+Workflow run [46341405693](https://github.com/mintymelinda/midi-pickup/actions/runs/46341405693) on the schematic connection-grid cleanup reports:
 
-- Controller PCB: no non-unconnected DRC rule violations and zero schematic/PCB parity findings.
-- Controller PCB: 227 unconnected items remain. These are expected while the board has no copper routing; the board is not fabrication-ready.
-- Controller ERC: 108 warnings, all symbol-pin endpoint-off-grid warnings; zero ERC errors and no missing-library or library-mismatch warnings.
-- Sensor-strip ERC: 17 warnings, all symbol-pin endpoint-off-grid warnings; zero ERC errors and no missing-library or library-mismatch warnings.
-- The 14-symbol project-local MIDI library is now registered and resolves all custom symbol references in both schematics.
-- The previous C100 silkscreen finding is cleared, and the J3.12 MODULE_ID no-connect conflict is cleared.
+- Controller ERC: zero violations.
+- Sensor-strip ERC: zero violations.
+- Controller PCB DRC: zero rule violations and zero schematic/PCB parity findings.
+- Controller PCB: 227 unconnected items remain because the board is still unrouted; these are not evidence of a routed or fabrication-ready design.
+- All 21 KiCad architecture/CAD unit tests pass, including the new connection-grid and live-signal no-connect checks.
+- The 108 controller and 17 sensor-strip symbol-pin endpoint-off-grid warnings from the PR #33 baseline are cleared.
 
-The old PR #22 and PR #26 DRC counts above are historical snapshots, not the current board state. The next cleanup should resolve the remaining symbol-pin endpoint-off-grid warnings by inspecting actual symbol and wire geometry. Do not suppress this warning class. The controller board remains unrouted.
+The 50 mil (1.27 mm) cleanup aligns 100 controller and 17 sensor-strip symbol origins, plus the associated global schematic geometry and symbol fields. Maximum coordinate movement is 0.63 mm. No library symbol pin definitions, component values, references, or intended net labels were changed. KiCad's refreshed ERC also exposed two stale no-connect markers sitting on the live J3.7 CAL_PWM and J3.10 AUX_SOURCE_SEL pins; those markers were removed, while the netlist architecture checks continue to pass.
+
+The controller board remains unrouted and is not fabrication-ready. Keep DRC report-only until routing is complete and the remaining unconnected items are resolved. J4 edge orientation, enclosure access, exact fitted-part land-pattern review, fabrication stackup, and final guitar-specific sensor geometry remain open.
