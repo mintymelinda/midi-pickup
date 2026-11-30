@@ -109,6 +109,10 @@ def _fixture_spec() -> list[dict]:
         {"id": "d_string_crosstalk", "kind": "crosstalk", "active_channels": [3], "frets": [0, 0, 0, 5, 0, 0, 0]},
         {"id": "a_string_noise_hum", "kind": "noise_hum", "active_channels": [2], "frets": [0, 0, 5, 0, 0, 0, 0]},
         {"id": "b_string_clipping", "kind": "clipping", "active_channels": [0], "frets": [0, 0, 0, 0, 0, 0, 0]},
+        # Nu capsule-family output figures are relative synthetic amplitude scenarios,
+        # not calibrated volts or guaranteed Nu Multi connector limits.
+        {"id": "nu_multi_reference_low_level", "kind": "clean", "active_channels": [0], "frets": [0, 0, 0, 0, 0, 0, 0], "input_profile": "cycfi_nu_multi_7", "amplitude_scale": 0.58},
+        {"id": "nu_multi_reference_high_level", "kind": "clean", "active_channels": [0], "frets": [0, 0, 0, 0, 0, 0, 0], "input_profile": "cycfi_nu_multi_7", "amplitude_scale": 0.74},
     ]
 
 
@@ -118,6 +122,7 @@ def generate_fixture(spec: dict) -> tuple[np.ndarray, dict]:
     signals = np.zeros((SAMPLE_COUNT, len(STRINGS)), dtype=np.float64)
     truth_at_midpoint: list[float | None] = [None] * len(STRINGS)
     truth_tracks: list[list[float] | None] = [None] * len(STRINGS)
+    amplitude_scale = float(spec.get("amplitude_scale", 1.0))
     rng = np.random.default_rng(0x7A110000 + sum(ord(c) for c in spec["id"]))
 
     for channel in spec["active_channels"]:
@@ -133,7 +138,7 @@ def generate_fixture(spec: dict) -> tuple[np.ndarray, dict]:
         phase_offset = rng.uniform(0.0, 2.0 * np.pi, len(amplitudes))
         for harmonic, amplitude in enumerate(amplitudes, start=1):
             signal += amplitude * np.sin(harmonic * phase + phase_offset[harmonic - 1]) / harmonic**0.25
-        signals[:, channel] = signal * envelope
+        signals[:, channel] = signal * envelope * amplitude_scale
         truth_at_midpoint[channel] = float(np.interp(0.5, t, frequency))
         truth_tracks[channel] = frequency[::128].round(6).tolist()
 
@@ -154,6 +159,14 @@ def generate_fixture(spec: dict) -> tuple[np.ndarray, dict]:
     metadata = {
         "id": spec["id"],
         "signal_class": spec["kind"],
+        "input_profile": spec.get("input_profile", "hall_rev_a"),
+        "normalized_amplitude_scale": amplitude_scale,
+        "amplitude_scale_basis": (
+            "relative scale corresponding to 580-740 mVpp capsule-family characterization; "
+            "not a voltage-calibrated ADC input or guaranteed Nu Multi 7 connector range"
+            if spec.get("input_profile") == "cycfi_nu_multi_7"
+            else "native Hall synthetic reference scale; not a measured pickup voltage"
+        ),
         "active_channels": spec["active_channels"],
         "channel_names": [item["name"] for item in STRINGS],
         "frets": spec["frets"],
@@ -174,7 +187,7 @@ def generate_corpus(output: Path) -> list[dict]:
     output.mkdir(parents=True, exist_ok=True)
     manifest = {
         "schema_version": 1,
-        "description": "Deterministic seven-channel synthetic guitar corpus at ADS131M08 output cadence.",
+        "description": "Deterministic seven-channel synthetic guitar corpus at ADS131M08 output cadence, with separate Hall and Nu Multi capsule-reference amplitude scenarios.",
         "sample_format": "float32 normalized ADC-output-equivalent samples; not ADC codes or recorded pickup voltages",
         "adc": ADC,
         "sample_rate_hz": SAMPLE_RATE,
