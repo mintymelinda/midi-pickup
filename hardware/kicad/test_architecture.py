@@ -190,7 +190,7 @@ def make_netlist(
         "R213": ("SHIELD", "AGND"), "R214": ("+3V3_A", "JACK_DETECT_N"),
         "C203": ("MODULE_ID", "AGND"), "C204": ("SHIELD", "AGND"),
         "C205": ("JACK_DETECT_N", "AGND"), "C206": ("+3V3_A", "AGND"),
-        "C207": ("+3V3_A", "AGND"),
+        "C207": ("+3V3_A", "AGND"), "C208": ("+3V3_A", "AGND"),
         "R220": ("ENC1_A_PANEL", "ENC1_A"), "R221": ("ENC1_B_PANEL", "ENC1_B"),
         "R222": ("ENC1_SW_PANEL", "ENC1_SW"), "R223": ("ENC2_A_PANEL", "ENC2_A"),
         "R224": ("ENC2_B_PANEL", "ENC2_B"), "R225": ("ENC2_SW_PANEL", "ENC2_SW"),
