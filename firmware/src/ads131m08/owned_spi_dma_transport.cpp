@@ -5,6 +5,7 @@
 #include <imxrt.h>
 
 #include "ads131m08/dma_recovery_sequence.hpp"
+#include "ads131m08/teensy4_mclk_plan.hpp"
 #include "ads131m08/teensy4_spi_dma_plan.hpp"
 
 namespace midi_pickup::ads131m08::teensy4 {
@@ -34,6 +35,8 @@ bool OwnedSpiDmaTransport::begin() {
 
     // Reuse the core's documented pin mux, clock root, and SPISettings setup,
     // but never call SPI.transfer(): both DMA channels are owned below.
+    pinMode(kAdcChipSelectPin, OUTPUT);
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
     SPI.begin();
     SPI.beginTransaction(SPISettings(kSpiClockHz, MSBFIRST, SPI_MODE1));
     LPSPI4_TCR = (LPSPI4_TCR & ~LPSPI_TCR_FRAMESZ(0x1FU)) |
@@ -72,12 +75,14 @@ bool OwnedSpiDmaTransport::configureDmaDescriptors() {
     const unsigned int count = transferLength_ == 0U
         ? 1U : static_cast<unsigned int>(transferLength_);
     txDma_.sourceBuffer(tx, count);
+    txDma_.TCD->SLAST = 0;
     txDma_.destination(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_TDR));
     txDma_.disableOnCompletion();
     txDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_TX);
 
     rxDma_.source(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_RDR));
     rxDma_.destinationBuffer(rx, count);
+    rxDma_.TCD->DLASTSGA = 0;
     rxDma_.disableOnCompletion();
     rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
     return true;
