@@ -12,7 +12,7 @@ The [KiCad PCB render workflow](../../.github/workflows/kicad-render.yml) produc
 
 - `controller-top.png` — top-side orthographic 3D view, showing component placement and silkscreen.
 - `controller-isometric.png` — angled 3D view with perspective, floor, and shadows.
-- `sensor-strip-top.png` and `sensor-strip-isometric.png` — the eight-sensor strip in orthographic and angled 3D views.
+- `sensor-strip-top.png` and `sensor-strip-isometric.png` — the seven-sensor strip in orthographic and angled 3D views.
 
 On a pull request or manual workflow run, download the `rev-a-pcb-renders` artifact from the Actions run. To render locally with Docker, run `hardware/kicad/render_board.sh` from the repository root. The script uses the same `kicad/kicad:9.0` image as the existing CAD checks and writes PNGs under `artifacts/kicad-render/`.
 
@@ -23,15 +23,15 @@ These are visualizations of the current KiCad placement study, not evidence of r
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
 - [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
-- [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — eight DRV5055A2 sensors, eight local bypass capacitors, and the 2×10 sensor-array pinout.
-- [rev-a-sensor-strip.kicad_pcb](rev-a-sensor-strip.kicad_pcb) — new provisional native Hall pickup placement study; eight sensor footprints, eight bypass capacitors, and J1. It is unrouted and not a fabrication output.
+- [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the 2×10 sensor-array pinout.
+- [rev-a-sensor-strip.kicad_pcb](rev-a-sensor-strip.kicad_pcb) — new provisional native Hall pickup placement study; seven sensor footprints, seven bypass capacitors, and J1. It is unrouted and not a fabrication output.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
 - [sym-lib-table](sym-lib-table) — project-local symbol library registration.
 - [MIDI.kicad_sym](MIDI.kicad_sym) — shared custom symbols used by the controller and sensor-strip schematics.
 - [MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod](MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod) — project-local sensor-array connector footprint.
 
-The native sensor-strip PCB is an 87.4 mm × 20 mm placement study with eight sensor centers at an exact 10.2 mm pitch (71.4 mm first-to-eighth center span). The 2×10 connector is rotated along the board's long axis to keep the connector and sensor row on the same compact strip. The board outline and placement are provisional CAD geometry, not a guitar-specific mechanical fit. The 10.2 mm centre pitch is fixed; sensing face/orientation, magnet geometry, sensor height, mounting and strain relief must be checked against the target guitar. The board contains 17 footprints and no copper tracks. Its DRC report is now generated separately from the controller board.
+The native sensor-strip PCB is an 77.2 mm × 20 mm placement study with seven sensor centers at an exact 10.2 mm pitch (61.2 mm first-to-seventh center span). The 2×10 connector is rotated along the board's long axis to keep the connector and sensor row on the same compact strip. The board outline and placement are provisional CAD geometry, not a guitar-specific mechanical fit. The 10.2 mm centre pitch is fixed; sensing face/orientation, magnet geometry, sensor height, mounting and strain relief must be checked against the target guitar. The board contains 15 footprints and no copper tracks. Its DRC report is now generated separately from the controller board.
 
 The controller and sensor-strip schematics embed symbol snapshots that are now backed by the shared project-local MIDI.kicad_sym library. The project symbol table registers the MIDI library for KiCad 9. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
 
@@ -115,7 +115,7 @@ The MCLK1 frequency generation and SPI clock relationship must be verified in fi
 
 ## J1 sensor-array connector pinout
 
-J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint orientation. Each analog output is adjacent to an AGND return. The eighth output uses J1 pin 19 (HALL_8) with AGND on pin 20.
+J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint orientation. Each analog output is adjacent to an AGND return. Seven Hall outputs use pins 3, 5, 7, 9, 11, 13, and 15; pins 17–20 are AGND.
 
 | Pin | Net | Pin | Net |
 |---:|---|---:|---|
@@ -128,7 +128,7 @@ J1 is a 2×10 socket with pin 1 at the upper-left in the schematic/footprint ori
 | 13 | HALL_LE | 14 | AGND |
 | 15 | HALL_LB | 16 | AGND |
 | 17 | AGND | 18 | AGND |
-| 19 | HALL_8 | 20 | AGND |
+| 19 | AGND | 20 | AGND |
 
 This is a provisional sensor-array interface. It does not lock the final product to a separate sensor PCB: the sensor channels can be integrated onto the same PCB later if the selected guitar geometry supports it. No sensor-row coordinates or guitar-specific board outline have been committed.
 
@@ -177,7 +177,7 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 `check_architecture.py` validates the KiCad-exported XML netlist rather than parsing schematic text. It currently checks:
 
 - U1 is the ADS131M08.
-- Seven conditioned Hall nets exist: HALL_HE, HALL_B, HALL_G, HALL_D, HALL_A, HALL_LE, and HALL_LB. HALL_8 is passed through J1 pin 19 but is not yet conditioned by the controller.
+- Exactly seven conditioned Hall nets exist: HALL_HE, HALL_B, HALL_G, HALL_D, HALL_A, HALL_LE, and HALL_LB. Native sensor-array J1 pin 19 is AGND; there is no HALL_8 net. ADS131M08 AIN7 is exclusively the selectable calibration/witness input.
 - Each named Hall signal reaches its documented ADS131M08 positive input through a passive AC-coupling-capacitor/series-resistor path; the corresponding negative input has its VCM bias resistor and differential capacitor.
 - The fourteen string input pins resolve to fourteen distinct nets; no active string input is directly grounded or shorted to its opposite input.
 - AGND, +3V3_A, and VCM_1V65 nets are present.
@@ -209,7 +209,7 @@ python3 -m unittest discover \\
 4. Finish the analog return-path and grounding plan; keep the channel-8 calibration/witness and seven Hall inputs away from noisy digital return currents.
 5. Route the analog input network first, then the ADC clock/SPI and controller/UI signals. Keep DRC report-only until the board is routed and the remaining unconnected count is resolved.
 6. Correlate the OPA320/OPA2320 and channel-8 simulation assumptions against the exact fitted parts, then perform bench noise, calibration, source-switching, and ADC-recovery measurements.
-7. Keep the fixed 10.2 mm sensor pitch, first-to-eighth 71.4 mm center span, sensor orientation, and mounting geometry under mechanical review against the target guitar. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
+7. Keep the fixed 10.2 mm sensor pitch, first-to-seventh 61.2 mm center span, sensor orientation, and mounting geometry under mechanical review against the target guitar. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
 
 
 ## Latest PR #22 CI evidence
@@ -291,6 +291,6 @@ The native Hall sensor strip retains the low-cost 2×10, 2.54 mm interface. The 
 No 19-pin connector footprint, Nu supply converter, or source-selection links have been released in the controller CAD yet. The next controller increment must verify the exact cable, mating connector, Nu adapter revision, signal reference and power requirements before assigning a footprint or enabling power. The native Hall strip does not use the 19-pin connector or cable.
 
 
-## Eight-sensor strip correction
+## Seven-string sensor strip and auxiliary ADC channel
 
-The native strip CAD now contains U_H1–U_H8 and C100–C107, with eight sensor centers at 10.2 mm pitch. The eighth output is HALL_8 on sensor-strip and controller J1 pin 19; pin 20 is AGND. This is a connector pass-through only: the controller still has seven conditioned Hall channels and its ADS131M08 AIN7 channel remains assigned to calibration/witness. Eight independent string acquisition is not complete until that channel allocation is redesigned. The strip remains unrouted and mechanically provisional.
+The native strip CAD contains exactly U_H1–U_H7 and C100–C106: seven DRV5055A2 sensors and seven local bypass capacitors at 10.2 mm centre pitch. The first-to-seventh sensor centre span is 61.2 mm; the provisional board outline is 77.2 mm × 20 mm. Connector J1 pins 3–15 carry the seven Hall outputs, while pins 17–20 are AGND. Controller J1 pin 19 is also AGND. There is no HALL_8 string net. ADS131M08 AIN7 remains dedicated to the existing selectable calibration/witness circuit; the TMUX1136, OPA2320, TRRS witness interface and ESD protection are retained unchanged.
