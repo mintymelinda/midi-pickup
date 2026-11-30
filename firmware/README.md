@@ -1,6 +1,6 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, register-command encoding, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, register-command encoding, deterministic ADS131M08 peripheral protocol/timing model, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
 
 ## Source layout
 
