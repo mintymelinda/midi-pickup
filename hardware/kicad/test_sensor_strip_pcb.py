@@ -91,6 +91,7 @@ class SensorStripPcbTests(unittest.TestCase):
         self.assertEqual([10.2] * 6,
                          [round(b-a, 3) for a, b in zip(centers, centers[1:])])
         self.assertAlmostEqual(61.2, centers[-1] - centers[0], places=3)
+        self.assertAlmostEqual(47.775, (centers[0] + centers[-1]) / 2, places=3)
 
     def test_sensor_connector_pinout_has_seven_outputs_and_returns(self) -> None:
         block = self.footprints["J1"]
