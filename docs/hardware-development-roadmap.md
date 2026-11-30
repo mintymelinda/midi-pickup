@@ -24,7 +24,7 @@ The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product
 ## Current baseline
 
 - Rev A controller/ADC schematic and provisional placement study are captured in KiCad 9 project files under [hardware/kicad](../hardware/kicad/README.md).
-- The sensor-strip schematic captures seven DRV5055A2 devices and bypass capacitors. Its physical layout remains deferred.
+- The sensor-strip schematic captures seven DRV5055A2 devices and bypass capacitors. There is not yet a sensor-strip PCB file; the native pickup board is a separate required Rev A deliverable, not a completed layout.
 - ADS131M08 channel 8 now has a captured differential calibration/witness circuit in the controller schematic: TMUX1136 dual-pole selector, OPA2320 complementary PWM calibration driver, symmetric ADC filter/bias network, TRRS witness/module detection, and conditioned encoder/OLED interfaces. The exported-netlist checker enforces the component and GPIO connections. The first-pass channel-8 analog simulation and the bounded parasitic/settling sensitivity study are checked in; PCB routing, enclosure fit, and bench settling/noise tests remain open.
 - The controller PCB is a placement/connectivity study, not routed and not fabrication-ready.
 - The Nu Multi 7 is an additive compatibility target only; no pin-compatible connection, safe power interface, or physical compatibility has been established.
@@ -33,6 +33,27 @@ The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product
 - The initial KiCad workflow is deliberately report-only for design violations. It should become a blocking gate incrementally, after the design and rule set are mature.
 
 ## Workstreams and sequence
+
+### 0. Rev A dual-input architecture and native pickup board
+
+**Purpose:** Deliver one compact controller that accepts either the native Hall pickup or an existing Nu Multi 7 installation, while keeping the native pickup's connector inexpensive.
+
+Tasks:
+1. Keep the native pickup on a low-cost 2×10, 2.54 mm sensor-array connector. Do not place the 19-pin LEMO-compatible connector or require its cable on the native Hall pickup board.
+2. Add a separate 19-pin Nexus-GK-compatible input provision to the controller so an existing compatible cable can be reused. The official Nexus-GK document assigns pins 1–9 to audio, 10–15 to CV/switch, 16–17 to 12–18 V DC, and 18–19 to ground. This is a Nexus cable-interface map, not proof of the Nu Multi 7 internal connector pinout; verify the complete guitar-side harness before footprint release.
+3. Route seven Nu audio channels through per-channel source-select links to the existing seven AC-coupled ADC input networks. Preserve the native Hall path and keep channel 8 as auxiliary diagnostics.
+4. Add a separately filtered and current-limited Nu power domain. Evaluate a nominal 12 V rail derived from controller 5 V, including boost-converter noise, startup, fault current, and cable hot-plug behavior. Never use +3V3_A as Nu pickup power.
+5. Create the missing rev-a-sensor-strip.kicad_pcb with seven Hall sensor footprints, local bypass capacitors, and the low-cost 2×10 connector. Start with a provisional 10.2 mm pitch and clearly mark it as a mechanical study pending guitar measurement.
+6. Keep both boards explicitly unrouted until placement, connector mechanics, component selection, power integrity, and routing reviews are complete.
+
+Acceptance:
+- The native sensor PCB exists as a KiCad artifact and its connector pinout matches controller J1 exactly.
+- The 19-pin interface is identified as Nexus-GK cable compatibility, not an invented Nu Multi internal pinout.
+- No unverified 19-pin pin is powered or connected to an ADC input in the released schematic.
+- Nu power is electrically isolated from the Hall 3.3 V sensor rail and has a documented current/noise budget.
+- Hall and Nu source selection is mutually exclusive per channel and cannot back-feed either pickup.
+- Neither board is described as fabrication-ready until actual parts, connector drawings, routing, ERC/DRC, mechanical fit, and power integrity are reviewed.
+
 
 ### 1. CAD validation and review artifacts
 
