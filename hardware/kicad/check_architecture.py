@@ -322,8 +322,14 @@ def inspect_netlist(path: Path) -> dict:
                 f"TRRS J4 pin {pin} must connect to {expected}, "
                 f"found {net_by_pin.get(('J4', pin))!r}"
             )
-    if ("J4", "11") in net_by_pin:
-        raise InvariantError("SJ2-35894D-SMT ring-1 switch pin 11 must remain unconnected")
+    pin11_net = net_by_pin.get(("J4", "11"))
+    if pin11_net and (
+        not pin11_net.startswith("unconnected-")
+        or len(nodes_by_net.get(pin11_net, [])) != 1
+    ):
+        raise InvariantError(
+            "SJ2-35894D-SMT ring-1 switch pin 11 must be electrically unconnected"
+        )
     for ref, signal_net in (("D200", "WITNESS_P"), ("D201", "WITNESS_N")):
         if net_by_pin.get((ref, "1")) != signal_net or net_by_pin.get((ref, "2")) != "AGND":
             raise InvariantError(
