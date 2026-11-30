@@ -25,7 +25,7 @@ STRING_CHANNELS = (
     ("Low B", "HALL_LB", 9, 10),
 )
 AUXILIARY_PINS = (12, 11)
-REQUIRED_NETS = ("AGND", "+3V3_A", "VCM_1V65")
+REQUIRED_NETS = ("AGND", "+3V3_A", "VCM_1V65", "HALL_AMBIENT", "AUX_AMBIENT_SEL", "AUX_CW_P", "AUX_CW_N", "AUX_MUX_P", "AUX_MUX_N")
 TEENSY_40_CONNECTOR_FOOTPRINT = (
     "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
 )
@@ -52,6 +52,7 @@ TEENSY_40_PIN_MAP = {
     ("J3", "10"): "AUX_SOURCE_SEL",
     ("J3", "11"): "JACK_DETECT_N",
     ("J3", "12"): "MODULE_ID",
+    ("J3", "13"): "AUX_AMBIENT_SEL",
 }
 
 
@@ -106,7 +107,7 @@ def validate_controller_pin_map(
             "J2.9": "ENC2_A", "J2.10": "ENC2_B", "J2.11": "ENC2_SW",
             "J3.7": "CAL_PWM", "J3.8": "OLED_SDA", "J3.9": "OLED_SCL",
             "J3.10": "AUX_SOURCE_SEL", "J3.11": "JACK_DETECT_N",
-            "J3.12": "MODULE_ID",
+            "J3.12": "MODULE_ID", "J3.13": "AUX_AMBIENT_SEL",
         },
         "evidence_class": "cad_netlist_check",
     }
@@ -168,6 +169,13 @@ def inspect_netlist(path: Path) -> dict:
     controller = validate_controller_pin_map(components, net_by_pin)
     if "HALL_8" in nodes_by_net:
         raise InvariantError("HALL_8 is not a string input; controller J1 pin 19 must be AGND")
+    if net_by_pin.get(("J1", "17")) != "HALL_AMBIENT":
+        raise InvariantError(
+            f"native nine-sensor connector J1 pin 17 must be HALL_AMBIENT, found {net_by_pin.get((\"J1\", \"17\"))!r}"
+        )
+    for pin in ("18", "19", "20"):
+        if net_by_pin.get(("J1", pin)) != "AGND":
+            raise InvariantError(f"native sensor connector J1 pin {pin} must remain AGND")
     if net_by_pin.get(("J1", "19")) != "AGND":
         raise InvariantError(
             f"native seven-string connector J1 pin 19 must be AGND, found {net_by_pin.get(('J1', '19'))!r}"
@@ -284,6 +292,7 @@ def inspect_netlist(path: Path) -> dict:
             )
 
     require_component("U4", "TMUX1136DGS")
+    require_component("U6", "TMUX1136DGS")
     require_component("U5", "OPA2320AIDR")
     require_component("J4", "SJ2-35894D-SMT-TR")
     require_component("D200", "ESD341DPLR")
@@ -298,9 +307,9 @@ def inspect_netlist(path: Path) -> dict:
     require_component("J7", "OLED I2C")
     expected_mux_pins = {
         "1": "AUX_SOURCE_SEL", "2": "CAL_SW_P", "3": "AGND",
-        "4": "CAL_SW_N", "5": "AUX_SOURCE_SEL", "6": "MUX_D2",
+        "4": "CAL_SW_N", "5": "AUX_SOURCE_SEL", "6": "AUX_CW_N",
         "7": "WITNESS_MUX_N", "8": "+3V3_A", "9": "WITNESS_MUX_P",
-        "10": "MUX_D1",
+        "10": "AUX_CW_P",
     }
     for pin, expected in expected_mux_pins.items():
         if net_by_pin.get(("U4", pin)) != expected:
@@ -308,6 +317,19 @@ def inspect_netlist(path: Path) -> dict:
                 f"TMUX1136 U4 pin {pin} must connect to {expected}, "
                 f"found {net_by_pin.get(('U4', pin))!r}"
             )
+    expected_ambient_mux_pins = {
+        "1": "AUX_AMBIENT_SEL", "2": "AUX_CW_P", "3": "AGND",
+        "4": "AUX_CW_N", "5": "AUX_AMBIENT_SEL", "6": "AUX_MUX_N",
+        "7": "VCM_1V65", "8": "+3V3_A", "9": "HALL_AMBIENT",
+        "10": "AUX_MUX_P",
+    }
+    for pin, expected in expected_ambient_mux_pins.items():
+        if net_by_pin.get(("U6", pin)) != expected:
+            raise InvariantError(
+                f"ambient source mux U6 pin {pin} must connect to {expected}, "
+                f"found {net_by_pin.get((\"U6\", pin))!r}"
+            )
+
     expected_opa_pins = {
         "1": "CAL_P", "2": "CAL_P", "3": "CAL_F2", "4": "AGND",
         "5": "VCM_1V65", "6": "CAL_INV_SUM", "7": "CAL_N", "8": "+3V3_A",
@@ -359,8 +381,8 @@ def inspect_netlist(path: Path) -> dict:
             )
 
     required_pairs = (
-        ("R200", "MUX_D1", aux_p_net, "1k"),
-        ("R201", "MUX_D2", aux_n_net, "1k"),
+        ("R200", "AUX_MUX_P", aux_p_net, "1k"),
+        ("R201", "AUX_MUX_N", aux_n_net, "1k"),
         ("R202", aux_p_net, "VCM_1V65", "1M"),
         ("R203", aux_n_net, "VCM_1V65", "1M"),
         ("C200", aux_p_net, aux_n_net, "10nF C0G"),
@@ -382,6 +404,7 @@ def inspect_netlist(path: Path) -> dict:
         ("C205", "JACK_DETECT_N", "AGND", "100nF"),
         ("C206", "+3V3_A", "AGND", "100nF"),
         ("C207", "+3V3_A", "AGND", "100nF"),
+        ("C208", "+3V3_A", "AGND", "100nF"),
         ("R220", "ENC1_A_PANEL", "ENC1_A", "1k"),
         ("R221", "ENC1_B_PANEL", "ENC1_B", "1k"),
         ("R222", "ENC1_SW_PANEL", "ENC1_SW", "1k"),
@@ -419,8 +442,8 @@ def inspect_netlist(path: Path) -> dict:
             "adc_positive_net": aux_p_net,
             "adc_negative_pin": AUXILIARY_PINS[1],
             "adc_negative_net": aux_n_net,
-            "cad_state": "selectable_differential_calibration_or_witness",
-            "intended_sources": ["internal_calibration", "external_witness_coil"],
+            "cad_state": "selectable_differential_ambient_calibration_or_witness",
+            "intended_sources": ["outer_sensor_ambient_average", "internal_calibration", "external_witness_coil"],
         },
         "component_count": len(components),
         "net_count": len(nodes_by_net),
@@ -453,8 +476,8 @@ def main() -> int:
     else:
         print(rendered, end="")
     print(
-        "CAD invariants passed: 7 independent string channels; Teensy 4.0 pin map verified; "
-        "channel 8 differential selector, calibration source, witness interface, and ADC filter verified.",
+        "CAD invariants passed: 7 independent string channels; 9-sensor ambient input; Teensy 4.0 pin map; "
+        "three-source AIN7 selector; calibration source, witness interface, and ADC filter verified.",
         file=sys.stderr,
     )
     return 0
