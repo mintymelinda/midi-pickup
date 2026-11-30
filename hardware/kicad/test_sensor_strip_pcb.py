@@ -4,14 +4,12 @@ from pathlib import Path
 import re
 import unittest
 
-
 PCB = Path(__file__).with_name("rev-a-sensor-strip.kicad_pcb")
 CONTROLLER_PCB = Path(__file__).with_name("rev-a-controller.kicad_pcb")
 
-
 def footprint_blocks(source: str) -> dict[str, str]:
     blocks: dict[str, str] = {}
-    for match in re.finditer(r'\\(footprint "[^"]+"', source):
+    for match in re.finditer(r'\(footprint "[^"]+"', source):
         start = match.start()
         depth = 0
         quoted = False
@@ -28,20 +26,18 @@ def footprint_blocks(source: str) -> dict[str, str]:
                 depth -= 1
                 if depth == 0:
                     block = source[start:index + 1]
-                    ref = re.search(r'\\(property "Reference" "([^"]+)"', block)
+                    ref = re.search(r'\(property "Reference" "([^"]+)"', block)
                     if ref:
                         blocks[ref.group(1)] = block
                     break
     return blocks
 
-
 def pad_net(block: str, pad_number: int) -> str | None:
     match = re.search(
-        rf'\\(pad "{pad_number}" [^\\n]*\\(net \\d+ "([^"]+)"\\)\\)',
+        rf'\(pad "{pad_number}" [^\n]*\(net \d+ "([^"]+)"\)\)',
         block,
     )
     return match.group(1) if match else None
-
 
 class SensorStripPcbTests(unittest.TestCase):
     @classmethod
@@ -53,21 +49,15 @@ class SensorStripPcbTests(unittest.TestCase):
         )
 
     def test_exactly_eight_hall_sensors_and_eight_bypass_caps_exist(self) -> None:
-        self.assertEqual(
-            {f"U_H{i}" for i in range(1, 9)},
-            {ref for ref in self.footprints if re.fullmatch(r"U_H[1-8]", ref)},
-        )
-        self.assertEqual(
-            {f"C{100+i}" for i in range(8)},
-            {ref for ref in self.footprints if re.fullmatch(r"C10[0-7]", ref)},
-        )
+        self.assertEqual({f"U_H{i}" for i in range(1, 9)},
+                         {ref for ref in self.footprints if re.fullmatch(r"U_H[1-8]", ref)})
+        self.assertEqual({f"C{100+i}" for i in range(8)},
+                         {ref for ref in self.footprints if re.fullmatch(r"C10[0-7]", ref)})
 
     def test_sensor_power_output_and_ground_pads_match_schematic(self) -> None:
-        expected_outputs = [
-            "HALL_HE", "HALL_B", "HALL_G", "HALL_D",
-            "HALL_A", "HALL_LE", "HALL_LB", "HALL_8",
-        ]
-        for index, output in enumerate(expected_outputs, start=1):
+        outputs = ["HALL_HE", "HALL_B", "HALL_G", "HALL_D",
+                   "HALL_A", "HALL_LE", "HALL_LB", "HALL_8"]
+        for index, output in enumerate(outputs, start=1):
             block = self.footprints[f"U_H{index}"]
             self.assertEqual("/+3V3_A", pad_net(block, 1))
             self.assertEqual(f"/{output}", pad_net(block, 2))
@@ -83,11 +73,11 @@ class SensorStripPcbTests(unittest.TestCase):
         centers = []
         for index in range(1, 9):
             block = self.footprints[f"U_H{index}"]
-            match = re.search(r'\\(at ([0-9.]+) 5\\.5 0\\)', block)
+            match = re.search(r'\(at ([0-9.]+) 5\.5 0\)', block)
             self.assertIsNotNone(match, f"missing placement for U_H{index}")
             centers.append(float(match.group(1)))
-        deltas = [round(b - a, 3) for a, b in zip(centers, centers[1:])]
-        self.assertEqual([10.2] * 7, deltas)
+        self.assertEqual([10.2] * 7,
+                         [round(b-a, 3) for a, b in zip(centers, centers[1:])])
         self.assertAlmostEqual(71.4, centers[-1] - centers[0], places=3)
 
     def test_sensor_connector_pinout_has_eight_outputs_and_returns(self) -> None:
@@ -114,7 +104,6 @@ class SensorStripPcbTests(unittest.TestCase):
         self.assertIn('(gr_rect (start 0 0) (end 87.4 20)', self.source)
         self.assertNotIn("LEMO", self.source)
         self.assertNotIn("19-pin", self.source)
-
 
 if __name__ == "__main__":
     unittest.main()
