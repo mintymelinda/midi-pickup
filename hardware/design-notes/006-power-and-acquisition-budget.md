@@ -48,7 +48,7 @@ This is a first-order package estimate, not a board thermal simulation or measur
 
 ## 4. ADS131M08 frame and SPI timing
 
-The full ADS131M08 frame is ten 24-bit words (30 bytes): the host sends a command, an input-CRC placeholder (zero while RX_CRC_EN is disabled), and eight zero-fill words; the device returns a command response, eight channel words, and an always-present output CRC word. The decoder extracts status and eight channels and preserves the raw trailing CRC word without validating it. The selected high-resolution benchmark operating point is:
+The full ADS131M08 frame is ten 24-bit words (30 bytes): the host sends a command, an input-CRC placeholder (zero while RX_CRC_EN is disabled), and eight zero-fill words; the device returns a command response, eight channel words, and an always-present output CRC word. The decoder extracts status and eight channels and validates the trailing output CRC before decoded samples are delivered. The selected high-resolution benchmark operating point is:
 
 - CLKIN: 8.192 MHz
 - fMOD: 4.096 MHz
@@ -86,7 +86,7 @@ The host unit test still uses a four-slot example queue (three usable frames, 93
 1. Measure +3V3_A current with all seven sensors, the ADS131M08 in 32 kSPS high-resolution mode, active SPI, both amplifiers, and the external OLED/module attached.
 2. Measure TPS7A2033PDBVR temperature on the actual PCB at worst-case ambient and USB input.
 3. Scope-verify the implemented Teensy 4.0 MCLK1 output at 8.192 MHz for frequency, duty cycle, jitter, and startup ordering.
-4. Scope-validate the implemented SPI mode 1 (CPOL=0, CPHA=1), asynchronous DMA, 30-byte/10-word frame, register readback, and DRDY startup on hardware. Input CRC is disabled but the output CRC word is always present and not yet validated.
+4. Scope-validate the implemented SPI mode 1 (CPOL=0, CPHA=1), asynchronous DMA, 30-byte/10-word frame, register readback, and DRDY startup on hardware. Input CRC is disabled but the output CRC word is always present and validated in software; physical confirmation remains open.
 5. Measure DRDY-to-complete-frame latency, missed-frame/overrun behavior, and worst-case seven-channel processing time on the actual Teensy 4.0.
 6. Revisit the queue depth after measured processing and interrupt stalls are available.
 

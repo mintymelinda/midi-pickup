@@ -45,6 +45,7 @@ std::atomic<std::uint32_t> dmaStartFailures{0};
 std::atomic<std::uint32_t> invalidatedFrames{0};
 std::atomic<std::uint32_t> completedFrames{0};
 std::atomic<std::uint32_t> decodeErrors{0};
+std::atomic<std::uint32_t> outputCrcErrors{0};
 
 SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> frameQueue;
 
@@ -170,12 +171,16 @@ bool releaseResetAndWaitForSpiReady() {
     return true;
 }
 
-bool transferCommandFrame(const WireFrame& tx, WireFrame& rx, std::uint32_t timeoutUs) {
-    if (!waitForDrdyLevel(false, timeoutUs)) return false;
+AdcStartupResult transferCommandFrame(const WireFrame& tx, WireFrame& rx, std::uint32_t timeoutUs) {
+    if (!waitForDrdyLevel(false, timeoutUs)) return AdcStartupResult::DrdyTimeout;
     digitalWriteFast(kAdcChipSelectPin, LOW);
     SPI.transfer(tx.data(), rx.data(), kSpiFrameBytes);
     digitalWriteFast(kAdcChipSelectPin, HIGH);
-    return waitForDrdyLevel(true, 100U);
+    if (!waitForDrdyLevel(true, 100U)) return AdcStartupResult::DrdyTimeout;
+    if (validateOutputCrc(rx.data(), rx.size()) != OutputCrcError::None) {
+        return AdcStartupResult::OutputCrcMismatch;
+    }
+    return AdcStartupResult::Ready;
 }
 
 }  // namespace
@@ -198,40 +203,43 @@ AdcStartupResult configureAndStartAdc() {
 
     WireFrame rx{};
     const auto nullFrame = makeNullFrame();
+    const auto transfer = [&](const WireFrame& tx, std::uint32_t timeoutUs) {
+        const AdcStartupResult result = transferCommandFrame(tx, rx, timeoutUs);
+        return result == AdcStartupResult::Ready ? result : fail(result);
+    };
     constexpr std::array<std::uint16_t, 2> modeAndClock{{
         kModeRegisterValue, kClockRegisterValue,
     }};
     const auto writeModeAndClock = makeWregFrame(kModeRegisterAddress, modeAndClock);
 
     // WREG response is pipelined: the following NULL frame returns its ACK.
-    if (!transferCommandFrame(writeModeAndClock, rx, 2'000U) ||
-        !transferCommandFrame(nullFrame, rx, 1'000U)) {
-        return fail(AdcStartupResult::DrdyTimeout);
-    }
+    AdcStartupResult transferResult = transfer(writeModeAndClock, 2'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
+    transferResult = transfer(nullFrame, 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
     if (readResponseWord16(rx) != kExpectedModeClockWriteAck) {
         return fail(AdcStartupResult::WriteAckMismatch);
     }
 
     // A single-register RREG response replaces the response/status word next frame.
-    if (!transferCommandFrame(makeRregFrame(kModeRegisterAddress), rx, 1'000U) ||
-        !transferCommandFrame(nullFrame, rx, 1'000U)) {
-        return fail(AdcStartupResult::DrdyTimeout);
-    }
+    transferResult = transfer(makeRregFrame(kModeRegisterAddress), 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
+    transferResult = transfer(nullFrame, 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
     if (readResponseWord16(rx) != kModeRegisterValue) {
         return fail(AdcStartupResult::ModeReadbackMismatch);
     }
 
-    if (!transferCommandFrame(makeRregFrame(kClockRegisterAddress), rx, 1'000U) ||
-        !transferCommandFrame(nullFrame, rx, 1'000U)) {
-        return fail(AdcStartupResult::DrdyTimeout);
-    }
+    transferResult = transfer(makeRregFrame(kClockRegisterAddress), 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
+    transferResult = transfer(nullFrame, 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
     if (readResponseWord16(rx) != kClockRegisterValue) {
         return fail(AdcStartupResult::ClockReadbackMismatch);
     }
 
-    if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
-        return fail(AdcStartupResult::DrdyTimeout);
-    }
+    transferResult = transfer(nullFrame, 1'000U);
+    if (transferResult != AdcStartupResult::Ready) return transferResult;
     if ((readResponseWord16(rx) & kModeResetMask) != 0U) {
         return fail(AdcStartupResult::ResetFlagStillSet);
     }
@@ -243,9 +251,8 @@ AdcStartupResult configureAndStartAdc() {
 
     // Discard four conversions after filter synchronization.
     for (std::uint32_t i = 0; i < kStartupDiscardFrames; ++i) {
-        if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
-            return fail(AdcStartupResult::DrdyTimeout);
-        }
+        transferResult = transfer(nullFrame, 1'000U);
+        if (transferResult != AdcStartupResult::Ready) return transferResult;
     }
 
     if (!enableDrdyCapture()) return fail(AdcStartupResult::DrdyCaptureEnableFailed);
@@ -310,6 +317,10 @@ bool tryPopSampleFrame(SampleFrame& frame, std::uint32_t* drdyTimestampUs) {
             decodeFrame(raw.bytes.data(), raw.bytes.size(), raw.sequence);
         if (!decoded) {
             decodeErrors.fetch_add(1, std::memory_order_relaxed);
+            if (decoded.error == DecodeError::OutputCrcMismatch ||
+                decoded.error == DecodeError::OutputCrcPadding) {
+                outputCrcErrors.fetch_add(1, std::memory_order_relaxed);
+            }
             continue;
         }
         frame = decoded.frame;
@@ -329,6 +340,7 @@ SpiDmaCounters getSpiDmaCounters() {
         completedFrames.load(std::memory_order_relaxed),
         frameQueue.droppedCount(),
         decodeErrors.load(std::memory_order_relaxed),
+        outputCrcErrors.load(std::memory_order_relaxed),
     };
 }
 

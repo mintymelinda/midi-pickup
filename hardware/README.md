@@ -256,3 +256,4 @@ Implementation detail and acceptance criteria are recorded in [design note 004 â
 
 
 The ADS131M08 32 kSPS MODE/CLOCK register setup, reset-ready handshake, readback, SYNC, and settling sequence are documented in [design note 009](design-notes/009-ads131m08-register-startup.md).
+\nThe output CRC contract and validation implementation are documented in [design note 010](design-notes/010-output-crc-validation.md).\n
