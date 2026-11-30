@@ -7,6 +7,9 @@
 using midi_pickup::ads131m08::teensy4::MclkStartResult;
 using midi_pickup::ads131m08::teensy4::mclkStartResultName;
 using midi_pickup::ads131m08::teensy4::startMclk1;
+using midi_pickup::ads131m08::teensy4::AdcStartupResult;
+using midi_pickup::ads131m08::teensy4::adcStartupResultName;
+using midi_pickup::ads131m08::teensy4::configureAndStartAdc;
 using midi_pickup::ads131m08::teensy4::SpiDmaStartResult;
 using midi_pickup::ads131m08::teensy4::spiDmaStartResultName;
 using midi_pickup::ads131m08::teensy4::startSpiDma;
@@ -16,7 +19,7 @@ using midi_pickup::ads131m08::teensy4::tryPopSampleFrame;
 void setup() {
     Serial.begin(115200);
 
-    // Keep the converter inactive until SPI, register setup, and DRDY service exist.
+    // Hold RESET low while clocks and the SPI DMA engine are initialized.
     digitalWrite(midi_pickup::ads131m08::teensy4::kAdcResetPin, LOW);
     pinMode(midi_pickup::ads131m08::teensy4::kAdcResetPin, OUTPUT);
     digitalWrite(midi_pickup::ads131m08::teensy4::kAdcChipSelectPin, HIGH);
@@ -30,6 +33,11 @@ void setup() {
         const SpiDmaStartResult spiResult = startSpiDma();
         Serial.print("ADS131M08 SPI0 DMA: ");
         Serial.println(spiDmaStartResultName(spiResult));
+        if (spiResult == SpiDmaStartResult::Ready) {
+            const AdcStartupResult adcResult = configureAndStartAdc();
+            Serial.print("ADS131M08 startup: ");
+            Serial.println(adcStartupResultName(adcResult));
+        }
     }
 }
 
