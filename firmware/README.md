@@ -51,7 +51,7 @@ Recovery is fail-closed: the driver detaches DRDY, raises chip select, and asser
 
 The timeout is two 32 kSPS conversion periods (62.5 us, rounded up to 63 us) and uses unsigned elapsed-time arithmetic so `micros()` rollover is safe. A DRDY overlap invalidates earlier than this timeout. Queue-full behavior remains reject-newest with a monotonic drop count.
 
-
+## Deliberately not implemented yet
 
 - Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The firmware startup sequence is implemented but not yet validated against physical hardware.
 - Automatic in-place DMA-channel reinitialization and command-pipeline resynchronization after uncertain DMA outcomes. Runtime faults now latch a fail-closed reset state; recovery requires a full MCU restart. Input CRC remains disabled; physical output-CRC confirmation remains open.

@@ -36,6 +36,7 @@ volatile bool spiReadyRisingEdge = false;
 AcquisitionLifecycle acquisition;
 AcquisitionTicket activeTicket{};
 std::atomic<bool> recoveryPending{false};
+bool recoveryApplied = false;
 std::atomic<std::uint32_t> dmaStartFailures{0};
 std::atomic<std::uint32_t> dmaTimeouts{0};
 std::atomic<std::uint32_t> recoveryTrips{0};
@@ -264,7 +265,8 @@ void disableDrdyCapture() {
 
 namespace {
 void latchHardwareRecovery() {
-    if (!acquisition.recoveryRequired()) return;
+    if (!acquisition.recoveryRequired() || recoveryApplied) return;
+    recoveryApplied = true;
     drdyCaptureEnabled = false;
     detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
     digitalWriteFast(kAdcChipSelectPin, HIGH);
@@ -278,7 +280,11 @@ void latchHardwareRecovery() {
 void serviceSpiDma() {
     if (!started) return;
 
-    if (acquisition.expire(micros(), kDmaCompletionTimeoutUs)) {
+    const std::uint32_t timeoutInterruptState = __get_PRIMASK();
+    __disable_irq();
+    const bool timedOut = acquisition.expire(micros(), kDmaCompletionTimeoutUs);
+    if (timeoutInterruptState == 0U) __enable_irq();
+    if (timedOut) {
         dmaTimeouts.fetch_add(1, std::memory_order_relaxed);
         recoveryPending.store(true, std::memory_order_release);
     }

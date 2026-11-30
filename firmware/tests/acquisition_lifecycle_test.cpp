@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <iostream>
 using namespace midi_pickup::ads131m08;
-namespace {void check(bool ok,const char*m){if(!ok){std::cerr<<"FAIL: "<<m<<'\\n';std::exit(1);}}}
+namespace {void check(bool ok,const char*m){if(!ok){std::cerr<<"FAIL: "<<m<<'\n';std::exit(1);}}}
 int main(){
  AcquisitionLifecycle a;
  check(a.phase()==AcquisitionPhase::Disabled,"starts disabled");
@@ -38,5 +38,5 @@ int main(){
  check(normal.phase()==AcquisitionPhase::Idle,"returns idle after success");
  normal.disable();check(normal.phase()==AcquisitionPhase::Disabled,"clean disable");
  check(normal.onDrdy(600U)==DrdyDisposition::Ignored,"disabled capture remains gated");
- std::cout<<"All ADS131M08 acquisition lifecycle tests passed.\\n";
+ std::cout<<"All ADS131M08 acquisition lifecycle tests passed.\n";
 }

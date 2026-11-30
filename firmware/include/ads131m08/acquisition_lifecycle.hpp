@@ -17,7 +17,7 @@ public:
    case AcquisitionPhase::RecoveryRequired:return DrdyDisposition::IgnoredDuringRecovery;
    case AcquisitionPhase::Idle:pendingTimestampUs_=ts;phase_=AcquisitionPhase::Pending;return DrdyDisposition::Queued;
    case AcquisitionPhase::Pending:pendingTimestampUs_=ts;drdyOverruns_.fetch_add(1U,std::memory_order_relaxed);return DrdyDisposition::ReplacedPending;
-   case AcquisitionPhase::InFlight:activeInvalid_=true;++counters_.drdyOverruns;return DrdyDisposition::InvalidatedInFlight;
+   case AcquisitionPhase::InFlight:activeInvalid_=true;drdyOverruns_.fetch_add(1U,std::memory_order_relaxed);return DrdyDisposition::InvalidatedInFlight;
   }return DrdyDisposition::Ignored;
  }
  bool claim(std::uint32_t now,AcquisitionTicket& ticket){
