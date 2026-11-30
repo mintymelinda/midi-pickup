@@ -262,3 +262,8 @@ Workflow run [46341405693](https://github.com/mintymelinda/midi-pickup/actions/r
 The 50 mil (1.27 mm) cleanup aligns 100 controller and 17 sensor-strip symbol origins, plus the associated global schematic geometry and symbol fields. Maximum coordinate movement is 0.63 mm. No library symbol pin definitions, component values, references, or intended net labels were changed. KiCad's refreshed ERC also exposed two stale no-connect markers sitting on the live J3.7 CAL_PWM and J3.10 AUX_SOURCE_SEL pins; those markers were removed, while the netlist architecture checks continue to pass.
 
 The controller board remains unrouted and is not fabrication-ready. Keep DRC report-only until routing is complete and the remaining unconnected items are resolved. J4 edge orientation, enclosure access, exact fitted-part land-pattern review, fabrication stackup, and final guitar-specific sensor geometry remain open.
+
+
+## Power and acquisition timing budget
+
+The first-pass load and timing calculations are captured in [design note 006](../design-notes/006-power-and-acquisition-budget.md) and reproduced by [power_timing_budget.py](power_timing_budget.py). The 48.039 mA +3V3_A subtotal uses ADS131M08 4 kSPS current-test data; it is explicitly not a 32 kSPS active-SPI maximum. The same report calculates the 27-byte frame's idealized SPI occupancy and documents the still-unmeasured Teensy clock/DMA/DRDY path.
