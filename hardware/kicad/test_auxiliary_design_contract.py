@@ -8,6 +8,11 @@ from auxiliary_design_contract import (
     DESIGN,
     TMUX1136_DGS_PINOUT,
     TRRS_CONTACTS,
+    SENSOR_POSITIONS_MM,
+    STRING_SENSOR_POSITIONS_MM,
+    AMBIENT_SENSOR_POSITIONS_MM,
+    ambient_average_source_resistance_ohm,
+    ambient_average_v,
     adc_differential_corner_hz,
     calibration_differential_peak_v,
     calibration_fault_current_a,
@@ -34,6 +39,15 @@ class AuxiliaryDesignContractTests(unittest.TestCase):
         self.assertEqual(AUX_GPIO_MAP["oled_sda"], (18, "J3.9"))
         self.assertEqual(AUX_GPIO_MAP["oled_scl"], (19, "J3.8"))
         self.assertEqual(AUX_GPIO_MAP["cal_pwm"], (20, "J3.7"))
+
+    def test_nine_sensor_positions_and_equal_resistor_average(self):
+        self.assertEqual(len(SENSOR_POSITIONS_MM), 9)
+        self.assertEqual(len(STRING_SENSOR_POSITIONS_MM), 7)
+        self.assertEqual(AMBIENT_SENSOR_POSITIONS_MM, (6.975, 88.575))
+        self.assertAlmostEqual(10.2, SENSOR_POSITIONS_MM[1] - SENSOR_POSITIONS_MM[0])
+        self.assertAlmostEqual(47.775, (SENSOR_POSITIONS_MM[0] + SENSOR_POSITIONS_MM[-1]) / 2)
+        self.assertAlmostEqual(5_000.0, ambient_average_source_resistance_ohm())
+        self.assertAlmostEqual(1.65, ambient_average_v(1.5, 1.8))
 
     def test_tmux1136_dual_pole_pinout_is_complete_and_unique(self):
         self.assertEqual(set(TMUX1136_DGS_PINOUT.values()), set(range(1, 11)))
