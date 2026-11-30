@@ -49,6 +49,14 @@ jobs:
       - name: Run owned DMA recovery sequence tests
         run: /tmp/ads131m08-owned-dma-recovery-tests
 
+      - name: Compile owned DMA fault-injection scenario model
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            firmware/tests/owned_dma_fault_injection_model_test.cpp \
+            -o /tmp/ads131m08-owned-dma-fault-model
+      - name: Run owned DMA fault-injection scenario model
+        run: /tmp/ads131m08-owned-dma-fault-model
+
       - name: Compile deterministic peripheral-model tests with warnings as errors
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
