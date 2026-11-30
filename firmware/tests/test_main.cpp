@@ -139,12 +139,23 @@ int main() {
     check(selector.mode() == AuxiliaryInputMode::Calibration, "unplugged selects calibration");
     check(selector.acceptsSamples(), "calibration samples accepted");
 
-    selector.update(true, false);
+    selector.update(false, false, true);
+    check(selector.mode() == AuxiliaryInputMode::Transition, "ambient request enters transition");
+    check(!selector.acceptsSamples() && !selector.ambientSelected(), "ambient transition samples rejected");
+    selector.markSettled();
+    check(selector.mode() == AuxiliaryInputMode::Ambient, "outer sensor average selected");
+    check(selector.acceptsSamples() && selector.ambientSelected(), "ambient samples accepted only when settled");
+    check(!selector.calibrationSelected() && !selector.witnessSelected(), "ambient mode is exclusive");
+    check(!selector.ambientMuxSelectHigh() && selector.calibrationWitnessSelectHigh(), "ambient mux selects ambient against VCM");
+
+    selector.update(true, false, true);
     check(selector.mode() == AuxiliaryInputMode::Transition, "plug insertion enters transition");
     check(!selector.acceptsSamples(), "insertion transient rejected");
     selector.markSettled();
-    check(selector.mode() == AuxiliaryInputMode::Witness, "plugged selects witness coil");
-    check(selector.acceptsSamples(), "witness samples accepted");
+    check(selector.mode() == AuxiliaryInputMode::Witness, "plugged selects witness coil even when ambient requested");
+    check(selector.acceptsSamples() && selector.witnessSelected(), "witness samples accepted");
+    check(!selector.ambientSelected(), "witness presence overrides ambient request");
+    check(selector.ambientMuxSelectHigh() && !selector.calibrationWitnessSelectHigh(), "witness selects existing U4 path");
 
     selector.update(true, true);
     check(selector.mode() == AuxiliaryInputMode::Fault, "hardware fault overrides source");

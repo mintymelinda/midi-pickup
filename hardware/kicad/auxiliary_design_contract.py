@@ -21,6 +21,7 @@ AUX_GPIO_MAP = {
     "module_id": (15, "J3.12"),
     "jack_detect_n": (16, "J3.11"),
     "aux_source_sel": (17, "J3.10"),
+    "ambient_source_sel": (14, "J3.13"),
     "oled_sda": (18, "J3.9"),
     "oled_scl": (19, "J3.8"),
     "cal_pwm": (20, "J3.7"),
@@ -39,6 +40,10 @@ TMUX1136_DGS_PINOUT = {
     "S1B": 9,
     "D1": 10,
 }
+
+SENSOR_POSITIONS_MM = (6.975, 17.175, 27.375, 37.575, 47.775, 57.975, 68.175, 78.375, 88.575)
+STRING_SENSOR_POSITIONS_MM = SENSOR_POSITIONS_MM[1:8]
+AMBIENT_SENSOR_POSITIONS_MM = (SENSOR_POSITIONS_MM[0], SENSOR_POSITIONS_MM[-1])
 
 TRRS_CONTACTS = {
     "tip": "WITNESS_P",
@@ -62,6 +67,8 @@ DESIGN = {
     "pwm_filter_c_f": 10e-9,
     "adc_leg_r_ohm": 1_000.0,
     "adc_diff_cap_f": 10e-9,
+    "ambient_average_resistor_ohm": 10_000.0,
+    "ambient_average_resistor_tolerance": 0.001,
 }
 
 
@@ -91,3 +98,13 @@ def adc_differential_corner_hz() -> float:
     return 1.0 / (
         2.0 * pi * (2.0 * DESIGN["adc_leg_r_ohm"]) * DESIGN["adc_diff_cap_f"]
     )
+
+
+def ambient_average_source_resistance_ohm() -> float:
+    """Equivalent source resistance of two equal averaging resistors."""
+    return DESIGN["ambient_average_resistor_ohm"] / 2.0
+
+
+def ambient_average_v(left_v: float, right_v: float) -> float:
+    """Equal-resistor average; sensor outputs are never hard-shorted."""
+    return (left_v + right_v) / 2.0

@@ -1,12 +1,12 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, register-command encoding, deterministic ADS131M08 peripheral protocol/timing model, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, register-command encoding, deterministic ADS131M08 peripheral protocol/timing model, and three-source auxiliary-input state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
 
 ## Source layout
 
 - `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.
 - `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, MSB-aligned command frames, and response helpers.
-- `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
+- `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable ambient/calibration/witness/transition/fault state machine, including safe selector GPIO levels.
 - `include/input/sensor_profile.hpp`: sensor-neutral profile metadata for the native Hall Rev A path and the Nu Multi 7 compatibility investigation. This is descriptive only; it does not switch analog hardware, configure ADC gain, or control sensor power. Nu capsule-family electrical figures are explicitly marked as reference/characterization data, not guaranteed Nu Multi connector limits.
 - `include/ads131m08/peripheral_model.hpp` / `src/ads131m08/peripheral_model.cpp`: deterministic host peripheral with WREG/RREG pipeline, CLKIN/DRDY cadence, settling markers, CRC generation, and injected faults.
 - `include/ads131m08/acquisition_lifecycle.hpp`: production-used host-testable DMA/DRDY lifecycle with ticketed completion, overrun invalidation, timeout, and latched recovery.
@@ -16,7 +16,7 @@
 - `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable gated DRDY ISR and 30-byte asynchronous DMA transport.
 - `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
 - `include/ads131m08/teensy4_spi_dma_plan.hpp`: pure SPI/DMA frame, clock, and queue timing plan.
-- `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
+- `src/main.cpp`: initializes AUX_SOURCE_SEL (Teensy 17/J3.10) and active-low AUX_AMBIENT_SEL (Teensy 14/A0/J3.13) high before ADC startup, then starts MCLK1 and SPI0 DMA while RESET is low and calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `tests/sensor_profile_test.cpp`: verifies seven-string/auxiliary channel mapping, preserves the native Hall 3.3 V profile, and keeps Nu Multi capsule-family values explicitly qualified.
 - `tests/peripheral_model_test.cpp`: protocol/timing tests using production command-frame builders and frame decoder.
@@ -175,3 +175,10 @@ sequence and assert cleared DER/DMAMUX/HRS/ACTIVE state, CS high, released
 buffers, Idle state, and one generation increment. These are target test cases,
 not claimed bench results; CI compiles the image only. See
 [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md).
+
+
+## AIN7 source selection
+
+AIN7 has three mutually exclusive differential sources: the averaged outer Hall sensors referenced to VCM_1V65, the internal OPA2320 calibration driver, and the external TRRS witness coil. U4 selects calibration versus witness; U6 selects that existing pair versus ambient. AUX_SOURCE_SEL is high for calibration and low for witness. AUX_AMBIENT_SEL is active-low: low selects ambient, high preserves the U4 path.
+
+R215 and R216 are 10 kΩ pull-ups to +3V3_A, so both selectors default high through MCU reset and select the safe calibration path. The production Teensy startup explicitly drives both GPIOs high before enabling ADC clocks/SPI. The host-tested AuxiliaryInputSelector models Ambient, Calibration, Witness, Transition and Fault, with witness priority and sample rejection until settling. Runtime witness detection, user-facing ambient-mode requests, and measured analog settling/discard timing remain to be integrated/validated before relying on source changes in a physical instrument.

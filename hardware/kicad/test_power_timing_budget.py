@@ -6,10 +6,10 @@ class PowerBudgetTests(unittest.TestCase):
     def test_documented_3v3_reference_case(self):
         report = budget.calculate_power_budget()
         parts = report["components_ma"]
-        self.assertAlmostEqual(parts["seven_drv5055a2_max"], 28.0, places=6)
+        self.assertAlmostEqual(parts["nine_drv5055a2_max"], 36.0, places=6)
         self.assertAlmostEqual(parts["ads131m08_high_resolution_4ksps_avdd_plus_dvdd_max"], 8.6, places=6)
-        self.assertAlmostEqual(report["analog_rail_load_reference_ma"], 48.039255319, places=6)
-        self.assertAlmostEqual(report["ldo_input_current_reference_ma_including_iq"], 48.054255319, places=6)
+        self.assertAlmostEqual(report["analog_rail_load_reference_ma"], 56.039255319, places=6)
+        self.assertAlmostEqual(report["ldo_input_current_reference_ma_including_iq"], 56.054255319, places=6)
         self.assertIn("not the 32 kSPS target", " ".join(report["limitations"]))
 
     def test_pullup_and_calibration_loads(self):
@@ -21,8 +21,8 @@ class PowerBudgetTests(unittest.TestCase):
 
     def test_ldo_thermal_reference_cases(self):
         thermal = budget.calculate_power_budget()["ldo"]["thermal_cases"]
-        self.assertAlmostEqual(thermal["5.0"]["theta_ja_rise_c"], 15.294, delta=0.02)
-        self.assertAlmostEqual(thermal["5.25"]["theta_ja_rise_c"], 17.542, delta=0.02)
+        self.assertAlmostEqual(thermal["5.0"]["theta_ja_rise_c"], 17.8384, delta=0.02)
+        self.assertAlmostEqual(thermal["5.25"]["theta_ja_rise_c"], 20.4604, delta=0.02)
         self.assertEqual(budget.calculate_power_budget()["ldo"]["rated_output_ma"], 300.0)
 
 

@@ -2,7 +2,7 @@
 
 namespace midi_pickup::ads131m08 {
 
-void AuxiliaryInputSelector::update(bool witness_module_inserted, bool hardware_fault) {
+void AuxiliaryInputSelector::update(bool witness_module_inserted, bool hardware_fault, bool ambient_requested) {
     if (hardware_fault) {
         mode_ = AuxiliaryInputMode::Fault;
         return;
@@ -10,7 +10,7 @@ void AuxiliaryInputSelector::update(bool witness_module_inserted, bool hardware_
 
     const auto requested = witness_module_inserted
         ? AuxiliaryInputMode::Witness
-        : AuxiliaryInputMode::Calibration;
+        : (ambient_requested ? AuxiliaryInputMode::Ambient : AuxiliaryInputMode::Calibration);
 
     if (!initialized_ || requested != requested_mode_ || mode_ == AuxiliaryInputMode::Fault) {
         requested_mode_ = requested;

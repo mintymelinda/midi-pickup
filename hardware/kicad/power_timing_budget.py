@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 # Datasheet/schematic inputs. Currents are mA unless noted.
-HALL_COUNT, DRV5055_MAX_MA = 7, 4.0
+HALL_COUNT, DRV5055_MAX_MA = 9, 4.0
 ADC_AVDD_MAX_MA_4KSPS, ADC_DVDD_MAX_MA_4KSPS = 7.7, 0.9
 OPA320_MAX_MA, OPA2320_MAX_PER_AMP_MA, OPA2320_AMPS = 1.85, 1.7, 2
 TMUX1136_TYPICAL_UA = 0.003  # typical only; not included in max subtotal
@@ -44,7 +44,7 @@ def calculate_power_budget():
     return {
         "evidence_class": "calculated_datasheet_reference_case",
         "components_ma": {
-            "seven_drv5055a2_max": hall,
+            "nine_drv5055a2_max": hall,
             "ads131m08_high_resolution_4ksps_avdd_plus_dvdd_max": adc,
             "opa320_max": OPA320_MAX_MA,
             "opa2320_two_amplifiers_max": OPA2320_MAX_PER_AMP_MA * OPA2320_AMPS,

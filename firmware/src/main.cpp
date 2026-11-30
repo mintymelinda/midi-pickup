@@ -17,6 +17,13 @@ using midi_pickup::ads131m08::teensy4::serviceSpiDma;
 using midi_pickup::ads131m08::teensy4::tryPopSampleFrame;
 
 void setup() {
+    // R215/R216 pull both selectors high during reset. Drive the same safe
+    // calibration/existing-path state before starting ADC clocks or SPI.
+    digitalWrite(midi_pickup::ads131m08::teensy4::kAuxSourceSelectPin, HIGH);
+    pinMode(midi_pickup::ads131m08::teensy4::kAuxSourceSelectPin, OUTPUT);
+    digitalWrite(midi_pickup::ads131m08::teensy4::kAuxAmbientSelectPin, HIGH);
+    pinMode(midi_pickup::ads131m08::teensy4::kAuxAmbientSelectPin, OUTPUT);
+
     Serial.begin(115200);
 
     // Hold RESET low while clocks and the SPI DMA engine are initialized.

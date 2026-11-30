@@ -13,6 +13,9 @@ constexpr std::uint8_t kSpiModeNumber = 1;  // CPOL=0, CPHA=1.
 constexpr std::uint8_t kTxFillByte = 0x00;
 constexpr std::uint32_t kNullCommandWord = 0x000000;
 constexpr std::uint32_t kAcquisitionRateSps = 32'000;
+// Rev A AIN7 source controls: U4 CAL/WITNESS, U6 ambient bypass (active-low).
+constexpr std::uint8_t kAuxSourceSelectPin = 17;
+constexpr std::uint8_t kAuxAmbientSelectPin = 14;
 constexpr std::uint32_t kAdcClkinHz = 8'192'000;
 // TI ADS131M08 datasheet SBAS950B Table 8-3, OSR=128 sinc3 path.
 constexpr std::uint32_t kSinc3SettlingClkinCycles = 856;
@@ -42,6 +45,8 @@ static_assert(kAdcClkinHz % kAcquisitionRateSps == 0U);
 static_assert(kClkinCyclesPerDataFrame == 256U);
 static_assert(kStartupDiscardFrames == 4U);
 static_assert(kSpiModeNumber == 1);
+static_assert(kAuxSourceSelectPin == 17);
+static_assert(kAuxAmbientSelectPin == 14);
 static_assert(kSpiWireTimeUs == 15.0);
 static_assert(kSpiTransactionUs == 15.041);
 static_assert(kQueueStallToleranceUs == 218.75);

@@ -31,6 +31,7 @@ def make_netlist(
     wrong_controller_pin_map: bool = False,
     legacy_controller_footprint: bool = False,
     wrong_sensor_return_pin: bool = False,
+    wrong_ambient_pin: bool = False,
 ) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
@@ -60,7 +61,7 @@ def make_netlist(
         add_component(f"R{index * 2 + 1}", "1k")
         add_component(f"R{index * 2 + 2}", "1k")
     for ref, value in (
-        ("U4", "TMUX1136DGS"), ("U5", "OPA2320AIDR"),
+        ("U4", "TMUX1136DGS"), ("U5", "OPA2320AIDR"), ("U6", "TMUX1136DGS"),
         ("J4", "SJ2-35894D-SMT-TR"), ("D200", "ESD341DPLR"), ("D201", "ESD341DPLR"),
         ("J5", "ENCODER 1"), ("J6", "ENCODER 2"), ("J7", "OLED I2C"),
     ):
@@ -69,9 +70,9 @@ def make_netlist(
         "R200": "1k", "R201": "1k", "R202": "1M", "R203": "1M",
         "R204": "10k", "R205": "10k", "R206": "10k 0.1%", "R207": "10k 0.1%",
         "R208": "10k", "R209": "10k", "R210": "1k", "R211": "1k",
-        "R212": "10k", "R213": "100R", "R214": "10k",
+        "R212": "10k", "R213": "100R", "R214": "10k", "R215": "10k", "R216": "10k",
         "C200": "10nF C0G", "C201": "10nF", "C202": "10nF", "C203": "100nF",
-        "C204": "1nF", "C205": "100nF", "C206": "100nF", "C207": "100nF",
+        "C204": "1nF", "C205": "100nF", "C206": "100nF", "C207": "100nF", "C208": "100nF",
         "R220": "1k", "R221": "1k", "R222": "1k", "R223": "1k", "R224": "1k", "R225": "1k",
         "R230": "10k", "R231": "10k", "R232": "10k", "R233": "10k", "R234": "10k", "R235": "10k",
         "C230": "10nF", "C231": "10nF", "C232": "10nF", "C233": "10nF", "C234": "10nF", "C235": "10nF",
@@ -110,8 +111,9 @@ def make_netlist(
 
     connect("J1", "1", "+3V3_A")
     connect("J1", "2", "AGND")
-    for pin in ("16", "17", "18", "20"):
+    for pin in ("16", "18", "20"):
         connect("J1", pin, "AGND")
+    connect("J1", "17", "AGND" if wrong_ambient_pin else "HALL_AMBIENT")
     connect("J1", "19", "HALL_8" if wrong_sensor_return_pin else "AGND")
 
     controller_pins = {
@@ -129,6 +131,7 @@ def make_netlist(
         ("J3", "10"): "AUX_SOURCE_SEL",
         ("J3", "11"): "JACK_DETECT_N",
         ("J3", "12"): "MODULE_ID",
+        ("J3", "13"): "AUX_AMBIENT_SEL",
         ("J2", "6"): "ENC1_A", ("J2", "7"): "ENC1_B", ("J2", "8"): "ENC1_SW",
         ("J2", "9"): "ENC2_A", ("J2", "10"): "ENC2_B", ("J2", "11"): "ENC2_SW",
         ("J3", "8"): "OLED_SDA", ("J3", "9"): "OLED_SCL",
@@ -160,7 +163,8 @@ def make_netlist(
 
 
     aux_connections = {
-        "U4": {1:"AUX_SOURCE_SEL",2:"CAL_SW_P",3:"AGND",4:"CAL_SW_N",5:"AUX_SOURCE_SEL",6:"MUX_D2",7:"WITNESS_MUX_N",8:"+3V3_A",9:"WITNESS_MUX_P",10:"MUX_D1"},
+        "U4": {1:"AUX_SOURCE_SEL",2:"CAL_SW_P",3:"AGND",4:"CAL_SW_N",5:"AUX_SOURCE_SEL",6:"AUX_CW_N",7:"WITNESS_MUX_N",8:"+3V3_A",9:"WITNESS_MUX_P",10:"AUX_CW_P"},
+        "U6": {1:"AUX_AMBIENT_SEL",2:"AUX_CW_P",3:"AGND",4:"AUX_CW_N",5:"AUX_AMBIENT_SEL",6:"AUX_MUX_N",7:"VCM_1V65",8:"+3V3_A",9:"HALL_AMBIENT",10:"AUX_MUX_P"},
         "U5": {1:"CAL_P",2:"CAL_P",3:"CAL_F2",4:"AGND",5:"VCM_1V65",6:"CAL_INV_SUM",7:"CAL_N",8:"+3V3_A"},
         "J4": {1:"SHIELD",2:"WITNESS_P",3:"WITNESS_N",4:"MODULE_ID",10:"JACK_DETECT_N"},
         "D200": {1:"WITNESS_P",2:"AGND"},
@@ -174,7 +178,8 @@ def make_netlist(
             connect(ref, str(pin), net)
 
     passive_connections = {
-        "R200": ("MUX_D1", "AUX_ADC_P"), "R201": ("MUX_D2", "AUX_ADC_N"),
+        "R200": ("AUX_MUX_P", "AUX_ADC_P"), "R201": ("AUX_MUX_N", "AUX_ADC_N"),
+        "R215": ("AUX_SOURCE_SEL", "+3V3_A"), "R216": ("AUX_AMBIENT_SEL", "+3V3_A"),
         "R202": ("AUX_ADC_P", "VCM_1V65"), "R203": ("AUX_ADC_N", "VCM_1V65"),
         "C200": ("AUX_ADC_P", "AUX_ADC_N"), "R204": ("CAL_PWM", "CAL_F1"),
         "R205": ("CAL_F1", "CAL_F2"), "C201": ("CAL_F1", "VCM_1V65"),
@@ -185,7 +190,7 @@ def make_netlist(
         "R213": ("SHIELD", "AGND"), "R214": ("+3V3_A", "JACK_DETECT_N"),
         "C203": ("MODULE_ID", "AGND"), "C204": ("SHIELD", "AGND"),
         "C205": ("JACK_DETECT_N", "AGND"), "C206": ("+3V3_A", "AGND"),
-        "C207": ("+3V3_A", "AGND"),
+        "C207": ("+3V3_A", "AGND"), "C208": ("+3V3_A", "AGND"),
         "R220": ("ENC1_A_PANEL", "ENC1_A"), "R221": ("ENC1_B_PANEL", "ENC1_B"),
         "R222": ("ENC1_SW_PANEL", "ENC1_SW"), "R223": ("ENC2_A_PANEL", "ENC2_A"),
         "R224": ("ENC2_B_PANEL", "ENC2_B"), "R225": ("ENC2_SW_PANEL", "ENC2_SW"),
@@ -225,7 +230,7 @@ class ArchitectureInvariantTests(unittest.TestCase):
         self.assertEqual(report["string_adc_input_net_count"], 14)
         self.assertEqual(
             report["auxiliary_channel"]["cad_state"],
-            "selectable_differential_calibration_or_witness",
+            "selectable_differential_ambient_calibration_or_witness",
         )
         self.assertEqual(report["evidence_class"], "cad_netlist_check")
         self.assertEqual(report["controller"]["module"], "PJRC Teensy 4.0")
@@ -248,6 +253,7 @@ class ArchitectureInvariantTests(unittest.TestCase):
                 "J3.10": "AUX_SOURCE_SEL",
                 "J3.11": "JACK_DETECT_N",
                 "J3.12": "MODULE_ID",
+            "J3.13": "AUX_AMBIENT_SEL",
                 "J2.6": "ENC1_A", "J2.7": "ENC1_B", "J2.8": "ENC1_SW",
                 "J2.9": "ENC2_A", "J2.10": "ENC2_B", "J2.11": "ENC2_SW",
                 "J3.8": "OLED_SDA", "J3.9": "OLED_SCL",
@@ -262,6 +268,14 @@ class ArchitectureInvariantTests(unittest.TestCase):
         path = make_netlist(wrong_sensor_return_pin=True)
         try:
             with self.assertRaisesRegex(InvariantError, "J1 pin 19 must be AGND"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_native_sensor_connector_pin_17_is_ambient(self):
+        path = make_netlist(wrong_ambient_pin=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "J1 pin 17 must be HALL_AMBIENT"):
                 inspect_netlist(path)
         finally:
             path.unlink(missing_ok=True)
@@ -318,6 +332,22 @@ class ArchitectureInvariantTests(unittest.TestCase):
                             net.remove(node)
             tree.write(path, encoding="utf-8", xml_declaration=True)
             with self.assertRaisesRegex(InvariantError, "TMUX1136 U4 pin 5"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_ambient_mux_requires_both_ambient_and_vcm_legs(self):
+        path = make_netlist()
+        try:
+            tree = ET.parse(path)
+            nets = tree.getroot().find("./nets")
+            for net in list(nets):
+                if net.get("name") == "HALL_AMBIENT":
+                    for node in list(net):
+                        if node.get("ref") == "U6" and node.get("pin") == "9":
+                            net.remove(node)
+            tree.write(path, encoding="utf-8", xml_declaration=True)
+            with self.assertRaisesRegex(InvariantError, "ambient source mux U6 pin 9"):
                 inspect_netlist(path)
         finally:
             path.unlink(missing_ok=True)
