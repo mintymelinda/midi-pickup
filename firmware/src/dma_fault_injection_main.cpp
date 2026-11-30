@@ -369,14 +369,9 @@ void printBanner() {
     Serial.println("MIDI_PICKUP_OWNED_DMA_FAULT_TEST");
     Serial.print("GIT_SHA,");
     Serial.println(MIDI_PICKUP_GIT_SHA);
-    Serial.print("F_CPU_ACTUAL,");
-    Serial.println(F_CPU_ACTUAL);
-#if defined(TEENSYDUINO)
-    Serial.print("TEENSYDUINO,");
-    Serial.println(TEENSYDUINO);
-#else
-    Serial.println("TEENSYDUINO,unknown");
-#endif
+    Serial.print("F_CPU,");
+    Serial.println(F_CPU);
+    Serial.println("TEENSY_CORE,Teensyduino");
     Serial.print("MCLK1_EXPECTED_HZ,");
     Serial.println(kMclkHz);
     Serial.print("SPI_EXPECTED_HZ,");
