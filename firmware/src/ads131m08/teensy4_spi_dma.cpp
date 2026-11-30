@@ -242,7 +242,7 @@ AdcStartupResult configureAndStartAdc() {
     digitalWriteFast(kAdcResetPin, HIGH);
 
     // Discard three conversions after filter synchronization.
-    for (std::uint8_t i = 0; i < 3U; ++i) {
+    for (std::uint32_t i = 0; i < kStartupDiscardFrames; ++i) {
         if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
             return fail(AdcStartupResult::DrdyTimeout);
         }
