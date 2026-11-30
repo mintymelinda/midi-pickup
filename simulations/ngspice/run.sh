@@ -32,3 +32,9 @@ test -s artifacts/ngspice/ads131m08/low_power-ac.dat
 test -s artifacts/ngspice/ads131m08/very_low_power-ac.dat
 test -s artifacts/ads131m08-digital-filter/summary.json
 test -s artifacts/ads131m08-digital-filter/frequency-response.csv
+
+test -s artifacts/ngspice/channel8/summary.json
+test -s artifacts/ngspice/channel8/corner-summary.csv
+test -s artifacts/ngspice/channel8/calibration-ac.dat
+test -s artifacts/ngspice/channel8/witness-ac.dat
+test -s artifacts/ngspice/channel8/source-switch-transient.dat
