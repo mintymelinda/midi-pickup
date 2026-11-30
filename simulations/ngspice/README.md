@@ -178,3 +178,28 @@ The runner retains the 20 µs external control non-overlap used by the original 
 - The measured quantity is analog-network settling after the modeled source transition. It is **not** an ADS131M08 frame-discard count: digital-filter state, DRDY phase, SPI scheduling, and firmware behavior remain outside this deck. Do not set a firmware discard interval from this simulation alone.
 
 The simulation intentionally reports the full envelope without inventing a pass/fail settling limit. Physical witness-coil impedance, cable capacitance, switch transient behavior, and ADC recovery still require measurement.
+
+
+## Nine-sensor ambient reference and three-source AIN7
+
+The dedicated [ambient/AIN7 runner](channel8/run_ambient_study.py) extends the earlier calibration/witness studies without replacing them. It models the Rev A topology from Design Note 016:
+
+- Two independent outer Hall output sources, each with its own source-impedance sensitivity value and 10 kΩ, 0.1% averaging resistor (R100/R101). The nominal ideal-source Thevenin resistance is 5 kΩ.
+- Resistor mismatch corners and independent source-impedance combinations. The DRV5055 datasheet does not specify one fixed Thevenin output resistance; the 0 Ω, 100 Ω, 1 kΩ, and 10 kΩ values are sensitivity scenarios, not device specifications.
+- U4 calibration/witness selection and U6 active-low ambient selection, including calibration, witness and ambient modes and transitions in both directions.
+- The captured AIN7 network: 1 kΩ R200/R201 series legs, 1 MΩ R202/R203 VCM bias, 10 nF C200 differential capacitor, and the ADS131M08's documented 330 kΩ average differential input impedance at gain 1 / 8.192 MHz CLKIN.
+- Hall/ADC supply corners of 3.0 V, 3.3 V and 3.6 V, the DRV5055 linear output-voltage endpoints, and TMUX1136 typical / maximum on-resistance cases.
+
+The runner writes generated ngspice decks, logs and raw data plus four CSV tables, a JSON summary, and SVG plots under `artifacts/ngspice/channel8/ambient/`. The standard `run.sh` executes its unit tests and runner; the existing hardware workflow uploads the complete `artifacts/ngspice/` tree.
+
+### Datasheet facts and interpretation
+
+- TI DRV5055 datasheet SBAS640C Rev. C specifies a 3.0 V to 3.63 V supply range and a linear output range of 0.2 V to VCC − 0.2 V. It specifies output drive capability, but does not give a single output Thevenin resistance suitable for this circuit model. Source impedances in the runner are therefore labeled assumptions.
+- TI ADS131M08 datasheet SBAS950B Rev. B gives a gain-1 internal-reference differential full-scale range of ±1.2 V and, for gain 1/2/4, an absolute input range from AGND − 1.3 V to AVDD. At the nominal 3.3 V rail and VCM = 1.65 V, the full DRV5055 linear output span is wider than the AIN7 differential full-scale range. This is an electrical envelope, not proof that the installed outer sensors experience those endpoint fields.
+- TI TMUX1136 typical 3.7 Ω and maximum 9.8 Ω on-resistance values are used as the switch-resistance corners. The model does not claim to reproduce internal break-before-make timing.
+
+### Model boundaries
+
+All switch behavior is represented by ideal complementary voltage-controlled switches. The VCM buffer and OPA2320 calibration outputs are ideal sources with the captured series resistors. The ADS131M08 is represented by its documented average differential input resistance; individual sampling kickback and sinc³ filter state are not modeled. Hall output impedance, noise, magnetic exposure, sensor matching, temperature drift, and PCB parasitics remain unmeasured. No resistor TCR is assumed. Analog settling is reported separately from ADC digital-filter recovery and must not be translated directly into a firmware frame-discard count.
+
+All outputs are simulation evidence only. Physical measurements are still required before freezing the ambient path or using it for compensation.
