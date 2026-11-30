@@ -62,7 +62,7 @@ class SensorStripPcbTests(unittest.TestCase):
     def test_schematic_contains_nine_sensor_and_bypass_instances(self) -> None:
         self.assertEqual(9, sum(f'"Reference" "U_H{i}"' in self.schematic for i in range(1, 10)))
         self.assertEqual(9, sum(f'"Reference" "C{100+i}"' in self.schematic for i in range(9)))
-        self.assertIn('(label "HALL_AMBIENT" (at 212.09 140.97 180)', self.schematic)
+        self.assertIn('(label "HALL_AMBIENT" (at 212.09 138.43 180)', self.schematic)
         self.assertIn('(property "Value" "2x10_SENSOR_ARRAY"', self.schematic)
 
     def test_seven_middle_sensor_outputs_remain_independent(self) -> None:
