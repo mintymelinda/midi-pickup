@@ -17,8 +17,8 @@ The following subtotal combines datasheet maxima where available with explicit w
 |---|---|---:|
 | Seven DRV5055A2 sensors | 7 × 4.0 mA maximum at 3.3 V | 28.000 mA |
 | ADS131M08 | AVDD 7.7 mA + DVDD 0.9 mA maximum, high-resolution mode at 4 kSPS | 8.600 mA |
-| OPA320 | 1.85 mA maximum per amplifier over temperature | 1.850 mA |
-| OPA2320 | 2 × 1.70 mA maximum per amplifier over temperature | 3.400 mA |
+| OPA320 | 1.85 mA maximum at 5.5 V, used conservatively at 3.3 V | 1.850 mA |
+| OPA2320 | 2 × 1.70 mA maximum at 5.5 V, used conservatively at 3.3 V | 3.400 mA |
 | Logic pull-ups | R4/R5, R212/R214, R230–R235: 10 × 3.3 V / 10 kΩ, all low | 3.300 mA |
 | OLED I²C pull-ups | R240/R241: 2 × 3.3 V / 4.7 kΩ, both low | 1.404 mA |
 | VCM divider | 3.3 V / (10 kΩ + 10 kΩ) | 0.165 mA |
@@ -41,8 +41,8 @@ Using the 48.039 mA output-load reference and 15 µA regulator ground current:
 
 | USB input case | Estimated LDO dissipation | Datasheet θJA temperature rise |
 |---|---:|---:|
-| 5.00 V | 79.5 mW | 14.9 °C |
-| 5.25 V | 91.2 mW | 17.5 °C |
+| 5.00 V | 81.7 mW | 15.3 °C |
+| 5.25 V | 93.8 mW | 17.5 °C |
 
 This is a first-order package estimate, not a board thermal simulation or measurement. Actual copper area, enclosure temperature, airflow, and the uncharacterized 32 kSPS ADC load affect junction temperature. The 300 mA electrical rating does not by itself prove thermal suitability at every load and ambient.
 

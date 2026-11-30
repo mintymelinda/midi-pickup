@@ -21,8 +21,8 @@ class PowerBudgetTests(unittest.TestCase):
 
     def test_ldo_thermal_reference_cases(self):
         thermal = budget.calculate_power_budget()["ldo"]["thermal_cases"]
-        self.assertAlmostEqual(thermal["5.0"]["theta_ja_rise_c"], 14.865, delta=0.02)
-        self.assertAlmostEqual(thermal["5.25"]["theta_ja_rise_c"], 17.527, delta=0.02)
+        self.assertAlmostEqual(thermal["5.0"]["theta_ja_rise_c"], 15.294, delta=0.02)
+        self.assertAlmostEqual(thermal["5.25"]["theta_ja_rise_c"], 17.542, delta=0.02)
         self.assertEqual(budget.calculate_power_budget()["ldo"]["rated_output_ma"], 300.0)
 
 
