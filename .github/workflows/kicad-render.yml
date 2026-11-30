@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   render:
-    name: Render Rev A controller PCB
+    name: Render Rev A controller and sensor-strip PCBs
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,7 +36,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rev-a-controller-pcb-renders
+          name: rev-a-pcb-renders
           path: artifacts/kicad-render/
           if-no-files-found: warn
           retention-days: 14
