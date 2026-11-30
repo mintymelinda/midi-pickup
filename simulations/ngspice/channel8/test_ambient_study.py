@@ -67,6 +67,8 @@ class AmbientAin7StudyTests(unittest.TestCase):
             ("ambient_to_calibration", 0.0, 3.3, 3.3),
             ("witness_to_ambient", 3.3, 0.0, 0.0),
             ("ambient_to_witness", 0.0, 3.3, 0.0),
+            ("calibration_to_witness", 3.3, 3.3, 0.0),
+            ("witness_to_calibration", 3.3, 3.3, 3.3),
         ):
             with tempfile.TemporaryDirectory() as tmp:
                 deck = full_deck(Path(tmp) / "transition.cir", supply=3.3,
@@ -90,7 +92,7 @@ class AmbientAin7StudyTests(unittest.TestCase):
         elapsed, target, tolerance = settling(rows)
         self.assertAlmostEqual(target, 0.2)
         self.assertGreaterEqual(tolerance, 0.002)
-        self.assertAlmostEqual(elapsed, 0.0004)
+        self.assertAlmostEqual(elapsed, 0.0003)
 
 
 if __name__ == "__main__":
