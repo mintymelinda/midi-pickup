@@ -84,6 +84,7 @@ bool OwnedSpiDmaTransport::configureDmaDescriptors() {
     rxDma_.destinationBuffer(rx, count);
     rxDma_.TCD->DLASTSGA = 0;
     rxDma_.disableOnCompletion();
+    rxDma_.interruptAtCompletion();
     rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
     return true;
 }
@@ -125,6 +126,11 @@ void OwnedSpiDmaTransport::onRxDmaInterrupt() {
     if (instance->state_ == OwnedSpiDmaState::InFlight) {
         instance->rxInterruptSeen_ = true;
     }
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+    else {
+        ++instance->ignoredRxInterrupts_;
+    }
+#endif
 }
 
 bool OwnedSpiDmaTransport::service() {
@@ -259,5 +265,101 @@ void OwnedSpiDmaTransport::RecoveryBackend::restoreCompletionInterrupt() {
     NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + owner_.rxDma_.channel);
     owner_.rxDma_.attachInterrupt(OwnedSpiDmaTransport::onRxDmaInterrupt);
 }
+
+
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+namespace {
+std::size_t cacheMaintenanceLength(std::size_t length) {
+    return (length + kDCacheLineBytes - 1U) & ~(kDCacheLineBytes - 1U);
+}
+}  // namespace
+
+bool OwnedSpiDmaTransport::testStartMemoryTransfer(
+    bool useTxChannel, const std::uint8_t* source, std::uint8_t* destination,
+    std::size_t length, std::uint32_t& generation) {
+    if (state_ != OwnedSpiDmaState::Idle || source == nullptr || destination == nullptr ||
+        length == 0U || length > 32767U || !cacheAligned(source) ||
+        !cacheAligned(destination)) return false;
+
+    LPSPI4_DER = 0U;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    (&DMAMUX_CHCFG0)[txDma_.channel] = 0U;
+    (&DMAMUX_CHCFG0)[rxDma_.channel] = 0U;
+    txDma_.disable();
+    rxDma_.disable();
+    txDma_.clearInterrupt();
+    rxDma_.clearInterrupt();
+    txDma_.clearComplete();
+    rxDma_.clearComplete();
+    txDma_.clearError();
+    rxDma_.clearError();
+
+    DMAChannel& selected = useTxChannel ? txDma_ : rxDma_;
+    selected.sourceBuffer(source, static_cast<unsigned int>(length));
+    selected.destinationBuffer(destination, static_cast<unsigned int>(length));
+    selected.disableOnCompletion();
+    if (!useTxChannel) selected.interruptAtCompletion();
+    selected.triggerContinuously();
+
+    txBuffer_ = source;
+    rxBuffer_ = destination;
+    transferLength_ = length;
+    rxInterruptSeen_ = false;
+    generation = generation_;
+    arm_dcache_flush_delete(const_cast<std::uint8_t*>(source),
+                            cacheMaintenanceLength(length));
+    arm_dcache_delete(destination, cacheMaintenanceLength(length));
+    state_ = OwnedSpiDmaState::InFlight;
+    selected.enable();
+    return true;
+}
+
+bool OwnedSpiDmaTransport::testChannelActive(bool useTxChannel) const {
+    const DMAChannel& selected = useTxChannel ? txDma_ : rxDma_;
+    return (selected.TCD->CSR & DMA_TCD_CSR_ACTIVE) != 0U;
+}
+
+bool OwnedSpiDmaTransport::testWaitMemoryTransfer(
+    bool useTxChannel, std::uint8_t* destination, std::size_t length,
+    std::uint32_t timeoutUs) {
+    DMAChannel& selected = useTxChannel ? txDma_ : rxDma_;
+    const std::uint32_t startedAt = micros();
+    while (!selected.complete()) {
+        if (static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
+    }
+    arm_dcache_delete(destination, cacheMaintenanceLength(length));
+    return true;
+}
+
+OwnedSpiDmaTestSnapshot OwnedSpiDmaTransport::testSnapshot() const {
+    OwnedSpiDmaTestSnapshot snapshot{};
+    snapshot.generation = generation_;
+    snapshot.dmaRequests = LPSPI4_DER;
+    snapshot.dmaHardwareRequests = DMA_HRS;
+    snapshot.lpspiStatus = LPSPI4_SR;
+    snapshot.txDmaMux = (&DMAMUX_CHCFG0)[txDma_.channel];
+    snapshot.rxDmaMux = (&DMAMUX_CHCFG0)[rxDma_.channel];
+    snapshot.txDmaStatus = txDma_.TCD->CSR;
+    snapshot.rxDmaStatus = rxDma_.TCD->CSR;
+    snapshot.txIterations = txDma_.TCD->CITER;
+    snapshot.rxIterations = rxDma_.TCD->CITER;
+    snapshot.txChannel = txDma_.channel;
+    snapshot.rxChannel = rxDma_.channel;
+    snapshot.rxInterruptPending = testRxInterruptPending();
+    return snapshot;
+}
+
+void OwnedSpiDmaTransport::testMaskRxInterrupt() {
+    rxDma_.detachInterrupt();
+}
+
+void OwnedSpiDmaTransport::testSetRxInterruptPending() {
+    NVIC_SET_PENDING(IRQ_DMA_CH0 + rxDma_.channel);
+}
+
+bool OwnedSpiDmaTransport::testRxInterruptPending() const {
+    return NVIC_IS_PENDING(IRQ_DMA_CH0 + rxDma_.channel) != 0U;
+}
+#endif
 
 }  // namespace midi_pickup::ads131m08::teensy4

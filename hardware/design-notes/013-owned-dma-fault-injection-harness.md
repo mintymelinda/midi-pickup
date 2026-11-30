@@ -1,67 +1,63 @@
 # Owned DMA fault-injection harness and bench procedure
 
-**Status:** deterministic scenario model and bench acceptance procedure. Physical execution is pending on a Teensy 4.0 + ADS131M08. This note is not evidence that DMA abort, cache coherency, or ADC recovery passed on silicon.
+**Status:** a separate Teensy 4.0 fault-test image and test-only transport controls are implemented. CI compiles the image. No physical execution is claimed until the image is flashed and the complete serial/logic-analyzer evidence is captured on a Teensy 4.0 + ADS131M08.
 
 ## Safety and separation
 
-Exercise only the isolated `OwnedSpiDmaTransport` from PR #46. Never run it concurrently with the SPIClass-backed production driver; both claim SPI0/LPSPI4. Keep production `main.cpp` and acquisition behavior unchanged. Hold ADS131M08 RESET low during transport-only scenarios. Use a separate test firmware image and current-limited bench supply.
+The bench image is `teensy40-dma-fault-test`; it uses a PlatformIO source filter that excludes production `firmware/src/main.cpp`. It is intentionally not the default environment. It must not run alongside the SPIClass-backed production acquisition driver; both claim SPI0/LPSPI4. Hold ADS131M08 RESET low during DMA-only tests. Use a current-limited supply.
 
-The target harness must print run ID, Git SHA, PlatformIO/core versions, DMA channel numbers, buffer addresses, and one result per scenario. Every wait is bounded. Any ambiguous channel state is FAIL; inability to establish a requested precondition is NOT RUN, never PASS.
+The target harness prints the embedded Git SHA (or `not-embedded` for a manual build), clock/toolchain identifiers, DMA channel IDs, pre/post register snapshots, and a result per scenario. Waits are bounded. Any ambiguous state is FAIL; an unobserved precondition is NOT_RUN, never PASS.
 
 ## Fixture
 
 - Teensy 4.0 + ADS131M08 connected to SPI0 (CS 10, MOSI 11, MISO 12, SCK 13), DRDY 2, RESET/SYNC 3, MCLK1 23.
-- Logic analyzer/scope on CS, SCK, MOSI, MISO, DRDY, RESET/SYNC and a test-phase GPIO.
-- USB serial capture and SWD/debugger access for controlled pending-IRQ and DMA-request injection.
-- Two 32-byte-aligned, DMA-accessible buffers padded to at least 64 bytes, with distinct payloads and guard canaries around the 30-byte frame.
+- Logic analyzer/scope on CS, SCK, MOSI, MISO, DRDY, RESET/SYNC and a test-phase GPIO if available.
+- USB serial capture; SWD/debugger access is useful for deeper register inspection.
+- Two 32-byte-aligned DMA-accessible buffers. The image allocates OCRAM source/destination regions and guarded 32-byte payload regions.
 
-## Required scenarios
+## Implemented target scenarios
 
-### 1. TX and RX independently active
+### 1. Independent TX/RX owned-channel abort
 
-Run separate TX-only and RX-only subcases, not just a normal full-duplex transfer.
+The image uses the actual TX and RX `DMAChannel` objects owned by `OwnedSpiDmaTransport`. Test-only controls configure a long SRAM-to-SRAM eDMA transfer on one selected channel using DMAMUX always-on software triggering, leaving the other channel disabled. It waits for the selected TCD ACTIVE bit, snapshots both channels and DMA_HRS, then calls the production `abortAndReinitialize()` recovery path.
 
-- TX-only: prove TX TCD ACTIVE / DMA_HRS request is asserted while RX DMA is held off; capture TCD CSR, DMA_HRS, DMAMUX, and LPSPI status, then abort.
-- RX-only: prove RX TCD ACTIVE / request is asserted while TX DMA is held off. Use a controlled receive-clock stimulus; do not fake an ACTIVE bit or count an idle channel as active.
-- Pass only when the selected channel was demonstrably active before abort, both channels are inactive afterward, request routes are disabled, pending requests clear, CS is high, and recovery completes.
+This isolates the eDMA channel cancellation and buffer-lease behavior from LPSPI wire timing. **It does not yet prove independent LPSPI4 TX-request-only and RX-request-only abort behavior.** If ACTIVE is not observed before the transfer completes, the subcase is NOT_RUN. A successful recovery must leave both channels inactive, no pending hardware requests, CS high, Idle state, and released buffers.
 
-### 2. Late and pending DMA interrupts
+### 2. Pending and late DMA interrupts
 
-- Set the RX DMA NVIC pending bit immediately before recovery; verify it is cleared before handler reattachment.
-- After recovery returns Idle, inject a stale completion for the previous generation. It must not publish a frame, increment valid completion, mutate state, or release a new transfer's buffer lease.
-- Record NVIC pending state, DMA interrupt/DONE/error flags, generation, and completion counters before and after.
+The test image masks the RX NVIC delivery, sets the actual RX DMA NVIC pending bit, and verifies `abortAndReinitialize()` clears it before reattaching the handler. It then sets a late pending interrupt while the transport is Idle and verifies the ISR runs but ignores it: generation, state, and buffer ownership remain unchanged. The test-only ignored-interrupt counter proves the handler actually executed.
 
 ### 3. Repeated recovery
 
-Run at least 10,000 cycles alternating TX-only, RX-only, and full-duplex states. Abort at several phases: immediately after enable, after one channel completes, with both active, and with an IRQ pending. Check generation monotonicity, TCD addresses/counts, DMAMUX routes, CS high at every recovery boundary, and zero stale completions. Stop at first mismatch.
+Runs 10,000 real eDMA memory-transfer start/complete/abort/reinitialize cycles, alternating the owned TX and RX channel objects. Each cycle checks the copied bytes, bounded completion, successful recovery, and exactly one generation increment. This is real target eDMA activity, not the host scenario model. It is not 10,000 LPSPI peripheral transactions.
 
-### 4. Canaries and D-cache
+### 4. Buffer canaries and D-cache
 
-Use 32-byte-aligned buffers padded to 64 bytes or more. Place guard bytes around the 30-byte payload; verify after every transfer and abort. Alternate payload patterns to expose stale cache lines.
+The image transfers 30 bytes through a DMA-aligned payload with surrounding canaries. The test-only path performs the same Teensy Cortex-M7 clean/flush on TX and invalidate on RX as the transport path, rounds cache maintenance to full 32-byte lines, then checks payload equality and all guards after DMA completion and recovery.
 
-Verify TX CPU writes are visible to DMA after clean/flush; RX is not read before invalidate; dirty CPU lines cannot overwrite DMA output; and failed/uncertain abort retains the buffer lease. Record addresses and cache-maintenance operations. Host canaries check bounds only and cannot validate Cortex-M7 D-cache behavior.
+This validates the actual M7 cache path on target. The host canary test remains only a bounds regression.
 
-### 5. ADS131M08 recovery
+### 5. ADS131M08 reset, register readback, SYNC, and settling
 
-After each successful DMA recovery, keep DRDY capture disabled and run the full converter sequence over the owned LPSPI4 transport:
+The image performs the ADC startup sequence through `OwnedSpiDmaTransport`, not the production SPIClass transport:
 
-1. Assert RESET low and CS high.
-2. Reinitialize LPSPI4; verify mode 1, 16 MHz SCLK, 8-bit frames.
-3. Release RESET and wait for the SPI-ready DRDY rising edge.
-4. WREG MODE=0x0110 and CLOCK=0xFF82; validate the pipelined acknowledgement.
-5. RREG both registers and compare exact readback; verify STATUS reset bit is clear.
-6. Pulse SYNC for the configured interval.
-7. Discard four complete 32 kSPS conversions; ensure none is published.
-8. Validate output CRC on every response and discarded frame. Only then report ADC ready.
+1. Keep CS high and assert RESET.
+2. Release RESET and wait for the DRDY SPI-ready rising edge.
+3. WREG MODE=0x0110 and CLOCK=0xFF82; check the pipelined acknowledgement.
+4. RREG MODE and CLOCK and compare exact readback; verify STATUS reset bit is clear.
+5. Pulse the shared RESET/SYNC pin for the configured 1 us interval.
+6. Transfer and CRC-check four complete conversions after SYNC, discarding all four without enabling DRDY capture.
 
-Capture RESET/SYNC/DRDY/CS/SCLK. Verify 8.192 MHz MCLK1 and 32 kSPS DRDY independently. Four frames cover the digital sinc3 settling requirement at OSR=128, not analog channel-8 source-switch settling.
+Every command/response frame is checked using the production output-CRC validator. A missing SPI-ready edge is NOT_RUN (typically absent/unpowered ADC); any failure after the edge is FAIL. The harness prints the expected 8.192 MHz MCLK1 and 16 MHz SPI clocks; verify actual MCLK1, SCLK, DRDY cadence, CS framing, and RESET/SYNC pulse on the scope/logic analyzer.
 
-## Evidence and acceptance
+## Build and execution
 
-Each physical run must emit JSON/CSV containing scenario/subcase, precondition and postcondition register snapshots, recovery duration, generation, buffer addresses, canary result, CRC result, MODE/CLOCK readback, discarded-frame count, and `hardware_validated=true`. Until captured from physical hardware this field remains false.
+Compile the production image with `pio run -e teensy40`. Compile the isolated bench image with `pio run -e teensy40-dma-fault-test`. Flash only the latter for this test. Capture the complete USB serial output and corresponding analyzer trace. The image does not start the production DRDY acquisition loop.
 
-Host model tests validate scenario expectations only. Teensy CI compile validates source/API/register compatibility only. Logic-analyzer captures and serial logs from the physical fixture are mandatory for bench acceptance.
+The summary prints `HARDWARE_VALIDATED,true` only if every scenario ran and passed. Any NOT_RUN or FAIL keeps it false. A manual build without a supplied Git SHA prints `not-embedded`; record the flashed binary's commit separately.
 
-## Implementation gap to close
+## Remaining validation boundary
 
-PR #46's public transport API supports normal start/service/abort but does not yet expose safe test controls to gate TX/RX requests independently, inject a stale completion, or execute the ADS131M08 command pipeline through the owned transport. The target test image and those test-only controls are therefore still required. Do not poke private object fields or report host-model coverage as physical fault injection.
+The independently active-channel cancellation tests use real eDMA channels but a software-triggered SRAM transfer to make the channel activity controllable and repeatable. They do not yet exercise TX-only and RX-only DMA requests generated by LPSPI4 while the serial peripheral is shifting. The ADC startup sequence does exercise the actual owned LPSPI4 transport in full duplex. A later peripheral-request fault case should be added only with a deterministic way to hold one request route off and prove the other route is active without fabricating TCD status.
+
+No physical test has run merely because CI compiled the image. Bench acceptance requires the serial log plus CS/SCK/MOSI/MISO/DRDY/RESET/SYNC captures, with measured clock rates and timing.
