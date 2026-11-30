@@ -26,7 +26,6 @@
   (35 "F.Fab" user)
   (33 "B.Fab" user)
  )
- (setup (pad_to_mask_clearance 0) (allow_soldermask_bridges_in_footprints no))
  (net 0 "")
 (net 1 "+3V3_A")
 (net 2 "+5V_USB")
@@ -104,48 +103,126 @@
 (net 74 "WITNESS_MUX_P")
 (net 75 "WITNESS_N")
 (net 76 "WITNESS_P")
-(net 1 "+3V3_A")
-(net 2 "+5V_USB")
-(net 3 "ADC0_N")
-(net 4 "ADC0_P")
-(net 5 "ADC1_N")
-(net 6 "ADC1_P")
-(net 7 "ADC2_N")
-(net 8 "ADC2_P")
-(net 9 "ADC3_N")
-(net 10 "ADC3_P")
-(net 11 "ADC4_N")
-(net 12 "ADC4_P")
-(net 13 "ADC5_N")
-(net 14 "ADC5_P")
-(net 15 "ADC6_N")
-(net 16 "ADC6_P")
-(net 17 "ADC_CAP")
-(net 18 "ADC_CLKIN")
-(net 19 "ADC_CS")
-(net 20 "ADC_DRDY")
-(net 21 "ADC_MISO")
-(net 22 "ADC_MOSI")
-(net 23 "ADC_RESET")
-(net 24 "ADC_SCK")
-(net 25 "AGND")
-(net 37 "CH0_SRC")
-(net 38 "CH1_SRC")
-(net 39 "CH2_SRC")
-(net 40 "CH3_SRC")
-(net 41 "CH4_SRC")
-(net 42 "CH5_SRC")
-(net 43 "CH6_SRC")
-(net 56 "HALL_A")
-(net 57 "HALL_B")
-(net 58 "HALL_D")
-(net 59 "HALL_G")
-(net 60 "HALL_HE")
-(net 61 "HALL_LB")
-(net 62 "HALL_LE")
-(net 70 "VCM_1V65")
-(net 71 "VCM_BUF_RAW")
-(net 72 "VCM_DIV")
+ (setup (pad_to_mask_clearance 0) (allow_soldermask_bridges_in_footprints no))
+ (net 0 "")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  (footprint "Package_QFP:LQFP-32_7x7mm_P0.8mm" (layer "F.Cu") (uuid "00000000-0000-4000-8000-0000000007d4") (at 43 42 0)
  (property "Reference" "U1" (at 0 -5.8 0) (layer "F.SilkS") (uuid "00000000-0000-4000-8000-0000000007d5") (effects (font (size 0.7 0.7) (thickness 0.12))))
  (property "Value" "ADS131M08" (at 0 5.8 0) (layer "F.Fab") (uuid "00000000-0000-4000-8000-0000000007d6") (effects (font (size 0.7 0.7) (thickness 0.12))))
