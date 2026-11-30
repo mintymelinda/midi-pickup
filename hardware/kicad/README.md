@@ -294,3 +294,12 @@ No 19-pin connector footprint, Nu supply converter, or source-selection links ha
 ## Seven-string sensor strip and auxiliary ADC channel
 
 The native strip CAD contains exactly U_H1–U_H7 and C100–C106: seven DRV5055A2 sensors and seven local bypass capacitors at 10.2 mm centre pitch. The first-to-seventh sensor centre span is 61.2 mm; the provisional board outline is 77.2 mm × 20 mm. Connector J1 pins 3–15 carry the seven Hall outputs, while pins 17–20 are AGND. Controller J1 pin 19 is also AGND. There is no HALL_8 string net. ADS131M08 AIN7 remains dedicated to the existing selectable calibration/witness circuit; the TMUX1136, OPA2320, TRRS witness interface and ESD protection are retained unchanged.
+
+
+## Native seven-string pickup mechanical interface
+
+The sensor strip now has a conventional seven-string humbucker-style mounting interface. The reference envelope is 95.55 mm wide by 20.0 mm deep, with two non-plated 3.2 mm clearance holes on a 89.5 mm centre span and the hole line centred across the board depth. The holes accept common #3-48 pickup mounting screws and M3 hardware; use the normal pickup springs or compressible foam below the assembly for height adjustment. The mounting holes are mechanical-only and do not connect to AGND or any signal net.
+
+The seven Hall sensor centres remain 10.2 mm apart (61.2 mm first-to-seventh span); the sensor row is centred in the mounting envelope. The 89.5 mm nominal screw span is a practical cross-vendor reference: published 7-string examples range from 89.0 mm (Fishman) through 89.5 mm (Bare Knuckle) to 89.76 mm (DiMarzio). The 3.2 mm clearance holes provide limited fit tolerance across those examples, but this is not a guarantee for every pickup baseplate, cavity, pickguard, or direct-mount screw arrangement. Verify the actual guitar cavity and hardware before cutting wood or ordering a production PCB. This is a pickup-sized mechanical reference, not a claim of universal drop-in compatibility.
+
+Sources: [Fishman Fluence pickup dimensions](https://fishman.com/wp-content/uploads/2025/01/Fluence_Electric_Guitar_Pickup_Dimensions.pdf), [Bare Knuckle 7-string humbucker dimensions](https://www.bareknucklepickups.co.uk/upload/support/ALL_7_String_50866d9.pdf), and [DiMarzio 7-string humbucker dimensions](https://d2emr0qhzqfj88.cloudfront.net/s3fs-public/diagrams/7_String_Pickup_Dimensions_5.pdf).
