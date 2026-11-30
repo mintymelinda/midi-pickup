@@ -18,7 +18,15 @@ enum class OwnedSpiDmaState : std::uint8_t {
 
 class OwnedSpiDmaTransport {
 public:
-    OwnedSpiDmaTransport() = default;
+    OwnedSpiDmaTransport() {
+        // DMAChannel(false) intentionally skips allocation but does not
+        // initialize its base-class fields. Seed the documented unallocated
+        // sentinel before begin() asks the core allocator for real channels.
+        txDma_.TCD = nullptr;
+        txDma_.channel = 16U;
+        rxDma_.TCD = nullptr;
+        rxDma_.channel = 16U;
+    }
     OwnedSpiDmaTransport(const OwnedSpiDmaTransport&) = delete;
     OwnedSpiDmaTransport& operator=(const OwnedSpiDmaTransport&) = delete;
 
