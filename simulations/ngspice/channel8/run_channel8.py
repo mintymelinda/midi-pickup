@@ -72,7 +72,7 @@ R202 f1 f2 10k
 C202 f2 0 10n
 * Ideal complementary driver: CAL_N = 2*VCM - CAL_P
 EBUF calp0 0 f2 0 1
-EINV caln0 0 cm f2 -1
+Bcomp caln0 0 V = 2*v(cm)-v(f2)
 R208 calp0 calp RON
 R209 caln0 caln RON
 * Passive witness module and cable capacitance
@@ -91,8 +91,8 @@ RINP muxp adcp {{RS}}
 RINN muxn adcn {{RS}}
 RBIASP adcp cm 1Meg
 RBIASN adcn cm 1Meg
-CESDP adcp 0 0.66p
-CESDN adcn 0 0.66p
+CESDP witp 0 0.66p
+CESDN witn 0 0.66p
 CDIFF adcp adcn {{CD}}
 RADC adcp adcn 330k
 {analysis}
