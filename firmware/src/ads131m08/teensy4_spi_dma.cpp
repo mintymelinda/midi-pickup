@@ -47,6 +47,16 @@ std::atomic<std::uint32_t> outputCrcErrors{0};
 
 SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> frameQueue;
 
+std::uint32_t saveAndDisableInterrupts() {
+    std::uint32_t state = 0;
+    asm volatile("mrs %0, primask\\n\\tcpsid i" : "=r"(state) : : "memory");
+    return state;
+}
+
+void restoreInterrupts(std::uint32_t state) {
+    if ((state & 1U) == 0U) asm volatile("cpsie i" : : : "memory");
+}
+
 void onSpiReadyRise() {
     spiReadyRisingEdge = true;
 }
@@ -59,10 +69,9 @@ void onDmaComplete(EventResponderRef) {
     // A completion after timeout/start failure is stale and must never publish.
     digitalWriteFast(kAdcChipSelectPin, HIGH);
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
-    const std::uint32_t interruptState = __get_PRIMASK();
-    __disable_irq();
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
     const TransferCompletion completion = acquisition.complete(activeTicket);
-    if (interruptState == 0U) __enable_irq();
+    restoreInterrupts(interruptState);
 
     if (completion == TransferCompletion::Invalidated) {
         invalidatedFrames.fetch_add(1, std::memory_order_relaxed);
@@ -257,10 +266,9 @@ bool enableDrdyCapture() {
 void disableDrdyCapture() {
     drdyCaptureEnabled = false;
     detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
-    const std::uint32_t interruptState = __get_PRIMASK();
-    __disable_irq();
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
     acquisition.disable();
-    if (interruptState == 0U) __enable_irq();
+    restoreInterrupts(interruptState);
 }
 
 namespace {
@@ -280,10 +288,9 @@ void latchHardwareRecovery() {
 void serviceSpiDma() {
     if (!started) return;
 
-    const std::uint32_t timeoutInterruptState = __get_PRIMASK();
-    __disable_irq();
+    const std::uint32_t timeoutInterruptState = saveAndDisableInterrupts();
     const bool timedOut = acquisition.expire(micros(), kDmaCompletionTimeoutUs);
-    if (timeoutInterruptState == 0U) __enable_irq();
+    restoreInterrupts(timeoutInterruptState);
     if (timedOut) {
         dmaTimeouts.fetch_add(1, std::memory_order_relaxed);
         recoveryPending.store(true, std::memory_order_release);
@@ -294,11 +301,10 @@ void serviceSpiDma() {
     }
 
     bool startTransfer = false;
-    const std::uint32_t interruptState = __get_PRIMASK();
-    __disable_irq();
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
     startTransfer = acquisition.claim(micros(), activeTicket);
     if (startTransfer) digitalWriteFast(kAdcChipSelectPin, LOW);
-    if (interruptState == 0U) __enable_irq();
+    restoreInterrupts(interruptState);
     if (!startTransfer) return;
 
     // The Teensy 4.x D-cache is not coherent with DMA. Flush TX and invalidate
@@ -307,10 +313,9 @@ void serviceSpiDma() {
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
     if (!SPI.transfer(txBuffer, rxBuffer, kSpiFrameBytes, dmaEvent)) {
         // Exclude a late completion callback until the uncertain start is latched.
-        const std::uint32_t startFailureInterruptState = __get_PRIMASK();
-        __disable_irq();
+        const std::uint32_t startFailureInterruptState = saveAndDisableInterrupts();
         acquisition.dmaStartFailed(activeTicket);
-        if (startFailureInterruptState == 0U) __enable_irq();
+        restoreInterrupts(startFailureInterruptState);
         digitalWriteFast(kAdcChipSelectPin, HIGH);
         dmaStartFailures.fetch_add(1, std::memory_order_relaxed);
         recoveryPending.store(true, std::memory_order_release);
