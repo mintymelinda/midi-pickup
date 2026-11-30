@@ -30,6 +30,7 @@ class AuxiliaryDesignContractTests(unittest.TestCase):
         self.assertEqual(AUX_GPIO_MAP["module_id"], (15, "J3.12"))
         self.assertEqual(AUX_GPIO_MAP["jack_detect_n"], (16, "J3.11"))
         self.assertEqual(AUX_GPIO_MAP["aux_source_sel"], (17, "J3.10"))
+        self.assertEqual(AUX_GPIO_MAP["ambient_source_sel"], (14, "J3.13"))
         self.assertEqual(AUX_GPIO_MAP["oled_sda"], (18, "J3.9"))
         self.assertEqual(AUX_GPIO_MAP["oled_scl"], (19, "J3.8"))
         self.assertEqual(AUX_GPIO_MAP["cal_pwm"], (20, "J3.7"))
