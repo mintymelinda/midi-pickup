@@ -30,6 +30,7 @@ def make_netlist(
     wrong_channel_mapping: bool = False,
     wrong_controller_pin_map: bool = False,
     legacy_controller_footprint: bool = False,
+    wrong_sensor_return_pin: bool = False,
 ) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
@@ -42,6 +43,7 @@ def make_netlist(
         component_nodes[ref] = []
 
     add_component("U1", "ADS131M08")
+    add_component("J1", "HALL ARRAY")
     add_component("J2", "TEENSY 4.0 BOTTOM ROW")
     add_component("J3", "TEENSY 4.0 TOP ROW")
     for ref in ("J2", "J3"):
@@ -105,6 +107,12 @@ def make_netlist(
     connect("U1", "28", "AGND")
     connect("U2", "1", "+3V3_A")
     connect("U3", "1", "VCM_1V65")
+
+    connect("J1", "1", "+3V3_A")
+    connect("J1", "2", "AGND")
+    for pin in ("16", "17", "18", "20"):
+        connect("J1", pin, "AGND")
+    connect("J1", "19", "HALL_8" if wrong_sensor_return_pin else "AGND")
 
     controller_pins = {
         ("J2", "1"): "AGND",
@@ -249,6 +257,14 @@ class ArchitectureInvariantTests(unittest.TestCase):
             self.assertEqual(len(channel["signal_path_components"]), 2)
             self.assertTrue(any(x["ref"].startswith("C") for x in channel["signal_path_components"]))
             self.assertTrue(any(x["ref"].startswith("R") for x in channel["signal_path_components"]))
+
+    def test_native_sensor_connector_pin_19_is_ground_not_an_eighth_string(self):
+        path = make_netlist(wrong_sensor_return_pin=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "J1 pin 19 must be AGND"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
 
     def test_swapped_teensy_spi_pins_fail(self):
         path = make_netlist(wrong_controller_pin_map=True)
