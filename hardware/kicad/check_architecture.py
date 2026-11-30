@@ -29,6 +29,13 @@ REQUIRED_NETS = ("AGND", "+3V3_A", "VCM_1V65")
 TEENSY_40_CONNECTOR_FOOTPRINT = (
     "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
 )
+TEENSY_40_FROZEN_CONNECTOR_FOOTPRINT = (
+    "MIDI_Pickup_Frozen:PinSocket_1x14_P2.54mm_Vertical"
+)
+TEENSY_40_CONNECTOR_FOOTPRINTS = {
+    TEENSY_40_CONNECTOR_FOOTPRINT,
+    TEENSY_40_FROZEN_CONNECTOR_FOOTPRINT,
+}
 TEENSY_40_PIN_MAP = {
     ("J2", "1"): "AGND",
     ("J2", "4"): "ADC_DRDY",
@@ -73,7 +80,7 @@ def validate_controller_pin_map(
             raise InvariantError(
                 f"{ref} must be {expected_value!r}, found {component['value']!r}"
             )
-        if component["footprint"] != TEENSY_40_CONNECTOR_FOOTPRINT:
+        if component["footprint"] not in TEENSY_40_CONNECTOR_FOOTPRINTS:
             raise InvariantError(
                 f"{ref} must use the Teensy 4.0 1x14 socket footprint "
                 f"{TEENSY_40_CONNECTOR_FOOTPRINT!r}, found {component['footprint']!r}"
@@ -96,7 +103,7 @@ def validate_controller_pin_map(
 
     return {
         "module": "PJRC Teensy 4.0",
-        "connector_footprint": TEENSY_40_CONNECTOR_FOOTPRINT,
+        "connector_footprint": components["J2"]["footprint"],
         "adc_pin_map": {
             f"{ref}.{pin}": net for (ref, pin), net in TEENSY_40_PIN_MAP.items()
             if net.startswith("ADC_")
