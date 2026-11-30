@@ -9,7 +9,7 @@
 - RESET/SYNC: pin 3, held low by the startup shell.
 - MCLK1: pin 23, nominal 8.192 MHz from the prior clock stage.
 - Mode: SPI mode 1 (CPOL=0, CPHA=1), MSB first.
-- Starting SCLK: 16 MHz. This is below the ADS131M08 25 MHz timing ceiling and gives 13.5 µs ideal wire time for 216 bits. Including the datasheet's 41 ns CS timing allowance, the idealized transaction occupies 43.33% of the 31.25 µs 32 kSPS period. The SCK pin's onboard LED loading and actual board routing still require scope validation.
+- Starting SCLK: 16 MHz. This is below the ADS131M08 25 MHz timing ceiling and gives 15.0 µs ideal wire time for 240 bits. Including the datasheet's 41 ns CS timing allowance, the idealized transaction occupies 48.13% of the 31.25 µs 32 kSPS period. The SCK pin's onboard LED loading and actual board routing still require scope validation.
 
 SPI0 is exclusively reserved for the ADS131M08. The SPI transaction is opened once and remains active for the lifetime of the acquisition transport; no other SPI device may share this bus.
 

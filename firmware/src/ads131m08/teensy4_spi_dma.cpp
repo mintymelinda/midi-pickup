@@ -51,7 +51,7 @@ void onPrewarmComplete(EventResponderRef) {
 }
 
 void onDmaComplete(EventResponderRef) {
-    // The final receive DMA interrupt means the 27-byte transaction is complete.
+    // The final receive DMA interrupt means the 30-byte transaction is complete.
     digitalWriteFast(kAdcChipSelectPin, HIGH);
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
 
