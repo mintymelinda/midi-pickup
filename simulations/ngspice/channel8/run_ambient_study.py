@@ -114,12 +114,14 @@ def full_deck(path: pathlib.Path, *, supply: float, hall_l: float,
             "ambient_to_calibration": (0.0, 3.3, 3.3, 3.3),
             "witness_to_ambient": (3.3, 0.0, 0.0, 0.0),
             "ambient_to_witness": (0.0, 0.0, 3.3, 0.0),
+            "calibration_to_witness": (3.3, 3.3, 3.3, 0.0),
+            "witness_to_calibration": (3.3, 0.0, 3.3, 3.3),
         }
         if mode not in transitions:
             raise ValueError(f"Unknown transition {mode}")
-        initial_amb, source_sel, final_amb, _ = transitions[mode]
+        initial_amb, initial_source, final_amb, final_source = transitions[mode]
         control = f"""VAUX_AMBIENT_SEL aux_ambient_sel 0 PWL(0 {initial_amb:g} {EDGE-1e-9:.12g} {initial_amb:g} {EDGE:.12g} {final_amb:g} {STOP:.12g} {final_amb:g})
-VAUX_SOURCE_SEL aux_source_sel 0 DC {source_sel:g}
+VAUX_SOURCE_SEL aux_source_sel 0 PWL(0 {initial_source:g} {EDGE-1e-9:.12g} {initial_source:g} {EDGE:.12g} {final_source:g} {STOP:.12g} {final_source:g})
 """
         analysis = f""".tran 1u {STOP:.12g} 0 1u
 .control
@@ -345,7 +347,8 @@ def headroom_sweep() -> list[dict]:
 def transient_sweep() -> tuple[list[dict],list]:
     results,plots=[],[]
     names=("calibration_to_ambient","ambient_to_calibration",
-           "witness_to_ambient","ambient_to_witness")
+           "witness_to_ambient","ambient_to_witness",
+           "calibration_to_witness","witness_to_calibration")
     for name,ron in itertools.product(names,RON_CORNERS):
         deck=full_deck(DECKS/f"transient-{name}-ron{ron:g}.cir",
                        supply=3.3,hall_l=1.85,hall_r=1.85,
