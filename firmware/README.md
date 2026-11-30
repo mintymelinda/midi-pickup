@@ -1,19 +1,22 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, register-command encoding, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, register-command encoding, deterministic ADS131M08 peripheral protocol/timing model, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
-- `include/ads131m08/ads131m08_registers.hpp`: pure register addresses/values, WREG/RREG command encoders, MSB-aligned 24-bit register-word framing, and readback helpers.
+- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.
+- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, MSB-aligned command frames, and response helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
-- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
+- `include/ads131m08/peripheral_model.hpp` / `src/ads131m08/peripheral_model.cpp`: deterministic host peripheral with WREG/RREG pipeline, CLKIN/DRDY cadence, settling markers, CRC generation, and injected faults.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
-- `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
+- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
-- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable the gated DRDY ISR and 30-byte asynchronous DMA transport. Maintain the M7 data cache and queue raw frames for main-loop decoding.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable gated DRDY ISR and 30-byte asynchronous DMA transport.
 - `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
+- `include/ads131m08/teensy4_spi_dma_plan.hpp`: pure SPI/DMA frame, clock, and queue timing plan.
 - `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
+- `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
+- `tests/peripheral_model_test.cpp`: protocol/timing tests using production command-frame builders and frame decoder.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
@@ -28,10 +31,20 @@ The queue has one producer and one consumer. It reserves one storage slot to dis
 
 The implementation uses C++ atomics with acquire/release ordering. This is a single-producer/single-consumer contract, not a multi-producer queue. Its interrupt/DMA suitability and worst-case timing have not yet been benchmarked on the i.MX RT1062.
 
+## Deterministic peripheral model
+
+The model advances only when tests call `advanceClkinCycles()`. At 8.192 MHz CLKIN and OSR=128, one conversion/DRDY opportunity occurs every 256 cycles (31.25 us). A 30-byte frame is 240 SCLKs; at 16 MHz this is 15 us or 122.88 CLKIN cycles. Tests use a 123-cycle integer ceiling for nominal wire-time checks.
+
+It consumes production `makeWregFrame()`, `makeRregFrame()`, and `makeNullFrame()` frames. WREG acknowledgements and RREG values appear in the following response frame. Deterministic eight-channel samples and generated output CRCs are checked by production `decodeFrame()`.
+
+Fault injection covers missing DRDY, output CRC corruption, nonzero CRC padding, DRDY during an active transfer, and unread conversions replacing the prior output-register frame. The first four conversions after `synchronizeFilters()` are marked as settling.
+
+**Evidence boundary:** this is a deterministic protocol/timing model, not cycle-accurate silicon. It does not guess undocumented register reset defaults (except MODE reset status), emulate switched-capacitor analog behavior, model CS setup/hold or DMA/cache arbitration, or prove Teensy interrupt/runtime scheduling. Production command builders and frame decoding are exercised; the Arduino DMA driver remains compile-tested only. No physical validation is claimed.
+
 ## Deliberately not implemented yet
 
 - Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The firmware startup sequence is implemented but not yet validated against physical hardware.
-- Runtime timeout/recovery policy and command/response pipeline error recovery. Input CRC remains disabled; output CRC verification is implemented in software and still needs physical confirmation.
+- Production-driver timeout/recovery and command-pipeline resynchronization after uncertain DMA outcomes. The model injects missing DRDY, CRC, and overrun faults but does not yet prove driver recovery. Input CRC remains disabled; physical output-CRC confirmation remains open.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
@@ -48,6 +61,14 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
   firmware/tests/test_main.cpp \
   -o /tmp/ads131m08-host-tests
 /tmp/ads131m08-host-tests
+
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+  -Ifirmware/include \
+  firmware/src/ads131m08/frame_decoder.cpp \
+  firmware/src/ads131m08/peripheral_model.cpp \
+  firmware/tests/peripheral_model_test.cpp \
+  -o /tmp/ads131m08-peripheral-model-tests
+/tmp/ads131m08-peripheral-model-tests
 ```
 
 Teensy 4.0 build:

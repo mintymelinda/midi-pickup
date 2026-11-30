@@ -115,14 +115,14 @@ Tasks:
 1. Establish a reproducible Teensy 4.0 build using the selected toolchain and board support package.
 2. Separate hardware register/SPI access from acquisition framing and higher-level logic so the latter can be compiled and tested on the host.
 3. Add host-side unit tests for ADS131M08 frame parsing, sign extension, channel ordering, status/CRC handling, reset/configuration sequences, and fault reporting.
-4. Create a deterministic ADS131M08 SPI peripheral model that can provide register responses, DRDY events, valid sample frames, malformed frames, timeouts, and reset behavior.
-5. Test bounded ring/double buffers, frame sequencing, overrun detection, and recovery.
+4. **First deterministic model increment:** model reset/release, MODE/CLOCK WREG and RREG command/response pipelining, 32 kSPS DRDY cadence from 8.192 MHz CLKIN, four post-SYNC settling conversions, deterministic eight-channel frames, output CRC generation, missing-DRDY injection, CRC/padding corruption, and late-transfer/overrun invalidation. It uses production register-frame builders and the production frame decoder. Undocumented register reset defaults and unsupported analog/silicon timing claims are intentionally excluded.
+5. **Next:** connect the production acquisition state machine to a host-testable transport seam; exercise bounded queue pressure, sequence continuity, DMA start failure, timeout, uncertain completion, command-pipeline resynchronization, and fail-closed recovery.
 6. Add static analysis and sanitizers to host tests where supported.
 
 Acceptance:
 - CI builds the Teensy firmware from a clean checkout.
 - Host tests run without physical hardware.
-- Simulated SPI tests cover normal acquisition and injected faults.
+- Simulated SPI tests cover register command pipelining, normal frame acquisition, DRDY cadence, settling, CRC faults, missing DRDY, and in-flight overrun invalidation.
 - The firmware reports dropped frames and buffer overruns rather than silently losing alignment.
 - Hardware-specific timing claims remain provisional until measured on a real Teensy.
 

@@ -31,6 +31,17 @@ jobs:
       - name: Run host tests
         run: /tmp/ads131m08-host-tests
 
+      - name: Compile deterministic peripheral-model tests with warnings as errors
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/include \
+            firmware/src/ads131m08/frame_decoder.cpp \
+            firmware/src/ads131m08/peripheral_model.cpp \
+            firmware/tests/peripheral_model_test.cpp \
+            -o /tmp/ads131m08-peripheral-model-tests
+      - name: Run deterministic peripheral-model tests
+        run: /tmp/ads131m08-peripheral-model-tests
+
   teensy-build:
     name: Teensy 4.0 firmware compile
     runs-on: ubuntu-latest
