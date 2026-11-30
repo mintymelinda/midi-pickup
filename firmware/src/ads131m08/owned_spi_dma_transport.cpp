@@ -203,8 +203,11 @@ void OwnedSpiDmaTransport::RecoveryBackend::disableDmaChannels() {
 bool OwnedSpiDmaTransport::RecoveryBackend::waitForDmaChannelsInactive(
     std::uint32_t timeoutUs) {
     const std::uint32_t startedAt = micros();
-    while (((owner_.txDma_.TCD->CSR | owner_.rxDma_.TCD->CSR) &
-            DMA_TCD_CSR_ACTIVE) != 0U) {
+    const std::uint32_t requestMask =
+        (1UL << owner_.txDma_.channel) | (1UL << owner_.rxDma_.channel);
+    while ((((owner_.txDma_.TCD->CSR | owner_.rxDma_.TCD->CSR) &
+             DMA_TCD_CSR_ACTIVE) != 0U) ||
+           ((DMA_HRS & requestMask) != 0U)) {
         if (static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
     }
     return true;
