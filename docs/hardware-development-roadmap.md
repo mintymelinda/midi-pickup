@@ -1,7 +1,7 @@
 # Hardware Development Roadmap
 
 **Status:** Active engineering plan  
-**Scope:** Seven-string Hall-effect MIDI pickup, Rev A electronics, Teensy acquisition firmware, signal processing, mechanical assembly, and manufacturing outputs.
+**Scope:** Seven-string Hall-effect MIDI pickup as the primary design, an additive Cycfi Nu Multi 7 compatibility path, Rev A electronics, Teensy acquisition firmware, signal processing, mechanical assembly, and manufacturing outputs.
 
 This roadmap describes work that can be completed in the development environment before physical parts or a test guitar are available. Calculations, CAD checks, circuit simulations, and synthetic-signal tests are useful engineering evidence, but they are not substitutes for bench measurements or a final instrument fit check. Each result must be labelled by its evidence class.
 
@@ -15,12 +15,19 @@ This roadmap describes work that can be completed in the development environment
 - Avoid hardware-dependent CI requirements. Use host-side models, generated stimuli, and simulation until physical hardware becomes available.
 - Distinguish **calculated**, **simulated**, **synthetically tested**, **CAD-checked**, and **bench-validated** results in documentation and generated reports.
 
+## Compatibility branch and rollback boundary
+
+The native Hall Rev A design is the protected baseline for the Nu Multi 7 investigation: [baseline commit and rollback instructions](baselines/2026-11-30-hall-rev-a-pre-nu-multi.md). Compatibility work is additive and must not silently alter Hall-specific sensor topology, analog conditioning, PCB layout, or native firmware defaults. A dedicated baseline branch points to the exact pre-investigation commit. A Git tag is still to be created when tag-write access is available.
+
+The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product/nu-multi-7/). The design goal is direct integration into a compact, self-contained controller, not a Nexus-style external breakout. See [design note 014](../hardware/design-notes/014-nu-multi-7-compatibility.md) for documented facts, unknowns, and staged acceptance gates.
+
 ## Current baseline
 
 - Rev A controller/ADC schematic and provisional placement study are captured in KiCad 9 project files under [hardware/kicad](../hardware/kicad/README.md).
 - The sensor-strip schematic captures seven DRV5055A2 devices and bypass capacitors. Its physical layout remains deferred.
 - ADS131M08 channel 8 now has a captured differential calibration/witness circuit in the controller schematic: TMUX1136 dual-pole selector, OPA2320 complementary PWM calibration driver, symmetric ADC filter/bias network, TRRS witness/module detection, and conditioned encoder/OLED interfaces. The exported-netlist checker enforces the component and GPIO connections. The first-pass channel-8 analog simulation and the bounded parasitic/settling sensitivity study are checked in; PCB routing, enclosure fit, and bench settling/noise tests remain open.
 - The controller PCB is a placement/connectivity study, not routed and not fabrication-ready.
+- The Nu Multi 7 is an additive compatibility target only; no pin-compatible connection, safe power interface, or physical compatibility has been established.
 - The first GitHub Actions run of the official KiCad 9 container workflow completed successfully. This establishes that the container can execute the current ERC/DRC commands; it does **not** mean the design has zero violations or that the board is fabrication-ready.
 - KiCad ERC/DRC report publication has been verified: workflow run 26 produced downloadable `kicad-reports` and `ngspice-results` artifacts. The current CAD findings are recorded below; artifact retention is no longer an open task.
 - The initial KiCad workflow is deliberately report-only for design violations. It should become a blocking gate incrementally, after the design and rule set are mature.
@@ -37,7 +44,7 @@ Tasks:
 3. Add machine-readable design invariants for the seven-channel architecture:
    - exactly seven assigned Hall signal nets;
    - expected mapping from each Hall signal to its ADS131M08 input pair;
-   - channels 0–6 remain seven independent string inputs; channel 8 is the approved selectable calibration/witness diagnostic path, but the current Rev A schematic still ties both channel-8 pins to AGND until its differential circuit is captured;
+   - channels 0–6 remain seven independent string inputs; channel 8 is the approved selectable calibration/witness diagnostic path;
    - required supply and ground nets reach the intended components;
    - matched channel component values remain consistent;
    - footprint references and schematic/PCB parity remain valid.
@@ -214,9 +221,38 @@ Every hardware PR should aim to produce a compact evidence bundle:
 
 A green workflow means only that the checks configured for that workflow passed. It does not imply that the hardware has been physically validated.
 
+### 8. Alternate sensor input compatibility — Cycfi Nu Multi 7
+
+**Purpose:** Support an existing seven-string Nu Multi installation without changing the primary Hall design or adding an external breakout box.
+
+Tasks:
+1. **Baseline protection:** retain the exact pre-compatibility Hall Rev A commit and regression tests. Do not modify the native Hall path as an incidental part of Nu support.
+2. **Interface discovery:** review the official Nu7_Multi drawing, adapter schematic/BOM, connector pinout and orientation, power input, signal reference, and intended cable arrangement. Do not infer pin assignments from product photos or capsule-level diagrams.
+3. **Electrical design:** determine actual output topology, voltage range, source impedance, common-mode/reference, power requirements, and protection. Check ADS131M08 absolute/common-mode/differential limits, gain, input network, anti-alias response, and supply-noise coupling before making a PCB connection.
+4. **Compact integration:** keep the adaptation on the self-contained controller or a small in-guitar interface. A Nexus-style floor/external breakout is explicitly out of scope.
+5. **Firmware abstraction:** add sensor-profile metadata at the acquisition/preprocessing boundary while preserving the seven-channel simultaneous frame and independent channel-8 diagnostic path. Keep pitch tracking shared.
+6. **Synthetic validation:** create Nu-like seven-channel waveform cases and compare them against the unchanged Hall benchmark baseline. Label all such results synthetic.
+7. **Bench gate:** obtain real Nu Multi 7 hardware or a verified installation, measure all seven signals and power behavior, then validate pitch/latency before claiming compatibility.
+
+Acceptance:
+- Every connector conductor and supply requirement is sourced from the exact vendor drawing/revision.
+- No unverified signal or power connection reaches the ADC or Nu pickup.
+- Hall regression tests and native defaults remain unchanged.
+- Nu profile and synthetic tests are separately identifiable.
+- No external breakout enclosure is introduced.
+- Compatibility is not claimed until real hardware bench evidence exists.
+
+**Design note:** [Nu Multi 7 compatibility investigation](../hardware/design-notes/014-nu-multi-7-compatibility.md).
+
 ## Immediate execution order
 
-0. **Review the Teensy 4.0 controller CAD migration:** confirm the 1×14 socket-row geometry and module orientation against the exact Teensy and socket parts, review pin 13 LED loading for SPI integrity, and inspect the updated KiCad ERC/DRC and schematic/PCB parity reports. The netlist checker now locks ADC SPI0 pins 10–13 and MCLK1/DRDY/RESET pins 23/2/3 (see [design note 004](../hardware/design-notes/004-teensy-40-controller.md)). Keep the board unrouted and not fabrication-ready until mechanical review, routing, and rule cleanup are complete.
+0. **Protect the native Hall baseline:** baseline commit `a6e7b510835b8fa5cc2430f014f11f00c6e1a060` and dedicated baseline branch are recorded in [the rollback note](baselines/2026-11-30-hall-rev-a-pre-nu-multi.md). Create the corresponding Git tag when tag-write access is available. Keep all Nu Multi work additive.
+
+0a. **Start Nu Multi 7 compatibility in parallel with native hardware validation:** complete the vendor pinout/power/interface review before schematic or PCB wiring, then implement and test a sensor-profile boundary without changing Hall defaults. See [design note 014](../hardware/design-notes/014-nu-multi-7-compatibility.md).
+
+0b. **Continue the existing native design sequence:**
+
+0c. **Review the Teensy 4.0 controller CAD migration:** confirm the 1×14 socket-row geometry and module orientation against the exact Teensy and socket parts, review pin 13 LED loading for SPI integrity, and inspect the updated KiCad ERC/DRC and schematic/PCB parity reports. The netlist checker now locks ADC SPI0 pins 10–13 and MCLK1/DRDY/RESET pins 23/2/3 (see [design note 004](../hardware/design-notes/004-teensy-40-controller.md)). Keep the board unrouted and not fabrication-ready until mechanical review, routing, and rule cleanup are complete.
 
 1. **Completed:** KiCad ERC/DRC reports and ngspice outputs are published as downloadable CI artifacts; the main-branch baseline findings are recorded below.
 2. **Completed (PR #20):** export the controller's KiCad XML netlist, enforce seven-string differential input mapping and distinctness, check required analog rails, and explicitly lock the current grounded channel-8 placeholder until its auxiliary schematic is reviewed.
