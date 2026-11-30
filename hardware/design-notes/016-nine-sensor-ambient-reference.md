@@ -1,6 +1,6 @@
 # Design Note 016 — Nine-sensor ambient reference and three-source AIN7
 
-**Status:** Rev A CAD implementation increment  
+**Status:** Rev A CAD implementation captured; dedicated ambient-path simulation passed; physical validation remains open  
 **Supersedes:** the seven-sensor-only strip interpretation and the two-source-only AIN7 source description in Design Note 005. The calibration and witness circuits themselves are retained.
 
 ## 1. Sensor geometry and channel assignment
@@ -88,4 +88,20 @@ The following existing features remain present and must not be removed to accomm
 
 CAD netlist invariants enforce the seven string channels, J1 pin 17 ambient signal and remaining ground returns, U4 calibration/witness path, U6 ambient-versus-existing-path selection, VCM negative ambient reference, J3 pin 13 selector GPIO, and AIN7 input network. Hardware tests enforce nine sensor footprints, nine bypass capacitors, the 10.2 mm geometry, outer sensor nets, and the matched resistor average. Firmware tests enforce Ambient/Calibration/Witness exclusivity, transition sample rejection, active-low ambient selection, and witness priority.
 
-This CAD increment is not a fabrication release. The boards remain unrouted placement studies. The 10.2 mm mechanical pitch and humbucker mounting reference still require confirmation against the actual instrument. The ambient sensors' magnetic-field exposure, sensor-to-sensor matching, temperature and supply drift, ADC loading, settling time, and useful witness/reference bandwidth must be checked by simulation and bench measurement before freezing component values or using the ambient channel for compensation.
+This CAD increment is not a fabrication release. The boards remain unrouted placement studies. The 10.2 mm mechanical pitch and humbucker mounting reference still require confirmation against the actual instrument. The ambient sensors' actual magnetic-field exposure, sensor-to-sensor matching, temperature and supply drift, output impedance, and realized AIN7 headroom/transfer/settling must be confirmed by bench measurement before freezing component values or using the ambient channel for compensation. The present ngspice study models the nominal ADC loading, resistor average, assumed source-impedance corners, supply endpoints, mux Ron, and analog settling; it does not replace those measurements.
+
+
+## 6. Ambient-path simulation result and remaining validation
+
+The dedicated ngspice study is implemented in [the channel-8 simulation runner](../../simulations/ngspice/channel8/run_ambient_study.py). The repository hardware workflow completed the runner and all numerical checks successfully. Its generated decks, raw data, CSV corner tables, JSON summary, and SVG plots are retained in the `ngspice-results` workflow artifact under `channel8/ambient/`.
+
+Key simulation results:
+
+- R100/R101 produce the expected 5.000 kΩ nominal Thevenin resistance for ideal Hall outputs. Twenty-four independent source-impedance / resistor-tolerance cases agree with the analytic network within 0.5 µV. The tested source-impedance sensitivity envelope produces 5–10 kΩ Thevenin resistance; these source impedances are assumptions, not DRV5055 specifications.
+- The ambient path's high-frequency −3 dB corner is 1.393–2.336 kHz across the modeled source-impedance and U6 on-resistance cases. At 100 Hz the transfer is −0.24 to −0.43 dB, including loading. This is distinct from the calibration/witness path's earlier filter result.
+- Twelve U4/U6 selector transitions all settle in 0.181–0.902 ms in the analog model. This does not include ADC sinc³ recovery or establish a firmware discard count.
+- The Hall sensor linear-output envelope is wider than the ADS131M08 gain-1 ±1.2 V differential range around VCM. At a shared 3.3 V rail, the simulated endpoint differential is approximately ±1.411 V. The modeled AIN pins remain inside the datasheet input-voltage range, but differential full scale is exceeded at both output endpoints. The approximate Hall-source voltage window that keeps AIN7 within ±1.2 V is 0.417–2.883 V at 3.3 V, assuming the modeled linear network and VCM = 1.65 V.
+
+The clipping envelope is a real design risk to investigate, not proof of clipping in the installed pickup: the outer sensors' magnetic-field exposure and DC operating point are unknown. Do not change the PCB based only on this simulation. Physical validation must measure both outer sensor outputs under the intended magnet geometry, confirm differential headroom at AIN7, and measure the actual ambient-path transfer and settling.
+
+The model uses ideal Hall voltage sources with sensitivity-only series resistances, ideal VCM and calibration sources, and behavioral mux models. It does not reproduce Hall output-stage impedance/noise, switch charge injection or internal break-before-make timing, ADC kickback, sinc³ filter recovery, PCB parasitics, or temperature drift. See the simulation README for the full assumptions and evidence boundaries.

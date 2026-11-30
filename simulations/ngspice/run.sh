@@ -12,6 +12,7 @@ python3 simulations/ngspice/ads131m08/run_ads131m08_filter.py
 python3 -m unittest discover -s simulations/ngspice/opa320 -p 'test_*.py' -v
 python3 -m unittest discover -s simulations/ngspice/channel8 -p 'test_*.py' -v
 python3 simulations/ngspice/channel8/run_channel8.py
+python3 simulations/ngspice/channel8/run_ambient_study.py
 python3 simulations/ngspice/channel8/run_parasitic_study.py
 
 python3 simulations/ngspice/check_results.py \
@@ -43,3 +44,10 @@ test -s artifacts/ngspice/channel8/witness-ac.dat
 test -s artifacts/ngspice/channel8/source-switch-transient.dat
 test -s artifacts/ngspice/channel8/parasitic-summary.json
 test -s artifacts/ngspice/channel8/parasitic-corners.csv
+test -s artifacts/ngspice/channel8/ambient/ambient-summary.json
+test -s artifacts/ngspice/channel8/ambient/ambient-average-corners.csv
+test -s artifacts/ngspice/channel8/ambient/ambient-ac-corners.csv
+test -s artifacts/ngspice/channel8/ambient/ambient-headroom.csv
+test -s artifacts/ngspice/channel8/ambient/ambient-transients.csv
+test -s artifacts/ngspice/channel8/ambient/ambient-frequency-response.svg
+test -s artifacts/ngspice/channel8/ambient/ambient-switch-settling.svg
