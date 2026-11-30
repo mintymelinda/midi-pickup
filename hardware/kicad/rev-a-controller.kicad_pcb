@@ -109,18 +109,25 @@
 (net 79 "unconnected-(J3-Pad3)")
 (net 80 "unconnected-(J3-Pad5)")
 (net 81 "unconnected-(J3-Pad6)")
-(net 84 "/AUX_AMBIENT_SEL")
+
 (net 83 "unconnected-(J4-RING1_SWITCH_NC-Pad11)")
- (net 84 "/AUX_AMBIENT_SEL")
- (net 85 "/HALL_AMBIENT")
- (net 86 "/AUX_CW_P")
- (net 87 "/AUX_CW_N")
- (net 88 "/AUX_MUX_P")
- (net 89 "/AUX_MUX_N")
+
+
+
+
+
+
 (net 84 "unconnected-(U1-REFIN-Pad14)")
 (net 85 "unconnected-(U1-XTAL2-Pad22)")
 (net 86 "unconnected-(U1-NC-Pad27)")
 (net 87 "unconnected-(U3-NC-Pad4)")
+(net 88 "/AUX_AMBIENT_SEL")
+(net 89 "/HALL_AMBIENT")
+(net 90 "/AUX_CW_P")
+(net 91 "/AUX_CW_N")
+(net 92 "/AUX_MUX_P")
+(net 93 "/AUX_MUX_N")
+
 
 
 
@@ -1364,7 +1371,7 @@
   (pad "14" thru_hole oval (at 1.27 3.81) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "15" thru_hole oval (at -1.27 6.35) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 61 "/HALL_LB"))
   (pad "16" thru_hole oval (at 1.27 6.35) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
-  (pad "17" thru_hole oval (at -1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 85 "/HALL_AMBIENT"))
+  (pad "17" thru_hole oval (at -1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 89 "/HALL_AMBIENT"))
   (pad "18" thru_hole oval (at 1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "19" thru_hole oval (at -1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "20" thru_hole oval (at 1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
@@ -1924,7 +1931,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-	 (net 84 "/AUX_AMBIENT_SEL"))
+	 (net 88 "/AUX_AMBIENT_SEL"))
   (pad "14" thru_hole circle
 		(at 0 33.02)
 		(size 1.7 1.7)
@@ -7328,13 +7335,13 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 84 "/AUX_AMBIENT_SEL"))
+	 (net 88 "/AUX_AMBIENT_SEL"))
   (pad "2" smd roundrect
 		(at -2.2 -0.5)
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 86 "/AUX_CW_P"))
+	 (net 90 "/AUX_CW_P"))
   (pad "3" smd roundrect
 		(at -2.2 0)
 		(size 1.45 0.3)
@@ -7346,19 +7353,19 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 87 "/AUX_CW_N"))
+	 (net 91 "/AUX_CW_N"))
   (pad "5" smd roundrect
 		(at -2.2 1)
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 84 "/AUX_AMBIENT_SEL"))
+	 (net 88 "/AUX_AMBIENT_SEL"))
   (pad "6" smd roundrect
 		(at 2.2 1)
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 89 "/AUX_MUX_N"))
+	 (net 93 "/AUX_MUX_N"))
   (pad "7" smd roundrect
 		(at 2.2 0.5)
 		(size 1.45 0.3)
@@ -7376,13 +7383,13 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 85 "/HALL_AMBIENT"))
+	 (net 89 "/HALL_AMBIENT"))
   (pad "10" smd roundrect
 		(at 2.2 -1)
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 88 "/AUX_MUX_P"))
+	 (net 92 "/AUX_MUX_P"))
   (embedded_fonts no)
   (model "${KICAD9_3DMODEL_DIR}/Package_SO.3dshapes/VSSOP-10_3x3mm_P0.5mm.step"
 		(offset
@@ -9062,7 +9069,7 @@
 		(size 0.8 0.95)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 88 "/AUX_MUX_P"))
+	 (net 92 "/AUX_MUX_P"))
   (pad "2" smd roundrect
 		(at 0.825 0)
 		(size 0.8 0.95)
@@ -9167,7 +9174,7 @@
 		(size 0.8 0.95)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 89 "/AUX_MUX_N"))
+	 (net 93 "/AUX_MUX_N"))
   (pad "2" smd roundrect
 		(at 0.825 0)
 		(size 0.8 0.95)
@@ -12865,7 +12872,7 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 87 "/AUX_CW_N"))
+	 (net 91 "/AUX_CW_N"))
   (pad "7" smd roundrect
 		(at 2.2 0.5)
 		(size 1.45 0.3)
@@ -12889,7 +12896,7 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 86 "/AUX_CW_P"))
+	 (net 90 "/AUX_CW_P"))
   (embedded_fonts no)
   (model "${KICAD9_3DMODEL_DIR}/Package_SO.3dshapes/VSSOP-10_3x3mm_P0.5mm.step"
 		(offset
