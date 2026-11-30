@@ -20,6 +20,11 @@ ROOT = Path("/workspace")
 OUT = ROOT / "artifacts/ngspice/opa320"
 MODEL_URL = "https://www.ti.com/lit/zip/SBOM437"
 MODEL_REVISION = "TI OPAx320 PSpice model Rev. G (SBOM437G; archive declares OPAx320-Q1)"
+MODEL_NON_Q1_PRODUCT_URL = "https://www.ti.com/product/OPA320"
+MODEL_Q1_PRODUCT_URL = "https://www.ti.com/product/OPA320-Q1"
+Q1_SPECIFIC_MODEL_ARCHIVE = "SBOMBW3.ZIP"
+SUPPLY_CORNERS_V = (3.267, 3.300, 3.333)
+TEMPERATURE_CORNERS_C = (-40.0, 25.0, 85.0, 125.0)
 EXPECTED_SHA256 = "04060dbd12c8a07601290ad22b6de2865132619860741c5577956c2f79232bd6"
 
 
@@ -147,8 +152,8 @@ def unity_gain_crossing(rows: list[list[float]]) -> tuple[float, float]:
 
 def run_corner_sweep(model_copy: Path, subckt: str, temp_dir: Path, env: dict[str, str]) -> dict:
     """Sweep the LDO rail tolerance and the OPA320 rated temperature range."""
-    supplies = [3.267, 3.300, 3.333]
-    temperatures = [-40.0, 25.0, 85.0, 125.0]
+    supplies = SUPPLY_CORNERS_V
+    temperatures = TEMPERATURE_CORNERS_C
     results = []
     for supply_v in supplies:
         for temp_c in temperatures:
@@ -367,9 +372,12 @@ def main() -> None:
             "declared_pin_order": pins,
             "assumed_pin_mapping": ["non-inverting input", "inverting input", "positive supply", "negative supply", "output"],
             "compatibility_mode": "ngspice PSpice include compatibility (ngbehavior=ps)",
-            "ti_catalog_listing": "SBOM437G is listed under the non-Q1 OPA320 product page as OPAx320 PSpice Model Rev. G.",
+            "ti_catalog_listing": "SBOM437G is listed on the non-Q1 OPA320 product page as OPAx320 PSpice Model Rev. G; the OPA320-Q1 page also lists it and separately lists the Q1-specific SBOMBW3 archive.",
+            "non_q1_product_page": MODEL_NON_Q1_PRODUCT_URL,
+            "q1_product_page": MODEL_Q1_PRODUCT_URL,
+            "q1_specific_model_archive": Q1_SPECIFIC_MODEL_ARCHIVE,
             "archive_subcircuit_name": "OPAx320-Q1",
-            "applicability_status": "TI catalog association supports use for OPA320, but the archive subcircuit naming is ambiguous; no explicit TI support confirmation has been obtained for OPA320AIDBVR.",
+            "applicability_status": "TI catalog-listed for non-Q1 OPA320; the archive subcircuit label remains OPAx320-Q1. No separate TI engineer reply explaining that internal name was located."
         },
         "loop_analysis": {
             "unity_loop_gain_frequency_hz": crossover_hz,
@@ -388,10 +396,17 @@ def main() -> None:
         },
         "checks": checks,
         "supply_temperature_corner_sweep": corner_sweep,
+        "corner_matrix": {
+            "supply_v": list(SUPPLY_CORNERS_V),
+            "temperature_c": list(TEMPERATURE_CORNERS_C),
+            "corner_count": len(SUPPLY_CORNERS_V) * len(TEMPERATURE_CORNERS_C),
+            "temperature_interpretation": "diagnostic only; the vendor macromodel does not establish silicon temperature behavior",
+        },
         "limitations": [
             "TI vendor macromodel behavior is not a physical measurement.",
             "TI E2E model guidance says temperature effects are generally not explicitly modeled in PSpice/TINA-TI macromodels; .temp sweep results are diagnostic only and do not qualify device temperature behavior.",
-            "TI lists this Rev G model on the non-Q1 OPA320 product page, but the archive subcircuit name includes Q1; explicit TI confirmation is still outstanding.",
+            "TI catalog listing on the non-Q1 OPA320 page supports use of SBOM437G for OPA320; the internal .SUBCKT label still says OPAx320-Q1 and no separate engineer reply explaining the name was located.",
+            "The Q1-specific SBOMBW3 archive is listed separately and is not used by this testbench.",
             "Corner sweep covers 3.267 V, 3.300 V, and 3.333 V rails at -40 C, 25 C, 85 C, and 125 C.",
             "The 2 mA load pulse is a stress test, not the expected steady VCM load.",
             "The model's noise behavior is not used as a validated noise prediction.",

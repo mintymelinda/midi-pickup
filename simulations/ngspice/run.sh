@@ -9,6 +9,7 @@ ngspice -b -o artifacts/ngspice/vcm-startup.log simulations/ngspice/vcm-startup.
 
 python3 simulations/ngspice/ads131m08/run_ads131m08.py
 python3 simulations/ngspice/ads131m08/run_ads131m08_filter.py
+python3 -m unittest discover -s simulations/ngspice/opa320 -p 'test_*.py' -v
 python3 -m unittest discover -s simulations/ngspice/channel8 -p 'test_*.py' -v
 python3 simulations/ngspice/channel8/run_channel8.py
 python3 simulations/ngspice/channel8/run_parasitic_study.py
