@@ -55,7 +55,7 @@ class SevenStringSensorStripTests(unittest.TestCase):
         self.assertEqual([r for r in refs if re.fullmatch(r"C10[0-7]", r)],
                          [f"C{i}" for i in range(100, 107)])
 
-    def test_sensor_centres_are_seven_at_10_point_2_mm_pitch(self):
+    def test_string_sensor_centres_are_seven_at_10_point_2_mm_pitch(self):
         footprints = forms(PCB.read_text(), "footprint")
         centres = {}
         for item in footprints:
@@ -65,7 +65,7 @@ class SevenStringSensorStripTests(unittest.TestCase):
                 centres[ref.group(1)] = float(at.group(1))
         self.assertEqual(list(centres), [f"U_H{i}" for i in range(1, 8)])
         values = list(centres.values())
-        self.assertEqual(values, [8.0, 18.2, 28.4, 38.6, 48.8, 59.0, 69.2])
+        self.assertEqual(values, [17.175, 27.375, 37.575, 47.775, 57.975, 68.175, 78.375])
         self.assertTrue(all(abs((b - a) - 10.2) < 1e-9 for a, b in zip(values, values[1:])))
 
     def test_pin_19_is_agnd_and_no_hall_8_net_exists(self):
@@ -78,8 +78,8 @@ class SevenStringSensorStripTests(unittest.TestCase):
         self.assertRegex(j1, r'\(pad "19"[^\n]*\(net 2 "/AGND"\)')
         self.assertIn('(label "AGND" (at 212.09 140.97 180)', schematic)
 
-    def test_seven_sensor_board_outline_is_77_point_2_by_20_mm(self):
-        self.assertIn("(gr_rect (start 0 0) (end 77.2 20)", PCB.read_text())
+    def test_pickup_board_outline_is_95_point_55_by_20_mm(self):
+        self.assertIn("(gr_rect (start 0 0) (end 95.55 20)", PCB.read_text())
 
 
 if __name__ == "__main__":
