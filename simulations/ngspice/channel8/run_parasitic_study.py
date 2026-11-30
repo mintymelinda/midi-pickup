@@ -98,8 +98,8 @@ CWN witn 0 {{CCABLE}}
 * ESD341: 0.66 pF typical and 100 nA maximum leakage.
 CESDP witp 0 0.66p
 CESDN witn 0 0.66p
-BESDP witp 0 I = 100n
-BESDN witn 0 I = -100n
+IESDP witp 0 DC 100n
+IESDN witn 0 DC -100n
 * Connector-side matched 1 kohm resistors, ahead of the mux.
 R_WIT_SER_P witp witp_sw 1k
 R_WIT_SER_N witn witn_sw 1k
@@ -121,8 +121,8 @@ C_SW_FEED_CAL_N caln muxn 6p
 C_SW_FEED_WIT_N witn_sw muxn 6p
 * Off leakage is represented by Roff=2 Gohm (0.5 nA at 1 V); on leakage is
 * a conservative constant 2 nA sink per mux node. No conditional B-source functions.
-B_ON_P muxp 0 I = 2n
-B_ON_N muxn 0 I = 2n
+ION_P muxp 0 DC 2n
+ION_N muxn 0 DC 2n
 
 * Symmetric ADC-side 1 kohm / 1 kohm / 10 nF network and 330 kohm input load.
 RINP muxp adcp 1k
