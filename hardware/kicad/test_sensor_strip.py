@@ -93,7 +93,7 @@ class NineSensorStripTests(unittest.TestCase):
         result = {}
         for pad in forms(footprint, "pad"):
             number = re.search(r'\(pad "([^"]+)"', pad).group(1)
-            net = re.search(r'\(net \\d+ "([^"]+)"\\)', pad)
+            net = re.search(r'\(net \d+ "([^"]+)"\)', pad)
             if net:
                 result[number] = net.group(1)
         return result
@@ -151,7 +151,7 @@ class NineSensorStripTests(unittest.TestCase):
 
     def test_ambient_resistor_footprints_have_unique_sensor_strip_identity(self):
         footprints = forms(PCB.read_text(), "footprint")
-        ids = [re.search(r'\(uuid "([^"]+)"\\)', item).group(1)
+        ids = [re.search(r'\(uuid "([^"]+)"\)', item).group(1)
                for item in footprints]
         self.assertEqual(len(ids), len(set(ids)), "PCB footprint UUIDs must be unique")
         for reference, symbol_uuid in (("R100", "00000000-0000-4000-8000-000000000d0f"),
