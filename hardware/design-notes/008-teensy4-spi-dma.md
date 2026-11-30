@@ -15,7 +15,7 @@ SPI0 is exclusively reserved for the ADS131M08. The SPI transaction is opened on
 
 ## 2. Frame protocol
 
-The full frame is ten 24-bit words (30 bytes). On DIN, the host sends the NULL command (0x000000), a zero input-CRC placeholder because RX_CRC_EN is disabled, and eight zero-fill words. On DOUT, the device returns the previous command response, eight 24-bit channel words, and an output CRC word. TI states that output CRC is always present even when input CRC is disabled. The decoder extracts status and all eight channels and preserves the raw trailing output CRC word; CRC validation is not implemented yet.
+The full frame is ten 24-bit words (30 bytes). On DIN, the host sends the NULL command (0x000000), a zero input-CRC placeholder because RX_CRC_EN is disabled, and eight zero-fill words. On DOUT, the device returns the previous command response, eight 24-bit channel words, and an output CRC word. TI states that output CRC is always present even when input CRC is disabled. The decoder extracts status and all eight channels and validates the raw trailing output CRC word before exposing decoded samples.
 
 The driver uses the Teensy SPI library's asynchronous transfer overload with an EventResponder. The library calls yield() while starting a DMA transaction, so it is never called from the DRDY interrupt. The DRDY ISR only records the pending event and timestamp. The main loop claims that pending event, asserts CS, and starts the DMA transfer. A new DRDY during a transfer invalidates the in-flight frame; the completion callback discards it and increments the overrun counters rather than queueing potentially mixed samples.
 
@@ -43,10 +43,10 @@ After SPI/DMA initialization, startup holds RESET low for 300 µs, attaches a ri
 
 ## 6. Validation and open items
 
-- Host tests validate the SPI plan, 30-byte/10-word frame sizing, trailing output-CRC preservation, 32-byte cache-line buffer, seven-frame queue capacity, and raw-frame queue metadata preservation.
+- Host tests validate the SPI plan, 30-byte/10-word frame sizing, trailing output-CRC validation and preservation, 32-byte cache-line buffer, seven-frame queue capacity, and raw-frame queue metadata preservation.
 - PlatformIO compiles the Teensy 4.0 SPI/DMA implementation; firmware, hardware, and synthetic pitch workflows remain unchanged and green.
 - Physical validation must verify SCK/MOSI/MISO/CS timing, MCLK frequency and duty cycle, the reset-ready edge, register readback, DRDY-to-SPI-start latency, DMA completion timing, and queue/overrun counters under a real 32 kSPS ADC stream.
-- Output CRC verification, timeout recovery, and status-word/error handling remain open. Input CRC is disabled and the output CRC word is validated before streaming samples are delivered.
+- Physical output-CRC confirmation, timeout recovery, and status-word/error handling remain open. Input CRC is disabled; software validates the output CRC before streaming samples are delivered.
 
 ## 7. References
 
