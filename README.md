@@ -1,14 +1,14 @@
 # MIDI Pickup — System Architecture
 
-**Status:** Hall-sensor architecture selected; magnetic geometry and analog implementation are design items to calculate and validate.  
+**Status:** Rev A nine-sensor Hall topology and three-source AIN7 schematic are captured; PCB placement studies remain unrouted, and analog/physical validation remains in progress.  
 **Target:** Seven-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
 
 **Engineering roadmap:** [Hardware development and validation roadmap](docs/hardware-development-roadmap.md) defines the staged CAD, simulation, firmware, signal-processing, mechanical, and manufacturing work, including what automated results do—and do not—prove.
 
 ## 1. Product requirements
 
-- Seven independent linear analog Hall-effect sensors, one dedicated to each guitar string, sensing the vibration of magnetically biased steel strings.
-- Seven separate analog signal paths. Do not sum the pickup outputs before conversion.
+- Nine physical linear analog Hall-effect sensors: seven independent string sensors plus two outer ambient-reference sensors.
+- Keep all seven string signals independent through ADS131M08 AIN0–AIN6. The two outer reference sensors are averaged through matched resistors and used only by the AIN7 diagnostic path; they are not additional string channels.
 - Detect simultaneous notes on all seven strings.
 - Track continuous pitch movement, vibrato, and bends independently per string.
 - Emit class-compliant USB MIDI directly to a computer/DAW.
@@ -48,17 +48,17 @@ Primary component reference: https://www.ti.com/product/ADS131M08
 
 ### Data path
 
-Seven linear Hall sensors + seven localized magnetic sensing regions → seven independent analog front-end channels → ADS131M08 channels 0–6 → SPI + DRDY → Teensy 4.0 → seven independent pitch trackers → USB MIDI/MPE. ADC channel 7 is a separate selectable calibration/witness input and never enters pitch tracking.
+Nine physical DRV5055A2 Hall sensors comprise seven string sensors and two outer ambient-reference sensors. The seven string outputs remain independent through ADS131M08 AIN0–AIN6. The two outer outputs feed matched 10 kΩ resistors (R100/R101), forming HALL_AMBIENT with a nominal 5 kΩ Thevenin source resistance. AIN7 is a differential, three-source diagnostic input: calibration (OPA2320), external TRRS witness, or ambient (HALL_AMBIENT relative to buffered VCM_1V65). AIN7 never enters pitch tracking. The Teensy 4.0 acquires all eight ADC channels and sends the seven independent pitch tracks to USB MIDI/MPE.
 
 The Teensy's internal ADCs are not the primary acquisition path in this architecture. The selected controller is Teensy 4.0; the controller schematic and PCB now use two 1×14 socket rows with ADC SPI0 pins 10–13, MCLK1 pin 23, DRDY pin 2, and RESET pin 3. The PCB remains unrouted and requires mechanical and electrical review before fabrication. See [design note 004](hardware/design-notes/004-teensy-40-controller.md) for the controller decision and migration details.
 
-**First-pass hardware design:** see [hardware/README.md](hardware/README.md) for the power tree, schematic breakdown, PCB placement/routing zones, and design calculations. ADC input topology and VCM decisions are documented in [design note 001](hardware/design-notes/001-adc-input-topology.md) and [design note 002](hardware/design-notes/002-vcm-and-input-network.md). The channel-8 diagnostic circuit, TRRS witness interface, encoder conditioning, and OLED I²C interface are now captured in the controller schematic; see [design note 005](hardware/design-notes/005-channel-8-diagnostics.md). PCB placement, analog simulation, connector/ESD finalization, and bench validation remain outstanding. The first KiCad controller schematic and un-routed placement study are in [hardware/kicad](hardware/kicad/README.md); these are not fabrication-ready.
+**Rev A hardware status:** see [hardware/README.md](hardware/README.md) and [the KiCad project status](hardware/kicad/README.md). The controller schematic/placement study includes the Teensy 4.0, ADS131M08, three-source AIN7 selector, TRRS witness interface, encoder and OLED interfaces. The sensor-strip schematic/placement study contains nine Hall footprints, nine local bypass capacitors, the two matched ambient-averaging resistors, and the 2×10 connector. Both PCBs are unrouted placement studies, not fabrication outputs. The ambient averaging/AIN7 path still needs dedicated simulation and then physical signal validation. Neither board is fabrication-ready.
 
 ## 3. Hall pickup and analog front end
 
 ### Selected sensing direction
 
-Use seven independent **linear analog Hall-effect sensors**, one assigned to each steel guitar string. The pickup is not a conventional inductive coil design. Each sensor measures the changing magnetic field caused by its assigned string vibrating in a permanent-magnet bias field.
+Use nine **linear analog Hall-effect sensors** in the Rev A native pickup: seven are assigned one-to-one to the seven steel guitar strings, and two outer sensors provide an ambient/reference measurement. The pickup is not a conventional inductive coil design. Each sensor measures the changing magnetic field caused by the strings or ambient field in the permanent-magnet bias environment. The outer pair is not part of the seven-string pitch path.
 
 The current sensor candidate is the **Texas Instruments DRV5055A2**, orderable SOT-23 part **DRV5055A2QDBZR**. It is a candidate selected for the first complete design, not a claim that the magnetic assembly has already been proven.
 
@@ -79,11 +79,11 @@ The A2 sensitivity/range trade-off is intentional: it provides more magnetic hea
 
 ### Magnetic and mechanical geometry
 
-The magnetic geometry is a primary design constraint, not something that can be repaired later with gain or DSP. Design the pickup as a seven-channel assembly with one localized magnetic sensing region per string. The final pole-piece, magnet, return-path, and sensor arrangement must be derived together; do not assume that a particular magnet topology or pole-piece material is finalized yet.
+The magnetic geometry is a primary design constraint, not something that can be repaired later with gain or DSP. The pickup uses seven string-sensing positions plus two outer ambient-reference positions. The seven string positions are on the 10.2 mm sensor-centre pitch captured in the current strip study; the outer reference sensors sit beyond the string array. The final pole-piece, magnet, return-path, and sensor arrangement must be derived together; do not assume that a particular magnet topology or pole-piece material is finalized yet.
 
 Mechanical requirements:
 
-1. Seven Hall sensors, each aligned to its assigned string and with the sensing axis oriented according to the TI package drawing/datasheet.
+1. Seven string Hall sensors, each aligned to its assigned string, plus two outer ambient-reference sensors; all nine sensing axes follow the TI package drawing/datasheet.
 2. A localized magnetic circuit for each string, designed to maximize the field change caused by that string while limiting the field gradient and vibration response at neighboring sensors.
 3. A rigid, repeatable sensor-to-pole-piece relationship. PCB placement, package orientation, magnet placement, pole-piece dimensions, and vertical stack-up are controlled mechanical dimensions.
 4. Adjustable overall pickup height, with a starting string-to-polepiece clearance reference of approximately 1.6 mm on the treble side and 2.0 mm on the bass side, measured with the string fretted at the last fret. These are conventional single-coil setup starting points, not a guaranteed optimum for this Hall assembly. The Hall die-to-string distance is not the same dimension as polepiece-to-string clearance.
@@ -281,11 +281,16 @@ The following are intentionally not locked until measured or calculated:
 
 ## 9. Architecture decision summary
 
-**Selected direction:** seven independent DRV5055A2 linear Hall-sensor channels with per-string magnetic bias structures + seven analog front ends + ADS131M08 + Teensy 4.0 + native USB MIDI/MPE.
+**Selected direction:** nine physical DRV5055A2 Hall sensors (seven string + two outer ambient-reference) + seven independent string analog paths + matched passive ambient averaging + three-source differential AIN7 + ADS131M08 + Teensy 4.0 + native USB MIDI/MPE.
 
 The external simultaneous-sampling ADC is part of the intended final acquisition architecture. The Teensy's internal ADC is not the primary pickup converter. The design remains a prototype specification until actual pickup measurements and latency/pitch tests validate the analog front end, ADC configuration, and tracking algorithm.
 
 
 ## Auxiliary diagnostic input
 
-The eighth ADS131M08 channel is reserved for a mutually exclusive internal calibration source or detachable differential noise-witness coil module. The module uses a project-specific 3.5 mm TRRS pinout and independent jack detection. The enclosure interface uses two rotary encoders with push buttons and an OLED. See [hardware design decision 003](hardware/design-notes/003-auxiliary-channel-and-controls.md). The current Rev A KiCad schematic still grounds channel 8; schematic capture is a follow-up, not a completed hardware change in this PR.
+**AIN7 three-source diagnostic path:** AIN7 remains differential and is selected among (1) the OPA2320 calibration driver, (2) the external differential TRRS witness input, and (3) the averaged outer Hall reference against buffered VCM_1V65. U4 selects calibration versus witness; U6 selects that U4 pair versus ambient. AUX_SOURCE_SEL and active-low AUX_AMBIENT_SEL have pull-up defaults that select calibration safely during MCU reset. The ambient average is formed by R100/R101, each 10 kΩ matched 0.1%, for a nominal 5 kΩ Thevenin source resistance; it is routed from the sensor strip on J1 pin 17. See [design note 016](hardware/design-notes/016-nine-sensor-ambient-reference.md) and [design note 005](hardware/design-notes/005-channel-8-diagnostics.md).
+
+
+## Current validation boundary
+
+The 64 ms causal analysis window is the shortest candidate that passed the current synthetic pitch study's stated accuracy/latency criteria; it does not meet the product's initial <15 ms note-on target. The pitch-to-MIDI implementation must therefore develop an early causal onset path and refine pitch after note-on, while retaining the 64 ms result as a regression reference. See [the temporal benchmark](signal_processing/temporal_benchmark.md). Physical ADS131M08 acquisition and physical pickup performance have not been validated. The controller and sensor-strip PCBs remain unrouted placement studies; see [the hardware roadmap](docs/hardware-development-roadmap.md) for the ordered next stages.
