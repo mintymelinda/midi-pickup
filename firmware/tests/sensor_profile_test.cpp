@@ -1,5 +1,6 @@
 #include "input/sensor_profile.hpp"
 
+#include <array>
 #include <cstdlib>
 #include <iostream>
 
@@ -44,7 +45,8 @@ int main() {
     check(kCycfiNuMulti7Profile.output_level_is_characterization_only,
           "Nu output figures are not treated as guaranteed connector limits");
 
-    for (const auto* profile : {&kHallRevAProfile, &kCycfiNuMulti7Profile}) {
+    const std::array<const SensorInputProfile*, 2> profiles{{&kHallRevAProfile, &kCycfiNuMulti7Profile}};
+    for (const auto* profile : profiles) {
         check(isValid(*profile), "both profiles retain seven strings and independent auxiliary channel");
         check(profile->string_channel_count == 7U,
               "both profiles map exactly seven string channels");
