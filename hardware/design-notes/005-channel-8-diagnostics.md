@@ -172,3 +172,8 @@ Before fabrication, complete:
 - Same Sky, [SJ2-3589X-SMT datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf), Rev. 1.05 (2024-09-12), especially the D-variant pin table and recommended PCB layout. Selected orderable configuration: SJ2-35894D-SMT-TR.
 - Texas Instruments, [ESD341 datasheet](https://www.ti.com/lit/ds/symlink/esd341.pdf), Rev. A; orderable part ESD341DPLR. One device per witness conductor, connector-side of the series resistor.
 - The ESD clamp model is not included in the present ngspice small-signal deck; only the typical 0.66 pF capacitance is represented. Do not interpret the simulation as IEC 61000-4-2 validation. The ESD341 pin 1 is the protected witness line and pin 2 is AGND; the device is bidirectional.
+
+
+### CAD placement and parity result (2026-11-30)
+
+The controller PCB now carries the channel-8/UI footprints and the selected six-contact Same Sky jack plus two ESD341 devices. KiCad 9 schematic load/netlist export and the architecture checks pass; the exported schematic/PCB parity report is zero. The board net table carries the 76 connected hierarchical nets and 11 isolated unconnected-pad nets. DRC still reports the inherited U1/C8 placement conflict (two shorting errors, one courtyard overlap, two solder-mask bridges), 105 footprint-library mismatch warnings, 55 text-height warnings on the original board, and 227 unrouted/unconnected items. No routing or fabrication-readiness claim is made. The jack's mechanical orientation and enclosure fit still require review against the manufacturer's drawing.
