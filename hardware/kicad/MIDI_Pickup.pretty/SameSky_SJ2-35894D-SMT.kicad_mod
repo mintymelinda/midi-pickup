@@ -3,7 +3,7 @@
   (descr "Same Sky SJ2-35894D-SMT-TR, 3.5mm 4-conductor SMT jack with tip and ring-1 switches; based on manufacturer recommended PCB layout")
   (tags "Same Sky SJ2-35894D-SMT TRRS audio jack")
   (property "Reference" "J**" (at 0 -9.0 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
-  (property "Value" "SJ2-35894D-SMT-TR" (at 0 9.0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "SJ2-35894D-SMT-TR" (at 0 9.0 0) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (attr smd)
   (fp_rect (start -6.8 -7.0) (end 6.8 7.0) (stroke (width 0.12) (type default)) (fill none) (layer "F.Fab"))
   (fp_rect (start -7.2 -8.0) (end 7.2 8.0) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
