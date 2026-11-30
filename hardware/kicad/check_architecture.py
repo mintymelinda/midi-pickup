@@ -166,6 +166,12 @@ def inspect_netlist(path: Path) -> dict:
         raise InvariantError(f"required analog nets are missing: {', '.join(missing)}")
 
     controller = validate_controller_pin_map(components, net_by_pin)
+    if "HALL_8" in nodes_by_net:
+        raise InvariantError("HALL_8 is not a string input; controller J1 pin 19 must be AGND")
+    if net_by_pin.get(("J1", "19")) != "AGND":
+        raise InvariantError(
+            f"native seven-string connector J1 pin 19 must be AGND, found {net_by_pin.get(('J1', '19'))!r}"
+        )
 
     passive_edges: dict[str, list[tuple[str, str, str]]] = {}
     components_between: dict[frozenset[str], list[tuple[str, str]]] = {}
