@@ -1924,7 +1924,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-	 (net 82 "unconnected-(J3-Pad13)"))
+	 (net 84 "/AUX_AMBIENT_SEL"))
   (pad "14" thru_hole circle
 		(at 0 33.02)
 		(size 1.7 1.7)
@@ -7352,7 +7352,7 @@
 		(size 1.45 0.3)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-	 (net 28 "/AUX_SOURCE_SEL"))
+	 (net 84 "/AUX_AMBIENT_SEL"))
   (pad "6" smd roundrect
 		(at 2.2 1)
 		(size 1.45 0.3)
