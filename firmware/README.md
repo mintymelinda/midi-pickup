@@ -142,3 +142,10 @@ If either DMA channel cannot be proven inactive, or peripheral reset fails, the 
 **Integration boundary:** this prototype and the existing SPIClass-backed driver must never own SPI0 concurrently. The active driver remains unchanged until the prototype passes the Teensy compile, host recovery-sequence tests, code review, and later target fault-injection tests. The prototype does not yet recover/resynchronize the ADS131M08 command pipeline; callers must keep ADC RESET asserted and rerun the full checked register/SYNC/four-frame startup sequence before enabling DRDY.
 
 **Evidence boundary:** host tests verify operation ordering and fail-closed branches. The PlatformIO Teensy build verifies API/register compatibility only. DMA cancellation latency, LPSPI reset behavior under active bus faults, callback races, and buffer safety still require target-side tests on a Teensy 4.0. No physical recovery claim is made.
+
+
+## Owned DMA fault-injection harness
+
+The deterministic scenario model in `tests/owned_dma_fault_injection_model_test.cpp` checks independent TX/RX-active cases, fail-closed behavior when a channel will not quiesce, pending/late IRQ rejection, 10,000 modeled recovery cycles, guard canaries, and the MODE/CLOCK plus four-frame ADC restart contract. It runs in host CI, but it is explicitly **not** a DMA hardware or D-cache test.
+
+The physical test matrix and acceptance procedure are in [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md). The separate target harness still needs safe test-only controls for independently gating TX/RX DMA requests, stale interrupt injection, and running the ADS131M08 command pipeline through the owned transport. Until those exist and the physical run logs are reviewed, the hardware scenarios remain NOT RUN and the production SPIClass-backed path remains unchanged.
