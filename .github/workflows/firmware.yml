@@ -40,6 +40,15 @@ jobs:
       - name: Run acquisition lifecycle tests
         run: /tmp/ads131m08-acquisition-lifecycle-tests
 
+      - name: Compile owned DMA recovery sequence tests with warnings as errors
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/include \
+            firmware/tests/dma_recovery_sequence_test.cpp \
+            -o /tmp/ads131m08-owned-dma-recovery-tests
+      - name: Run owned DMA recovery sequence tests
+        run: /tmp/ads131m08-owned-dma-recovery-tests
+
       - name: Compile deterministic peripheral-model tests with warnings as errors
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
