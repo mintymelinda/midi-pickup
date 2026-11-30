@@ -165,7 +165,7 @@ The parasitic runner at channel8/run_parasitic_study.py extends the first-pass c
 - TMUX1136 on-resistance: 3.7 Ω typical at 25°C and 9.8 Ω maximum over −40°C to +125°C at a 3.3 V supply.
 - Charge injection: no-injection baseline, the datasheet −6 pC typical common-polarity case, and an opposite-polarity ±6 pC differential sensitivity case.
 - ESD341: 0.66 pF typical input capacitance and 100 nA maximum leakage, represented as opposite-polarity current-source stress on the two witness leads.
-- TMUX1136 off leakage (0.5 nA max) and on leakage (2 nA max) at the hot operating corner, plus typical 6 pF off-capacitance and 20 pF on-capacitance lumped parasitics.
+- TMUX1136 off leakage (0.5 nA max) represented by a 2 GΩ equivalent resistance at 1 V, and on leakage (2 nA max) represented by a conservative constant 2 nA sink per mux node, plus typical 6 pF off-capacitance and 20 pF on-capacitance lumped parasitics.
 
 The runner retains the 20 µs external control non-overlap used by the original transient. This is a controller stimulus, **not** the TMUX1136 internal break-before-make interval. It writes every deck, raw transient, log, parasitic-summary.json, and parasitic-corners.csv under artifacts/ngspice/channel8/.
 

@@ -91,8 +91,8 @@ R_CAL_LIMIT_P calp_drv calp 10k
 R_CAL_LIMIT_N caln_drv caln 10k
 
 * Floating witness coil source resistance and cable loading, at the jack.
-RWP wsrcp witp RW
-RWN wsrcn witn RW
+RWP wsrcp witp {{RW}}
+RWN wsrcn witn {{RW}}
 CWP witp 0 {{CCABLE}}
 CWN witn 0 {{CCABLE}}
 * ESD341: 0.66 pF typical and 100 nA maximum leakage.
@@ -119,13 +119,10 @@ C_SW_FEED_CAL_P calp muxp 6p
 C_SW_FEED_WIT_P witp_sw muxp 6p
 C_SW_FEED_CAL_N caln muxn 6p
 C_SW_FEED_WIT_N witn_sw muxn 6p
-* Off leakage (0.5 nA max at 125 C) and on leakage (2 nA max at 125 C).
-B_OFF_CAL_P calp muxp I = {{if(V(ctrl)<1.65, 0.5n, 0)}}
-B_OFF_WIT_P witp_sw muxp I = {{if(V(ctrln)<1.65, 0.5n, 0)}}
-B_OFF_CAL_N caln muxn I = {{if(V(ctrl)<1.65, 0.5n, 0)}}
-B_OFF_WIT_N witn_sw muxn I = {{if(V(ctrln)<1.65, 0.5n, 0)}}
-B_ON_P muxp 0 I = {{if(V(ctrl)>1.65, 2n, if(V(ctrln)>1.65, 2n, 0))}}
-B_ON_N muxn 0 I = {{if(V(ctrl)>1.65, 2n, if(V(ctrln)>1.65, 2n, 0))}}
+* Off leakage is represented by Roff=2 Gohm (0.5 nA at 1 V); on leakage is
+* a conservative constant 2 nA sink per mux node. No conditional B-source functions.
+B_ON_P muxp 0 I = 2n
+B_ON_N muxn 0 I = 2n
 
 * Symmetric ADC-side 1 kohm / 1 kohm / 10 nF network and 330 kohm input load.
 RINP muxp adcp 1k
@@ -254,7 +251,9 @@ def main() -> int:
                     "maximum_minus40_to_125c": 9.8,
                 },
                 "off_leakage_nA_max_minus40_to_125c": 0.5,
+                "off_leakage_model": "2 Gohm equivalent resistance, matching 0.5 nA at 1 V",
                 "on_leakage_nA_max_minus40_to_125c": 2.0,
+                "on_leakage_model": "constant 2 nA sink per mux node; conservative, not state-gated",
                 "source_off_capacitance_pF_typical": 6.0,
                 "on_capacitance_pF_typical": 20.0,
                 "charge_injection_pC_typical_at_25c_vd1v": -6.0,

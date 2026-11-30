@@ -186,7 +186,7 @@ The follow-up runner at simulations/ngspice/channel8/run_parasitic_study.py adds
 The model now includes:
 - The two connector-side 1 kΩ witness resistors and the two ADC-side 1 kΩ input resistors.
 - ESD341's 0.66 pF typical capacitance and 100 nA maximum leakage, represented as opposite-polarity current-source stress.
-- TMUX1136 0.5 nA maximum off leakage and 2 nA maximum on leakage at the hot operating corner.
+- TMUX1136 0.5 nA maximum off leakage represented by a 2 GΩ equivalent at 1 V, and 2 nA maximum on leakage represented by a conservative constant current sink per mux node.
 - TMUX1136 typical 6 pF off-capacitance and 20 pF on-capacitance as a lumped parasitic approximation.
 - The calibration path's 10 kΩ output current-limiting resistors and a small output-resistance proxy.
 - The 10 nF differential ADC capacitor, 1 MΩ common-mode bias resistors, and 330 kΩ average differential ADC input load.
