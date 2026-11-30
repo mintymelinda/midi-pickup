@@ -67,7 +67,7 @@ At DVDD from 2.7 V to 3.6 V, TI specifies a 40 ns minimum SCLK period (25 MHz ma
 
 The 25 MHz case is the ADS131M08 timing ceiling, not a selected or bench-verified Teensy SPI setting. These figures are idealized bus occupancy only. They exclude driver gaps, DMA setup, interrupt latency, chip-select GPIO overhead beyond the datasheet minima, and signal-integrity constraints. The time remaining before the next sample is not a CPU-processing budget.
 
-The datasheet SPI mode is CPOL=0, CPHA=1. The firmware now configures the nominal MCLK1 output through PLL4/SAI1; its physical frequency, duty cycle, jitter, and startup behavior still require scope validation. SPI driver, DMA path, and DRDY interrupt remain unimplemented. The Teensy 4.0 MCLK1 output on pin 23 still needs a measured 8.192 MHz configuration and clock-quality check.
+The datasheet SPI mode is CPOL=0, CPHA=1. The firmware now configures nominal MCLK1 through PLL4/SAI1 and a 16 MHz SPI0 mode-1 asynchronous DMA transport with DRDY event capture. Physical frequency/duty/jitter, signal integrity, DRDY-to-DMA latency, and overrun behavior still require scope validation. The ADC remains held in reset pending register/CRC setup. The Teensy 4.0 MCLK1 output on pin 23 still needs a measured 8.192 MHz configuration and clock-quality check.
 
 ## 5. Filter delay, reset, and buffering
 
@@ -79,14 +79,14 @@ t_g=\frac{3(128-1)}{2(4.096\,\text{MHz})}=46.5088\ \mu s
 
 The ADS131M08 reset pulse requirement is 2048 CLKIN cycles, or 250 µs at 8.192 MHz. The datasheet's typical power-on-reset interval is also 250 µs. Firmware must still sequence supply stabilization, clock start, reset, register configuration, and first valid DRDY; no sequence is implemented yet.
 
-The current host unit test instantiates SpscRingBuffer<SampleFrame, 4>, which has three usable frames because one slot distinguishes full from empty. At 32 kSPS this fixture would tolerate 93.75 µs of consumer stall before overflow. This is only the tested example capacity, not a production queue selection. The acquisition task must choose and measure a production queue depth against the worst-case service stall.
+The host unit test still uses a four-slot example queue (three usable frames, 93.75 µs at 32 kSPS). The first Teensy DMA transport uses an eight-slot raw-frame queue (seven usable frames, 218.75 µs at 32 kSPS) as a provisional service buffer. This depth is not validated until worst-case consumer stalls and queue overruns are measured on hardware.
 
 ## 6. Open validation items
 
 1. Measure +3V3_A current with all seven sensors, the ADS131M08 in 32 kSPS high-resolution mode, active SPI, both amplifiers, and the external OLED/module attached.
 2. Measure TPS7A2033PDBVR temperature on the actual PCB at worst-case ambient and USB input.
 3. Configure Teensy 4.0 MCLK1 at 8.192 MHz and verify frequency, duty cycle, jitter, and startup ordering.
-4. Implement SPI mode 1 (CPOL=0, CPHA=1), DMA/DRDY service, and a CRC-disabled or CRC-enabled frame contract that matches the decoder.
+4. Validate the implemented SPI mode 1 (CPOL=0, CPHA=1), asynchronous DMA, DRDY service, and CRC-disabled 27-byte frame contract on hardware; configure the ADC registers before releasing RESET/SYNC.
 5. Measure DRDY-to-complete-frame latency, missed-frame/overrun behavior, and worst-case seven-channel processing time on the actual Teensy 4.0.
 6. Revisit the queue depth after measured processing and interrupt stalls are available.
 

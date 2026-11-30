@@ -1,6 +1,6 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering; Teensy 4.0 PLL4/SAI1 MCLK1 generation is implemented and compile-tested. The ADC remains held in reset; SPI, DMA, DRDY service, and register programming are not yet implemented. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding and auxiliary-source state selection; Teensy 4.0 MCLK1 plus SPI0 mode-1 DMA transport and DRDY event capture are implemented and compile-tested. The ADC remains held in reset, so no live frames are captured until register configuration and reset release are added. CI does not require physical hardware.
 
 ## Source layout
 
@@ -10,8 +10,9 @@
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, capture DRDY events, transfer 27-byte frames asynchronously, maintain the M7 data cache, and queue decoded frames.
 - `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
-- `src/main.cpp`: starts MCLK1 while holding ADC RESET low and CS high; no conversion or SPI traffic starts.
+- `src/main.cpp`: starts MCLK1 and SPI0 DMA while holding ADC RESET low and CS high; the ADC cannot convert until the later register/startup stage releases reset.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
@@ -29,12 +30,12 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 ## Deliberately not implemented yet
 
 - ADS131M08 register configuration and release-from-reset/startup sequencing.
-- SPI mode, DMA, or DRDY ISR. MCLK1 generation is implemented, but its physical frequency/duty/jitter still needs scope verification.
+- Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The transport is implemented but is not yet validated against a running ADC.
 - CRC verification, timeout recovery, or command/response pipeline handling.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). The nominal 8.192 MHz MCLK1 clock plan is implemented in firmware and documented in [design note 007](../hardware/design-notes/007-teensy4-mclk.md); scope validation remains open. Hardware acquisition is still blocked on SPI mode/timing, DMA/DRDY service, ADC register/CRC configuration, and physical validation. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). MCLK1 and the first SPI0 DMA/DRDY transport stage are implemented in firmware; see [design note 007](../hardware/design-notes/007-teensy4-mclk.md) and [design note 008](../hardware/design-notes/008-teensy4-spi-dma.md). Hardware acquisition remains blocked on ADC register/CRC configuration, reset release, and physical validation. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
 
 ## Build and test
 

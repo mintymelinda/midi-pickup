@@ -2,6 +2,8 @@
 #include "ads131m08/frame_decoder.hpp"
 #include "ads131m08/spsc_ring_buffer.hpp"
 #include "ads131m08/teensy4_mclk_plan.hpp"
+#include "ads131m08/teensy4_spi_dma.hpp"
+#include "ads131m08/teensy4_spi_dma_plan.hpp"
 
 #include <array>
 #include <cstdint>
@@ -32,6 +34,28 @@ int main() {
     check(kMclkPin == 23U && kMclkPinMux == 3U, "MCLK1 pin mux");
     check(kAdcResetPin == 3U && kAdcChipSelectPin == 10U && kAdcDrdyPin == 2U,
           "Teensy 4.0 ADC control pin plan");
+    check(kSpiClockHz == 16000000U && kSpiModeNumber == 1U,
+          "ADS131M08 SPI0 mode-1 starting clock");
+    check(kSpiFrameBytes == 27U && kDmaBufferBytes == 32U,
+          "ADS131M08 DMA frame/cache-line sizing");
+    check(kQueueStorageSlots == 8U && kQueueUsableFrames == 7U,
+          "raw DMA frame queue capacity");
+    check(kQueueStallToleranceUs == 218.75,
+          "raw DMA queue stall tolerance at 32 kSPS");
+    check(kNullCommandWord == 0U && kTxFillByte == 0U,
+          "NULL command and zero-filled SPI transmit frame");
+
+    RawAdcFrame rawFrame{};
+    rawFrame.bytes[0] = 0x12U;
+    rawFrame.sequence = 42U;
+    rawFrame.drdyTimestampUs = 123456U;
+    SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> rawQueue;
+    check(rawQueue.tryPush(rawFrame), "raw frame queue accepts payload");
+    RawAdcFrame copiedFrame{};
+    check(rawQueue.tryPop(copiedFrame), "raw frame queue returns payload");
+    check(copiedFrame.bytes[0] == 0x12U && copiedFrame.sequence == 42U &&
+              copiedFrame.drdyTimestampUs == 123456U,
+          "raw frame queue preserves bytes and timing metadata");
 
     std::array<std::uint8_t, 27> bytes{};
     word(bytes, 0, 0xA1B2C3U);
