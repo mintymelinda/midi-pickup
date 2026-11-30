@@ -106,7 +106,7 @@ R_WIT_SER_N witn witn_sw 1k
 
 * TMUX1136 dual SPDT represented by complementary behavioral SPST elements.
 * 3.7 ohm typical and 9.8 ohm max at 3.3 V over -40..125 C.
-.model SWMUX SW(Ron={{RON}} Roff=1e15 Vt=1.65 Vh=0.05)
+.model SWMUX SW(Ron={{RON}} Roff=2G Vt=1.65 Vh=0.05)
 SCALP calp muxp ctrl 0 SWMUX
 SWITP witp_sw muxp ctrln 0 SWMUX
 SCALN caln muxn ctrl 0 SWMUX
