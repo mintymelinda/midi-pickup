@@ -10,7 +10,7 @@
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
-- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 55 footprints and the schematic netlist (42 named nets); no copper tracks yet.
+- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
@@ -54,7 +54,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
 - Channel 8 (AIN7P/AIN7N) is now captured as a selectable symmetric differential auxiliary path. TMUX1136 selects either the buffered calibration pair or the external TRRS witness coil; matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and a 10 nF C0G differential capacitor feed the ADC.
 
-The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The witness connector/protection candidates are now selected in design note 005: Same Sky SJ2-35894D-SMT-TR (the D switch variant, physical pin 10 as detect and pin 11 NC) and two TI ESD341DPLR devices, one per witness lead. The J4 schematic symbol, dedicated six-pad footprint, ESD components, and PCB placement are still pending; this is a component-selection decision, not a claim that the parts are already captured in the CAD. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
+The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The witness connector and protection are now captured in the CAD: Same Sky SJ2-35894D-SMT-TR with six physical contacts (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC), plus two TI ESD341DPLR shunts from the witness leads to AGND. The jack and ESD use project-local footprints. Their placement is provisional pending the manufacturer drawing/enclosure review and CI DRC inspection. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
@@ -117,12 +117,12 @@ This is a provisional sensor-array interface. It does not lock the final product
 
 ## Initial placement study
 
-- Provisional controller-board outline: 85 mm × 80 mm.
+- Provisional controller-board outline: 184 mm × 104 mm.
 - J1 is on the left edge.
 - The seven input RC networks are grouped between J1 and the ADC.
 - ADS131M08 is adjacent to the input network.
 - LDO and VCM circuitry are grouped in the upper-left analog/power area.
-- Teensy 4.0 1×14 socket rows are placed on the right, with a shortened module-envelope reference rectangle.
+- Teensy 4.0 1×14 socket rows remain in the original controller area; the added channel-8 and UI circuits occupy the expanded right/bottom placement region.
 - Sensor strip, magnets, pole pieces, mounting holes, and final guitar-specific geometry are intentionally not placed.
 
 The 184 mm × 104 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
@@ -136,7 +136,7 @@ Programmatic checks performed on the committed CAD text:
 - 17 sensor-strip schematic symbol instances (15 on-board parts plus two non-BOM power flags).
 - Unique PCB footprint references and UUIDs.
 - Every PCB footprint has a schematic path.
-- All 168 pad-to-net references resolve to declared board nets.
+- All PCB pad-to-net references resolve to the canonical 76 connected schematic nets.
 - The 76 connected controller schematic nets are represented in the PCB net table; pad-to-net parity is checked from the KiCad-exported netlist.
 - Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
