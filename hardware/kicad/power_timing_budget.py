@@ -13,11 +13,12 @@ V3 = 3.3
 LDO_RATED_MA, LDO_THETA_JA = 300.0, 187.1
 LDO_DROPOUT_DBV_V = 0.145
 ADC_FCLKIN, ADC_FMOD, ADC_OSR, ADC_SINC_ORDER = 8_192_000.0, 4_096_000.0, 128, 3
-ADC_RATE, FRAME_BYTES = 32_000, 27  # status + eight 24-bit channels; CRC disabled
+ADC_RATE, FRAME_BYTES = 32_000, 30  # ten 24-bit words: command/response, 8 channels, output CRC
 ADC_SCLK_MIN_PERIOD = 40e-9
 CS_SETUP, CS_HOLD, CS_HIGH = 16e-9, 10e-9, 15e-9
 SPI_CLOCKS = (8_000_000, 16_000_000, 25_000_000)
-QUEUE_STORAGE_SLOTS = 4  # existing host-test fixture, not a production selection
+QUEUE_STORAGE_SLOTS = 4  # existing host SampleFrame test fixture
+PRODUCTION_QUEUE_STORAGE_SLOTS = 8  # raw DMA frame queue; seven usable slots
 
 
 def calculate_power_budget():
@@ -98,9 +99,11 @@ def calculate_acquisition_budget():
             "fclkin_hz": ADC_FCLKIN, "fmod_hz": ADC_FMOD, "osr": ADC_OSR,
             "sinc_order": ADC_SINC_ORDER, "output_rate_sps": ADC_RATE,
             "sample_period_us": period * 1e6, "sinc3_group_delay_us": group_delay * 1e6,
-            "frame_bytes": FRAME_BYTES, "frame_bits": bits,
+            "frame_words": 10, "frame_bytes": FRAME_BYTES, "frame_bits": bits,
             "raw_frame_bytes_per_s": FRAME_BYTES * ADC_RATE,
-            "raw_frame_bits_per_s": bits * ADC_RATE, "crc_enabled": False,
+            "raw_frame_bits_per_s": bits * ADC_RATE,
+            "rx_crc_enabled": False, "output_crc_word_present": True,
+            "output_crc_validation_enabled": False,
         },
         "spi": {
             "datasheet_max_sclk_hz_at_3v3": 1.0 / ADC_SCLK_MIN_PERIOD,
@@ -116,13 +119,20 @@ def calculate_acquisition_budget():
             "storage_slots": QUEUE_STORAGE_SLOTS,
             "usable_frames": QUEUE_STORAGE_SLOTS - 1,
             "consumer_stall_tolerance_us": (QUEUE_STORAGE_SLOTS - 1) * period * 1e6,
-            "production_queue_configured": False,
+            "production_queue_configured": True,
+        },
+        "production_raw_frame_queue": {
+            "storage_slots": PRODUCTION_QUEUE_STORAGE_SLOTS,
+            "usable_frames": PRODUCTION_QUEUE_STORAGE_SLOTS - 1,
+            "consumer_stall_tolerance_us": (PRODUCTION_QUEUE_STORAGE_SLOTS - 1) * period * 1e6,
+            "physical_validation_complete": False,
         },
         "limitations": [
-            "27-byte frame assumes CRC disabled: one status word plus eight 24-bit channel words.",
-            "Teensy MCLK1, SPI, DMA, DRDY service, and worst-case processing are not implemented or measured.",
+            "The full ADS131M08 frame is ten 24-bit words (30 bytes): command plus input CRC placeholder plus eight zero-fill words on DIN; response plus eight channel words plus an always-present output CRC word on DOUT.",
+            "Input CRC is disabled; the output CRC word is captured by the decoder but is not yet validated.",
+            "Teensy MCLK1 and SPI0 DMA transport are implemented, but the DRDY hook remains gated until register setup and the live ADC path is not physically measured.",
             "Time remaining before the next sample is not a CPU processing budget.",
-            "Queue depth is the host-test fixture only, not a production selection.",
+            "The seven-frame production queue depth is provisional until physical overrun testing.",
         ],
     }
 

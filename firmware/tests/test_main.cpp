@@ -19,7 +19,7 @@ static void check(bool ok, const char* message) {
     }
 }
 
-static void word(std::array<std::uint8_t, 27>& b, std::size_t i, std::uint32_t v) {
+static void word(std::array<std::uint8_t, kFrameBytes>& b, std::size_t i, std::uint32_t v) {
     const auto o = i * 3U;
     b[o] = static_cast<std::uint8_t>(v >> 16U);
     b[o + 1U] = static_cast<std::uint8_t>(v >> 8U);
@@ -36,7 +36,7 @@ int main() {
           "Teensy 4.0 ADC control pin plan");
     check(kSpiClockHz == 16000000U && kSpiModeNumber == 1U,
           "ADS131M08 SPI0 mode-1 starting clock");
-    check(kSpiFrameBytes == 27U && kDmaBufferBytes == 32U,
+    check(kSpiFrameBytes == 30U && kDmaBufferBytes == 32U,
           "ADS131M08 DMA frame/cache-line sizing");
     check(kQueueStorageSlots == 8U && kQueueUsableFrames == 7U,
           "raw DMA frame queue capacity");
@@ -57,7 +57,7 @@ int main() {
               copiedFrame.drdyTimestampUs == 123456U,
           "raw frame queue preserves bytes and timing metadata");
 
-    std::array<std::uint8_t, 27> bytes{};
+    std::array<std::uint8_t, kFrameBytes> bytes{};
     word(bytes, 0, 0xA1B2C3U);
     word(bytes, 1, 1U);
     word(bytes, 2, 0x7FFFFFU);
@@ -67,6 +67,7 @@ int main() {
     word(bytes, 6, 0xFEDCBAU);
     word(bytes, 7, 0x400000U);
     word(bytes, 8, 0xC00000U);
+    word(bytes, 9, 0x5AA55AU);
 
     auto decoded = decodeFrame(bytes.data(), bytes.size(), 42U);
     check(static_cast<bool>(decoded), "valid frame");
@@ -80,9 +81,10 @@ int main() {
     check(decoded.frame.channels[5] == -0x12346, "negative middle value");
     check(decoded.frame.channels[6] == 0x400000, "seventh string channel");
     check(decoded.frame.auxiliary == -0x400000, "eighth channel kept separate");
+    check(decoded.frame.outputCrcWord == 0x5AA55AU, "trailing output CRC word preserved");
     check(decodeFrame(nullptr, bytes.size(), 0).error == DecodeError::NullInput, "null rejected");
-    check(decodeFrame(bytes.data(), 26, 0).error == DecodeError::WrongLength, "short rejected");
-    check(decodeFrame(bytes.data(), 28, 0).error == DecodeError::WrongLength, "long rejected");
+    check(decodeFrame(bytes.data(), kFrameBytes - 1U, 0).error == DecodeError::WrongLength, "short rejected");
+    check(decodeFrame(bytes.data(), kFrameBytes + 1U, 0).error == DecodeError::WrongLength, "long rejected");
 
     AuxiliaryInputSelector selector;
     selector.update(false, false);

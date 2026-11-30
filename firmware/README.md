@@ -1,6 +1,6 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding and auxiliary-source state selection; Teensy 4.0 MCLK1 plus SPI0 mode-1 DMA transport and DRDY event capture are implemented and compile-tested. The ADC remains held in reset, so no live frames are captured until register configuration and reset release are added. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding and auxiliary-source state selection; Teensy 4.0 MCLK1 plus SPI0 mode-1 DMA transport and a gated DRDY ISR hook are implemented and compile-tested. The 30-byte/10-word ADS131M08 frame is used; the output CRC word is preserved but not validated. DRDY capture remains disabled and the ADC held in reset until register configuration and readiness sequencing are added. CI does not require physical hardware.
 
 ## Source layout
 
@@ -10,7 +10,7 @@
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
-- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, capture DRDY events, transfer 27-byte frames asynchronously, maintain the M7 data cache, and queue decoded frames.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, provide a gated DRDY ISR, transfer 30-byte/10-word frames asynchronously, maintain the M7 data cache, preserve the output CRC word, and queue frames for main-loop decoding.
 - `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
 - `src/main.cpp`: starts MCLK1 and SPI0 DMA while holding ADC RESET low and CS high; the ADC cannot convert until the later register/startup stage releases reset.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
@@ -31,7 +31,7 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 
 - ADS131M08 register configuration and release-from-reset/startup sequencing.
 - Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The transport is implemented but is not yet validated against a running ADC.
-- CRC verification, timeout recovery, or command/response pipeline handling.
+- Output CRC verification, timeout recovery, or command/response pipeline handling. Input CRC is disabled; the output CRC word is still part of every frame.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
@@ -83,4 +83,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-The board-level pin map is implemented in CAD. Firmware now configures the nominal 8.192 MHz MCLK1 output on pin 23 and holds ADC RESET low with CS inactive; SPI, DRDY service, DMA, and ADC register programming remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.
+The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport; the DRDY hook is not enabled until ADC register setup is complete. RESET remains low and CS inactive; ADC register programming and reset release remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.

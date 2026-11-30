@@ -5,7 +5,7 @@
 
 namespace midi_pickup::ads131m08::teensy4 {
 
-constexpr std::size_t kSpiFrameBytes = 27;
+constexpr std::size_t kSpiFrameBytes = 30;
 constexpr std::size_t kDmaBufferBytes = 32;
 constexpr std::size_t kDCacheLineBytes = 32;
 constexpr std::uint32_t kSpiClockHz = 16'000'000;
@@ -23,14 +23,14 @@ constexpr double kSpiCsAllowanceUs = 0.041;
 constexpr double kSpiTransactionUs = kSpiWireTimeUs + kSpiCsAllowanceUs;
 constexpr double kQueueStallToleranceUs = kQueueUsableFrames * kSamplePeriodUs;
 
-static_assert(kSpiFrameBytes == 27);
+static_assert(kSpiFrameBytes == 30);
 static_assert(kSpiFrameBytes <= kDmaBufferBytes);
 static_assert(kDmaBufferBytes % kDCacheLineBytes == 0);
 static_assert((kQueueStorageSlots & (kQueueStorageSlots - 1U)) == 0U);
 static_assert(kQueueUsableFrames == 7);
 static_assert(kSpiModeNumber == 1);
-static_assert(kSpiWireTimeUs == 13.5);
-static_assert(kSpiTransactionUs == 13.541);
+static_assert(kSpiWireTimeUs == 15.0);
+static_assert(kSpiTransactionUs == 15.041);
 static_assert(kQueueStallToleranceUs == 218.75);
 
 }  // namespace midi_pickup::ads131m08::teensy4

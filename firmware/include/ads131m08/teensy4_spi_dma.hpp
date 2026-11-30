@@ -35,6 +35,8 @@ struct SpiDmaCounters {
 
 SpiDmaStartResult startSpiDma();
 void serviceSpiDma();
+bool enableDrdyCapture();
+void disableDrdyCapture();
 bool tryPopSampleFrame(SampleFrame& frame, std::uint32_t* drdyTimestampUs = nullptr);
 SpiDmaCounters getSpiDmaCounters();
 

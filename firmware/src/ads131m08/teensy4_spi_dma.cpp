@@ -28,6 +28,7 @@ EventResponder dmaEvent;
 EventResponder prewarmEvent;
 volatile bool prewarmComplete = false;
 bool started = false;
+volatile bool drdyCaptureEnabled = false;
 
 volatile bool drdyPending = false;
 volatile std::uint32_t pendingTimestampUs = 0;
@@ -69,6 +70,9 @@ void onDmaComplete(EventResponderRef) {
 }
 
 void onDrdy() {
+    if (!drdyCaptureEnabled) {
+        return;
+    }
     if (transferInProgress.load(std::memory_order_relaxed)) {
         // A new conversion arrived before the previous frame was fully read.
         activeFrameInvalid.store(true, std::memory_order_relaxed);
@@ -123,8 +127,26 @@ SpiDmaStartResult startSpiDma() {
 
     dmaEvent.attachImmediate(onDmaComplete);
     started = true;
-    attachInterrupt(digitalPinToInterrupt(kAdcDrdyPin), onDrdy, FALLING);
+    // DRDY is attached only after the ADC register/startup sequence is complete.
     return SpiDmaStartResult::Ready;
+}
+
+bool enableDrdyCapture() {
+    if (!started || drdyCaptureEnabled) return false;
+    noInterrupts();
+    drdyPending = false;
+    interrupts();
+    drdyCaptureEnabled = true;
+    attachInterrupt(digitalPinToInterrupt(kAdcDrdyPin), onDrdy, FALLING);
+    return true;
+}
+
+void disableDrdyCapture() {
+    drdyCaptureEnabled = false;
+    detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
+    noInterrupts();
+    drdyPending = false;
+    interrupts();
 }
 
 void serviceSpiDma() {
