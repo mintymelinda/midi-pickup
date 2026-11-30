@@ -1,6 +1,6 @@
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface
 
-**Decision status:** Circuit architecture and initial component/value candidates selected for KiCad capture. This note is a design specification, not a claim that the Rev A schematic or PCB has been updated, simulated, or bench-validated. The current schematic still grounds ADS131M08 channel 8 until the dedicated CAD-capture increment replaces that placeholder.
+**Decision status:** Component-level schematic capture is now present in `hardware/kicad/rev-a-controller.kicad_sch`, with a netlist checker enforcing the selector, buffer, differential filter, calibration, and TRRS connectivity. The PCB placement/routing, analog simulation, jack-specific footprint, ESD selection, and bench validation remain outstanding.
 
 ## 1. Functional partition
 
@@ -55,7 +55,7 @@ The calibration generator is a functional self-test, not a traceable voltage ref
 
 ## 3. TRRS witness-coil interface and module detection
 
-Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
+Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The schematic connector J4 is captured with the five logical contacts. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
 
 Project-specific connector assignment:
 
@@ -103,6 +103,8 @@ Add a 100 kΩ pull-up from AUX_SOURCE_SEL to +3V3_A so the hardware defaults to 
 
 ## 5. Encoder and OLED connectors
 
+J5/J6/J7 and their passive conditioning/pull-up networks are now captured in the controller schematic. The six encoder lines each use 1 kΩ series, 10 kΩ pull-up, and 10 nF to AGND. OLED SDA/SCL have 4.7 kΩ pull-ups. The exact panel control and display modules remain mechanical/electrical selection items.
+
 The two rotary encoders are panel-mounted controls with integrated push switches. Use one 1×4 connector per encoder:
 
 1. A
@@ -147,8 +149,10 @@ The analog RC network, source impedance of the physical coil, ADS131M08 digital 
 - A 10 kΩ pull-up and 100 nF capacitor give a nominal 1 ms jack-detect time constant.
 - Each 10 kΩ / 10 nF PWM reconstruction pole has a nominal 1.59 kHz corner before inter-stage loading. Simulate the cascaded response and carrier rejection; verify PWM frequency and timer resolution on Teensy 4.0.
 
-Before fabrication, add:
-- KiCad component-level schematic capture and netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping.
+Before fabrication, complete:
+- PCB footprint placement and schematic-parity review for the new channel-8 components; the TRRS jack footprint is still TBD.
+- ESD part selection and connector-specific pinout verification.
+- KiCad netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping (now implemented in `check_architecture.py`).
 - ngspice transient/AC analyses for the PWM filter, differential buffer, current-limited outputs, switch resistance/leakage, witness source impedance, and ADC input filter.
 - Worst-case resistor/capacitor tolerance sweeps and supply/temperature corners where models support them.
 - ESD part selection and jack-specific pinout verification.
