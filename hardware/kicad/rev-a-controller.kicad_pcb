@@ -111,6 +111,7 @@
 (net 81 "unconnected-(J3-Pad6)")
 (net 82 "unconnected-(J3-Pad13)")
 (net 83 "unconnected-(J4-RING1_SWITCH_NC-Pad11)")
+(net 88 "/HALL_8")
 (net 84 "unconnected-(U1-REFIN-Pad14)")
 (net 85 "unconnected-(U1-XTAL2-Pad22)")
 (net 86 "unconnected-(U1-NC-Pad27)")
@@ -1360,7 +1361,7 @@
   (pad "16" thru_hole oval (at 1.27 6.35) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "17" thru_hole oval (at -1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
   (pad "18" thru_hole oval (at 1.27 8.89) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
-  (pad "19" thru_hole oval (at -1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
+  (pad "19" thru_hole oval (at -1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 88 "/HALL_8"))
   (pad "20" thru_hole oval (at 1.27 11.43) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask") (net 25 "/AGND"))
 )
 (footprint "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
