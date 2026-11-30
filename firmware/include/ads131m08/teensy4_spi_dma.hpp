@@ -20,7 +20,7 @@ static_assert(std::is_trivially_copyable<RawAdcFrame>::value);
 enum class AdcStartupResult : std::uint8_t {
     Ready, SpiNotStarted, SpiReadyTimeout, DrdyTimeout, WriteAckMismatch,
     ModeReadbackMismatch, ClockReadbackMismatch, ResetFlagStillSet,
-    DrdyCaptureEnableFailed
+    DrdyCaptureEnableFailed, OutputCrcMismatch
 };
 
 enum class SpiDmaStartResult : std::uint8_t {
@@ -37,6 +37,7 @@ struct SpiDmaCounters {
     std::uint32_t completedFrames = 0;
     std::uint32_t queueDrops = 0;
     std::uint32_t decodeErrors = 0;
+    std::uint32_t outputCrcErrors = 0;
 };
 
 SpiDmaStartResult startSpiDma();
@@ -58,6 +59,7 @@ constexpr const char* adcStartupResultName(AdcStartupResult result) {
         case AdcStartupResult::ClockReadbackMismatch: return "CLOCK readback mismatch";
         case AdcStartupResult::ResetFlagStillSet: return "reset status flag still set";
         case AdcStartupResult::DrdyCaptureEnableFailed: return "DRDY capture enable failed";
+        case AdcStartupResult::OutputCrcMismatch: return "output CRC mismatch";
     }
     return "unknown";
 }
