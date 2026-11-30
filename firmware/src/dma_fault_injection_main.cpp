@@ -143,6 +143,87 @@ void testIndependentChannelAbort(bool useTxChannel) {
     }
 }
 
+
+bool recoveredPeripheralRequest(const char* name, std::uint32_t generation) {
+    const std::uint32_t started = micros();
+    const bool recovered = transport.abortAndReinitialize(kRecoveryTimeoutUs);
+    Serial.print("RECOVERY_US,");
+    Serial.print(name);
+    Serial.print(',');
+    Serial.println(static_cast<std::uint32_t>(micros() - started));
+    const OwnedSpiDmaTestSnapshot after = transport.testSnapshot();
+    printSnapshot("lpspi_request_post_abort", after);
+    const std::uint32_t channelMask =
+        (1UL << after.txChannel) | (1UL << after.rxChannel);
+    const bool quiescent =
+        (after.txDmaStatus & DMA_TCD_CSR_ACTIVE) == 0U &&
+        (after.rxDmaStatus & DMA_TCD_CSR_ACTIVE) == 0U &&
+        (after.dmaHardwareRequests & channelMask) == 0U &&
+        after.dmaRequests == 0U && after.txDmaMux == 0U && after.rxDmaMux == 0U &&
+        transport.state() == OwnedSpiDmaState::Idle &&
+        !transport.retainsBufferOwnership() &&
+        digitalReadFast(kAdcChipSelectPin) == HIGH &&
+        after.generation == generation + 1U;
+    return recovered && quiescent;
+}
+
+void testLpspiTxRequestAbort() {
+    constexpr std::size_t kLength = kStressTransferBytes;
+    std::fill_n(longSource, kLength, 0x69U);
+    std::uint32_t generation = 0;
+    if (!transport.testStartLpspiTxOnly(longSource, kLength, generation)) {
+        result("lpspi_tx_request_only_abort", "FAIL", "could_not_arm_lpspi_tx_dma_route");
+        return;
+    }
+    const bool progressed = transport.testWaitLpspiTxRequest(kLength, kDmaTestTimeoutUs);
+    const OwnedSpiDmaTestSnapshot active = transport.testSnapshot();
+    printSnapshot("lpspi_tx_request_pre_abort", active);
+    const bool routeIsolated = active.dmaRequests == LPSPI_DER_TDDE &&
+        active.txDmaMux != 0U && active.rxDmaMux == 0U &&
+        active.txIterations < kLength &&
+        (active.txDmaStatus & DMA_TCD_CSR_DONE) == 0U;
+    const bool recovered = recoveredPeripheralRequest("lpspi_tx_request_only_abort", generation);
+    if (!progressed || !routeIsolated || !recovered) {
+        result("lpspi_tx_request_only_abort", "FAIL",
+               "TX_request_progress_or_isolation_or_recovery_check_failed");
+    } else {
+        result("lpspi_tx_request_only_abort", "PASS",
+               "LPSPI4_TX_DMAMUX_request_progressed_with_RX_route_disabled_then_aborted");
+    }
+}
+
+void testLpspiRxRequestAbort() {
+    constexpr std::size_t kLength = 64U;
+    std::fill_n(shortDestination, 64U, 0U);
+    std::uint32_t generation = 0;
+    if (!transport.testStartLpspiRxOnly(shortDestination, kLength, generation)) {
+        result("lpspi_rx_request_only_abort", "FAIL", "could_not_arm_lpspi_rx_dma_route");
+        return;
+    }
+    bool clocksAndRequestsObserved = true;
+    for (std::size_t i = 0; i < 8U; ++i) {
+        if (!transport.testFeedLpspiRxByte(static_cast<std::uint8_t>(0xA0U + i),
+                                           kDmaTestTimeoutUs)) {
+            clocksAndRequestsObserved = false;
+            break;
+        }
+    }
+    const OwnedSpiDmaTestSnapshot active = transport.testSnapshot();
+    printSnapshot("lpspi_rx_request_pre_abort", active);
+    const bool routeIsolated = active.dmaRequests == LPSPI_DER_RDDE &&
+        active.rxDmaMux != 0U && active.txDmaMux == 0U &&
+        active.rxIterations <= (kLength - 8U) &&
+        (active.rxDmaStatus & DMA_TCD_CSR_DONE) == 0U;
+    const bool recovered = recoveredPeripheralRequest("lpspi_rx_request_only_abort", generation);
+    if (!clocksAndRequestsObserved || !routeIsolated || !recovered) {
+        result("lpspi_rx_request_only_abort", "FAIL",
+               "RX_request_progress_or_isolation_or_recovery_check_failed");
+    } else {
+        result("lpspi_rx_request_only_abort", "PASS",
+               "CPU_TDR_clocks_serviced_by_LPSPI4_RX_DMAMUX_with_TX_route_disabled_then_aborted");
+    }
+}
+
 void testPendingAndLateInterrupts() {
     std::fill_n(shortSource, 64U, 0xC3);
     std::fill_n(shortDestination, 64U, 0x00);
@@ -442,6 +523,9 @@ void setup() {
 
     testIndependentChannelAbort(true);
     testIndependentChannelAbort(false);
+    // The ADC RESET pin remains asserted during these peripheral request tests.
+    testLpspiTxRequestAbort();
+    testLpspiRxRequestAbort();
     testPendingAndLateInterrupts();
     testCacheAndCanaries();
     testRepeatedRecoveryCycles();
