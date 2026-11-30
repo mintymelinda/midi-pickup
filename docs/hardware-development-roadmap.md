@@ -1,13 +1,13 @@
 # Hardware Development Roadmap
 
 **Status:** Active engineering plan  
-**Scope:** Seven-string Hall-effect MIDI pickup as the primary design, an additive Cycfi Nu Multi 7 compatibility path, Rev A electronics, Teensy acquisition firmware, signal processing, mechanical assembly, and manufacturing outputs.
+**Scope:** Nine-sensor native Hall Rev A architecture (seven string sensors plus two outer ambient-reference sensors), three-source differential AIN7 diagnostics, Teensy acquisition firmware, signal processing, a separately gated Cycfi Nu Multi 7 compatibility investigation, mechanical assembly, and manufacturing outputs.
 
 This roadmap describes work that can be completed in the development environment before physical parts or a test guitar are available. Calculations, CAD checks, circuit simulations, and synthetic-signal tests are useful engineering evidence, but they are not substitutes for bench measurements or a final instrument fit check. Each result must be labelled by its evidence class.
 
 ## Engineering principles
 
-- Keep the seven sensor channels independent from sensor to ADC; do not sum them before conversion.
+- Keep the seven string channels independent from sensor to ADC; do not sum them before conversion. The two outer ambient-reference sensors are the explicit exception: combine them only through the matched R100/R101 passive averaging network for the AIN7 ambient diagnostic source.
 - Keep guitar-specific sensor spacing, board outline, magnet geometry, and mounting details adjustable until the target instrument is measured.
 - Prefer reproducible, headless tools in CI. Pin tool versions or container digests when practical, and record tool versions in reports.
 - Make early CI informative rather than pretending an unrouted PCB can pass fabrication-grade DRC.
@@ -23,36 +23,42 @@ The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product
 
 ## Current baseline
 
-- Rev A controller/ADC schematic and provisional placement study are captured in KiCad 9 project files under [hardware/kicad](../hardware/kicad/README.md).
-- The sensor-strip schematic captures seven DRV5055A2 devices and bypass capacitors. There is not yet a sensor-strip PCB file; the native pickup board is a separate required Rev A deliverable, not a completed layout.
-- ADS131M08 channel 8 now has a captured differential calibration/witness circuit in the controller schematic: TMUX1136 dual-pole selector, OPA2320 complementary PWM calibration driver, symmetric ADC filter/bias network, TRRS witness/module detection, and conditioned encoder/OLED interfaces. The exported-netlist checker enforces the component and GPIO connections. The first-pass channel-8 analog simulation and the bounded parasitic/settling sensitivity study are checked in; PCB routing, enclosure fit, and bench settling/noise tests remain open.
-- The controller PCB is a placement/connectivity study, not routed and not fabrication-ready.
-- The Nu Multi 7 is an additive compatibility target only; no pin-compatible connection, safe power interface, or physical compatibility has been established.
-- The first GitHub Actions run of the official KiCad 9 container workflow completed successfully. This establishes that the container can execute the current ERC/DRC commands; it does **not** mean the design has zero violations or that the board is fabrication-ready.
-- KiCad ERC/DRC report publication has been verified: workflow run 26 produced downloadable `kicad-reports` and `ngspice-results` artifacts. The current CAD findings are recorded below; artifact retention is no longer an open task.
-- The initial KiCad workflow is deliberately report-only for design violations. It should become a blocking gate incrementally, after the design and rule set are mature.
+- **Nine physical Hall sensors:** U_H1/U_H9 are the left/right outer ambient-reference sensors; U_H2–U_H8 are the seven string sensors (high E through low B). The seven string outputs remain independent on ADS131M08 AIN0–AIN6.
+- **Ambient averaging:** R100/R101 are matched 10 kΩ, 0.1% resistors from the two outer Hall outputs to HALL_AMBIENT. Their nominal parallel/Thevenin source resistance is 5 kΩ. HALL_AMBIENT is carried on sensor-strip connector J1 pin 17.
+- **Three-source AIN7:** AIN7 remains a differential auxiliary channel with calibration (OPA2320), external TRRS witness, and ambient (HALL_AMBIENT relative to buffered VCM_1V65) selections. U4 selects calibration/witness; U6 adds ambient selection. AUX_SOURCE_SEL and active-low AUX_AMBIENT_SEL default high through pull-ups, selecting the calibration-safe path during reset. See [design note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md).
+- **Controller PCB:** current Rev A Teensy 4.0/ADS131M08 controller placement includes the channel-8/UI circuitry and the U4/U6 ambient selection additions. It is unrouted and not fabrication-ready. The latest PR #57 CAD report retains 240 unconnected items; these are expected to remain under review while routing is incomplete.
+- **Sensor-strip PCB:** the nine-sensor placement study includes nine DRV5055A2 footprints, nine local bypass capacitors, R100/R101, and the 2×10 connector. The nine sensor centres use 10.2 mm pitch (81.6 mm first-to-ninth span); the middle seven string sensors span 61.2 mm. It is unrouted and not fabrication-ready. PR #57 reports 57 unconnected items and a connector footprint-library mismatch requiring follow-up review, not a reason to regress the accepted placement.
+- **Simulation boundary:** existing channel-8 calibration/witness and parasitic studies do not yet constitute validation of the new two-sensor ambient averaging path. Dedicated ambient-path simulation, including 5 kΩ source behavior, AIN7 headroom, switching and settling, is the next electrical-validation stage.
+- **Nu Multi 7:** a separate compatibility investigation only. No Nu-specific electrical connections are authorized until the actual interface is verified. The Hall topology and benchmark remain protected regression references.
+- KiCad ERC/DRC and netlist/parity checks are automated review evidence, not proof of fabrication readiness. DRC remains report-only while the boards are unrouted.
+
+## Agreed next-stage sequence
+
+The active execution order is:
+
+1. **Architecture documentation reconciliation** — keep the top-level README and this roadmap aligned with the nine-sensor topology, two-sensor ambient averaging, three-source AIN7 path, and actual controller/sensor-strip CAD status. Documentation only; do not modify PCB or schematic files in this stage.
+2. **Ambient/AIN7 analog simulation** — extend the ngspice test coverage for the two-sensor averaging network, nominal 5 kΩ Thevenin source resistance, AIN7 common-mode/differential headroom, mux switching in both directions, and settling. Keep modeled assumptions distinct from datasheet limits and physical measurements.
+3. **Physical ADC acquisition validation** — use the Teensy 4.0 and ADS131M08 hardware to measure MCLK, SPI, DRDY, CRC, DMA timing, frame continuity, fault recovery, and calibrated signals at the ADC inputs. Host tests and target compilation are not physical validation.
+4. **Seven-string pitch-to-MIDI pipeline** — reconcile the 64 ms shortest passing synthetic analysis window with the initial <15 ms note-on target; implement causal onset/early pitch, refinement trackers, independent bend output, note lifecycle, MPE and USB MIDI. Preserve the existing Hall synthetic corpus and 64 ms benchmark as regression references.
+5. **Nu Multi compatibility, separately** — complete the actual Nu Multi interface investigation before any Nu-specific electrical connections. Preserve the Hall electrical profile and benchmark as regression references.
+
+This order supersedes older parallel/overlapping execution suggestions below. Historical PR notes remain useful as provenance but must not override this current sequence.
 
 ## Workstreams and sequence
 
-### 0. Rev A dual-input architecture and native pickup board
+### 0. Rev A nine-sensor Hall and three-source AIN7 architecture — captured
 
-**Purpose:** Deliver one compact controller that accepts either the native Hall pickup or an existing Nu Multi 7 installation, while keeping the native pickup's connector inexpensive.
+**Purpose:** Preserve the completed Rev A topology as the native Hall baseline before advancing validation. This workstream records the design state; it does not authorize further PCB changes during the documentation-reconciliation stage.
 
-Tasks:
-1. Keep the native pickup on a low-cost 2×10, 2.54 mm sensor-array connector. Do not place the 19-pin LEMO-compatible connector or require its cable on the native Hall pickup board.
-2. Add a separate 19-pin Nexus-GK-compatible input provision to the controller so an existing compatible cable can be reused. The official Nexus-GK document assigns pins 1–9 to audio, 10–15 to CV/switch, 16–17 to 12–18 V DC, and 18–19 to ground. This is a Nexus cable-interface map, not proof of the Nu Multi 7 internal connector pinout; verify the complete guitar-side harness before footprint release.
-3. Route seven Nu audio channels through per-channel source-select links to the existing seven AC-coupled ADC input networks. Preserve the native Hall path and keep channel 8 as auxiliary diagnostics.
-4. Add a separately filtered and current-limited 12 V Nu cable-supply domain (the Nexus-GK interface specifies 12–18 V on pins 16–17). Evaluate a nominal 12 V rail derived from controller 5 V, including boost-converter noise, startup, fault current, and cable hot-plug behavior. The guitar-side breakout is expected to regulate capsule power, but verify the installed adapter revision. Never use +3V3_A as Nu pickup power.
-5. Create the missing rev-a-sensor-strip.kicad_pcb with seven Hall sensor footprints, local bypass capacitors, and the low-cost 2×10 connector. Start with a provisional 10.2 mm pitch and clearly mark it as a mechanical study pending guitar measurement.
-6. Keep both boards explicitly unrouted until placement, connector mechanics, component selection, power integrity, and routing reviews are complete.
+Completed in PR #57 and documented in [design note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md):
+1. Nine DRV5055A2 physical sensors: seven independent string sensors plus left/right outer ambient-reference sensors.
+2. Seven string outputs remain independent on ADS131M08 AIN0–AIN6.
+3. R100/R101 form a passive average of the two outer sensor outputs; each is 10 kΩ, 0.1%, giving a nominal 5 kΩ Thevenin source resistance. HALL_AMBIENT is routed over J1 pin 17.
+4. AIN7 is differential and selects calibration, TRRS witness, or ambient relative to buffered VCM_1V65 through the U4/U6 TMUX1136 selector arrangement.
+5. AUX_SOURCE_SEL and active-low AUX_AMBIENT_SEL have pull-up reset defaults that retain the calibration-safe selection.
+6. The controller and sensor-strip PCB placement studies include the new topology but remain unrouted and not fabrication-ready.
 
-Acceptance:
-- The native sensor PCB exists as a KiCad artifact and its connector pinout matches controller J1 exactly.
-- The 19-pin interface is identified as Nexus-GK cable compatibility, not an invented Nu Multi internal pinout.
-- No unverified 19-pin pin is powered or connected to an ADC input in the released schematic.
-- Nu power is electrically isolated from the Hall 3.3 V sensor rail and has a documented current/noise budget.
-- Hall and Nu source selection is mutually exclusive per channel and cannot back-feed either pickup.
-- Neither board is described as fabrication-ready until actual parts, connector drawings, routing, ERC/DRC, mechanical fit, and power integrity are reviewed.
+**Remaining acceptance:** dedicated ambient-path simulation; physical ADC/analog bench validation; complete routing and subsequent electrical/mechanical review. Do not alter the accepted PCB placement in the next documentation-only stage.
 
 
 ### 1. CAD validation and review artifacts
@@ -157,7 +163,7 @@ Acceptance:
 
 ### 5. Signal-processing research and synthetic test corpus
 
-**Purpose:** Develop pitch tracking against known ground truth before pickup recordings exist.
+**Purpose:** Develop pitch tracking against known ground truth before pickup recordings exist. The current temporal benchmark's shortest passing analysis window is 2048 samples (64 ms) at 32 kSPS with an 8 ms hop. This is a synthetic-study result, not a product note-on implementation or proof of the <15 ms target. The next pipeline must separate early causal onset/initial pitch from subsequent longer-window refinement, and preserve the 64 ms result as a regression reference.
 
 Generate deterministic seven-channel signals with configurable:
 - fundamental frequency across the instrument's range, including low B;
@@ -286,7 +292,7 @@ Acceptance:
 8. Add parametric mechanical CAD after defining a parameter schema, without choosing final guitar dimensions. Include a detachable witness-coil placement envelope and enclosure control/connector keep-outs.
 8. Add manufacturing exports only after electrical and mechanical release gates can be enforced.
 
-**Already established foundations:** the pinned Teensy 4.0 PlatformIO compile target, host-tested 24-bit eight-channel frame decoder, bounded SPSC queue, auxiliary source-selection state machine, deterministic seven-string pitch corpus/benchmark, adaptive confidence tracker study, ADS131M08 sinc³ response/group-delay calculations, and first-pass ngspice/OPA320 model workflows are all in the repository. Physical SPI/DRDY/DMA acquisition, analog source switching, and real pickup validation remain deferred.
+**Already established foundations:** the pinned Teensy 4.0 PlatformIO compile target, host-tested 24-bit eight-channel frame decoder, bounded SPSC queue, three-source ambient/calibration/witness selection state machine, deterministic seven-string pitch corpus and temporal benchmark, adaptive confidence tracker study, ADS131M08 sinc³ response/group-delay calculations, and first-pass ngspice/OPA320 model workflows are in the repository. Physical MCLK/SPI/DRDY/DMA acquisition and calibrated ADC input measurements remain unvalidated. The new two-sensor ambient averaging path still needs its dedicated simulation. Real pickup recordings and end-to-end pitch-to-MIDI performance remain unvalidated.
 
 ## Related design references
 
@@ -354,3 +360,8 @@ Acceptance:
   Teensy 4.0 + ADS131M08 fixture and archive serial plus logic-analyzer evidence
   before calling the DMA path bench-validated. Production SPIClass acquisition
   remains untouched. See [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md).
+
+
+## Current Rev A CAD and acquisition status (PR #57)
+
+PR #57 adds the nine-sensor strip and three-source differential AIN7 topology. The controller placement study is unrouted and reports 240 unconnected items; the sensor-strip placement study is unrouted and reports 57 unconnected items plus a connector footprint-library mismatch. These are current review findings, not permission to discard or regress the accepted placement. Keep DRC/report findings visible and resolve them in the appropriate later CAD review; this documentation and analog-simulation sequence does not change the boards. The sensor strip uses nine footprints, nine bypass capacitors, two averaging resistors, and the 2×10 connector, with 10.2 mm sensor pitch. Neither board is a fabrication output.
