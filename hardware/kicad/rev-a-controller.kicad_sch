@@ -2458,7 +2458,7 @@
 (text "Per channel: 1uF AC coupling, 1M bias to VCM, 1k series in each ADC leg, 10nF C0G differential filter." (at 35 235 0) (effects (font (size 1.1 1.1))) (uuid "00000000-0000-4000-8000-00000000f004"))
 (text "ADS131M08: internal 1.2V reference, PGA gain 1 initial, 8.192MHz CLKIN candidate, 32kSPS target." (at 265 205 0) (effects (font (size 1.1 1.1))) (uuid "00000000-0000-4000-8000-00000000f005"))
 (text "Teensy 4.0 ADC mapping: SPI0 pins 10 CS, 11 MOSI, 12 MISO, 13 SCK; pin 23 MCLK1 -> ADC CLKIN; pins 2 DRDY and 3 RESET." (at 335 225 0) (effects (font (size 1.1 1.1))) (uuid "00000000-0000-4000-8000-00000000f006"))
-  (text "CHANNEL 8 DIAGNOSTICS: TMUX1136 break-before-make selector; OPA2320 PWM-derived complementary calibration; TRRS witness coil and module detection. Jack footprint and ESD device remain TBD." (at 205 220 0) (effects (font (size 1.0 1.0))) (uuid "00000000-0000-4000-8000-0000000002ff"))
+  (text "CHANNEL 8 DIAGNOSTICS: TMUX1136 break-before-make selector; OPA2320 PWM-derived complementary calibration; SJ2-35894D six-contact TRRS witness jack; dual ESD341 protection." (at 205 220 0) (effects (font (size 1.0 1.0))) (uuid "00000000-0000-4000-8000-0000000002ff"))
   (text "ENCODER / OLED INTERFACES: two conditioned quadrature encoder/button headers and 3.3V I2C OLED header. Avoid duplicate strong pull-ups on OLED module." (at 35 215 0) (effects (font (size 1.0 1.0))) (uuid "00000000-0000-4000-8000-0000000005ff"))
   
 (no_connect (at 219.84 277.62) (uuid "00000000-0000-4000-8000-00000000091a"))
