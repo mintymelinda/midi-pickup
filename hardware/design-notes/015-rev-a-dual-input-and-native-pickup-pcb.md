@@ -28,20 +28,20 @@ The connector is reserved on the controller side to permit reuse of a user's exi
 
 ## Analog architecture
 
-The existing seven Hall channels each have an AC-coupling capacitor, 1 MΩ VCM bias, matched 1 kΩ input legs and 10 nF differential filter. The first candidate is to keep those ADC-side networks shared and select the source ahead of each coupling capacitor.
+The existing seven Hall channels each have an AC-coupling capacitor, 1 MΩ VCM bias, matched 1 kΩ input legs and 10 nF differential filter. Cycfi's official Nu source repository describes single-ended preamp outputs, and its internal-breakout schematic shows CH1–CH8 referenced to common GND. The first candidate is therefore to keep those ADC-side networks shared and select the single-ended source ahead of each coupling capacitor.
 
 - One three-pad solder-select link per string: Hall source / ADC-side node / Nu source.
 - Exactly one side is bridged per channel. Do not bridge both.
 - The source-selection links are passive and do not require seven analog mux IC channels.
 - Hall remains the default populated selection.
-- The Nu path must be checked for source impedance, maximum output, output reference/return, common-mode, clipping margin and cable transient behavior before the shared network is approved.
+- The Nu path must be checked for source impedance, maximum output, output reference/return, clipping margin and cable transient behavior before the shared network is approved. Do not assume seven differential output pairs at the 19-pin connector.
 - Preserve the ADS131M08 channels 0–6 for the seven strings and channel 7 for the existing calibration/witness function.
 
 A passive selector is preferred for Rev A because the product needs one pickup source at a time, not simultaneous Hall and Nu acquisition. If firmware-controlled switching or hot-plug switching becomes a requirement, re-evaluate this decision.
 
 ## Nu power architecture
 
-The capsule-family Nu v2 documentation lists 5–18 V supply, 10 kΩ output impedance and 450 µA quiescent current per capsule under its published specification. Those values are useful design references, not a verified worst-case load for the assembled Nu Multi 7 and cable.
+The capsule-family Nu v2 documentation lists 5–18 V supply, 10 kΩ output impedance and 450 µA quiescent current per capsule under its published specification. Those values are useful design references, not a verified worst-case load for the assembled Nu Multi 7 and cable. The older internal-breakout schematic includes its own regulated capsule supply; do not assume the user's installed revision uses that exact regulator or voltage.
 
 - Reserve a separate Nu supply rail; never connect the Nu supply pins to +3V3_A.
 - Nominal 12 V is the candidate because it falls within the capsule-family range and the Nexus-GK interface documents 12–18 V on pins 16–17.
@@ -88,3 +88,14 @@ The exact sensor orientation relative to the strings, magnet geometry, sensor-to
 - [Cycfi Nu capsule specifications](https://www.cycfi.com/projects/nu-capsule/)
 - [Cycfi Nexus-GK documentation (19-pin interface)](https://www.cycfi.com/wp-content/uploads/2020/06/Nexus-GK.pdf)
 - [Cycfi Nu hardware repository](https://github.com/cycfi/nu)
+
+
+## Single-ended signal topology evidence
+
+Cycfi's official [Nu repository README](https://github.com/cycfi/nu/blob/master/README.md) calls the integrated capsule preamp single-ended. The official [internal breakout schematic](https://github.com/cycfi/nu/blob/master/internal_breakout/internal_breakout.sch) shows individual capsule connectors with V+, GND and signal, and CH1–CH8 routed as single-ended nets referenced to a shared GND. The Nexus-GK 19-pin interface then carries the audio channels and main ground.
+
+This means Rev A does not need seven extra differential receiver stages merely to accept the published Nexus-style audio interface. A passive per-channel source selector ahead of the existing Hall AC-coupling/VCM network remains the leading low-component-count option. Confirm the exact installed Nu Multi 7 adapter revision and measured output levels before finalizing the network.
+
+## Optional connector population
+
+The 19-pin interface is a Nu-compatibility option, not a cost imposed on every native Hall build. Keep the connector and its power domain as an optional controller assembly variant if mechanical design permits. The native Hall controller build must remain usable with the 19-pin connector unpopulated; the native pickup PCB never uses it.
