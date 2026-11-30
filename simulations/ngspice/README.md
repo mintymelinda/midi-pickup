@@ -136,3 +136,45 @@ For the high-resolution 32 kSPS configuration, the calculated sinc³ response an
 This suggests negligible attenuation at the open-string fundamentals in the simplified model, with progressively greater attenuation of upper harmonics. It is not yet a pitch-tracking pass/fail result: the desired harmonic bandwidth and estimator performance must be established with the synthetic seven-string signal corpus.
 
 **Important boundaries:** the analog cascade is approximated from the PR #12 simulated -3 dB corners, not an exact extracted network transfer function. The digital model assumes the steady-state sinc³ path and zero programmed phase delay. It does not include modulator quantization/noise, PGA behavior, global-chop operation, SPI frame timing, DRDY service jitter, buffering, pitch-window latency, or firmware execution. OSR above 1024 adds a sinc¹ stage and is not included in this first filter model.
+
+
+## Channel-8 calibration / witness path
+
+The [channel-8 runner](channel8/run_channel8.py) is included in the standard ngspice CI run. It generates and executes:
+
+- Calibration-path AC response through the two 10 kΩ / 10 nF PWM reconstruction poles, a behavioral complementary driver, the selected source path, and the symmetric 1 kΩ / 1 kΩ / 10 nF ADC input network.
+- Witness-path AC response with a passive source-resistance model, cable capacitance, connector-side ESD capacitance, and the ADS131M08's documented 330 kΩ average differential input impedance.
+- A deterministic 27-case corner sweep over ±5% ADC series resistance, ±5% differential capacitance, and 100 Ω / 1 kΩ / 10 kΩ witness source resistance. The sweep uses the 2.2 nF cable-capacitance stress case.
+- A source-switch transient with a 10 kΩ witness source, 2.2 nF cable capacitance, 10 Ω behavioral switch on-resistance, and an explicitly modeled 20 µs non-overlap interval. The 20 µs interval is a simulation stimulus, not the TMUX1136 guaranteed break-before-make time.
+
+Raw decks, logs, transient/AC data, summary.json, and corner-summary.csv are written beneath artifacts/ngspice/channel8/ and are retained with the existing ngspice artifact.
+
+### Model boundaries and interpretation
+
+The runner uses behavioral switches and an ideal complementary source; it does not use TI OPA2320 or TMUX1136 vendor macromodels. The 0.66 pF ESD capacitance is represented as a small-signal shunt capacitance only. The model does not simulate IEC ESD clamp behavior, switch charge injection/leakage, detailed switch parasitics, amplifier slew/offset/noise, ADS131M08 internal sampling kickback, or its sinc³ state.
+
+The sweep is a deterministic engineering corner matrix, not a statistical Monte Carlo yield estimate. The witness source resistance and cable capacitance are explicit stress assumptions, not measured module/cable properties. The transient result is an analog-network settling estimate only. It must not be translated directly into a firmware frame-discard count: firmware timing must also account for the actual ADS131M08 filter configuration, DRDY phase, and the source-switch generation boundary. Keep the discard interval unset until the analog and ADC timing contract has been independently checked and then measured on hardware.
+
+
+## Channel-8 parasitic and source-switch settling envelope
+
+The parasitic runner at channel8/run_parasitic_study.py extends the first-pass channel-8 model with 54 deterministic transient scenarios:
+
+- Witness source resistance: 100 Ω, 1 kΩ, and 10 kΩ per lead.
+- Cable capacitance: 100 pF, 1 nF, and 2.2 nF per lead.
+- TMUX1136 on-resistance: 3.7 Ω typical at 25°C and 9.8 Ω maximum over −40°C to +125°C at a 3.3 V supply.
+- Charge injection: no-injection baseline, the datasheet −6 pC typical common-polarity case, and an opposite-polarity ±6 pC differential sensitivity case.
+- ESD341: 0.66 pF typical input capacitance and 100 nA maximum leakage, represented as opposite-polarity current-source stress on the two witness leads.
+- TMUX1136 off leakage (0.5 nA max) represented by a 2 GΩ equivalent resistance at 1 V, and on leakage (2 nA max) represented by a conservative constant 2 nA sink per mux node, plus typical 6 pF off-capacitance and 20 pF on-capacitance lumped parasitics.
+
+The runner retains the 20 µs external control non-overlap used by the original transient. This is a controller stimulus, **not** the TMUX1136 internal break-before-make interval. It writes every deck, raw transient, log, parasitic-summary.json, and parasitic-corners.csv under artifacts/ngspice/channel8/.
+
+### Model limits
+
+- TMUX1136 values are taken from TI datasheet SCDS402B Rev. B. The −6 pC charge-injection value is typical at the datasheet's stated 25°C test condition, not a guaranteed maximum; the differential polarity case is a sensitivity test only.
+- ESD341 leakage is applied as a conservative constant-current stress, not a voltage-dependent TVS model or an IEC 61000-4-2 clamp simulation.
+- The switch capacitances are a lumped approximation, not an extracted internal equivalent circuit. The OPA2320 remains an ideal complementary behavioral source with a small series-output proxy and the schematic's 10 kΩ current-limiting resistors; no vendor macromodel, noise, offset, or output-current qualification is claimed.
+- Source resistance and cable capacitance are scenario values, not measured witness-coil/cable properties. The hot-corner leakage and on-resistance maxima are combined as a deterministic stress envelope, not a statistical yield corner.
+- The measured quantity is analog-network settling after the modeled source transition. It is **not** an ADS131M08 frame-discard count: digital-filter state, DRDY phase, SPI scheduling, and firmware behavior remain outside this deck. Do not set a firmware discard interval from this simulation alone.
+
+The simulation intentionally reports the full envelope without inventing a pass/fail settling limit. Physical witness-coil impedance, cable capacitance, switch transient behavior, and ADC recovery still require measurement.

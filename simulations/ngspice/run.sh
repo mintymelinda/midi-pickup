@@ -9,6 +9,10 @@ ngspice -b -o artifacts/ngspice/vcm-startup.log simulations/ngspice/vcm-startup.
 
 python3 simulations/ngspice/ads131m08/run_ads131m08.py
 python3 simulations/ngspice/ads131m08/run_ads131m08_filter.py
+python3 -m unittest discover -s simulations/ngspice/opa320 -p 'test_*.py' -v
+python3 -m unittest discover -s simulations/ngspice/channel8 -p 'test_*.py' -v
+python3 simulations/ngspice/channel8/run_channel8.py
+python3 simulations/ngspice/channel8/run_parasitic_study.py
 
 python3 simulations/ngspice/check_results.py \
   --input-ac artifacts/ngspice/input-channel-ac.dat \
@@ -31,3 +35,11 @@ test -s artifacts/ngspice/ads131m08/low_power-ac.dat
 test -s artifacts/ngspice/ads131m08/very_low_power-ac.dat
 test -s artifacts/ads131m08-digital-filter/summary.json
 test -s artifacts/ads131m08-digital-filter/frequency-response.csv
+
+test -s artifacts/ngspice/channel8/summary.json
+test -s artifacts/ngspice/channel8/corner-summary.csv
+test -s artifacts/ngspice/channel8/calibration-ac.dat
+test -s artifacts/ngspice/channel8/witness-ac.dat
+test -s artifacts/ngspice/channel8/source-switch-transient.dat
+test -s artifacts/ngspice/channel8/parasitic-summary.json
+test -s artifacts/ngspice/channel8/parasitic-corners.csv

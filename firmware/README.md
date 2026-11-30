@@ -1,22 +1,26 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering, plus a compile-only Teensy 4.0 firmware shell. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, register-command encoding, and auxiliary-source state selection; Teensy 4.0 MCLK1, SPI0 mode-1 DMA, and ADS131M08 startup/configuration are implemented and compile-tested. Startup writes and reads back MODE/CLOCK, synchronizes the converter, discards four settling frames, then enables DRDY DMA capture. The ADC is configured for 32 kSPS in firmware, but no physical ADC/Teensy validation has been performed. The 30-byte/10-word frame validates the always-present output CRC word before decoded samples are delivered. CI does not require physical hardware.
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 24-bit frame contract, seven-string sample array, and separate auxiliary sample.
+- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
+- `include/ads131m08/ads131m08_registers.hpp`: pure register addresses/values, WREG/RREG command encoders, MSB-aligned 24-bit register-word framing, and readback helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
 - `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
-- `src/main.cpp`: compile-only Teensy entry point; intentionally does not configure or clock an ADC.
+- `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable the gated DRDY ISR and 30-byte asynchronous DMA transport. Maintain the M7 data cache and queue raw frames for main-loop decoding.
+- `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
+- `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
 
-The decoder accepts exactly 27 bytes: nine big-endian 24-bit words consisting of one status word followed by ADC channels 0 through 7. It retains the raw status word, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array.
+The decoder accepts exactly 30 bytes: ten big-endian 24-bit words consisting of one status word, ADC channels 0 through 7, and the always-present output CRC word. It retains the raw status and CRC words, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array. The output CRC is validated before decoded samples are delivered; see [design note 010](../hardware/design-notes/010-output-crc-validation.md).
 
-This is the 24-bit data-word framing contract with CRC disabled. It is not a complete SPI transaction driver. The caller must supply one aligned, complete frame. CRC-enabled frames, alternate word lengths, command/response pipeline behavior, register programming, and status-bit interpretation are not implemented. The parser rejects any other byte count rather than silently accepting a truncated or misaligned frame.
+This is the full 30-byte, ten-word frame contract with input CRC disabled. The output CRC word is always present and is validated using the configured CCITT polynomial before decoding. The decoder is a parser; the Teensy SPI driver supplies NULL/WREG/RREG command frames and handles the command/response pipeline. The parser rejects any other byte count rather than silently accepting a truncated or misaligned frame.
 
 ## Buffer contract
 
@@ -26,13 +30,12 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 
 ## Deliberately not implemented yet
 
-- ADS131M08 register configuration, reset/startup sequencing, or synchronization.
-- SPI mode, clock generation, Teensy pin assignment, DMA, or DRDY ISR.
-- CRC verification, timeout recovery, or command/response pipeline handling.
+- Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The firmware startup sequence is implemented but not yet validated against physical hardware.
+- Runtime timeout/recovery policy and command/response pipeline error recovery. Input CRC remains disabled; output CRC verification is implemented in software and still needs physical confirmation.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is now documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). Hardware acquisition remains blocked on implementing and validating the clock/XTAL configuration, SPI mode and timing, reset/DRDY wiring, frame/CRC configuration, and matching KiCad schematic. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). MCLK1, SPI0 DMA, and the checked ADS131M08 register/startup sequence are implemented in firmware; see [design notes 007](../hardware/design-notes/007-teensy4-mclk.md), [008](../hardware/design-notes/008-teensy4-spi-dma.md), and [009](../hardware/design-notes/009-ads131m08-register-startup.md). Physical acquisition performance, signal integrity, Output CRC validation is implemented; physical confirmation remains open.
 
 ## Build and test
 
@@ -80,4 +83,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-This is a planned board-level mapping, not an implemented SPI driver. Firmware currently remains compile-only and does not configure SPI, DRDY, MCLK, or the ADC. The CAD migration must verify the exact physical header orientation and all pin-to-net mappings before the new controller board is treated as electrically checked.
+The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport, performs the ADS131M08 MODE/CLOCK register write/readback and synchronization sequence, and enables DRDY capture only after four complete conversions meet the OSR-128 sinc³ settling interval. This sequence is compile-tested but not bench-validated; physical signal integrity, timing, and exact header orientation still require review.

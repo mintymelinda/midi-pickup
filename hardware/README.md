@@ -77,7 +77,7 @@ Start with PGA gain 1. The Hall signal amplitude, sensor noise, magnetic bias ex
 
 Use the ADS131M08 internal 1.2 V reference initially. REFIN is left unconnected; datasheet revision B removed the previous recommendation for a REFIN decoupling capacitor. If current-detect mode is enabled later, TI prohibits capacitance on REFIN.
 
-The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation.
+The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation. The initial +3V3_A current and ADS131M08 acquisition timing calculations are recorded in [design note 006](design-notes/006-power-and-acquisition-budget.md); the Teensy MCLK1 and SPI0 DMA implementation is documented in [design notes 007](design-notes/007-teensy4-mclk.md) and [008](design-notes/008-teensy4-spi-dma.md). The 32 kSPS ADC power and physical timing still require measurement.
 
 The channel-8 calibration/witness path, TMUX1136 break-before-make selector, symmetric differential input, buffered PWM-derived calibration source, TRRS module detection, and Teensy 4.0 enclosure-control pin map are specified in [design note 005](design-notes/005-channel-8-diagnostics.md). This is the selected circuit architecture for the next CAD capture; the current Rev A schematic still grounds channel 8 and must not be treated as having this circuit implemented.
 
@@ -253,3 +253,7 @@ The controller CAD assigns the accessible primary SPI port rather than SPI1: pin
 The controller schematic and PCB now use two 1×14 socket rows for Teensy 4.0. The ADC nets are assigned to SPI0 pins 10–13; MCLK1, DRDY, and RESET/SYNC remain on pins 23, 2, and 3. The KiCad netlist checker now verifies the connector footprints and exact signal-to-pad mapping and includes mutations for swapped SPI pins and legacy 1×24 footprints. The PCB remains an unrouted placement study; the CAD migration does not establish mechanical fit, signal integrity, or fabrication readiness.
 
 Implementation detail and acceptance criteria are recorded in [design note 004 — Teensy 4.0 controller selection](design-notes/004-teensy-40-controller.md). PJRC references: [Teensy 4.0 product/specifications and pinout](https://www.pjrc.com/store/teensy40.html), [official Teensy pinout reference](https://www.pjrc.com/teensy/pinout.html).
+
+
+The ADS131M08 32 kSPS MODE/CLOCK register setup, reset-ready handshake, readback, SYNC, and settling sequence are documented in [design note 009](design-notes/009-ads131m08-register-startup.md).
+\nThe output CRC contract and validation implementation are documented in [design note 010](design-notes/010-output-crc-validation.md).\n

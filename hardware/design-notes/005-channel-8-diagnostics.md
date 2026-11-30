@@ -1,6 +1,6 @@
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface
 
-**Decision status:** Component-level schematic capture is now present in `hardware/kicad/rev-a-controller.kicad_sch`, with a netlist checker enforcing the selector, buffer, differential filter, calibration, and TRRS connectivity. The PCB placement/routing, analog simulation, jack-specific footprint, ESD selection, and bench validation remain outstanding.
+**Decision status:** The channel-8/UI schematic, six-contact jack, two ESD341 devices, and provisional PCB placement are captured. The exported-netlist checker validates the new physical jack pin numbers and ESD shunts. The PCB remains unrouted; exact enclosure fit, final land-pattern review, analog simulation correlation, and bench validation remain outstanding.
 
 ## 1. Functional partition
 
@@ -55,21 +55,21 @@ The calibration generator is a functional self-test, not a traceable voltage ref
 
 ## 3. TRRS witness-coil interface and module detection
 
-Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The schematic connector J4 is captured with the five logical contacts. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
+Select **Same Sky SJ2-35894D-SMT-TR** (4-conductor TRRS, surface-mount right-angle, tip and ring-1 switch contacts). The D suffix is essential: the B variant has only a tip switch and leaves physical pin 11 not populated. The D variant maps physical pin 10 to tip switch and pin 11 to ring-1 switch. Use physical pin 10 as the independent insertion-detect input; leave pin 11 unconnected unless a later revision assigns it. The jack is now assigned the project-local `MIDI_Pickup:SameSky_SJ2-35894D-SMT` footprint and placed at the board edge. The six SMT pads and two 1.4 mm NPTH locating holes follow the manufacturer-recommended layout dimensions. The insertion axis, board-edge relationship, mechanical keep-out, and enclosure clearance still require a drawing-to-board review before fabrication. Do not substitute the generic TRRS footprint.
 
 Project-specific connector assignment:
 
 | Contact | Signal | Circuit treatment |
 |---|---|---|
-| Tip | WITNESS_P | First floating coil lead |
-| Ring 1 | WITNESS_N | Second floating coil lead |
-| Ring 2 | MODULE_ID | Resistor-coded passive module identification |
-| Sleeve | SHIELD | Cable shield; single-point AGND coupling |
-| Jack detect | JACK_DETECT_N | Independent contact, active low when inserted |
+| Physical pin 2 (Tip) | WITNESS_P | First floating coil lead |
+| Physical pin 3 (Ring 1) | WITNESS_N | Second floating coil lead |
+| Physical pin 4 (Ring 2) | MODULE_ID | Resistor-coded passive module identification |
+| Physical pin 1 (Sleeve) | SHIELD | Cable shield; single-point AGND coupling |
+| Physical pin 10 (Tip switch) | JACK_DETECT_N | Independent contact, active low when inserted; physical pin 11 (Ring-1 switch) is NC |
 
 Initial input protection and identification:
 
-- Provide matched low-capacitance ESD protection footprints for Tip and Ring 1 at the connector, referenced to AGND; select the exact device after reviewing capacitance, clamp voltage, and the expected analog range.
+- Fit one TI ESD341DPLR bidirectional TVS per witness lead, with the protected line at pin 1 and AGND at pin 2, placed immediately at the jack entry and before the matched 1 kΩ series resistors. ESD341 is the 0.66 pF typical, ±3.6 V working-voltage, 30 kV IEC 61000-4-2 contact/air-gap device in 0.6 × 0.3 mm X2SON/DPL. Its specified clamp voltage is much higher than its working voltage; the 1 kΩ series resistors and short, low-inductance ESD return are therefore important. This protects against ESD events, not sustained overvoltage. The witness module must be specified so normal lead-to-ground voltage remains within the ESD device's working range and within the TMUX1136/ADC input limits.
 - Route Tip and Ring 1 through matched 1.0 kΩ series resistors to the TMUX1136 witness-side inputs.
 - The witness coil remains electrically floating. Its differential signal is sensed only through the selected switch and the symmetric 1 MΩ VCM bias network.
 - Connect Sleeve/SHIELD to AGND at one controlled point through 100 Ω in parallel with 1 nF. The 100 Ω path provides a defined DC return for the module-ID resistor while keeping the cable shield connection localized; revisit this bond after enclosure/chassis construction and do not create multiple shield-to-ground paths.
@@ -150,12 +150,11 @@ The analog RC network, source impedance of the physical coil, ADS131M08 digital 
 - Each 10 kΩ / 10 nF PWM reconstruction pole has a nominal 1.59 kHz corner before inter-stage loading. Simulate the cascaded response and carrier rejection; verify PWM frequency and timer resolution on Teensy 4.0.
 
 Before fabrication, complete:
-- PCB footprint placement and schematic-parity review for the new channel-8 components; the TRRS jack footprint is still TBD.
-- ESD part selection and connector-specific pinout verification.
+- KiCad ERC/DRC and schematic-parity review of the newly placed channel-8/UI footprints; the board is still unrouted and the custom jack land pattern needs independent drawing review.
+- Confirm the two ESD341 placements and the low-inductance AGND return geometry; verify the witness module's normal voltage stays within ±3.6 V working voltage.
 - KiCad netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping (now implemented in `check_architecture.py`).
 - ngspice transient/AC analyses for the PWM filter, differential buffer, current-limited outputs, switch resistance/leakage, witness source impedance, and ADC input filter.
 - Worst-case resistor/capacitor tolerance sweeps and supply/temperature corners where models support them.
-- ESD part selection and jack-specific pinout verification.
 - ERC/DRC and PCB placement review, including separation of the high-impedance witness pair from PWM, SPI, and display wiring.
 - Physical tests for calibration amplitude repeatability, source-switch transients, witness-coil hum, magnetic leakage from the seven string pickup, and encoder/OLED noise coupling.
 
@@ -166,3 +165,34 @@ Before fabrication, complete:
 - PJRC, [Teensy 4.0 pinout reference](https://www.pjrc.com/teensy/card10a_rev2_web.pdf)
 - PJRC, [Teensy 4.0 product page](https://www.pjrc.com/store/teensy40.html)
 - Texas Instruments, [ADS131M08 datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf)
+
+
+### Selected connector and protection references
+
+- Same Sky, [SJ2-3589X-SMT datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf), Rev. 1.05 (2024-09-12), especially the D-variant pin table and recommended PCB layout. Selected orderable configuration: SJ2-35894D-SMT-TR.
+- Texas Instruments, [ESD341 datasheet](https://www.ti.com/lit/ds/symlink/esd341.pdf), Rev. A; orderable part ESD341DPLR. One device per witness conductor, connector-side of the series resistor.
+- The ESD clamp model is not included in the present ngspice small-signal deck; only the typical 0.66 pF capacitance is represented. Do not interpret the simulation as IEC 61000-4-2 validation. The ESD341 pin 1 is the protected witness line and pin 2 is AGND; the device is bidirectional.
+
+
+### CAD placement and parity result (2026-11-30)
+
+The controller PCB now carries the channel-8/UI footprints and the selected six-contact Same Sky jack plus two ESD341 devices. KiCad 9 schematic load/netlist export and the architecture checks pass; the exported schematic/PCB parity report is zero. The board net table carries the 76 connected hierarchical nets and 11 isolated unconnected-pad nets. DRC still reports the inherited U1/C8 placement conflict (two shorting errors, one courtyard overlap, two solder-mask bridges), 105 footprint-library mismatch warnings, 55 text-height warnings on the original board, and 227 unrouted/unconnected items. No routing or fabrication-readiness claim is made. The jack's mechanical orientation and enclosure fit still require review against the manufacturer's drawing.
+
+
+## 8. Channel-8 parasitic and settling simulation update
+
+The follow-up runner at simulations/ngspice/channel8/run_parasitic_study.py adds a 54-case transient envelope over three witness source resistances (100 Ω / 1 kΩ / 10 kΩ per lead), three cable-capacitance scenarios (100 pF / 1 nF / 2.2 nF per lead), two TMUX1136 on-resistance points (3.7 Ω typical at 25°C and 9.8 Ω maximum over −40°C to +125°C), and three charge-injection sensitivities (none, common −6 pC, and opposite-polarity ±6 pC).
+
+The model now includes:
+- The two connector-side 1 kΩ witness resistors and the two ADC-side 1 kΩ input resistors.
+- ESD341's 0.66 pF typical capacitance and 100 nA maximum leakage, represented as opposite-polarity current-source stress.
+- TMUX1136 0.5 nA maximum off leakage represented by a 2 GΩ equivalent at 1 V, and 2 nA maximum on leakage represented by a conservative constant current sink per mux node.
+- TMUX1136 typical 6 pF off-capacitance and 20 pF on-capacitance as a lumped parasitic approximation.
+- The calibration path's 10 kΩ output current-limiting resistors and a small output-resistance proxy.
+- The 10 nF differential ADC capacitor, 1 MΩ common-mode bias resistors, and 330 kΩ average differential ADC input load.
+
+The runner emits every generated deck, raw transient, log, a machine-readable parasitic-summary.json, and parasitic-corners.csv. It reports settling relative to the final steady-state value using a 1% band with a 1 mV floor, plus steady-state differential error relative to the nominal 100 mV witness stimulus. It does not impose a new firmware or hardware acceptance limit.
+
+**Evidence boundary:** TMUX1136 charge injection is specified as −6 pC typical under the datasheet's stated 25°C test condition, not as a guaranteed maximum. The opposite-polarity differential case is a sensitivity scenario, not a claim about channel mismatch. ESD341 leakage is a constant-current stress rather than a nonlinear TVS model. Switch capacitances are lumped. The OPA2320 remains behavioral, not vendor-model correlated. Source/cable values are scenarios, not measured coil properties. The external 20 µs control non-overlap is retained from the previous study and is not the switch's internal BBM interval.
+
+These results estimate analog-network settling only. They do not establish an ADC discard count because the ADS131M08 sinc³ state, DRDY phase, SPI scheduling, and firmware source-generation boundary are not included. Bench measurement remains required before setting a fixed discard interval.

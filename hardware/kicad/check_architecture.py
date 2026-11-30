@@ -279,7 +279,14 @@ def inspect_netlist(path: Path) -> dict:
 
     require_component("U4", "TMUX1136DGS")
     require_component("U5", "OPA2320AIDR")
-    require_component("J4", "TRRS WITNESS JACK - FOOTPRINT TBD")
+    require_component("J4", "SJ2-35894D-SMT-TR")
+    require_component("D200", "ESD341DPLR")
+    require_component("D201", "ESD341DPLR")
+    if components["J4"]["footprint"] != "MIDI_Pickup:SameSky_SJ2-35894D-SMT":
+        raise InvariantError("J4 must use the six-contact Same Sky SJ2-35894D-SMT footprint")
+    for ref in ("D200", "D201"):
+        if components[ref]["footprint"] != "MIDI_Pickup:ESD341_X2SON-2":
+            raise InvariantError(f"{ref} must use the ESD341 X2SON-2 footprint")
     require_component("J5", "ENCODER 1")
     require_component("J6", "ENCODER 2")
     require_component("J7", "OLED I2C")
@@ -306,8 +313,8 @@ def inspect_netlist(path: Path) -> dict:
                 f"found {net_by_pin.get(('U5', pin))!r}"
             )
     expected_jack_pins = {
-        "1": "WITNESS_P", "2": "WITNESS_N", "3": "MODULE_ID",
-        "4": "SHIELD", "5": "JACK_DETECT_N",
+        "1": "SHIELD", "2": "WITNESS_P", "3": "WITNESS_N",
+        "4": "MODULE_ID", "10": "JACK_DETECT_N",
     }
     for pin, expected in expected_jack_pins.items():
         if net_by_pin.get(("J4", pin)) != expected:
@@ -315,6 +322,21 @@ def inspect_netlist(path: Path) -> dict:
                 f"TRRS J4 pin {pin} must connect to {expected}, "
                 f"found {net_by_pin.get(('J4', pin))!r}"
             )
+    pin11_net = net_by_pin.get(("J4", "11"))
+    if pin11_net and (
+        not pin11_net.startswith("unconnected-")
+        or len(nodes_by_net.get(pin11_net, [])) != 1
+    ):
+        raise InvariantError(
+            "SJ2-35894D-SMT ring-1 switch pin 11 must be electrically unconnected"
+        )
+    for ref, signal_net in (("D200", "WITNESS_P"), ("D201", "WITNESS_N")):
+        if net_by_pin.get((ref, "1")) != signal_net or net_by_pin.get((ref, "2")) != "AGND":
+            raise InvariantError(
+                f"{ref} must shunt {signal_net} to AGND, found "
+                f"{net_by_pin.get((ref, '1'))!r}/{net_by_pin.get((ref, '2'))!r}"
+            )
+
     expected_control_pins = {
         ("J5", "1"): "ENC1_A_PANEL", ("J5", "2"): "ENC1_B_PANEL",
         ("J5", "3"): "ENC1_SW_PANEL", ("J5", "4"): "AGND",
@@ -398,8 +420,9 @@ def inspect_netlist(path: Path) -> dict:
         "net_count": len(nodes_by_net),
         "limitations": [
             "Checks exported connectivity, not component-value matching or analog performance.",
-            "TRRS jack footprint and connector-specific ESD device remain unselected.",
-            "PCB placement and routing for the channel-8 components are not yet captured.",
+            "The selected Same Sky jack footprint is based on the manufacturer-recommended pad pattern; enclosure/mechanical fit still requires review.",
+            "ESD341 is modeled as a board-level shunt device; IEC clamp behavior and sustained overvoltage are not established by CAD connectivity.",
+            "PCB placement is captured but remains unrouted; fabrication readiness is not established.",
             "PCB is unrouted; this report does not establish fabrication readiness.",
             "Teensy 4.0 connector pin mapping is CAD-checked, not bench-validated.",
         ],

@@ -4,19 +4,21 @@
 
 **Project:** Rev A controller / ADC board  
 **CAD target:** KiCad 9.x  
-**Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
+**Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; the channel-8/UI component footprints are now placed, including the selected six-contact TRRS jack and two ESD devices. Mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
 
 ## Files
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
-- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 55 footprints and the schematic netlist (42 named nets); no copper tracks yet.
+- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
+- [sym-lib-table](sym-lib-table) — project-local symbol library registration.
+- [MIDI.kicad_sym](MIDI.kicad_sym) — shared custom symbols used by the controller and sensor-strip schematics.
 - [MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod](MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod) — project-local sensor-array connector footprint.
 
-The schematic embeds its custom symbol definitions. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
+The controller and sensor-strip schematics embed symbol snapshots that are now backed by the shared project-local MIDI.kicad_sym library. The project symbol table registers the MIDI library for KiCad 9. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
 
 ## Electrical design captured
 
@@ -54,7 +56,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
 - Channel 8 (AIN7P/AIN7N) is now captured as a selectable symmetric differential auxiliary path. TMUX1136 selects either the buffered calibration pair or the external TRRS witness coil; matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and a 10 nF C0G differential capacitor feed the ADC.
 
-The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The connector's exact jack footprint and external ESD device remain unselected. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
+The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The witness connector and protection are now captured in the CAD: Same Sky SJ2-35894D-SMT-TR with six physical contacts (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC), plus two TI ESD341DPLR shunts from the witness leads to AGND. The jack and ESD use project-local footprints. Their placement is provisional pending the manufacturer drawing/enclosure review and CI DRC inspection. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
 - PGA gain 1 is the initial firmware setting.
 - R4 = 10 kΩ pull-up on active-low SYNC/RESET; R5 = 10 kΩ pull-up on active-low CS. Both pull to +3V3_A so the ADC is not left in reset or accidentally selected while the Teensy boots.
@@ -117,27 +119,27 @@ This is a provisional sensor-array interface. It does not lock the final product
 
 ## Initial placement study
 
-- Provisional controller-board outline: 85 mm × 80 mm.
+- Provisional controller-board outline: 184 mm × 104 mm.
 - J1 is on the left edge.
 - The seven input RC networks are grouped between J1 and the ADC.
 - ADS131M08 is adjacent to the input network.
 - LDO and VCM circuitry are grouped in the upper-left analog/power area.
-- Teensy 4.0 1×14 socket rows are placed on the right, with a shortened module-envelope reference rectangle.
+- Teensy 4.0 1×14 socket rows remain in the original controller area; the added channel-8 and UI circuits occupy the expanded right/bottom placement region.
 - Sensor strip, magnets, pole pieces, mounting holes, and final guitar-specific geometry are intentionally not placed.
 
-The 85 mm × 80 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
+The 184 mm × 104 mm outline is a working placement boundary, not a final mechanical dimension. The Teensy module envelope in this placement study has been shortened for the 4.0; it still requires a dimensional fit check against the exact module and socket hardware.
 
 ## Validation status
 
 Programmatic checks performed on the committed CAD text:
 
 - Balanced KiCad S-expressions.
-- 57 controller schematic symbol instances (55 on-board parts plus two non-BOM power flags) and 55 PCB footprints.
+- 59 controller schematic symbol instances (57 on-board parts plus two non-BOM power flags) and 106 PCB footprints.
 - 17 sensor-strip schematic symbol instances (15 on-board parts plus two non-BOM power flags).
 - Unique PCB footprint references and UUIDs.
 - Every PCB footprint has a schematic path.
-- All 168 pad-to-net references resolve to declared board nets.
-- The 42 unique controller schematic labels match the 42 declared PCB nets.
+- All PCB pad-to-net references resolve to the canonical 76 connected schematic nets.
+- The PCB net table contains 76 connected hierarchical schematic nets plus 11 isolated unconnected-pad nets; the KiCad-exported schematic/PCB parity report is zero.
 - Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
 
@@ -167,9 +169,10 @@ The JSON reports, exported controller netlist, and machine-readable architecture
 - J2 and J3 identify the Teensy 4.0 bottom/top rows and both use the standard 1×14 socket footprint.
 - ADC control/data nets are locked to J2.4 (DRDY), J2.5 (RESET/SYNC), J2.12 (CS), J2.13 (MOSI), J2.14 (MISO), J3.4 (MCLK1/CLKIN), and J3.14 (SCK).
 - The checker rejects the legacy 1×24 connector footprint and old SPI1 assignments.
-- The two channel-8 ADC pins remain grounded in the current Rev A CAD baseline. If that changes, CI deliberately fails until the auxiliary schematic and this contract are reviewed together.
+- J4 must use the project-local six-contact Same Sky footprint; D200/D201 must be ESD341DPLR with protected witness lead on pin 1 and AGND on pin 2.
+- Channel 8 is a distinct differential pair selected between calibration and witness sources; the Same Sky SJ2-35894D-SMT physical pad map is enforced (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC).
 
-The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths; it does not yet enforce exact matched component values, analog performance, PCB routing, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
+The summary is labelled `cad_netlist_check`. It validates connectivity and the existence/topology of the Hall-to-ADC passive paths, channel-8 selector/buffer/filter networks, the six-contact jack pinout, and the two ESD shunts; it does not establish analog performance, PCB routing, enclosure fit, or fabrication readiness. Unit tests include intentional netlist mutations to prove the checks reject a shorted differential pair, missing Hall net, and an unreviewed channel-8 change.
 
 Run locally against a KiCad XML export:
 
@@ -185,15 +188,13 @@ python3 -m unittest discover \\
 
 ## Next CAD tasks
 
-1. Open in KiCad 9 and resolve any import/schema issues.
-2. Run ERC and correct all genuine errors; document intentional unused pins.
-3. Confirm footprints against the exact selected orderable packages.
-4. Check OPA320 output isolation and reservoir-capacitor stability.
-5. Verify the ADC input network and all pin-to-net mappings against the datasheet.
-6. Add continuous ground copper and deliberate return routing.
-7. Route the analog input network before the digital SPI/clock connections.
-8. Review the Teensy 4.0 socket pin numbering, pin 13 LED loading, and module/USB mechanical clearance.
-9. Keep the sensor-row geometry open until the target guitar is measured.
+1. Confirm the final manufacturer land patterns for U4, U5, ESD341, and the other fitted parts; the current library reconciliation is a KiCad baseline, not final manufacturer sign-off.
+2. Obtain the enclosure panel/cutout and module/socket dimensions before finalizing J4 orientation, edge setback, insertion clearance, and Teensy USB access.
+3. Select the fabrication house and lock the layer stackup, copper weight, minimum track/space, via dimensions, and edge-clearance rules before routing.
+4. Finish the analog return-path and grounding plan; keep the channel-8 calibration/witness and seven Hall inputs away from noisy digital return currents.
+5. Route the analog input network first, then the ADC clock/SPI and controller/UI signals. Keep DRC report-only until the board is routed and the remaining unconnected count is resolved.
+6. Correlate the OPA320/OPA2320 and channel-8 simulation assumptions against the exact fitted parts, then perform bench noise, calibration, source-switching, and ADC-recovery measurements.
+7. Keep sensor-row geometry open until the target guitar is measured. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
 
 
 ## Latest PR #22 CI evidence
@@ -210,3 +211,59 @@ The report-only design findings are:
 - 188 schematic-parity findings are net-name path conflicts.
 
 The KiCad CLI successfully loaded the migrated schematic and PCB, exported the netlist, and completed the checker. The DRC workflow remains report-only for design violations. A green job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate. The report artifact is attached to [workflow run 92](https://github.com/mintymelinda/midi-pickup/actions/runs/46320464128).
+
+
+## Channel-8/UI placement increment (KiCad 9 CI validated)
+
+The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OPA2320 SOIC-8, two encoder headers and their six RC/pull-up networks, OLED header and pull-ups, Same Sky SJ2-35894D-SMT-TR six-contact jack, and two TI ESD341DPLR shunt footprints. The board outline is expanded to 184 mm × 104 mm to hold the placement study. The jack footprint uses the six physical contact numbers and two 1.4 mm non-plated locating holes shown in the manufacturer drawing. The board is still unrouted. KiCad 9 schematic load/netlist export, architecture invariants, and all 15 architecture tests pass. The schematic/PCB parity report has zero findings. DRC is report-only and currently records 5 inherited U1/C8 errors, 160 warnings (105 footprint-library mismatches and 55 original-board text-height warnings), and 227 unrouted/unconnected items. The board remains a placement study, not fabrication-ready.
+
+
+## U1/C8 placement correction (current CAD increment)
+
+The inherited U1/C8 conflict was corrected by moving C8 from (49.0, 42.0) mm to (50.5, 37.5) mm. The KiCad 9 DRC report on PR #27 confirms that both shorts, the courtyard overlap, and both solder-mask bridge findings are gone: zero DRC errors and zero schematic-parity findings. The capacitor remains on the existing nets; no schematic, component value, or pad-net assignment changed.
+
+The report still contains 105 lib_footprint_mismatch warnings and 55 text-height warnings; neither category is suppressed or reclassified. The 227 unrouted/unconnected items remain. The library mismatches require a separate reconciliation pass against the exact KiCad 9 standard-library definitions, preserving each footprint's pad numbering, net assignment, and placement. The board remains unrouted and is not fabrication-ready.
+
+
+## KiCad 9 footprint-library reconciliation
+
+The controller board's 106 cached footprint instances were refreshed against the KiCad 9.0.9 footprint library snapshot (KiCad/kicad-footprints commit `2b941bf1`) and the checked-in `MIDI_Pickup.pretty` project library. Each numbered pad retained its existing net assignment and pad number; all 106 references, values, placements, rotations, and schematic instance paths were preserved. Per-instance footprint UUIDs were regenerated to remain unique.
+
+The update intentionally adopts the KiCad library land patterns where the cached board copies differed:
+
+- C0805 footprints now use the KiCad 9.0.9 nominal 0805 pads (1.00 x 1.45 mm at x = +/-0.95 mm), replacing the smaller custom 1.00 x 1.20 mm pads at x = +/-1.00 mm.
+- C1206 footprints use the KiCad 9.0.9 corner-radius ratio (0.217391) rather than the previous 0.25.
+- U4's VSSOP-10 pads and U5's SOIC-8 pads now use the KiCad 9.0.9 package land patterns rather than the undersized cached pad geometry. These package land patterns still require final comparison with the exact fitted-part manufacturer recommendations before fabrication.
+- J4 now includes both 1.4 mm NPTH locating holes from the checked-in Same Sky footprint library; the previous board cache had only the six numbered electrical pads.
+
+The two ESD341 footprints, 2x10 socket, and all standard library references are synchronized with their registered definitions. This change does not route the board or establish enclosure clearance. KiCad 9 ERC/DRC and schematic parity must pass on this revision; any new copper, mask, courtyard, or mechanical findings are to be resolved rather than suppressed.
+
+
+## J4 manufacturer-layout and edge-orientation review
+
+The controlling mechanical reference is the current Same Sky SJ2-3589X-SMT datasheet (revision 1.05, 2024-09-12), not the older 2019 CUI drawing: [Same Sky datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf). The 2024 recommended PCB layout specifies two pad columns 8.8 mm apart, three terminal rows on 5.50 mm pitch, six numbered solder pads, and two Ø1.4 mm locating holes on the centerline. It calls out 2.0 × 1.5 mm pads for terminals 1/4 and 1.6 × 1.5 mm pads for terminals 2/3/10/11. The project-local J4 footprint uses columns at X=±4.4 mm, rows at Y=-5.475/0.025/5.525 mm, and locating holes at X=0, Y=±2.75 mm. Terminal numbering is consistent with the D variant: 1=sleeve, 2=tip, 3=ring 1, 4=ring 2, 10=tip switch, 11=ring-1 switch.
+
+The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, J4.4=MODULE_ID, J4.10=JACK_DETECT_N, and J4.11=NC. The D-variant ring-1 switch on pin 11 is intentionally unconnected.
+
+**Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
+
+
+## Current KiCad 9.0.9 CI report (PR #35)
+
+Workflow run [46341405693](https://github.com/mintymelinda/midi-pickup/actions/runs/46341405693) on the schematic connection-grid cleanup reports:
+
+- Controller ERC: zero violations.
+- Sensor-strip ERC: zero violations.
+- Controller PCB DRC: zero rule violations and zero schematic/PCB parity findings.
+- Controller PCB: 227 unconnected items remain because the board is still unrouted; these are not evidence of a routed or fabrication-ready design.
+- All 21 KiCad architecture/CAD unit tests pass, including the new connection-grid and live-signal no-connect checks.
+- The 108 controller and 17 sensor-strip symbol-pin endpoint-off-grid warnings from the PR #33 baseline are cleared.
+
+The 50 mil (1.27 mm) cleanup aligns 100 controller and 17 sensor-strip symbol origins, plus the associated global schematic geometry and symbol fields. Maximum coordinate movement is 0.63 mm. No library symbol pin definitions, component values, references, or intended net labels were changed. KiCad's refreshed ERC also exposed two stale no-connect markers sitting on the live J3.7 CAL_PWM and J3.10 AUX_SOURCE_SEL pins; those markers were removed, while the netlist architecture checks continue to pass.
+
+The controller board remains unrouted and is not fabrication-ready. Keep DRC report-only until routing is complete and the remaining unconnected items are resolved. J4 edge orientation, enclosure access, exact fitted-part land-pattern review, fabrication stackup, and final guitar-specific sensor geometry remain open.
+
+
+## Power and acquisition timing budget
+
+The first-pass load and timing calculations are captured in [design note 006](../design-notes/006-power-and-acquisition-budget.md) and reproduced by [power_timing_budget.py](power_timing_budget.py). The 48.039 mA +3V3_A subtotal uses ADS131M08 4 kSPS current-test data; it is explicitly not a 32 kSPS active-SPI maximum. The same report calculates the 27-byte frame's idealized SPI occupancy and documents the still-unmeasured Teensy clock/DMA/DRDY path.
