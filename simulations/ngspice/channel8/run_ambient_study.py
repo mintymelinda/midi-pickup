@@ -104,8 +104,7 @@ quit
 
 def full_deck(path: pathlib.Path, *, supply: float, hall_l: float,
               hall_r: float, zl: float, zr: float, ron: float,
-              mode: str, transient: bool = False,
-              ac: bool = False) -> pathlib.Path:
+              mode: str, transient: bool = False) -> pathlib.Path:
     raw = path.with_suffix(".dat")
     vcm = supply/2
     if transient:
@@ -134,22 +133,6 @@ wrdata {raw.as_posix()} v(adcp) v(adcn) vdiff vcm_adc
 quit
 .endc
 """
-    elif ac:
-        if mode != "ambient":
-            raise ValueError("AC sweep is defined for the ambient source")
-        control = """VAUX_AMBIENT_SEL aux_ambient_sel 0 DC 0
-VAUX_SOURCE_SEL aux_source_sel 0 DC 3.3
-"""
-        analysis = f""".ac dec 100 1 100k
-.control
-set wr_singlescale
-set wr_vecnames
-run
-let gain_db = db(v(adcp)-v(adcn))
-wrdata {raw.as_posix()} gain_db
-quit
-.endc
-"""
     else:
         if mode not in {"calibration", "witness", "ambient"}:
             raise ValueError(f"Unknown static mode {mode}")
@@ -170,14 +153,13 @@ quit
 .endc
 """
 
-    ac_suffix = " AC 1" if ac else ""
     path.write_text(f"""* Rev A nine-sensor ambient / three-source AIN7 path.
 * Switches and VCM are behavioral/ideal; see ambient-summary.json.
 .param RON={ron:.12g}
 VAVDD avdd 0 DC {supply:.12g}
 VVCM cm 0 DC {vcm:.12g}
-VHAL_L hall_l_src 0 DC {hall_l:.12g}{ac_suffix}
-VHAL_R hall_r_src 0 DC {hall_r:.12g}{ac_suffix}
+VHAL_L hall_l_src 0 DC {hall_l:.12g}
+VHAL_R hall_r_src 0 DC {hall_r:.12g}
 RHAL_L hall_l_src hall_l {max(zl, SPICE_MIN_R):.12g}
 R100 hall_l hall_ambient {RAVG:.12g}
 RHAL_R hall_r_src hall_r {max(zr, SPICE_MIN_R):.12g}
@@ -219,6 +201,40 @@ C200 adcp adcn {CDIFF:.12g}
 RADC adcp adcn {RADC:.12g}
 {control}
 {analysis}
+.end
+""", encoding="utf-8")
+    return path
+
+
+def ambient_ac_deck(path: pathlib.Path, source_z: float,
+                    ron: float) -> pathlib.Path:
+    """AC model of the ambient-selected path with U6 on-resistance explicit."""
+    raw = path.with_suffix(".dat")
+    path.write_text(f"""* Ambient-selected small-signal path; U6 on switches are Ron.
+VVCM cm 0 DC 1.65 AC 0
+VHAL_L hall_l_src 0 DC 1.65 AC 1
+VHAL_R hall_r_src 0 DC 1.65 AC 1
+RHAL_L hall_l_src hall_l {max(source_z, SPICE_MIN_R):.12g}
+R100 hall_l hall_ambient {RAVG:.12g}
+RHAL_R hall_r_src hall_r {max(source_z, SPICE_MIN_R):.12g}
+R101 hall_r hall_ambient {RAVG:.12g}
+R_U6P hall_ambient aux_mux_p {ron:.12g}
+R_U6N cm aux_mux_n {ron:.12g}
+R200 aux_mux_p adcp {RSER:.12g}
+R201 aux_mux_n adcn {RSER:.12g}
+R202 adcp cm {RBIAS:.12g}
+R203 adcn cm {RBIAS:.12g}
+C200 adcp adcn {CDIFF:.12g}
+RADC adcp adcn {RADC:.12g}
+.ac dec 100 1 100k
+.control
+set wr_singlescale
+set wr_vecnames
+run
+let gain_db = db(v(adcp)-v(adcn))
+wrdata {raw.as_posix()} gain_db
+quit
+.endc
 .end
 """, encoding="utf-8")
     return path
@@ -302,9 +318,7 @@ def average_sweep() -> list[dict]:
 def ac_sweep() -> tuple[list[dict],list]:
     results,plots=[],[]
     for z,ron in itertools.product((0.0,100.0,1_000.0,10_000.0),RON_CORNERS):
-        deck=full_deck(DECKS/f"ambient-ac-z{z:g}-ron{ron:g}.cir",
-                       supply=3.3,hall_l=1.65,hall_r=1.65,zl=z,zr=z,
-                       ron=ron,mode="ambient",ac=True)
+        deck=ambient_ac_deck(DECKS/f"ambient-ac-z{z:g}-ron{ron:g}.cir",z,ron)
         execute(deck)
         raw=read_numeric(deck.with_suffix(".dat"))
         points=[(r[0],r[-1]) for r in raw if r[0]>0]
@@ -392,6 +406,8 @@ def main() -> None:
         "nominal_thevenin_is_5kohm":abs(r_thevenin(0,0)-5_000)<1e-9,
         "ngspice_average_matches_analytic_within_1uv":average_error<1e-6,
         "all_ac_cases_have_3db_corner":all(v is not None for v in fc),
+        "ambient_ac_midband_path_is_connected":all(-1.0 < r["gain_at_100hz_db"] < 0.1 for r in ac),
+        "ambient_ac_corner_is_in_expected_khz_band":all(500 < v < 10_000 for v in fc),
         "all_mux_transitions_settle":all(v is not None for v in settle),
         "all_absolute_ain_voltages_within_datasheet_range":all(r["absolute_input_range_ok"] for r in headroom),
         "hall_full_linear_output_range_exceeds_adc_fsr":all(not r["differential_full_scale_ok"] for r in headroom if r["case"]!="quiescent"),
