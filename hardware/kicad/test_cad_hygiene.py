@@ -15,7 +15,7 @@ class CadHygieneTests(unittest.TestCase):
         start = board.index('(property "Reference" "C100"')
         end = board.index('(property "Value" "1.0uF"', start)
         reference = board[start:end]
-        self.assertIn("(at 1.5 -1.68 0)", reference)
+        self.assertIn("(at 0 2 0)", reference)
 
 
 if __name__ == "__main__":
