@@ -6,6 +6,8 @@ import unittest
 
 PCB = Path(__file__).with_name("rev-a-sensor-strip.kicad_pcb")
 CONTROLLER_PCB = Path(__file__).with_name("rev-a-controller.kicad_pcb")
+SCHEMATIC = Path(__file__).with_name("rev-a-sensor-strip.kicad_sch")
+CONTROLLER_SCHEMATIC = Path(__file__).with_name("rev-a-controller.kicad_sch")
 
 def footprint_blocks(source: str) -> dict[str, str]:
     blocks: dict[str, str] = {}
@@ -47,12 +49,20 @@ class SensorStripPcbTests(unittest.TestCase):
         cls.controller_footprints = footprint_blocks(
             CONTROLLER_PCB.read_text(encoding="utf-8")
         )
+        cls.schematic = SCHEMATIC.read_text(encoding="utf-8")
+        cls.controller_schematic = CONTROLLER_SCHEMATIC.read_text(encoding="utf-8")
 
     def test_exactly_eight_hall_sensors_and_eight_bypass_caps_exist(self) -> None:
         self.assertEqual({f"U_H{i}" for i in range(1, 9)},
                          {ref for ref in self.footprints if re.fullmatch(r"U_H[1-8]", ref)})
         self.assertEqual({f"C{100+i}" for i in range(8)},
                          {ref for ref in self.footprints if re.fullmatch(r"C10[0-7]", ref)})
+
+    def test_schematic_contains_eight_sensor_and_bypass_instances(self) -> None:
+        self.assertEqual(8, sum(f'"Reference" "U_H{i}"' in self.schematic for i in range(1, 9)))
+        self.assertEqual(8, sum(f'"Reference" "C{100+i}"' in self.schematic for i in range(8)))
+        self.assertIn('(label "HALL_8" (at 212.09 140.97', self.schematic)
+        self.assertIn('(label "HALL_8" (at 46.99 176.53', self.controller_schematic)
 
     def test_sensor_power_output_and_ground_pads_match_schematic(self) -> None:
         outputs = ["HALL_HE", "HALL_B", "HALL_G", "HALL_D",
@@ -102,6 +112,7 @@ class SensorStripPcbTests(unittest.TestCase):
     def test_board_is_unrouted_and_has_eight_channel_outline(self) -> None:
         self.assertNotIn("(segment ", self.source)
         self.assertIn('(gr_rect (start 0 0) (end 87.4 20)', self.source)
+        self.assertIn("10.2mm PITCH FIXED", self.source)
         self.assertNotIn("LEMO", self.source)
         self.assertNotIn("19-pin", self.source)
 
