@@ -39,7 +39,7 @@ This matches the controller schematic: each Hall signal is AC-coupled to the pos
 5. Send the MODE/CLOCK WREG frame, then a NULL frame to clock out and verify the WREG acknowledgement.
 6. Read MODE and CLOCK back individually with RREG/NULL pairs. Read STATUS and confirm the reset flag is clear.
 7. Pulse RESET/SYNC low for 1 µs. This is within the SYNC pulse range (1–2047 CLKIN periods), not the full-reset range; it resynchronizes the digital filters and clears the two-sample FIFO.
-8. Read and discard three complete conversions after synchronization, then attach the falling-edge DRDY capture interrupt. The ISR only records a timestamp/pending flag; the main loop starts the asynchronous DMA transfer.
+8. Read and discard four complete conversions after synchronization, then attach the falling-edge DRDY capture interrupt. The ISR only records a timestamp/pending flag; the main loop starts the asynchronous DMA transfer.
 
 Any SPI-ready, DRDY, acknowledgement, or readback failure raises CS, disables DRDY capture, reasserts RESET low, and reports a distinct startup result. The application does not expose samples from a partially configured converter.
 
@@ -53,7 +53,7 @@ Register words and command/response words contain 16 meaningful bits MSB-aligned
 
 ## 5. Settling and runtime queue
 
-The SYNC pulse clears the converter's two-sample output FIFO and re-synchronizes the digital filters. Firmware discards three complete conversions before exposing frames to the normal DMA queue. The runtime queue has eight storage slots and seven usable frames, equivalent to 218.75 µs of backlog at 32 kSPS. This depth remains provisional until measured under physical worst-case processing load.
+The SYNC pulse clears the converter's two-sample output FIFO and re-synchronizes the digital filters. TI datasheet SBAS950B Table 8-3 specifies 856 CLKIN cycles of sinc³ settling at OSR=128. With 8.192 MHz CLKIN and 32 kSPS, each output period is 256 CLKIN cycles; 856/256 = 3.34375 periods. Firmware therefore reads and discards four complete conversions before exposing frames to the normal DMA queue. This is a datasheet-derived minimum for the digital filter, not a measured analog channel-8 source-switch settling interval. The runtime queue has eight storage slots and seven usable frames, equivalent to 218.75 µs of backlog at 32 kSPS. This depth remains provisional until measured under physical worst-case processing load.
 
 At 16 MHz SPI, a 30-byte frame requires 240 SCLKs and 15.0 µs ideal wire time. Including the 41 ns CS allowance, the idealized transaction is 15.041 µs, or 48.13% of a 31.25 µs sample period. Software latency, DMA setup, ISR latency, and physical signal integrity are not included in this idealized budget.
 
