@@ -1,6 +1,6 @@
 # Design note 008 — Teensy 4.0 SPI0 DMA frame transport
 
-**Status:** Register-level SPI0/DMA transport and a gated DRDY ISR hook are implemented and compile-tested in the pinned Teensy 4.0 PlatformIO target. The DRDY interrupt is not attached until the ADC register/startup sequence is complete. The ADS131M08 remains held in reset. No physical ADC frame, signal-integrity, or overrun test has been performed.
+**Status:** Register-level SPI0/DMA transport and the ADS131M08 register/startup sequence are implemented and compile-tested in the pinned Teensy 4.0 PlatformIO target. Startup verifies MODE/CLOCK readback, synchronizes the filters, discards four settling frames, then attaches DRDY capture. The ADC is configured for 32 kSPS in firmware; no physical ADC frame, signal-integrity, or overrun test has been performed.
 
 ## 1. SPI configuration
 
@@ -39,14 +39,14 @@ The queue producer is the DMA-completion callback; the consumer is the main loop
 
 ## 5. Safe startup boundary
 
-MCLK1 is enabled first. Firmware then initializes SPI0/DMA while ADC RESET/SYNC is still held low and CS is high. The DRDY capture hook is not attached yet; the explicit enableDrdyCapture() call is reserved for after register configuration. No ADC registers are configured and RESET is not released in this increment.
+After SPI/DMA initialization, startup holds RESET low for 300 µs, attaches a rising-edge DRDY readiness interrupt, and releases RESET. Once the DRDY low-to-high SPI-ready edge is observed, firmware writes MODE=0x0110 and CLOCK=0xFF82, verifies the WREG acknowledgement and both RREG readbacks, checks STATUS, pulses SYNC for 1 µs, discards four frames, and calls enableDrdyCapture(). Any timeout or mismatch reasserts RESET low.
 
 ## 6. Validation and open items
 
 - Host tests validate the SPI plan, 30-byte/10-word frame sizing, trailing output-CRC preservation, 32-byte cache-line buffer, seven-frame queue capacity, and raw-frame queue metadata preservation.
 - PlatformIO compiles the Teensy 4.0 SPI/DMA implementation; firmware, hardware, and synthetic pitch workflows remain unchanged and green.
-- Physical validation must verify SCK/MOSI/MISO/CS timing, MCLK frequency and duty cycle, DRDY-to-SPI-start latency, DMA completion timing, and queue/overrun counters under a real 32 kSPS ADC stream.
-- ADC register setup, CRC selection, RESET/SYNC release, status-word validation, and live acquisition are separate next-stage work.
+- Physical validation must verify SCK/MOSI/MISO/CS timing, MCLK frequency and duty cycle, the reset-ready edge, register readback, DRDY-to-SPI-start latency, DMA completion timing, and queue/overrun counters under a real 32 kSPS ADC stream.
+- Output CRC verification, timeout recovery, and status-word/error handling remain open. Input CRC is disabled and the output CRC word is captured but not validated.
 
 ## 7. References
 

@@ -67,7 +67,7 @@ At DVDD from 2.7 V to 3.6 V, TI specifies a 40 ns minimum SCLK period (25 MHz ma
 
 The 25 MHz case is the ADS131M08 timing ceiling, not a selected or bench-verified Teensy SPI setting. These figures are idealized bus occupancy only. They exclude driver gaps, DMA setup, interrupt latency, chip-select GPIO overhead beyond the datasheet minima, and signal-integrity constraints. The time remaining before the next sample is not a CPU-processing budget.
 
-The datasheet SPI mode is CPOL=0, CPHA=1. The firmware configures nominal MCLK1 through PLL4/SAI1 and a 16 MHz SPI0 mode-1 asynchronous DMA transport. The DRDY ISR hook is implemented but deliberately not attached until ADC register setup is complete. Physical frequency/duty/jitter, signal integrity, DRDY-to-DMA latency, and overrun behavior still require scope validation. The ADC remains held in reset pending register/CRC setup.
+The datasheet SPI mode is CPOL=0, CPHA=1. Firmware configures nominal MCLK1 through PLL4/SAI1 and a 16 MHz SPI0 mode-1 asynchronous DMA transport. Startup waits for the DRDY SPI-ready edge, configures MODE=0x0110 and CLOCK=0xFF82, verifies readback, synchronizes, discards four settling frames, and then enables the DRDY ISR. Physical frequency/duty/jitter, signal integrity, DRDY-to-DMA latency, and overrun behavior still require scope validation.
 
 ## 5. Filter delay, reset, and buffering
 
@@ -77,7 +77,7 @@ The ADS131M08 sinc³ group delay is:
 t_g=\frac{3(128-1)}{2(4.096\,\text{MHz})}=46.5088\ \mu s
 \]
 
-The ADS131M08 reset pulse requirement is 2048 CLKIN cycles, or 250 µs at 8.192 MHz. The datasheet's typical power-on-reset interval is also 250 µs. Firmware currently holds RESET low while starting MCLK1 and prewarming SPI DMA. Releasing RESET, detecting the required DRDY rising-edge readiness transition, configuring registers, and enabling falling-edge data capture are still unimplemented.
+The ADS131M08 reset pulse requirement is 2048 CLKIN cycles, or 250 µs at 8.192 MHz. The datasheet's typical power-on-reset interval is also 250 µs. Firmware holds RESET low while starting MCLK1 and prewarming SPI DMA, then asserts RESET for 300 µs, waits for the DRDY low-to-high SPI-ready transition, writes MODE=0x0110 and CLOCK=0xFF82, verifies WREG acknowledgement and register readback, pulses SYNC for 1 µs, discards four settling frames, and only then enables falling-edge DRDY DMA capture. See [design note 009](009-ads131m08-register-startup.md).
 
 The host unit test still uses a four-slot example queue (three usable frames, 93.75 µs at 32 kSPS). The first Teensy DMA transport uses an eight-slot raw-frame queue (seven usable frames, 218.75 µs at 32 kSPS) as a provisional service buffer. This depth is not validated until worst-case consumer stalls and queue overruns are measured on hardware.
 
@@ -86,7 +86,7 @@ The host unit test still uses a four-slot example queue (three usable frames, 93
 1. Measure +3V3_A current with all seven sensors, the ADS131M08 in 32 kSPS high-resolution mode, active SPI, both amplifiers, and the external OLED/module attached.
 2. Measure TPS7A2033PDBVR temperature on the actual PCB at worst-case ambient and USB input.
 3. Scope-verify the implemented Teensy 4.0 MCLK1 output at 8.192 MHz for frequency, duty cycle, jitter, and startup ordering.
-4. Validate the implemented SPI mode 1 (CPOL=0, CPHA=1), asynchronous DMA, and 30-byte/10-word frame on hardware. Input CRC is disabled but the output CRC word is always present; configure registers before enabling DRDY capture.
+4. Scope-validate the implemented SPI mode 1 (CPOL=0, CPHA=1), asynchronous DMA, 30-byte/10-word frame, register readback, and DRDY startup on hardware. Input CRC is disabled but the output CRC word is always present and not yet validated.
 5. Measure DRDY-to-complete-frame latency, missed-frame/overrun behavior, and worst-case seven-channel processing time on the actual Teensy 4.0.
 6. Revisit the queue depth after measured processing and interrupt stalls are available.
 
