@@ -14,9 +14,11 @@
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — seven DRV5055A2 sensors, seven local bypass capacitors, and the matching 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
 - [fp-lib-table](fp-lib-table) — project-local footprint library registration.
+- [sym-lib-table](sym-lib-table) — project-local symbol library registration.
+- [MIDI.kicad_sym](MIDI.kicad_sym) — shared custom symbols used by the controller and sensor-strip schematics.
 - [MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod](MIDI_Pickup.pretty/PinSocket_2x10_P2.54mm.kicad_mod) — project-local sensor-array connector footprint.
 
-The schematic embeds its custom symbol definitions. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
+The controller and sensor-strip schematics embed symbol snapshots that are now backed by the shared project-local MIDI.kicad_sym library. The project symbol table registers the MIDI library for KiCad 9. Standard passive, SOT-23-5, LQFP-32, and Teensy socket footprints use the standard KiCad footprint libraries. J1 uses the project-local footprint so its pin-1 orientation matches the schematic.
 
 ## Electrical design captured
 
