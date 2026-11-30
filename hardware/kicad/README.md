@@ -223,3 +223,12 @@ The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OP
 The inherited U1/C8 conflict was corrected by moving C8 from (49.0, 42.0) mm to (50.5, 37.5) mm. The KiCad 9 DRC report on PR #27 confirms that both shorts, the courtyard overlap, and both solder-mask bridge findings are gone: zero DRC errors and zero schematic-parity findings. The capacitor remains on the existing nets; no schematic, component value, or pad-net assignment changed.
 
 The report still contains 105 lib_footprint_mismatch warnings and 55 text-height warnings; neither category is suppressed or reclassified. The 227 unrouted/unconnected items remain. The library mismatches require a separate reconciliation pass against the exact KiCad 9 standard-library definitions, preserving each footprint's pad numbering, net assignment, and placement. The board remains unrouted and is not fabrication-ready.
+
+
+## Footprint library reconciliation
+
+The controller board now uses a project-local `MIDI_Pickup_Frozen.pretty` library for ten standard footprint families that were embedded on the board but no longer matched the KiCad 9.0.9 standard-library copies. The frozen definitions are generated from the exact board-embedded footprints used by the existing placements. This intentionally preserves their as-used pad locations, dimensions, shapes, drill sizes, and numbering rather than silently importing changed upstream geometries. All affected board instances reference the frozen project library, making the board reproducible without depending on a workstation's global footprint-library revision.
+
+The Same Sky SJ2-35894D-SMT board instance was brought back into parity with the project-local `MIDI_Pickup` footprint: the two 1.4 mm NPTH locating holes are now present in the board instance, and the six numbered SMT pads retain their established pin mapping. The ESD341 board instances were reconciled with the project-local definition without changing their pad geometry or net assignments.
+
+The frozen library is not a claim that these historical footprints are manufacturer-validated. In particular, package pad dimensions for the VSSOP-10 and SOIC-8, and the 0805/1206 passives, remain subject to datasheet/package-land-pattern review before fabrication. The library mismatch warnings must be confirmed cleared by the KiCad 9.0.9 CI DRC report; no warnings are suppressed. The board remains unrouted and is not fabrication-ready.
