@@ -14,20 +14,14 @@ def footprint_blocks(source: str) -> dict[str, str]:
         start = match.start()
         depth = 0
         quoted = False
-        escaped = False
         for index in range(start, len(source)):
             char = source[index]
-            if quoted:
-                if escaped:
-                    escaped = False
-                elif char == "\\\\":
-                    escaped = True
-                elif char == '"':
-                    quoted = False
-                continue
             if char == '"':
-                quoted = True
-            elif char == "(":
+                quoted = not quoted
+                continue
+            if quoted:
+                continue
+            if char == "(":
                 depth += 1
             elif char == ")":
                 depth -= 1
