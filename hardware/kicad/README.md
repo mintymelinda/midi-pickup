@@ -223,3 +223,17 @@ The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OP
 The inherited U1/C8 conflict was corrected by moving C8 from (49.0, 42.0) mm to (50.5, 37.5) mm. The KiCad 9 DRC report on PR #27 confirms that both shorts, the courtyard overlap, and both solder-mask bridge findings are gone: zero DRC errors and zero schematic-parity findings. The capacitor remains on the existing nets; no schematic, component value, or pad-net assignment changed.
 
 The report still contains 105 lib_footprint_mismatch warnings and 55 text-height warnings; neither category is suppressed or reclassified. The 227 unrouted/unconnected items remain. The library mismatches require a separate reconciliation pass against the exact KiCad 9 standard-library definitions, preserving each footprint's pad numbering, net assignment, and placement. The board remains unrouted and is not fabrication-ready.
+
+
+## KiCad 9 footprint-library reconciliation
+
+The controller board's 106 cached footprint instances were refreshed against the KiCad 9.0.9 footprint library snapshot (KiCad/kicad-footprints commit `2b941bf1`) and the checked-in `MIDI_Pickup.pretty` project library. Each numbered pad retained its existing net assignment and pad number; all 106 references, values, placements, rotations, and schematic instance paths were preserved. Per-instance footprint UUIDs were regenerated to remain unique.
+
+The update intentionally adopts the KiCad library land patterns where the cached board copies differed:
+
+- C0805 footprints now use the KiCad 9.0.9 nominal 0805 pads (1.00 x 1.45 mm at x = +/-0.95 mm), replacing the smaller custom 1.00 x 1.20 mm pads at x = +/-1.00 mm.
+- C1206 footprints use the KiCad 9.0.9 corner-radius ratio (0.217391) rather than the previous 0.25.
+- U4's VSSOP-10 pads and U5's SOIC-8 pads now use the KiCad 9.0.9 package land patterns rather than the undersized cached pad geometry. These package land patterns still require final comparison with the exact fitted-part manufacturer recommendations before fabrication.
+- J4 now includes both 1.4 mm NPTH locating holes from the checked-in Same Sky footprint library; the previous board cache had only the six numbered electrical pads.
+
+The two ESD341 footprints, 2x10 socket, and all standard library references are synchronized with their registered definitions. This change does not route the board or establish enclosure clearance. KiCad 9 ERC/DRC and schematic parity must pass on this revision; any new copper, mask, courtyard, or mechanical findings are to be resolved rather than suppressed.
