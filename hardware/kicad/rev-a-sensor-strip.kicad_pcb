@@ -249,7 +249,7 @@
  )
 
 
- (footprint "MIDI_Pickup:PinSocket_2x10_P2.54mm"
+ (footprint "MIDI_Pickup:SensorStripHeader_2x10"
   (version 20241229)
   (generator "pcbnew")
   (layer "F.Cu")
