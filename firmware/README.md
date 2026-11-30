@@ -121,3 +121,24 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC CLKIN | 23 | MCLK1 |
 
 The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport, performs the ADS131M08 MODE/CLOCK register write/readback and synchronization sequence, and enables DRDY capture only after four complete conversions meet the OSR-128 sinc³ settling interval. This sequence is compile-tested but not bench-validated; physical signal integrity, timing, and exact header orientation still require review.
+
+
+## Independently owned LPSPI4 DMA prototype
+
+`OwnedSpiDmaTransport` is an isolated Teensy 4.0 prototype; it is **not wired into the active acquisition driver**. It reserves its own TX and RX `DMAChannel` instances and programs the LPSPI4 TDR/RDR DMA descriptors directly. It uses the Teensy SPI library only for the established pin mux, clock-root, and SPISettings configuration; it does not call `SPI.transfer()` or use SPIClass's private DMA channels.
+
+The prototype requires 32-byte-aligned TX/RX buffers and retains both pointers from `start()` until `takeCompleted()` or a successful `abortAndReinitialize()`. Completion requires both DMA channels to report complete and LPSPI4's master-busy flag to clear. The RX DMA ISR only records completion; main-context `service()` finalizes the transfer.
+
+Abort/recovery uses the same host-tested ordered sequence:
+1. Mask and clear the completion interrupt.
+2. Disable LPSPI DMA requests and both DMAMUX routes.
+3. Disable both DMA channels and wait (bounded, wrap-safe) for both TCD ACTIVE bits to clear.
+4. Clear DMA interrupt, completion, and error state.
+5. Reset/reinitialize LPSPI4 and its mode/clock configuration.
+6. Clear peripheral FIFOs/status, rebuild both TCD descriptors, and restore the RX completion interrupt.
+
+If either DMA channel cannot be proven inactive, or peripheral reset fails, the transport stays Faulted and retains buffer ownership. It will not accept another transfer or permit the caller to recycle those buffers. Successful recovery increments a generation token so stale completion tokens cannot acknowledge a later transfer.
+
+**Integration boundary:** this prototype and the existing SPIClass-backed driver must never own SPI0 concurrently. The active driver remains unchanged until the prototype passes the Teensy compile, host recovery-sequence tests, code review, and later target fault-injection tests. The prototype does not yet recover/resynchronize the ADS131M08 command pipeline; callers must keep ADC RESET asserted and rerun the full checked register/SYNC/four-frame startup sequence before enabling DRDY.
+
+**Evidence boundary:** host tests verify operation ordering and fail-closed branches. The PlatformIO Teensy build verifies API/register compatibility only. DMA cancellation latency, LPSPI reset behavior under active bus faults, callback races, and buffer safety still require target-side tests on a Teensy 4.0. No physical recovery claim is made.
