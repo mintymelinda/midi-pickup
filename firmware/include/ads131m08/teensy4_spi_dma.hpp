@@ -17,6 +17,12 @@ struct RawAdcFrame {
 
 static_assert(std::is_trivially_copyable<RawAdcFrame>::value);
 
+enum class AdcStartupResult : std::uint8_t {
+    Ready, SpiNotStarted, SpiReadyTimeout, DrdyTimeout, WriteAckMismatch,
+    ModeReadbackMismatch, ClockReadbackMismatch, ResetFlagStillSet,
+    DrdyCaptureEnableFailed
+};
+
 enum class SpiDmaStartResult : std::uint8_t {
     Ready,
     AlreadyStarted,
@@ -34,11 +40,27 @@ struct SpiDmaCounters {
 };
 
 SpiDmaStartResult startSpiDma();
+AdcStartupResult configureAndStartAdc();
 void serviceSpiDma();
 bool enableDrdyCapture();
 void disableDrdyCapture();
 bool tryPopSampleFrame(SampleFrame& frame, std::uint32_t* drdyTimestampUs = nullptr);
 SpiDmaCounters getSpiDmaCounters();
+
+constexpr const char* adcStartupResultName(AdcStartupResult result) {
+    switch (result) {
+        case AdcStartupResult::Ready: return "ready";
+        case AdcStartupResult::SpiNotStarted: return "SPI not started";
+        case AdcStartupResult::SpiReadyTimeout: return "SPI-ready edge timeout";
+        case AdcStartupResult::DrdyTimeout: return "DRDY timeout";
+        case AdcStartupResult::WriteAckMismatch: return "WREG acknowledgement mismatch";
+        case AdcStartupResult::ModeReadbackMismatch: return "MODE readback mismatch";
+        case AdcStartupResult::ClockReadbackMismatch: return "CLOCK readback mismatch";
+        case AdcStartupResult::ResetFlagStillSet: return "reset status flag still set";
+        case AdcStartupResult::DrdyCaptureEnableFailed: return "DRDY capture enable failed";
+    }
+    return "unknown";
+}
 
 constexpr const char* spiDmaStartResultName(SpiDmaStartResult result) {
     switch (result) {
