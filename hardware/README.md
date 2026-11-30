@@ -6,10 +6,10 @@
 
 Build one seven-string Hall pickup assembly and controller around:
 
-- 7 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3).
+- 8 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3) on the native sensor strip.
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.0 for acquisition control, pitch tracking, and native USB MIDI.
-- Seven independent string signal paths plus a selectable diagnostic source on ADC channel 8.
+- Seven conditioned Hall string paths plus a selectable diagnostic source on ADC channel 8 are currently implemented. The eighth sensor output is passed through J1 pin 19 but is not yet conditioned or sampled by the controller; eight-string operation is not yet supported.
 - A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The guitar-specific sensor-row spacing and final mechanical outline remain open.
 
 The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in the final magnetic circuit remains an engineering assumption until the static field and vibration field at each die have been calculated.
@@ -19,7 +19,7 @@ The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in th
 Use these schematic sheets (or equivalent hierarchical blocks):
 
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
-2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to a separate adjustable sensor-strip assembly. A provisional sensor-strip PCB placement study now exists; its final pitch, outline and mounting remain deferred until the guitar geometry is measured.
+2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The eight DRV5055A2 devices and their local bypass capacitors belong to a separate sensor-strip assembly. The placement study fixes 10.2 mm centre-to-centre pitch (71.4 mm first-to-eighth span) and an 87.4 mm × 20 mm provisional outline; final guitar alignment, magnet geometry and mounting remain to be validated.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channels 0–6 for strings and channel 8 for selectable diagnostics.
 5. **Teensy 4.0 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
@@ -41,7 +41,7 @@ Place local bypass capacitors at every sensor and IC supply pin using the device
 
 ## 4. Hall sensor channel
 
-Repeat this channel seven times:
+The sensor-strip assembly repeats this sensor circuit eight times. The controller currently conditions only seven of those outputs:
 
 - Ux: DRV5055A2QDBZR.
 - VCC: quiet analog 3.3 V.
