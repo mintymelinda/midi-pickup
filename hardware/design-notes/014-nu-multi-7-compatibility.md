@@ -23,11 +23,11 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 
 - Keep the controller compact and self-contained. Do not add an external Nexus-like breakout enclosure.
 - Keep the native seven-channel DRV5055A2 Hall pickup and its existing analog front end as the primary design.
-- Treat Nu Multi as a separately selected input profile with its own analog conditioning requirements.
+- Treat Nu Multi as a separately selected input source. Reuse the existing ADC-side AC-coupling/VCM network if measured connector-level output and source impedance validate it.
 - Keep seven string channels simultaneous and independent through the ADS131M08; channel 8 remains the calibration/witness/diagnostic path and is not repurposed as an eighth string.
 - Reuse the existing ADS131M08, Teensy 4.0, DMA, frame validation, and downstream pitch-tracking infrastructure only where electrical and timing evidence supports it.
 - Treat the accessible Nu Multi audio channels as single-ended relative to the cable's main ground, based on the official internal-breakout schematic; verify the user's installed adapter revision and cable continuity before wiring. Do not add a differential Nu input stage unless measurements or the exact adapter documentation demonstrate a differential connector output.
-- Do not power a Nu Multi from the existing 3.3 V Hall sensor rail. The capsule documentation specifies a clean regulated 5 V supply; the published capsule operating range is 5–18 V. Determine the actual Nu Multi assembly's required supply and current before designing a compact onboard rail.
+- Do not power a Nu Multi from the existing 3.3 V Hall sensor rail. The Nexus-GK 19-pin cable interface specifies 12–18 V on pins 16–17; the Nu v2 capsule itself specifies a clean regulated 5 V supply and 5–18 V operating range. The guitar-side internal breakout performs power conditioning/regulation, but its exact revision and current requirement must be confirmed before designing the controller's 12 V cable supply.
 - Do not connect an unverified Nu output directly to the ADC. Confirm peak and common-mode limits, output impedance, grounding, cable behavior, protection, AC coupling/biasing, anti-aliasing, and ADC gain/headroom first.
 - No firmware or CAD change in this compatibility track may silently alter native Hall defaults. Hall regression fixtures must continue to pass.
 
@@ -37,7 +37,7 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 
 1. Retrieve the official Nu7_Multi drawing, adapter schematic, BOM, and relevant installation instructions from Cycfi's repository.
 2. Identify the exact connector and pin numbers for all seven outputs, supply, signal ground, and power ground. Record connector viewing orientation and cable mapping.
-3. Resolve whether the available output is single-ended, differential, or pseudo-differential at the intended connection point; trace the actual signal return and impedance-balancing network.
+3. Confirm the single-ended output and shared ground at the intended 19-pin cable interface against the user's installed adapter revision and cable continuity; trace the actual signal return and any output protection/series impedance.
 4. Confirm required supply voltage/current and whether the user's existing installation includes the Nu adapter board or only the pickup assembly.
 5. Produce a reviewed interface-control document with source revision and unresolved questions.
 
@@ -75,7 +75,6 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 
 - Recreating the Nexus-GK external breakout enclosure or requiring an external audio interface.
 - Requiring the native Hall pickup board to use the 19-pin connector or cable.
-- Making the native Hall pickup use the 19-pin connector or cable.
 - Requiring a new 19-pin cable when a user's existing compatible cable can be reused.
 - Assuming the Nu Multi 7 pickup assembly itself terminates in the Nexus-GK 19-pin connector; the documented 19-pin interface belongs to the Nexus-GK guitar connection and must be traced through the user's actual harness/adapter.
 - Replacing the Hall pickup as the primary product.
@@ -106,7 +105,7 @@ Cycfi's [Nexus-GK documentation](https://www.cycfi.com/wp-content/uploads/2020/0
 
 This pin table is **Nexus-GK cable-interface evidence**, not a verified Nu Multi 7 internal connector pinout. The controller should reserve an integrated 19-pin input interface so an existing compatible cable can be reused, but connector part number, mating gender, orientation, cable continuity, and Nu Multi 7 adapter-board revision must be confirmed before assigning the final PCB footprint or applying power.
 
-The 19-pin connector is controller-side only. The native Hall sensor board will retain a low-cost 2×10, 2.54 mm interface; no 19-pin connector or cable is used by the native pickup module.
+The 19-pin connector is controller-side only and should be an optional population variant. The native Hall sensor board will retain a low-cost 2×10, 2.54 mm interface; no 19-pin connector or cable is used by the native pickup module.
 
 ## Revised Rev A dual-input direction
 
