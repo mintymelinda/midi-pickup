@@ -149,3 +149,10 @@ If either DMA channel cannot be proven inactive, or peripheral reset fails, the 
 The deterministic scenario model in `tests/owned_dma_fault_injection_model_test.cpp` checks independent TX/RX-active cases, fail-closed behavior when a channel will not quiesce, pending/late IRQ rejection, 10,000 modeled recovery cycles, guard canaries, and the MODE/CLOCK plus four-frame ADC restart contract. It runs in host CI, but it is explicitly **not** a DMA hardware or D-cache test.
 
 The physical test matrix and acceptance procedure are in [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md). The separate target harness still needs safe test-only controls for independently gating TX/RX DMA requests, stale interrupt injection, and running the ADS131M08 command pipeline through the owned transport. Until those exist and the physical run logs are reviewed, the hardware scenarios remain NOT RUN and the production SPIClass-backed path remains unchanged.
+
+
+## Teensy DMA fault-test image
+
+A separate `teensy40-dma-fault-test` PlatformIO environment builds `src/dma_fault_injection_main.cpp` with test-only controls enabled and excludes the production `src/main.cpp`. It exercises the owned TX/RX DMAChannel objects independently using real software-triggered SRAM transfers, injects and rejects a pending/late RX NVIC interrupt, runs 10,000 start/complete/abort/reinitialize cycles, and validates DMA payload/cache/canary behavior. It also performs MODE/CLOCK write/readback, SYNC, and four-frame CRC-checked settling through the owned LPSPI4 transport.
+
+Build with `pio run -e teensy40-dma-fault-test` and flash only this image for bench work. CI compiles it but does not run it on physical hardware. The independent channel-abort tests use DMAMUX always-on SRAM transfers rather than independent LPSPI4 request sources; the ADC command sequence exercises LPSPI4 in full duplex. See [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md) for exact scope and acceptance criteria. The production image and acquisition path remain unchanged.
