@@ -4,7 +4,7 @@
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
+- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
 - `include/ads131m08/ads131m08_registers.hpp`: pure register addresses/values, WREG/RREG command encoders, MSB-aligned 24-bit register-word framing, and readback helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
 - `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
@@ -18,7 +18,7 @@
 
 ## Frame contract
 
-The decoder accepts exactly 30 bytes: ten big-endian 24-bit words consisting of one status word, ADC channels 0 through 7, and the always-present output CRC word. It retains the raw status and CRC words, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array. The output CRC is preserved but not yet validated.
+The decoder accepts exactly 30 bytes: ten big-endian 24-bit words consisting of one status word, ADC channels 0 through 7, and the always-present output CRC word. It retains the raw status and CRC words, sign-extends channels 0 through 6 into the seven-string payload, and sign-extends channel 7 into a separate `auxiliary` field. The diagnostic sample is not included in the string-channel array. The output CRC is validated before decoded samples are delivered; see [design note 010](../hardware/design-notes/010-output-crc-validation.md).
 
 This is the full 30-byte, ten-word frame contract with input CRC disabled. The output CRC word is always present and is validated using the configured CCITT polynomial before decoding. The decoder is a parser; the Teensy SPI driver supplies NULL/WREG/RREG command frames and handles the command/response pipeline. The parser rejects any other byte count rather than silently accepting a truncated or misaligned frame.
 
@@ -31,11 +31,11 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 ## Deliberately not implemented yet
 
 - Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The firmware startup sequence is implemented but not yet validated against physical hardware.
-- Output CRC verification, timeout/recovery policy, and command/response pipeline error recovery. Input CRC is disabled; the output CRC word is still present and captured.
+- Runtime timeout/recovery policy and command/response pipeline error recovery. Input CRC remains disabled; output CRC verification is implemented in software and still needs physical confirmation.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). MCLK1, SPI0 DMA, and the checked ADS131M08 register/startup sequence are implemented in firmware; see [design notes 007](../hardware/design-notes/007-teensy4-mclk.md), [008](../hardware/design-notes/008-teensy4-spi-dma.md), and [009](../hardware/design-notes/009-ads131m08-register-startup.md). Physical acquisition performance, signal integrity, and output CRC validation is implemented; physical confirmation remains open.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). MCLK1, SPI0 DMA, and the checked ADS131M08 register/startup sequence are implemented in firmware; see [design notes 007](../hardware/design-notes/007-teensy4-mclk.md), [008](../hardware/design-notes/008-teensy4-spi-dma.md), and [009](../hardware/design-notes/009-ads131m08-register-startup.md). Physical acquisition performance, signal integrity, Output CRC validation is implemented; physical confirmation remains open.
 
 ## Build and test
 
