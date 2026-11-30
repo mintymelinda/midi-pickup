@@ -6,6 +6,17 @@
 **CAD target:** KiCad 9.x  
 **Status:** Teensy 4.0 controller schematic and 1×14 socket footprints captured. The controller PCB remains unrouted and is not fabrication-ready; the channel-8/UI component footprints are now placed, including the selected six-contact TRRS jack and two ESD devices. Mechanical fit, connector orientation, and pin mapping still require review against the exact module and socket parts.
 
+## PCB visualization
+
+The [KiCad PCB render workflow](../../.github/workflows/kicad-render.yml) produces two images from the committed board file using the KiCad 9 CLI:
+
+- `controller-top.png` — top-side orthographic 3D view, showing component placement and silkscreen.
+- `controller-isometric.png` — angled 3D view with perspective, floor, and shadows.
+
+On a pull request or manual workflow run, download the `rev-a-controller-pcb-renders` artifact from the Actions run. To render locally with Docker, run `hardware/kicad/render_board.sh` from the repository root. The script uses the same `kicad/kicad:9.0` image as the existing CAD checks and writes PNGs under `artifacts/kicad-render/`.
+
+These are visualizations of the current KiCad placement study, not evidence of routing, DRC clearance, enclosure fit, assembly feasibility, or fabrication readiness. The board remains unrouted.
+
 ## Files
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
