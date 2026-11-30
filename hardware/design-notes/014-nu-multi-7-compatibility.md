@@ -11,7 +11,7 @@ The existing Hall Rev A design is frozen as the comparison baseline at [commit a
 
 ## What the vendor documents establish
 
-Cycfi's [Nu Multi 7 product page](https://www.cycfi.com/product/nu-multi-7/) identifies a seven-string, 10.2 mm spacing configuration and describes the Nu family as active low-impedance pickups with a differential, low-power, low-noise preamplifier for each coil. The page says the Nu Multi exposes power, signal, and ground connections for use with other audio input devices.
+Cycfi's [Nu Multi 7 product page](https://www.cycfi.com/product/nu-multi-7/) identifies a seven-string, 10.2 mm spacing configuration and describes active low-impedance pickups with integrated preamplification. Its product copy describes the capsule preamp as differential, but the official [Nu repository README](https://github.com/cycfi/nu/blob/master/README.md) describes the exposed preamp as single-ended, and the [internal breakout Eagle schematic](https://github.com/cycfi/nu/blob/master/internal_breakout/internal_breakout.sch) shows CH1–CH8 as single-ended signal nets referenced to a common GND. For controller integration, treat the guitar-side audio outputs as single-ended relative to the shared return unless the exact installed adapter revision proves otherwise.
 
 Cycfi's [Nu Series technical project page](https://www.cycfi.com/projects/nu-series/) documents the capsule connector signals as GND, V+ (5 V clean regulated supply), and preamp output. It describes the Nu Multi as grouped Nu Modules and links the Nu7_Multi technical drawing and adapter-board design.
 
@@ -26,7 +26,7 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 - Treat Nu Multi as a separately selected input profile with its own analog conditioning requirements.
 - Keep seven string channels simultaneous and independent through the ADS131M08; channel 8 remains the calibration/witness/diagnostic path and is not repurposed as an eighth string.
 - Reuse the existing ADS131M08, Teensy 4.0, DMA, frame validation, and downstream pitch-tracking infrastructure only where electrical and timing evidence supports it.
-- Do not assume the Nu's published capsule output is differential at the controller connector merely because the capsule preamplifier is described as differential. Confirm the actual accessible output pins and reference topology in the Nu Multi adapter documentation.
+- Treat the accessible Nu Multi audio channels as single-ended relative to the cable's main ground, based on the official internal-breakout schematic; verify the user's installed adapter revision and cable continuity before wiring. Do not add a differential Nu input stage unless measurements or the exact adapter documentation demonstrate a differential connector output.
 - Do not power a Nu Multi from the existing 3.3 V Hall sensor rail. The capsule documentation specifies a clean regulated 5 V supply; the published capsule operating range is 5–18 V. Determine the actual Nu Multi assembly's required supply and current before designing a compact onboard rail.
 - Do not connect an unverified Nu output directly to the ADC. Confirm peak and common-mode limits, output impedance, grounding, cable behavior, protection, AC coupling/biasing, anti-aliasing, and ADC gain/headroom first.
 - No firmware or CAD change in this compatibility track may silently alter native Hall defaults. Hall regression fixtures must continue to pass.
@@ -74,6 +74,7 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 ## Explicit non-goals
 
 - Recreating the Nexus-GK external breakout enclosure or requiring an external audio interface.
+- Requiring the native Hall pickup board to use the 19-pin connector or cable.
 - Making the native Hall pickup use the 19-pin connector or cable.
 - Requiring a new 19-pin cable when a user's existing compatible cable can be reused.
 - Assuming the Nu Multi 7 pickup assembly itself terminates in the Nexus-GK 19-pin connector; the documented 19-pin interface belongs to the Nexus-GK guitar connection and must be traced through the user's actual harness/adapter.
@@ -116,3 +117,12 @@ The 19-pin connector is controller-side only. The native Hall sensor board will 
 - Evaluate a 5 V-to-12 V boost stage with post-filtering from the controller's available 5 V supply. Do not freeze the converter, compensation, current limit, or output filter until the measured load and conducted-noise budget are reviewed.
 - Keep the ADS131M08, Teensy and downstream acquisition path shared. Nu input conditioning may reuse the existing AC coupling, VCM bias and ADC filter only after connector-level output reference, amplitude, and source impedance are verified.
 - Create a separate native Hall sensor PCB with seven DRV5055A2 devices, seven local bypass capacitors, and the existing inexpensive 2×10 sensor-array interface. Use 10.2 mm only as a provisional nominal string pitch; final placement follows the target guitar measurement.
+
+
+## Confirmed signal-reference evidence from Cycfi source
+
+The official [Cycfi Nu repository README](https://github.com/cycfi/nu/blob/master/README.md) describes the exposed capsule preamp as single-ended. The source [internal_breakout/internal_breakout.sch](https://github.com/cycfi/nu/blob/master/internal_breakout/internal_breakout.sch) shows separate Nu capsule connectors with V+, GND and channel output, and the CH1–CH8 nets return to the breakout's common GND. This supports a single-ended audio interface at the guitar-side breakout, not seven differential signal pairs.
+
+The official Nexus-GK documentation then carries those audio channels over the 19-pin cable with shared main ground. The existing controller's AC-coupled, VCM-biased single-ended input topology is therefore a plausible shared ADC-side network for both Hall and Nu sources. It remains conditional on verifying the actual installed Nu Multi 7 adapter revision, connector-level peak output and power draw.
+
+The source repository's internal-breakout schematic is an older Eagle design and must not be assumed to match every current Nu Multi 7 revision. It is evidence for the signal topology, not a substitute for inspection of the user's actual installation.
