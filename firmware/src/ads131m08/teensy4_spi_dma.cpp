@@ -306,8 +306,12 @@ void serviceSpiDma() {
     arm_dcache_flush_delete(txBuffer, sizeof(txBuffer));
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
     if (!SPI.transfer(txBuffer, rxBuffer, kSpiFrameBytes, dmaEvent)) {
-        digitalWriteFast(kAdcChipSelectPin, HIGH);
+        // Exclude a late completion callback until the uncertain start is latched.
+        const std::uint32_t startFailureInterruptState = __get_PRIMASK();
+        __disable_irq();
         acquisition.dmaStartFailed(activeTicket);
+        if (startFailureInterruptState == 0U) __enable_irq();
+        digitalWriteFast(kAdcChipSelectPin, HIGH);
         dmaStartFailures.fetch_add(1, std::memory_order_relaxed);
         recoveryPending.store(true, std::memory_order_release);
         latchHardwareRecovery();
