@@ -253,6 +253,7 @@ class ArchitectureInvariantTests(unittest.TestCase):
                 "J3.10": "AUX_SOURCE_SEL",
                 "J3.11": "JACK_DETECT_N",
                 "J3.12": "MODULE_ID",
+            "J3.13": "AUX_AMBIENT_SEL",
                 "J2.6": "ENC1_A", "J2.7": "ENC1_B", "J2.8": "ENC1_SW",
                 "J2.9": "ENC2_A", "J2.10": "ENC2_B", "J2.11": "ENC2_SW",
                 "J3.8": "OLED_SDA", "J3.9": "OLED_SCL",
