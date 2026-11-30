@@ -8,6 +8,7 @@
 - `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, MSB-aligned command frames, and response helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
 - `include/ads131m08/peripheral_model.hpp` / `src/ads131m08/peripheral_model.cpp`: deterministic host peripheral with WREG/RREG pipeline, CLKIN/DRDY cadence, settling markers, CRC generation, and injected faults.
+- `include/ads131m08/acquisition_lifecycle.hpp`: production-used host-testable DMA/DRDY lifecycle with ticketed completion, overrun invalidation, timeout, and latched recovery.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
@@ -17,6 +18,7 @@
 - `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `tests/peripheral_model_test.cpp`: protocol/timing tests using production command-frame builders and frame decoder.
+- `tests/acquisition_lifecycle_test.cpp`: lifecycle tests for pending replacement, active overrun, DMA start rejection, timeout/micros wrap, stale callback suppression, and fail-closed recovery.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
@@ -41,10 +43,18 @@ Fault injection covers missing DRDY, output CRC corruption, nonzero CRC padding,
 
 **Evidence boundary:** this is a deterministic protocol/timing model, not cycle-accurate silicon. It does not guess undocumented register reset defaults (except MODE reset status), emulate switched-capacitor analog behavior, model CS setup/hold or DMA/cache arbitration, or prove Teensy interrupt/runtime scheduling. Production command builders and frame decoding are exercised; the Arduino DMA driver remains compile-tested only. No physical validation is claimed.
 
+## Acquisition lifecycle and recovery
+
+The DRDY/DMA path and its host tests share `AcquisitionLifecycle`; the production Teensy ISR, service loop, and DMA completion callback use the same ticketed state transitions. A pending DRDY may be replaced by a newer conversion (and is counted). A DRDY during an in-flight transfer invalidates that ticket. A DMA start rejection, invalidated completion, or 63 us completion timeout latches `RecoveryRequired`.
+
+Recovery is fail-closed: the driver detaches DRDY, raises chip select, and asserts ADC RESET low. It does not clear the fault or launch another DMA based on an uncertain callback. A late completion is stale and cannot publish a frame. Recovery currently requires a full MCU restart/reinitialization; automatic in-place DMA-channel recovery is intentionally not claimed.
+
+The timeout is two 32 kSPS conversion periods (62.5 us, rounded up to 63 us) and uses unsigned elapsed-time arithmetic so `micros()` rollover is safe. A DRDY overlap invalidates earlier than this timeout. Queue-full behavior remains reject-newest with a monotonic drop count.
+
 ## Deliberately not implemented yet
 
 - Physical validation of MCLK1, SPI signal integrity, DRDY-to-DMA latency, queue overruns, and worst-case frame service. The firmware startup sequence is implemented but not yet validated against physical hardware.
-- Production-driver timeout/recovery and command-pipeline resynchronization after uncertain DMA outcomes. The model injects missing DRDY, CRC, and overrun faults but does not yet prove driver recovery. Input CRC remains disabled; physical output-CRC confirmation remains open.
+- Automatic in-place DMA-channel reinitialization and command-pipeline resynchronization after uncertain DMA outcomes. Runtime faults now latch a fail-closed reset state; recovery requires a full MCU restart. Input CRC remains disabled; physical output-CRC confirmation remains open.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
@@ -69,6 +79,12 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
   firmware/tests/peripheral_model_test.cpp \
   -o /tmp/ads131m08-peripheral-model-tests
 /tmp/ads131m08-peripheral-model-tests
+
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+  -Ifirmware/include \
+  firmware/tests/acquisition_lifecycle_test.cpp \
+  -o /tmp/ads131m08-acquisition-lifecycle-tests
+/tmp/ads131m08-acquisition-lifecycle-tests
 ```
 
 Teensy 4.0 build:

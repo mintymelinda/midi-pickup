@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstring>
 
+#include "ads131m08/acquisition_lifecycle.hpp"
 #include "ads131m08/ads131m08_registers.hpp"
 #include "ads131m08/spsc_ring_buffer.hpp"
 #include "ads131m08/teensy4_mclk_plan.hpp"
@@ -32,22 +33,29 @@ bool started = false;
 volatile bool drdyCaptureEnabled = false;
 volatile bool spiReadyRisingEdge = false;
 
-volatile bool drdyPending = false;
-volatile std::uint32_t pendingTimestampUs = 0;
-std::atomic<bool> transferInProgress{false};
-std::atomic<bool> activeFrameInvalid{false};
-volatile std::uint32_t activeSequence = 0;
-volatile std::uint32_t activeTimestampUs = 0;
-std::uint32_t nextSequence = 0;
-
-std::atomic<std::uint32_t> drdyOverruns{0};
+AcquisitionLifecycle acquisition;
+AcquisitionTicket activeTicket{};
+std::atomic<bool> recoveryPending{false};
+bool recoveryApplied = false;
 std::atomic<std::uint32_t> dmaStartFailures{0};
+std::atomic<std::uint32_t> dmaTimeouts{0};
+std::atomic<std::uint32_t> recoveryTrips{0};
 std::atomic<std::uint32_t> invalidatedFrames{0};
 std::atomic<std::uint32_t> completedFrames{0};
 std::atomic<std::uint32_t> decodeErrors{0};
 std::atomic<std::uint32_t> outputCrcErrors{0};
 
 SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> frameQueue;
+
+std::uint32_t saveAndDisableInterrupts() {
+    std::uint32_t state = 0;
+    asm volatile("mrs %0, primask\n\tcpsid i" : "=r"(state) : : "memory");
+    return state;
+}
+
+void restoreInterrupts(std::uint32_t state) {
+    if ((state & 1U) == 0U) asm volatile("cpsie i" : : : "memory");
+}
 
 void onSpiReadyRise() {
     spiReadyRisingEdge = true;
@@ -58,41 +66,30 @@ void onPrewarmComplete(EventResponderRef) {
 }
 
 void onDmaComplete(EventResponderRef) {
-    // The final receive DMA interrupt means the 30-byte transaction is complete.
+    // A completion after timeout/start failure is stale and must never publish.
     digitalWriteFast(kAdcChipSelectPin, HIGH);
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
+    const TransferCompletion completion = acquisition.complete(activeTicket);
+    restoreInterrupts(interruptState);
 
-    if (activeFrameInvalid.load(std::memory_order_relaxed)) {
+    if (completion == TransferCompletion::Invalidated) {
         invalidatedFrames.fetch_add(1, std::memory_order_relaxed);
-    } else {
-        RawAdcFrame frame{};
-        std::memcpy(frame.bytes.data(), rxBuffer, kSpiFrameBytes);
-        frame.sequence = activeSequence;
-        frame.drdyTimestampUs = activeTimestampUs;
-        if (frameQueue.tryPush(frame)) {
-            completedFrames.fetch_add(1, std::memory_order_relaxed);
-        }
+        recoveryPending.store(true, std::memory_order_release);
+        return;
     }
-    transferInProgress.store(false, std::memory_order_release);
+    if (completion != TransferCompletion::Accepted) return;
+
+    RawAdcFrame frame{};
+    std::memcpy(frame.bytes.data(), rxBuffer, kSpiFrameBytes);
+    frame.sequence = activeTicket.sequence;
+    frame.drdyTimestampUs = activeTicket.drdyTimestampUs;
+    if (frameQueue.tryPush(frame)) completedFrames.fetch_add(1, std::memory_order_relaxed);
 }
 
 void onDrdy() {
-    if (!drdyCaptureEnabled) {
-        return;
-    }
-    if (transferInProgress.load(std::memory_order_relaxed)) {
-        // A new conversion arrived before the previous frame was fully read.
-        activeFrameInvalid.store(true, std::memory_order_relaxed);
-        drdyOverruns.fetch_add(1, std::memory_order_relaxed);
-        return;
-    }
-    if (drdyPending) {
-        // The output register now contains the newest frame; replace the pending
-        // timestamp and count the older unread conversion as dropped.
-        drdyOverruns.fetch_add(1, std::memory_order_relaxed);
-    }
-    pendingTimestampUs = micros();
-    drdyPending = true;
+    if (!drdyCaptureEnabled) return;
+    acquisition.onDrdy(micros());
 }
 
 }  // namespace
@@ -260,10 +257,7 @@ AdcStartupResult configureAndStartAdc() {
 }
 
 bool enableDrdyCapture() {
-    if (!started || drdyCaptureEnabled) return false;
-    noInterrupts();
-    drdyPending = false;
-    interrupts();
+    if (!started || drdyCaptureEnabled || !acquisition.arm()) return false;
     drdyCaptureEnabled = true;
     attachInterrupt(digitalPinToInterrupt(kAdcDrdyPin), onDrdy, FALLING);
     return true;
@@ -272,41 +266,60 @@ bool enableDrdyCapture() {
 void disableDrdyCapture() {
     drdyCaptureEnabled = false;
     detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
-    noInterrupts();
-    drdyPending = false;
-    interrupts();
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
+    acquisition.disable();
+    restoreInterrupts(interruptState);
+}
+
+namespace {
+void latchHardwareRecovery() {
+    if (!acquisition.recoveryRequired() || recoveryApplied) return;
+    recoveryApplied = true;
+    drdyCaptureEnabled = false;
+    detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    digitalWriteFast(kAdcResetPin, LOW);
+    acquisition.latchRecovery();
+    recoveryPending.store(false, std::memory_order_release);
+    recoveryTrips.fetch_add(1, std::memory_order_relaxed);
+}
 }
 
 void serviceSpiDma() {
-    if (!started) {
+    if (!started) return;
+
+    const std::uint32_t timeoutInterruptState = saveAndDisableInterrupts();
+    const bool timedOut = acquisition.expire(micros(), kDmaCompletionTimeoutUs);
+    restoreInterrupts(timeoutInterruptState);
+    if (timedOut) {
+        dmaTimeouts.fetch_add(1, std::memory_order_relaxed);
+        recoveryPending.store(true, std::memory_order_release);
+    }
+    if (recoveryPending.load(std::memory_order_acquire) || acquisition.recoveryRequired()) {
+        latchHardwareRecovery();
         return;
     }
 
     bool startTransfer = false;
-    noInterrupts();
-    if (drdyPending && !transferInProgress.load(std::memory_order_relaxed)) {
-        drdyPending = false;
-        activeTimestampUs = pendingTimestampUs;
-        activeSequence = nextSequence++;
-        activeFrameInvalid.store(false, std::memory_order_relaxed);
-        transferInProgress.store(true, std::memory_order_release);
-        digitalWriteFast(kAdcChipSelectPin, LOW);
-        startTransfer = true;
-    }
-    interrupts();
-
-    if (!startTransfer) {
-        return;
-    }
+    const std::uint32_t interruptState = saveAndDisableInterrupts();
+    startTransfer = acquisition.claim(micros(), activeTicket);
+    if (startTransfer) digitalWriteFast(kAdcChipSelectPin, LOW);
+    restoreInterrupts(interruptState);
+    if (!startTransfer) return;
 
     // The Teensy 4.x D-cache is not coherent with DMA. Flush TX and invalidate
     // RX before starting the LPSPI4 DMA transaction.
     arm_dcache_flush_delete(txBuffer, sizeof(txBuffer));
     arm_dcache_delete(rxBuffer, sizeof(rxBuffer));
     if (!SPI.transfer(txBuffer, rxBuffer, kSpiFrameBytes, dmaEvent)) {
+        // Exclude a late completion callback until the uncertain start is latched.
+        const std::uint32_t startFailureInterruptState = saveAndDisableInterrupts();
+        acquisition.dmaStartFailed(activeTicket);
+        restoreInterrupts(startFailureInterruptState);
         digitalWriteFast(kAdcChipSelectPin, HIGH);
-        transferInProgress.store(false, std::memory_order_release);
         dmaStartFailures.fetch_add(1, std::memory_order_relaxed);
+        recoveryPending.store(true, std::memory_order_release);
+        latchHardwareRecovery();
     }
 }
 
@@ -334,13 +347,15 @@ bool tryPopSampleFrame(SampleFrame& frame, std::uint32_t* drdyTimestampUs) {
 
 SpiDmaCounters getSpiDmaCounters() {
     return {
-        drdyOverruns.load(std::memory_order_relaxed),
+        acquisition.counters().drdyOverruns,
         dmaStartFailures.load(std::memory_order_relaxed),
         invalidatedFrames.load(std::memory_order_relaxed),
         completedFrames.load(std::memory_order_relaxed),
         frameQueue.droppedCount(),
         decodeErrors.load(std::memory_order_relaxed),
         outputCrcErrors.load(std::memory_order_relaxed),
+        dmaTimeouts.load(std::memory_order_relaxed),
+        recoveryTrips.load(std::memory_order_relaxed),
     };
 }
 

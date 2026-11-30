@@ -31,6 +31,15 @@ jobs:
       - name: Run host tests
         run: /tmp/ads131m08-host-tests
 
+      - name: Compile acquisition lifecycle tests with warnings as errors
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/include \
+            firmware/tests/acquisition_lifecycle_test.cpp \
+            -o /tmp/ads131m08-acquisition-lifecycle-tests
+      - name: Run acquisition lifecycle tests
+        run: /tmp/ads131m08-acquisition-lifecycle-tests
+
       - name: Compile deterministic peripheral-model tests with warnings as errors
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -pedantic \

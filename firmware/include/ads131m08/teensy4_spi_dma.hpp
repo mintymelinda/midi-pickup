@@ -38,6 +38,8 @@ struct SpiDmaCounters {
     std::uint32_t queueDrops = 0;
     std::uint32_t decodeErrors = 0;
     std::uint32_t outputCrcErrors = 0;
+    std::uint32_t dmaTimeouts = 0;
+    std::uint32_t recoveryTrips = 0;
 };
 
 SpiDmaStartResult startSpiDma();

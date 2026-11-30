@@ -29,6 +29,9 @@ constexpr double kSpiWireTimeUs =
 constexpr double kSpiCsAllowanceUs = 0.041;
 constexpr double kSpiTransactionUs = kSpiWireTimeUs + kSpiCsAllowanceUs;
 constexpr double kQueueStallToleranceUs = kQueueUsableFrames * kSamplePeriodUs;
+// Two conversion periods bound a missing DMA callback; DRDY overlap invalidates sooner.
+constexpr std::uint32_t kDmaCompletionTimeoutUs =
+    static_cast<std::uint32_t>((2'000'000ULL + kAcquisitionRateSps - 1U) / kAcquisitionRateSps);
 
 static_assert(kSpiFrameBytes == 30);
 static_assert(kSpiFrameBytes <= kDmaBufferBytes);
@@ -42,5 +45,6 @@ static_assert(kSpiModeNumber == 1);
 static_assert(kSpiWireTimeUs == 15.0);
 static_assert(kSpiTransactionUs == 15.041);
 static_assert(kQueueStallToleranceUs == 218.75);
+static_assert(kDmaCompletionTimeoutUs == 63U);
 
 }  // namespace midi_pickup::ads131m08::teensy4
