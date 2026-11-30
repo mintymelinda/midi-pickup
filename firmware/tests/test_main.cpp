@@ -84,6 +84,12 @@ int main() {
               copiedFrame.drdyTimestampUs == 123456U,
           "raw frame queue preserves bytes and timing metadata");
 
+    constexpr std::array<std::uint8_t, 9> crcCheckVector{{
+        '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    }};
+    check(crc16Ccitt(crcCheckVector.data(), crcCheckVector.size()) == 0x29B1U,
+          "CRC-16/CCITT-FALSE known vector");
+
     std::array<std::uint8_t, kFrameBytes> bytes{};
     word(bytes, 0, 0xA1B2C3U);
     word(bytes, 1, 1U);
@@ -94,7 +100,7 @@ int main() {
     word(bytes, 6, 0xFEDCBAU);
     word(bytes, 7, 0x400000U);
     word(bytes, 8, 0xC00000U);
-    word(bytes, 9, 0x5AA55AU);
+    word(bytes, 9, 0x190300U);
 
     auto decoded = decodeFrame(bytes.data(), bytes.size(), 42U);
     check(static_cast<bool>(decoded), "valid frame");
@@ -108,7 +114,19 @@ int main() {
     check(decoded.frame.channels[5] == -0x12346, "negative middle value");
     check(decoded.frame.channels[6] == 0x400000, "seventh string channel");
     check(decoded.frame.auxiliary == -0x400000, "eighth channel kept separate");
-    check(decoded.frame.outputCrcWord == 0x5AA55AU, "trailing output CRC word preserved");
+    check(decoded.frame.outputCrcWord == 0x190300U, "validated output CRC word preserved");
+    check(validateOutputCrc(bytes.data(), bytes.size()) == OutputCrcError::None,
+          "ADS131M08 output CRC validates over response and eight channel words");
+    auto corruptData = bytes;
+    corruptData[7] ^= 0x01U;
+    check(decodeFrame(corruptData.data(), corruptData.size(), 43U).error ==
+              DecodeError::OutputCrcMismatch,
+          "corrupted channel data rejected by output CRC");
+    auto corruptPadding = bytes;
+    corruptPadding[kFrameBytes - 1U] = 0x01U;
+    check(decodeFrame(corruptPadding.data(), corruptPadding.size(), 44U).error ==
+              DecodeError::OutputCrcPadding,
+          "nonzero output CRC word padding rejected");
     check(decodeFrame(nullptr, bytes.size(), 0).error == DecodeError::NullInput, "null rejected");
     check(decodeFrame(bytes.data(), kFrameBytes - 1U, 0).error == DecodeError::WrongLength, "short rejected");
     check(decodeFrame(bytes.data(), kFrameBytes + 1U, 0).error == DecodeError::WrongLength, "long rejected");
