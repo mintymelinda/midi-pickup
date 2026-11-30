@@ -22,16 +22,16 @@ def footprint_blocks(source: str) -> dict[str, str]:
             if quoted:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == chr(92):
                     escaped = True
-                elif char == '"':
+                elif char == chr(92):
                     quoted = False
                 continue
             if char == '"':
                 quoted = True
-            elif char == "(":
+                elif char == chr(92):
                 depth += 1
-            elif char == ")":
+                elif char == chr(92):
                 depth -= 1
                 if depth == 0:
                     block = source[start:index + 1]
@@ -44,7 +44,7 @@ def footprint_blocks(source: str) -> dict[str, str]:
 
 def pad_net(block: str, pad_number: int) -> str | None:
     match = re.search(
-        rf'\(pad "{pad_number}" [^\n]*\(net \d+ "([^"]+)"\)\)',
+        rf'\\(pad "{pad_number}" [\\s\\S]*?\\(net \\d+ "([^"]+)"\\)\\)',
         block,
     )
     return match.group(1) if match else None
