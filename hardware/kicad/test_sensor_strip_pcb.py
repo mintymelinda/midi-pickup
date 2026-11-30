@@ -62,6 +62,8 @@ class SensorStripPcbTests(unittest.TestCase):
         self.assertEqual(7, sum(f'"Reference" "U_H{i}"' in self.schematic for i in range(1, 8)))
         self.assertEqual(7, sum(f'"Reference" "C{100+i}"' in self.schematic for i in range(7)))
         self.assertIn('(label "AGND" (at 212.09 140.97', self.schematic)
+        self.assertIn('(property "Value" "2x10_SENSOR_ARRAY"', self.schematic)
+        self.assertIn('(property "Footprint" "MIDI_Pickup:PinSocket_2x10_P2.54mm"', self.schematic)
         self.assertIn('(label "AGND" (at 46.99 176.53', self.controller_schematic)
 
     def test_sensor_power_output_and_ground_pads_match_schematic(self) -> None:
