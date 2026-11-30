@@ -40,14 +40,33 @@ class PitchBenchmarkTests(unittest.TestCase):
         cents = 1200.0 * np.log2(estimate / 61.7354)
         self.assertLess(abs(cents), 15.0)
 
+    def test_nu_capsule_reference_levels_are_separate_and_scaled(self):
+        low_spec = {
+            "id": "nu_level_reference",
+            "kind": "clean",
+            "active_channels": [0],
+            "frets": [0] * 7,
+            "input_profile": "cycfi_nu_multi_7",
+            "amplitude_scale": 0.58,
+        }
+        high_spec = dict(low_spec, amplitude_scale=0.74)
+        low, low_metadata = generate_fixture(low_spec)
+        high, high_metadata = generate_fixture(high_spec)
+        np.testing.assert_allclose(high, low * (0.74 / 0.58), rtol=2e-6, atol=2e-7)
+        self.assertEqual(low_metadata["input_profile"], "cycfi_nu_multi_7")
+        self.assertEqual(high_metadata["input_profile"], "cycfi_nu_multi_7")
+        self.assertIn("not a voltage-calibrated ADC input", low_metadata["amplitude_scale_basis"])
+
     def test_corpus_writes_ground_truth_and_deterministic_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fixtures = generate_corpus(root)
-            self.assertEqual(len(fixtures), 8)
+            self.assertEqual(len(fixtures), 10)
             self.assertTrue((root / "manifest.json").exists())
             self.assertTrue((root / "seven_string_chord.npz").exists())
             self.assertEqual(fixtures[2]["active_channels"], list(range(7)))
+            self.assertEqual(fixtures[8]["input_profile"], "cycfi_nu_multi_7")
+            self.assertEqual(fixtures[9]["input_profile"], "cycfi_nu_multi_7")
 
 
 if __name__ == "__main__":
