@@ -1,6 +1,6 @@
 # Design note 008 — Teensy 4.0 SPI0 DMA frame transport
 
-**Status:** Register-level SPI0/DMA transport and the ADS131M08 register/startup sequence are implemented and compile-tested in the pinned Teensy 4.0 PlatformIO target. Startup verifies MODE/CLOCK readback, synchronizes the filters, discards three settling frames, then attaches DRDY capture. The ADC is configured for 32 kSPS in firmware; no physical ADC frame, signal-integrity, or overrun test has been performed.
+**Status:** Register-level SPI0/DMA transport and the ADS131M08 register/startup sequence are implemented and compile-tested in the pinned Teensy 4.0 PlatformIO target. Startup verifies MODE/CLOCK readback, synchronizes the filters, discards four settling frames, then attaches DRDY capture. The ADC is configured for 32 kSPS in firmware; no physical ADC frame, signal-integrity, or overrun test has been performed.
 
 ## 1. SPI configuration
 
@@ -39,7 +39,7 @@ The queue producer is the DMA-completion callback; the consumer is the main loop
 
 ## 5. Safe startup boundary
 
-After SPI/DMA initialization, startup holds RESET low for 300 µs, attaches a rising-edge DRDY readiness interrupt, and releases RESET. Once the DRDY low-to-high SPI-ready edge is observed, firmware writes MODE=0x0110 and CLOCK=0xFF82, verifies the WREG acknowledgement and both RREG readbacks, checks STATUS, pulses SYNC for 1 µs, discards three frames, and calls enableDrdyCapture(). Any timeout or mismatch reasserts RESET low.
+After SPI/DMA initialization, startup holds RESET low for 300 µs, attaches a rising-edge DRDY readiness interrupt, and releases RESET. Once the DRDY low-to-high SPI-ready edge is observed, firmware writes MODE=0x0110 and CLOCK=0xFF82, verifies the WREG acknowledgement and both RREG readbacks, checks STATUS, pulses SYNC for 1 µs, discards four frames, and calls enableDrdyCapture(). Any timeout or mismatch reasserts RESET low.
 
 ## 6. Validation and open items
 
