@@ -4,7 +4,7 @@
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and raw output CRC word.
+- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
 - `include/ads131m08/ads131m08_registers.hpp`: pure register addresses/values, WREG/RREG command encoders, MSB-aligned 24-bit register-word framing, and readback helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
 - `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
@@ -83,4 +83,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport; the DRDY hook is not enabled until ADC register setup is complete. RESET remains low and CS inactive; ADC register programming and reset release remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.
+The board-level pin map is implemented in CAD. Firmware configures nominal 8.192 MHz MCLK1 and SPI0 DMA transport, performs the ADS131M08 MODE/CLOCK register write/readback and synchronization sequence, and enables DRDY capture only after four complete conversions meet the OSR-128 sinc³ settling interval. This sequence is compile-tested but not bench-validated; physical signal integrity, timing, and exact header orientation still require review.
