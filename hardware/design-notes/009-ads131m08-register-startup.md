@@ -17,7 +17,7 @@ f_{\mathrm{DATA}}=\frac{8.192\ \mathrm{MHz}}{2 \times 128}=32\ \mathrm{kSPS}
 
 The two-register WREG command is 0x6101 (MSB-aligned as 0x610100 in the 24-bit command word). Register values are also MSB-aligned: MODE is 0x011000 and CLOCK is 0xFF8200. The WREG acknowledgement is 0x4101 in the following frame. Firmware verifies this acknowledgement and reads both registers back using single-register RREG commands before enabling acquisition.
 
-MODE keeps RX_CRC_EN and REGCRC_EN disabled. The ADS131M08 output CRC word is nevertheless always present in every output frame; firmware preserves that raw 24-bit word but does not yet validate its CRC-16 value.
+MODE keeps RX_CRC_EN and REGCRC_EN disabled. The ADS131M08 output CRC word is nevertheless always present in every output frame; firmware validates that raw 24-bit word using CRC-16/CCITT before accepting the response or sample frame; see [design note 010](010-output-crc-validation.md).
 
 ## 2. Channel and analog-input configuration
 
@@ -62,7 +62,7 @@ At 16 MHz SPI, a 30-byte frame requires 240 SCLKs and 15.0 µs ideal wire time. 
 - Verify MCLK1 frequency, duty cycle, startup, and jitter on the physical Teensy 4.0.
 - Scope SCLK, MOSI, MISO, CS, RESET/SYNC, and DRDY; verify the SPI-ready edge and register readback.
 - Confirm 32 kSPS data cadence, channel ordering, differential polarity, and the 30-byte frame.
-- Verify output CRC-16 behavior against physical ADC frames; input CRC remains disabled for this initial configuration.
+- Confirm output CRC-16 behavior against physical ADC frames; input CRC remains disabled for this initial configuration.
 - Measure DRDY-to-DMA-start/completion latency, queue high-water mark, drops, and worst-case processing time.
 - Validate actual Hall sensor amplitude and common-mode margins against the ADS131M08 input range.
 
