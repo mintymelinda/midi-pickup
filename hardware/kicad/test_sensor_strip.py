@@ -106,9 +106,11 @@ class NineSensorStripTests(unittest.TestCase):
         }
         for index in range(1, 10):
             sensor = self.footprint_by_ref(footprints, f"U_H{index}")
-            expected_output = {
-                1: "/HALL_AMB_L", 9: "/HALL_AMB_R",
-            }.get(index, string_nets[index])
+            expected_output = (
+                "/HALL_AMB_L" if index == 1 else
+                "/HALL_AMB_R" if index == 9 else
+                string_nets[index]
+            )
             self.assertEqual(
                 {"1": "/+3V3_A", "2": expected_output, "3": "/AGND"},
                 self.pad_net_map(sensor),
