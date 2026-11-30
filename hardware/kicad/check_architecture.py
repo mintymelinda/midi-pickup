@@ -383,6 +383,8 @@ def inspect_netlist(path: Path) -> dict:
     required_pairs = (
         ("R200", "AUX_MUX_P", aux_p_net, "1k"),
         ("R201", "AUX_MUX_N", aux_n_net, "1k"),
+        ("R215", "AUX_SOURCE_SEL", "+3V3_A", "10k"),
+        ("R216", "AUX_AMBIENT_SEL", "+3V3_A", "10k"),
         ("R202", aux_p_net, "VCM_1V65", "1M"),
         ("R203", aux_n_net, "VCM_1V65", "1M"),
         ("C200", aux_p_net, aux_n_net, "10nF C0G"),
