@@ -4,13 +4,13 @@
 
 ## 1. Design objective
 
-Build one seven-string Hall pickup assembly and controller around:
+Build one seven-string Hall pickup assembly with nine physical Hall sensors and a controller around:
 
 - 7 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3), one per string.
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.0 for acquisition control, pitch tracking, and native USB MIDI.
-- Seven conditioned Hall string paths plus a selectable calibration/witness source on ADS131M08 AIN7 (channel 8) are implemented. The native sensor strip has exactly seven sensors; connector J1 pin 19 is AGND, not an eighth Hall signal.
-- A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. The sensor-row pitch is fixed at 10.2 mm; target-guitar alignment, magnet geometry, mounting and final mechanical fit remain open.
+- Seven independent string paths occupy ADS131M08 AIN0–AIN6. Two outer Hall sensors are averaged as one ambient reference on AIN7; AIN7 also retains the selectable calibration and TRRS witness sources. The native strip has nine physical sensors, and controller/strip connector pin 17 carries HALL_AMBIENT while pins 18–20 remain AGND. There is no eighth string channel.
+- A provisional controller/ADC PCB with a 2×10 sensor-array interface. The Hall sensor strip can be a separate mechanically optimized board for the first layout, or be integrated later if the selected guitar geometry permits. All nine sensor centres use 10.2 mm pitch (81.6 mm outer span; 61.2 mm string span). The 95.55 × 20 mm pickup-sized outline and 89.5 mm mounting reference still require fit confirmation against the target guitar.
 
 The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in the final magnetic circuit remains an engineering assumption until the static field and vibration field at each die have been calculated.
 
@@ -19,7 +19,7 @@ The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in th
 Use these schematic sheets (or equivalent hierarchical blocks):
 
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
-2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to a separate sensor-strip assembly. The placement study fixes 10.2 mm centre-to-centre pitch (61.2 mm first-to-seventh span) and a 77.2 mm × 20 mm provisional outline; final guitar alignment, magnet geometry and mounting remain to be validated.
+2. **Sensor-array interface** — 2×10 connector carrying seven independent string Hall outputs, one resistor-averaged ambient output, interleaved AGND returns, and the 3.3 V sensor rail. The separate sensor strip carries nine DRV5055A2 devices, nine local bypass capacitors, and two matched 10 kΩ, 0.1% ambient averaging resistors. Nine centres use 10.2 mm pitch (81.6 mm outer span; 61.2 mm string span) within a 95.55 mm × 20 mm pickup-sized outline with 89.5 mm mounting-hole centres; guitar alignment and magnetic geometry remain to be validated.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channels 0–6 for strings and channel 8 for selectable diagnostics.
 5. **Teensy 4.0 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
@@ -33,7 +33,7 @@ USB 5 V (from the Teensy USB/VIN power domain) → dedicated low-noise 3.3 V LDO
 
 The Teensy is powered through its normal USB connection. Its 3.3 V rail is not the source for the seven Hall sensors or the ADC analog supply in this first pass. The Teensy and ADC share a 3.3 V logic level and a common ground.
 
-The selected LDO must have adequate input range, output current, dropout, stability with the chosen capacitors, noise, and thermal margin. Budget at least 28 mA for seven sensors at the DRV5055 worst-case 3.3 V supply current of 4 mA each, before ADC and amplifier loads. Verify total USB current and regulator dissipation in the power budget.
+The selected LDO must have adequate input range, output current, dropout, stability with the chosen capacitors, noise, and thermal margin. Budget at least 36 mA for nine sensors at the DRV5055 worst-case 3.3 V supply current of 4 mA each, before ADC and amplifier loads. Verify total USB current and regulator dissipation in the power budget.
 
 Place local bypass capacitors at every sensor and IC supply pin using the device datasheet recommendations. Keep the ADC reference decoupling network physically close to REFIN/REFOUT pins. Do not route sensor supply current through the ADC reference return path.
 
@@ -41,7 +41,7 @@ Place local bypass capacitors at every sensor and IC supply pin using the device
 
 ## 4. Hall sensor channel
 
-The sensor-strip assembly repeats this sensor circuit eight times. The controller currently conditions only seven of those outputs:
+The sensor strip contains nine copies of this sensor circuit. The seven middle sensors feed the seven independent string channels; the two outer sensors feed a matched-resistor average on HALL_AMBIENT for the AIN7 reference path:
 
 - Ux: DRV5055A2QDBZR.
 - VCC: quiet analog 3.3 V.
@@ -51,7 +51,7 @@ The sensor-strip assembly repeats this sensor circuit eight times. The controlle
 - Sensor output test point or accessible probe pad.
 - Package rotation and sensing axis shown explicitly in the PCB footprint/assembly drawing.
 
-The DRV5055 senses magnetic flux perpendicular to the top of the package. All seven packages must have the intended sensing axis and polarity. The PCB silkscreen and assembly drawing should identify string assignment and sensor orientation; do not rely on footprint pin numbering alone to communicate magnetic orientation.
+The DRV5055 senses magnetic flux perpendicular to the top of the package. All nine packages must have the intended sensing axis and polarity; the outer pair must remain outside the string path and be oriented consistently. The PCB silkscreen and assembly drawing should identify string assignment and sensor orientation; do not rely on footprint pin numbering alone to communicate magnetic orientation.
 
 At 3.3 V, the A2 nominal sensitivity is 30 mV/mT and the linear magnetic range is ±44 mT. The output's nominal zero-field level is VCC/2. The operating point must include the permanent-magnet bias field plus the full vibration excursion and tolerance. Do not select magnet strength or sensor spacing from the nominal sensitivity alone.
 
@@ -79,7 +79,7 @@ Use the ADS131M08 internal 1.2 V reference initially. REFIN is left unconnected;
 
 The complete VCM and input-network decision, calculations, and selected component candidates are recorded in [design note 002](design-notes/002-vcm-and-input-network.md). This remains a first-pass design pending KiCad ERC, full noise/headroom calculations, and later bench validation. The initial +3V3_A current and ADS131M08 acquisition timing calculations are recorded in [design note 006](design-notes/006-power-and-acquisition-budget.md); the Teensy MCLK1 and SPI0 DMA implementation is documented in [design notes 007](design-notes/007-teensy4-mclk.md) and [008](design-notes/008-teensy4-spi-dma.md). The 32 kSPS ADC power and physical timing still require measurement.
 
-The channel-8 calibration/witness path, TMUX1136 break-before-make selector, symmetric differential input, buffered PWM-derived calibration source, TRRS module detection, and Teensy 4.0 enclosure-control pin map are specified in [design note 005](design-notes/005-channel-8-diagnostics.md). This is the selected circuit architecture for the next CAD capture; the current Rev A schematic still grounds channel 8 and must not be treated as having this circuit implemented.
+The three-source AIN7 path is captured in [design note 016](design-notes/016-nine-sensor-ambient-reference.md), which extends [design note 005](design-notes/005-channel-8-diagnostics.md) without removing its calibration or witness functionality. U4 retains calibration-versus-witness selection; new U6 selects that differential pair or the averaged outer-sensor signal referenced to VCM_1V65. J3.13 (Teensy pin 14/A0) controls the active-low ambient selection; J3.10 remains AUX_SOURCE_SEL.
 
 ## 6. Filtering and protection
 
@@ -184,10 +184,10 @@ These are desk-design tasks, not reasons to wait for a physical test fixture:
 
 Before fabrication files are considered release-ready:
 
-- All seven sensor channels have identical, documented signal conditioning; ADC AIN7 is reserved exclusively for selectable calibration/witness diagnostics.
+- All seven string channels have identical, documented signal conditioning; ADC AIN7 selects the averaged ambient reference, calibration stimulus, or external witness coil.
 - Sensor supply, ADC supply/reference, and Teensy logic levels are compatible.
 - No ADC or Teensy pin exceeds documented absolute maximum or common-mode limits.
-- All eight ADC channels sample simultaneously: seven dedicated string channels plus the selectable diagnostic channel. The Rev A controller schematic now captures the differential calibration/witness diagnostic path on channel 8.
+- All eight ADC channels sample simultaneously: seven dedicated string channels plus the selectable ambient/calibration/witness channel. The Rev A controller schematic captures the cascaded calibration/witness and ambient selectors on AIN7.
 - SPI bandwidth and Teensy buffering have calculated margin at 32 kSPS.
 - ADC reference, clock, decoupling, and ground layout follow datasheet guidance.
 - Hall sensor orientation and mechanical datums are unambiguous in PCB and assembly documentation.
@@ -209,9 +209,9 @@ The first component-level schematic and controller-board placement are now in [h
 - [KiCad project](kicad/rev-a-controller.kicad_pro)
 - [Controller schematic](kicad/rev-a-controller.kicad_sch)
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
-- [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
+- [Nine-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The controller PCB is a provisional 184 mm × 104 mm placement/connectivity study with 106 footprints and 76 connected schematic nets; it has no copper tracks and is not fabrication-ready. The separate native Hall sensor-strip PCB is a 77.2 mm × 20 mm provisional placement with seven DRV5055A2 footprints, seven 100 nF bypass capacitors and its 2×10 connector (15 footprints total). The seven sensor centers are fixed at 10.2 mm pitch (61.2 mm first-to-seventh span); guitar fit and magnetic geometry remain unvalidated. Both boards remain unrouted. Controller J1 pin 19 is AGND; ADS131M08 AIN7 remains exclusively assigned to calibration/witness. See the KiCad README for connector pinout, controller mapping and validation status.
+The controller PCB is a provisional 184 mm × 104 mm placement/connectivity study with 108 footprints and 82 connected schematic nets; it has no copper tracks and is not fabrication-ready. The separate native Hall sensor-strip PCB is a 95.55 mm × 20 mm placement with nine DRV5055A2 footprints, nine 100 nF bypass capacitors, two matched ambient averaging resistors, and its 2×10 connector (21 footprints total). The nine sensor centres are fixed at 10.2 mm pitch (81.6 mm outer span; 61.2 mm string span) and the board has two 3.2 mm NPTH mounting holes on 89.5 mm centres. Both boards remain unrouted. Connector pin 17 carries HALL_AMBIENT and pins 18–20 remain AGND. ADS131M08 AIN7 selects ambient, calibration, or witness. See the KiCad README for connector pinout, controller mapping and validation status.
 
 
 ## 14. Automated engineering workflow
@@ -227,7 +227,7 @@ Reports are configured for upload by the workflow. Confirm that the artifact is 
 
 The next schematic revision will replace the currently grounded spare ADC channel with a symmetric differential input and break-before-make source selector. The selector chooses either a buffered/current-limited internal calibration stimulus or a detachable passive witness coil on a project-specific TRRS jack. Tip/Ring 1 carry the floating differential coil pair, Ring 2 is module identification, and Sleeve is the cable shield. An independent jack-detect contact requests witness mode; no module selects calibration mode. Two push encoders and an OLED provide the enclosure interface. See [design note 003](design-notes/003-auxiliary-channel-and-controls.md) for the pinout, state machine, circuit constraints, placement experiment, and synthetic validation plan.
 
-**CAD status:** the committed Rev A KiCad schematic still grounds channel 8. This document and host-side software establish the intended next revision; they do not claim the analog selector, TRRS connector, OLED, or encoders are already captured in CAD. The existing spare-channel grounding invariant must be replaced when the schematic is updated.
+**CAD status:** the Rev A KiCad controller and sensor-strip schematics capture the nine-sensor array, matched ambient averaging network, three-source AIN7 selector, TRRS witness path, OLED, and encoders. The boards remain unrouted placement studies; no fabrication readiness or bench validation is implied.
 
 
 ## 15. Controller selection update: Teensy 4.0
@@ -260,11 +260,11 @@ The ADS131M08 32 kSPS MODE/CLOCK register setup, reset-ready handshake, readback
 
 ## 16. Native Hall sensor-strip PCB and Nu input compatibility
 
-A separate native Hall sensor-strip PCB placement study is now present at [hardware/kicad/rev-a-sensor-strip.kicad_pcb](kicad/rev-a-sensor-strip.kicad_pcb). It places seven DRV5055A2 footprints, seven local 100 nF bypass capacitors and the inexpensive 2×10 sensor-array connector. Sensor centers are fixed at 10.2 mm pitch (61.2 mm first-to-seventh span). The pickup-sized reference outline is 95.55 mm × 20 mm, with two 3.2 mm non-plated mounting holes on 89.5 mm centres for common #3-48 or M3 pickup hardware. This is a conventional seven-string humbucker mounting reference, not guaranteed universal drop-in compatibility; verify the intended guitar cavity and hardware. The board has no copper routing and is not fabrication-ready; sensing orientation, magnet arrangement, connector mechanics and strain relief remain open.
+A separate native Hall sensor-strip PCB placement study is now present at [hardware/kicad/rev-a-sensor-strip.kicad_pcb](kicad/rev-a-sensor-strip.kicad_pcb). It places nine DRV5055A2 footprints, nine local 100 nF bypass capacitors, two matched 10 kΩ, 0.1% ambient averaging resistors, and the inexpensive 2×10 sensor-array connector. Nine sensor centres are fixed at 10.2 mm pitch (81.6 mm outer span; 61.2 mm middle-seven string span). The pickup-sized reference outline is 95.55 mm × 20 mm, with two 3.2 mm non-plated mounting holes on 89.5 mm centres for common #3-48 or M3 pickup hardware. This is a conventional seven-string humbucker mounting reference, not guaranteed universal drop-in compatibility; verify the intended guitar cavity and hardware. The board has no copper routing and is not fabrication-ready; sensing orientation, magnet arrangement, connector mechanics and strain relief remain open.
 
 The Rev A product architecture now separates the native pickup interface from Nu compatibility. The native Hall board keeps its low-cost 2×10 connector. The controller is planned to receive an optional 19-pin Nexus-GK-compatible cable interface for users who already have a compatible Nu Multi installation/cable. Cycfi's Nu source repository and internal-breakout schematic show single-ended audio outputs referenced to common ground, so no additional differential receiver bank is currently indicated. The published 19-pin assignment is documented in [design note 015](design-notes/015-rev-a-dual-input-and-native-pickup-pcb.md); it must not be confused with an unverified Nu Multi 7 internal connector pinout. No 19-pin power is enabled until the exact harness, adapter revision and electrical limits are confirmed.
 
 
 ## Native Hall pickup mounting reference
 
-The seven-sensor strip is mechanically referenced to a standard 7-string humbucker envelope: 95.55 mm overall width, 89.5 mm nominal mounting-screw centres, and a 20 mm board depth. Two 3.2 mm non-plated clearance holes accept #3-48 or M3 pickup hardware. The seven Hall sensors remain at 10.2 mm pitch. Manufacturer screw spans vary slightly, so the interface is a cross-vendor reference rather than guaranteed universal fit; check the intended instrument cavity and mounting hardware before fabrication.
+The nine-sensor strip is mechanically referenced to a standard 7-string humbucker envelope: 95.55 mm overall width, 89.5 mm nominal mounting-screw centres, and a 20 mm board depth. Two 3.2 mm non-plated clearance holes accept #3-48 or M3 pickup hardware. All nine Hall sensors remain at 10.2 mm pitch; the middle seven serve the strings and the two outer sensors provide the ambient reference. Manufacturer screw spans vary slightly, so the interface is a cross-vendor reference rather than guaranteed universal fit; check the intended instrument cavity and mounting hardware before fabrication.
