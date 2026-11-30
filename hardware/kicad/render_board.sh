@@ -36,8 +36,23 @@ docker run --rm \
       --background opaque --floor --perspective \
       --rotate '-45,0,45' \
       rev-a-controller.kicad_pcb
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/sensor-strip-top.png \
+      --width 2400 --height 1600 \
+      --side top --quality high --preset follow_pcb_editor \
+      --background opaque \
+      rev-a-sensor-strip.kicad_pcb
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/sensor-strip-isometric.png \
+      --width 2400 --height 1600 \
+      --side top --quality high --preset follow_pcb_editor \
+      --background opaque --floor --perspective \
+      --rotate '-45,0,45' \
+      rev-a-sensor-strip.kicad_pcb
   "
 
 test -s "$ROOT_DIR/$OUTPUT_DIR/controller-top.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/controller-isometric.png"
-printf 'KiCad renders written to %s\n' "$ROOT_DIR/$OUTPUT_DIR"
+test -s "$ROOT_DIR/$OUTPUT_DIR/sensor-strip-top.png"
+test -s "$ROOT_DIR/$OUTPUT_DIR/sensor-strip-isometric.png"
+printf 'KiCad controller and sensor-strip renders written to %s\n' "$ROOT_DIR/$OUTPUT_DIR"
