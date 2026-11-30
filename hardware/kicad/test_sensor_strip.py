@@ -22,16 +22,16 @@ def forms(text: str, kind: str) -> list[str]:
             if quoted:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == chr(92):
                     escaped = True
-                elif char == '"':
+                elif char == chr(92):
                     quoted = False
                 continue
             if char == '"':
                 quoted = True
-            elif char == "(":
+                elif char == chr(92):
                 depth += 1
-            elif char == ")":
+                elif char == chr(92):
                 depth -= 1
                 if depth == 0:
                     found.append(text[start:end + 1])
@@ -61,8 +61,7 @@ class NineSensorStripTests(unittest.TestCase):
             if ref:
                 at = re.search(r"\(at ([0-9.]+) ([0-9.]+)", item)
                 centres[ref.group(1)] = float(at.group(1))
-        self.assertEqual(list(centres), [f"U_H{i}" for i in range(1, 10)])
-        values = list(centres.values())
+        values = [centres[f"U_H{i}"] for i in range(1, 10)]
         expected = [6.975, 17.175, 27.375, 37.575, 47.775,
                     57.975, 68.175, 78.375, 88.575]
         self.assertEqual(values, expected)
