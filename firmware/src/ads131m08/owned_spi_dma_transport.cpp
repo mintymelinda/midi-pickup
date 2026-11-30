@@ -84,6 +84,7 @@ bool OwnedSpiDmaTransport::configureDmaDescriptors() {
     rxDma_.destinationBuffer(rx, count);
     rxDma_.TCD->DLASTSGA = 0;
     rxDma_.disableOnCompletion();
+    rxDma_.interruptAtCompletion();
     rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
     return true;
 }
