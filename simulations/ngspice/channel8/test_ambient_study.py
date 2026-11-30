@@ -52,6 +52,18 @@ class AmbientAin7StudyTests(unittest.TestCase):
         ):
             self.assertIn(expected, content)
 
+
+    def test_ac_deck_models_the_selected_u6_path_with_on_resistance(self):
+        from run_ambient_study import ambient_ac_deck
+        with tempfile.TemporaryDirectory() as tmp:
+            deck = ambient_ac_deck(Path(tmp) / "ambient-ac.cir", 1_000.0, 9.8)
+            content = deck.read_text(encoding="utf-8")
+        self.assertIn("R_U6P hall_ambient aux_mux_p 9.8", content)
+        self.assertIn("R_U6N cm aux_mux_n 9.8", content)
+        self.assertIn("C200 adcp adcn 1e-08", content)
+        self.assertIn("RADC adcp adcn 330000", content)
+        self.assertIn(".ac dec 100 1 100k", content)
+
     def test_reset_default_is_calibration_via_both_high_selectors(self):
         with tempfile.TemporaryDirectory() as tmp:
             deck = full_deck(Path(tmp) / "cal.cir", supply=3.3,
