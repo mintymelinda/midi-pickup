@@ -7,9 +7,9 @@
 Rev A consists of two physical boards:
 
 1. **Controller/ADC board** — Teensy 4.0, ADS131M08, seven analog input networks, calibration/witness channel, UI and two mutually exclusive pickup-source options.
-2. **Native Hall pickup board** — seven DRV5055A2 sensors, seven local bypass capacitors, and an inexpensive 2×10 sensor-array connector.
+2. **Native Hall pickup board** — eight DRV5055A2 sensors, eight local bypass capacitors, and an inexpensive 2×10 sensor-array connector.
 
-The native Hall board does not use the 19-pin connector or cable. Its controller connection remains the existing 2×10, 2.54 mm interface. The 10.2 mm sensor pitch is only an initial nominal placement value; the actual guitar/string geometry controls final mechanical placement.
+The native Hall board does not use the 19-pin connector or cable. Its controller connection remains the existing 2×10, 2.54 mm interface. The sensor centers are fixed at **10.2 mm centre-to-centre pitch** for this design increment: eight centers span **71.4 mm** from first to eighth. The board outline is 87.4 mm × 20 mm to provide provisional edge margin; final guitar fit, sensor-to-string alignment, and mounting still require measurement.
 
 ## 19-pin interface: what it is and is not
 
@@ -54,15 +54,19 @@ No power is to be applied through the 19-pin interface until cable and pickup wi
 
 ## Native Hall sensor PCB placement study
 
-The missing rev-a-sensor-strip.kicad_pcb is a required artifact. Its first placement study should contain:
+The native sensor-strip CAD must contain exactly eight sensor positions. The corrected placement study contains:
 
-- U_H1–U_H7: DRV5055A2QDBZR, SOT-23-3, one per string.
-- C100–C106: 100 nF X7R local bypass, one at each sensor.
-- J1: 2×10, 2.54 mm connector matching the controller J1 pin assignment.
-- Provisional 10.2 mm sensor pitch, with the pitch and board outline marked as adjustable.
-- No magnets, pole pieces, guitar-specific mounting holes or final enclosure assumptions until the target guitar is measured.
+- U_H1–U_H8: eight DRV5055A2QDBZR, SOT-23-3 sensor footprints.
+- C100–C107: eight 100 nF X7R local bypass capacitors, one at each sensor.
+- J1: 2×10, 2.54 mm connector; the eighth output is `/HALL_8` on pin 19, with AGND on pin 20.
+- Sensor centers at X = 8.0, 18.2, 28.4, 38.6, 48.8, 59.0, 69.2 and 79.4 mm: exactly 10.2 mm pitch and 71.4 mm total center span.
+- Provisional 87.4 mm × 20 mm board outline; no magnets, pole pieces, guitar-specific mounting holes or final enclosure assumptions until the target guitar is measured.
 
 The exact sensor orientation relative to the strings, magnet geometry, sensor-to-string gap, mounting height, connector insertion direction, and strain relief remain mechanical design inputs. The board is a placement study until those are resolved and routing/DRC are complete.
+
+### Eight-channel controller gap
+
+The eighth sensor output is now carried as `/HALL_8` on sensor-strip J1 pin 19 and passed through controller J1 pin 19. This prevents the eighth output from being tied to AGND at the controller connector. **It is not yet an eighth conditioned ADC channel.** The controller currently has seven Hall input networks and uses ADS131M08 channel 8 for the calibration/witness selector. A complete eight-string instrument therefore still requires an explicit channel-8 architecture decision: make AIN7 the eighth string and relocate/remove the calibration/witness function, or select a different ADC/architecture. Do not treat the current controller as eight-string-capable until that work is completed and checked in the exported netlist.
 
 ## Required verification sequence
 
@@ -77,9 +81,9 @@ The exact sensor orientation relative to the strings, magnet geometry, sensor-to
 ## Evidence boundaries
 
 - **Vendor-documented:** Nexus-GK 19-pin cable pin functions; Nu capsule-family specifications.
-- **Architecture decision:** separate low-cost Hall connector; controller-side 19-pin compatibility provision; passive per-channel source selection candidate.
+- **Architecture decision:** separate low-cost Hall connector; eight sensor footprints at 10.2 mm pitch; eighth output pass-through on J1 pin 19; controller-side 19-pin compatibility provision; passive per-channel source selection candidate.
 - **Not yet verified:** direct Nu Multi 7 connector mapping, cable compatibility, assembly-level output limits/current, exact connector part, boost converter selection, mechanical fit.
-- **Not yet performed:** routed dual-board CAD, power integrity simulation, connector hot-plug tests, Nu bench capture or fabrication release.
+- **Not yet performed:** routed dual-board CAD, eighth Hall-to-ADC channel integration, power integrity simulation, connector hot-plug tests, Nu bench capture or fabrication release.
 
 ## References
 
