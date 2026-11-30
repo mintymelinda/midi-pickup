@@ -22,7 +22,7 @@ These are visualizations of the current KiCad placement study, not evidence of r
 
 - [rev-a-controller.kicad_pro](rev-a-controller.kicad_pro) — project settings.
 - [rev-a-controller.kicad_sch](rev-a-controller.kicad_sch) — component-level controller/ADC schematic.
-- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 106 footprints and 76 connected schematic nets; no copper tracks yet.
+- [rev-a-controller.kicad_pcb](rev-a-controller.kicad_pcb) — placement study with 110 footprints and 82 connected schematic nets; no copper tracks yet.
 - [rev-a-sensor-strip.kicad_sch](rev-a-sensor-strip.kicad_sch) — nine DRV5055A2 sensors, nine local bypass capacitors, two matched ambient-averaging resistors, and the 2×10 sensor-array pinout.
 - [rev-a-sensor-strip.kicad_pcb](rev-a-sensor-strip.kicad_pcb) — new provisional native Hall pickup placement study; nine sensor footprints, nine bypass capacitors, two matched averaging resistors, and J1. It is unrouted and not a fabrication output.
 - [rev-a-sensor-strip.kicad_pro](rev-a-sensor-strip.kicad_pro) — sensor-strip schematic project settings.
@@ -69,7 +69,7 @@ The 1 kΩ / 1 kΩ / 10 nF network follows TI ADS131M08 datasheet Figure 9-1. At 
 
 - ADS131M08 in TQFP-32.
 - Seven channels assigned High E, B, G, D, A, Low E, Low B.
-- Channel 8 (AIN7P/AIN7N) is captured as a three-source differential path. U4 selects the existing calibration pair or external TRRS witness coil; U6 then selects that pair or the outer-sensor ambient average against VCM_1V65. The existing matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and 10 nF C0G differential capacitor remain in place.
+- Channel 8 (AIN7P/AIN7N) is captured as a three-source differential path. U4 selects the existing calibration pair or external TRRS witness coil; U6 then selects that pair or the outer-sensor ambient average against VCM_1V65. The existing matched 1 kΩ series legs, 1 MΩ VCM bias resistors, and 10 nF C0G differential capacitor remain in place. C208 decouples U6; R215/R216 pull both selector controls high during reset.
 
 The channel-8 circuit is captured in the controller schematic and checked by `check_architecture.py`: TMUX1136 dual-pole break-before-make selection, OPA2320 complementary calibration driver, PWM reconstruction filter, output current limiting, TRRS witness pair, module ID, jack detect, and symmetric ADC input network. The witness connector and protection are now captured in the CAD: Same Sky SJ2-35894D-SMT-TR with six physical contacts (1 sleeve/shield, 2 tip/witness P, 3 ring-1/witness N, 4 ring-2/module ID, 10 tip-switch detect, 11 ring-1 switch NC), plus two TI ESD341DPLR shunts from the witness leads to AGND. The jack and ESD use project-local footprints. Their placement is provisional pending the manufacturer drawing/enclosure review and CI DRC inspection. `auxiliary_design_contract.py` retains first-order design calculations; `test_architecture.py` now checks the actual exported KiCad netlist connectivity.
 - Internal 1.2 V reference; REFIN is left unconnected in the internal-reference configuration.
