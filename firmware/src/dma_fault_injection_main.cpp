@@ -371,13 +371,18 @@ void printBanner() {
     Serial.println(MIDI_PICKUP_GIT_SHA);
     Serial.print("F_CPU_ACTUAL,");
     Serial.println(F_CPU_ACTUAL);
+#if defined(TEENSYDUINO)
     Serial.print("TEENSYDUINO,");
     Serial.println(TEENSYDUINO);
+#else
+    Serial.println("TEENSYDUINO,unknown");
+#endif
     Serial.print("MCLK1_EXPECTED_HZ,");
     Serial.println(kMclkHz);
     Serial.print("SPI_EXPECTED_HZ,");
     Serial.println(kSpiClockHz);
-    Serial.println("HARDWARE_VALIDATED,true");
+    Serial.print("BOOT_RUN_ID_US,");
+    Serial.println(micros());
 }
 
 }  // namespace
@@ -400,6 +405,7 @@ void setup() {
     if (mclk != MclkStartResult::Ready || !transport.begin()) {
         result("transport_initialization", "FAIL", "mclk_or_owned_transport_begin_failed");
         Serial.println("SUMMARY,FAIL");
+        Serial.println("HARDWARE_VALIDATED,false");
         return;
     }
     result("transport_initialization", "PASS", "owned_lpspi4_transport_ready");
@@ -419,6 +425,8 @@ void setup() {
     Serial.print(failures);
     Serial.print(",not_run=");
     Serial.println(notRun);
+    Serial.print("HARDWARE_VALIDATED,");
+    Serial.println(failures == 0U && notRun == 0U ? "true" : "false");
 }
 
 void loop() {
