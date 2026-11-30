@@ -62,13 +62,13 @@ class AmbientAin7StudyTests(unittest.TestCase):
         self.assertIn("VAUX_SOURCE_SEL aux_source_sel 0 DC 3.3", content)
 
     def test_transient_decks_cover_both_directions_for_ambient_and_u4_sources(self):
-        for name, initial, final, source in (
-            ("calibration_to_ambient", 3.3, 0.0, 3.3),
-            ("ambient_to_calibration", 0.0, 3.3, 3.3),
-            ("witness_to_ambient", 3.3, 0.0, 0.0),
-            ("ambient_to_witness", 0.0, 3.3, 0.0),
-            ("calibration_to_witness", 3.3, 3.3, 0.0),
-            ("witness_to_calibration", 3.3, 3.3, 3.3),
+        for name, amb_initial, source_initial, amb_final, source_final in (
+            ("calibration_to_ambient", 3.3, 3.3, 0.0, 3.3),
+            ("ambient_to_calibration", 0.0, 3.3, 3.3, 3.3),
+            ("witness_to_ambient", 3.3, 0.0, 0.0, 0.0),
+            ("ambient_to_witness", 0.0, 0.0, 3.3, 0.0),
+            ("calibration_to_witness", 3.3, 3.3, 3.3, 0.0),
+            ("witness_to_calibration", 3.3, 0.0, 3.3, 3.3),
         ):
             with tempfile.TemporaryDirectory() as tmp:
                 deck = full_deck(Path(tmp) / "transition.cir", supply=3.3,
@@ -76,9 +76,10 @@ class AmbientAin7StudyTests(unittest.TestCase):
                                  zr=1_000.0, ron=9.8, mode=name,
                                  transient=True)
                 content = deck.read_text(encoding="utf-8")
-            self.assertIn(f"PWL(0 {initial:g}", content)
-            self.assertIn(f"{EDGE:.12g} {final:g}", content)
-            self.assertIn(f"VAUX_SOURCE_SEL aux_source_sel 0 DC {source:g}", content)
+            self.assertIn(f"VAUX_AMBIENT_SEL aux_ambient_sel 0 PWL(0 {amb_initial:g}", content)
+            self.assertIn(f"{EDGE:.12g} {amb_final:g}", content)
+            self.assertIn(f"VAUX_SOURCE_SEL aux_source_sel 0 PWL(0 {source_initial:g}", content)
+            self.assertIn(f"{EDGE:.12g} {source_final:g}", content)
 
     def test_switch_ron_corners_are_typical_and_hot_max(self):
         self.assertEqual(RON_CORNERS, (3.7, 9.8))
