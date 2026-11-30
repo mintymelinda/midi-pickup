@@ -57,7 +57,7 @@ A second dual-pole TMUX1136 (U6) is added after U4:
 | 8 | Supply | +3V3_A |
 | 3 | Ground | AGND |
 
-U6's S1A/S2A side preserves the existing U4 differential pair; its S1B/S2B side selects the ambient average against VCM_1V65. U6's D1/D2 outputs feed the existing matched 1 kΩ series legs (R200/R201), 1 MΩ VCM bias resistors (R202/R203), and 10 nF C0G differential capacitor (C200) to ADS131M08 AIN7P/AIN7N. C208 adds local 100 nF U6 supply decoupling. The existing U4 and U6 TMUX1136 devices are powered from +3V3_A and use break-before-make switching.
+U6's S1A/S2A side preserves the existing U4 differential pair; its S1B/S2B side selects the ambient average against VCM_1V65. U6's D1/D2 outputs feed the existing matched 1 kΩ series legs (R200/R201), 1 MΩ VCM bias resistors (R202/R203), and 10 nF C0G differential capacitor (C200) to ADS131M08 AIN7P/AIN7N. C208 adds local 100 nF U6 supply decoupling. The existing U4 and U6 TMUX1136 devices are powered from +3V3_A and use break-before-make switching. R215 (10 kΩ) pulls AUX_SOURCE_SEL up to +3V3_A; R216 (10 kΩ) pulls AUX_AMBIENT_SEL up to +3V3_A. Both controls therefore default high during MCU reset: U4 selects calibration and U6 keeps the existing U4 path selected. Firmware actively drives both high before starting ADC clocks/SPI, then may drive U6 low only for a requested, settled Ambient mode.
 
 The selection levels are:
 
