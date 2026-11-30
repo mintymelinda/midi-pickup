@@ -257,3 +257,9 @@ Implementation detail and acceptance criteria are recorded in [design note 004 �
 
 The ADS131M08 32 kSPS MODE/CLOCK register setup, reset-ready handshake, readback, SYNC, and settling sequence are documented in [design note 009](design-notes/009-ads131m08-register-startup.md).
 \nThe output CRC contract and validation implementation are documented in [design note 010](design-notes/010-output-crc-validation.md).\n
+
+## 16. Native Hall sensor-strip PCB and Nu input compatibility
+
+A separate native Hall sensor-strip PCB placement study is now present at [hardware/kicad/rev-a-sensor-strip.kicad_pcb](kicad/rev-a-sensor-strip.kicad_pcb). It places seven DRV5055A2 footprints, seven local 100 nF bypass capacitors and the inexpensive 2×10 sensor-array connector. The 10.2 mm sensor pitch and 77.2 mm × 20 mm outline are provisional placement values only. The board has no copper routing and is not fabrication-ready; target-guitar geometry, sensing orientation, magnet arrangement, mounting, connector mechanics and strain relief remain open.
+
+The Rev A product architecture now separates the native pickup interface from Nu compatibility. The native Hall board keeps its low-cost 2×10 connector. The controller is planned to receive a separate 19-pin Nexus-GK-compatible cable interface for users who already have a compatible Nu Multi installation/cable. The published 19-pin assignment is documented in [design note 015](design-notes/015-rev-a-dual-input-and-native-pickup-pcb.md); it must not be confused with an unverified Nu Multi 7 internal connector pinout. No 19-pin power is enabled until the exact harness, adapter revision and electrical limits are confirmed.
