@@ -6,7 +6,7 @@
 
 Build one seven-string Hall pickup assembly with nine physical Hall sensors and a controller around:
 
-- 7 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3), one per string.
+- 9 × TI DRV5055A2 linear analog Hall sensors (DRV5055A2QDBZR, SOT-23-3): seven string sensors plus two outer ambient references.
 - 1 × TI ADS131M08 simultaneous-sampling, 8-channel, 24-bit delta-sigma ADC.
 - 1 × PJRC Teensy 4.0 for acquisition control, pitch tracking, and native USB MIDI.
 - Seven independent string paths occupy ADS131M08 AIN0–AIN6. Two outer Hall sensors are averaged as one ambient reference on AIN7; AIN7 also retains the selectable calibration and TRRS witness sources. The native strip has nine physical sensors, and controller/strip connector pin 17 carries HALL_AMBIENT while pins 18–20 remain AGND. There is no eighth string channel.
@@ -31,7 +31,7 @@ Use these schematic sheets (or equivalent hierarchical blocks):
 
 USB 5 V (from the Teensy USB/VIN power domain) → dedicated low-noise 3.3 V LDO → analog 3.3 V rail for Hall sensors, ADC AVDD/DVDD, and analog conditioning.
 
-The Teensy is powered through its normal USB connection. Its 3.3 V rail is not the source for the seven Hall sensors or the ADC analog supply in this first pass. The Teensy and ADC share a 3.3 V logic level and a common ground.
+The Teensy is powered through its normal USB connection. Its 3.3 V rail is not the source for the nine Hall sensors or the ADC analog supply in this first pass. The Teensy and ADC share a 3.3 V logic level and a common ground.
 
 The selected LDO must have adequate input range, output current, dropout, stability with the chosen capacitors, noise, and thermal margin. Budget at least 36 mA for nine sensors at the DRV5055 worst-case 3.3 V supply current of 4 mA each, before ADC and amplifier loads. Verify total USB current and regulator dissipation in the power budget.
 
