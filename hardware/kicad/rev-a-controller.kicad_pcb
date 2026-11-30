@@ -751,7 +751,7 @@
  (pad "1" smd roundrect (at -1 0) (size 1 1.2) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25) (net 1 "/+3V3_A"))
 (pad "2" smd roundrect (at 1 0) (size 1 1.2) (layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.25) (net 25 "/AGND"))
  )
-(footprint "Capacitor_SMD:C_0805_2012Metric" (layer "F.Cu") (uuid "00000000-0000-4000-8000-0000000008d7") (at 49 42 0)
+(footprint "Capacitor_SMD:C_0805_2012Metric" (layer "F.Cu") (uuid "00000000-0000-4000-8000-0000000008d7") (at 50.5 37.5 0)
  (property "Reference" "C8" (at 0 -1.25 0) (layer "F.SilkS") (uuid "00000000-0000-4000-8000-0000000008d8") (effects (font (size 0.7 0.7) (thickness 0.12))))
  (property "Value" "1uF" (at 0 1.25 0) (layer "F.Fab") (uuid "00000000-0000-4000-8000-0000000008d9") (effects (font (size 0.7 0.7) (thickness 0.12))))
  (path "/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000138") (sheetname "Root") (sheetfile "rev-a-controller.kicad_sch")
