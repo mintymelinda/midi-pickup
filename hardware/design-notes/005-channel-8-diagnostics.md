@@ -177,3 +177,22 @@ Before fabrication, complete:
 ### CAD placement and parity result (2026-11-30)
 
 The controller PCB now carries the channel-8/UI footprints and the selected six-contact Same Sky jack plus two ESD341 devices. KiCad 9 schematic load/netlist export and the architecture checks pass; the exported schematic/PCB parity report is zero. The board net table carries the 76 connected hierarchical nets and 11 isolated unconnected-pad nets. DRC still reports the inherited U1/C8 placement conflict (two shorting errors, one courtyard overlap, two solder-mask bridges), 105 footprint-library mismatch warnings, 55 text-height warnings on the original board, and 227 unrouted/unconnected items. No routing or fabrication-readiness claim is made. The jack's mechanical orientation and enclosure fit still require review against the manufacturer's drawing.
+
+
+## 8. Channel-8 parasitic and settling simulation update
+
+The follow-up runner at simulations/ngspice/channel8/run_parasitic_study.py adds a 54-case transient envelope over three witness source resistances (100 Ω / 1 kΩ / 10 kΩ per lead), three cable-capacitance scenarios (100 pF / 1 nF / 2.2 nF per lead), two TMUX1136 on-resistance points (3.7 Ω typical at 25°C and 9.8 Ω maximum over −40°C to +125°C), and three charge-injection sensitivities (none, common −6 pC, and opposite-polarity ±6 pC).
+
+The model now includes:
+- The two connector-side 1 kΩ witness resistors and the two ADC-side 1 kΩ input resistors.
+- ESD341's 0.66 pF typical capacitance and 100 nA maximum leakage, represented as opposite-polarity current-source stress.
+- TMUX1136 0.5 nA maximum off leakage and 2 nA maximum on leakage at the hot operating corner.
+- TMUX1136 typical 6 pF off-capacitance and 20 pF on-capacitance as a lumped parasitic approximation.
+- The calibration path's 10 kΩ output current-limiting resistors and a small output-resistance proxy.
+- The 10 nF differential ADC capacitor, 1 MΩ common-mode bias resistors, and 330 kΩ average differential ADC input load.
+
+The runner emits every generated deck, raw transient, log, a machine-readable parasitic-summary.json, and parasitic-corners.csv. It reports settling relative to the final steady-state value using a 1% band with a 1 mV floor, plus steady-state differential error relative to the nominal 100 mV witness stimulus. It does not impose a new firmware or hardware acceptance limit.
+
+**Evidence boundary:** TMUX1136 charge injection is specified as −6 pC typical under the datasheet's stated 25°C test condition, not as a guaranteed maximum. The opposite-polarity differential case is a sensitivity scenario, not a claim about channel mismatch. ESD341 leakage is a constant-current stress rather than a nonlinear TVS model. Switch capacitances are lumped. The OPA2320 remains behavioral, not vendor-model correlated. Source/cable values are scenarios, not measured coil properties. The external 20 µs control non-overlap is retained from the previous study and is not the switch's internal BBM interval.
+
+These results estimate analog-network settling only. They do not establish an ADC discard count because the ADS131M08 sinc³ state, DRDY phase, SPI scheduling, and firmware source-generation boundary are not included. Bench measurement remains required before setting a fixed discard interval.
