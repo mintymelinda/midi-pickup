@@ -126,12 +126,30 @@ def read_wrdata(path: pathlib.Path) -> list[tuple[float, float]]:
 
 
 def crossings(rows: list[tuple[float, float]]) -> tuple[float | None, float | None]:
-    peak = max(v for _, v in rows)
+    peak_index = max(range(len(rows)), key=lambda i: rows[i][1])
+    peak = rows[peak_index][1]
     threshold = peak - 3.0103
-    hits = [f for f, v in rows if v >= threshold]
-    if not hits:
-        return None, None
-    return min(hits), max(hits)
+
+    def interpolate(a: tuple[float, float], b: tuple[float, float]) -> float:
+        # Interpolate in log-frequency, which is the natural AC sweep axis.
+        fa, va = a
+        fb, vb = b
+        if va == vb:
+            return fb
+        fraction = (threshold - va) / (vb - va)
+        return math.exp(math.log(fa) + fraction * (math.log(fb) - math.log(fa)))
+
+    low = None
+    for i in range(1, peak_index + 1):
+        if rows[i - 1][1] < threshold <= rows[i][1]:
+            low = interpolate(rows[i - 1], rows[i])
+            break
+    high = None
+    for i in range(peak_index + 1, len(rows)):
+        if rows[i - 1][1] >= threshold > rows[i][1]:
+            high = interpolate(rows[i - 1], rows[i])
+            break
+    return low, high
 
 
 def main() -> int:
