@@ -19,7 +19,7 @@ The DRV5055A2 is the selected first-pass sensor candidate. Its suitability in th
 Use these schematic sheets (or equivalent hierarchical blocks):
 
 1. **Power entry and rails** — USB 5 V input, analog 3.3 V regulator, local decoupling, power-good/test points.
-2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to the adjustable sensor-strip assembly; their final PCB placement is deferred until the guitar geometry is known.
+2. **Sensor-array interface** — 2×10 connector carrying seven independent Hall outputs, interleaved AGND returns, and the 3.3 V sensor rail. The seven DRV5055A2 devices and their local bypass capacitors belong to a separate adjustable sensor-strip assembly. A provisional sensor-strip PCB placement study now exists; its final pitch, outline and mounting remain deferred until the guitar geometry is measured.
 3. **Analog signal conditioning** — seven matched channels, common-mode reference, configurable gain/filter footprints, ADC input protection.
 4. **ADS131M08** — ADC, reference decoupling, clock, reset/sync, SPI, DRDY, channels 0–6 for strings and channel 8 for selectable diagnostics.
 5. **Teensy 4.0 interface** — 3.3 V SPI logic, chip select, DRDY, reset/control, auxiliary source-select and jack-detect GPIO, enclosure-control GPIO/I²C, ground, and power.
@@ -187,7 +187,7 @@ Before fabrication files are considered release-ready:
 - All seven sensor channels have identical, documented signal conditioning.
 - Sensor supply, ADC supply/reference, and Teensy logic levels are compatible.
 - No ADC or Teensy pin exceeds documented absolute maximum or common-mode limits.
-- All eight ADC channels sample simultaneously: seven dedicated string channels plus the selectable diagnostic channel. The current Rev A CAD still grounds the diagnostic input pending its differential circuit.
+- All eight ADC channels sample simultaneously: seven dedicated string channels plus the selectable diagnostic channel. The Rev A controller schematic now captures the differential calibration/witness diagnostic path on channel 8.
 - SPI bandwidth and Teensy buffering have calculated margin at 32 kSPS.
 - ADC reference, clock, decoupling, and ground layout follow datasheet guidance.
 - Hall sensor orientation and mechanical datums are unambiguous in PCB and assembly documentation.
@@ -211,12 +211,12 @@ The first component-level schematic and controller-board placement are now in [h
 - [Controller PCB placement](kicad/rev-a-controller.kicad_pcb)
 - [Seven-sensor strip schematic](kicad/rev-a-sensor-strip.kicad_sch)
 
-The current board is a provisional 85 mm × 80 mm controller/ADC layout with 55 footprints and a 42-net connectivity model. It has no copper routing and has not yet passed KiCad ERC/DRC. The seven DRV5055A2 sensor circuits and local bypass capacitors are captured in a separate geometry-agnostic sensor-strip schematic. Their PCB placement is intentionally deferred; J1 is the controller-board sensor-array interface. See the KiCad README for the current J1 pinout, Teensy 4.0 planned SPI0/MCLK mapping, placement rationale, and validation status.
+The controller PCB is a provisional 184 mm × 104 mm placement/connectivity study with 106 footprints and 76 connected schematic nets; it has no copper tracks and is not fabrication-ready. The separate native Hall sensor-strip PCB now has a 77.2 mm × 20 mm provisional placement with seven DRV5055A2 footprints, seven 100 nF bypass capacitors and its 2×10 connector (15 footprints total). Its 10.2 mm nominal pitch is not a guitar-specific mechanical release. Both boards remain unrouted. See the KiCad README for the sensor-board connector pinout, controller J1 mapping, Teensy 4.0 SPI0/MCLK mapping, placement rationale and validation status.
 
 
 ## 14. Automated engineering workflow
 
-The initial KiCad 9 GitHub Actions workflow runs ERC on both schematics and DRC on the controller PCB inside the official KiCad container. Its first recorded run completed successfully, demonstrating that the container can load the current CAD inputs and execute the configured checks. A successful workflow run is not a claim of zero ERC/DRC findings, a routed board, or fabrication readiness.
+The KiCad 9 GitHub Actions workflow runs ERC on both schematics and DRC with schematic parity on both the controller and native sensor-strip PCBs inside the official KiCad container. Its first recorded run completed successfully, demonstrating that the container can load the current CAD inputs and execute the configured checks. A successful workflow run is not a claim of zero ERC/DRC findings, a routed board, or fabrication readiness.
 
 The current workflow is an execution/reporting baseline. The PCB is intentionally unrouted, so expected DRC connectivity findings must be reviewed separately from actual rule violations. The workflow is intended to evolve through the stages in the [hardware development roadmap](../docs/hardware-development-roadmap.md): report inspection and artifact verification, CAD/netlist invariants, circuit simulation, firmware and synthetic-signal tests, mechanical CAD, and finally controlled manufacturing exports.
 
