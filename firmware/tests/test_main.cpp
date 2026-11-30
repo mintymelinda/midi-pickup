@@ -1,3 +1,4 @@
+#include "ads131m08/ads131m08_registers.hpp"
 #include "ads131m08/auxiliary_input.hpp"
 #include "ads131m08/frame_decoder.hpp"
 #include "ads131m08/spsc_ring_buffer.hpp"
@@ -42,8 +43,34 @@ int main() {
           "raw DMA frame queue capacity");
     check(kQueueStallToleranceUs == 218.75,
           "raw DMA queue stall tolerance at 32 kSPS");
+    check(kSinc3SettlingClkinCycles == 856U && kClkinCyclesPerDataFrame == 256U &&
+              kStartupDiscardFrames == 4U,
+          "discard enough complete frames for TI OSR-128 sinc3 settling");
     check(kNullCommandWord == 0U && kTxFillByte == 0U,
           "NULL command and zero-filled SPI transmit frame");
+    check(kModeRegisterAddress == 0x02U && kClockRegisterAddress == 0x03U,
+          "MODE and CLOCK register addresses");
+    check(kModeRegisterValue == 0x0110U && kClockRegisterValue == 0xFF82U,
+          "32 kSPS high-resolution external-clock register values");
+    check(makeWregCommand(kModeRegisterAddress, 2U) == 0x6101U,
+          "two-register WREG command encoding");
+    check(makeWregAck(kModeRegisterAddress, 2U) == 0x4101U,
+          "two-register WREG acknowledgement encoding");
+    check(makeRregCommand(kClockRegisterAddress) == 0xA180U,
+          "CLOCK RREG command encoding");
+    constexpr std::array<std::uint16_t, 2> registerValues{{0x0110U, 0xFF82U}};
+    const auto writeFrame = makeWregFrame(kModeRegisterAddress, registerValues);
+    check(readWord24(writeFrame, 0) == 0x610100U &&
+              readWord24(writeFrame, 1) == 0x011000U &&
+              readWord24(writeFrame, 2) == 0xFF8200U,
+          "WREG command and register data are MSB-aligned in 24-bit words");
+    const auto readClockFrame = makeRregFrame(kClockRegisterAddress);
+    check(readWord24(readClockFrame, 0) == 0xA18000U &&
+              readWord24(readClockFrame, 1) == 0U,
+          "RREG command includes zero input-CRC placeholder");
+    const auto nullFrame = makeNullFrame();
+    check(readWord24(nullFrame, 0) == 0U && readWord24(nullFrame, 9) == 0U,
+          "NULL capture frame is zero-filled");
 
     RawAdcFrame rawFrame{};
     rawFrame.bytes[0] = 0x12U;
