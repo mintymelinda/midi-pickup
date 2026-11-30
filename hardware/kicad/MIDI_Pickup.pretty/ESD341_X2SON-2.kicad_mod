@@ -2,7 +2,7 @@
   (layer "F.Cu")
   (descr "Texas Instruments ESD341DPLR, DPL X2SON-2 0.60 x 0.30 mm")
   (tags "TI ESD341 DPL X2SON ESD")
-  (property "Reference" "D**" (at 0 -0.8 0) (layer "F.SilkS") (effects (font (size 0.55 0.55) (thickness 0.1))))
+  (property "Reference" "D**" (at 0 -0.8 0) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.1))))
   (property "Value" "ESD341DPLR" (at 0 0.8 0) (layer "F.Fab") (effects (font (size 0.5 0.5) (thickness 0.1))))
   (attr smd)
   (fp_rect (start -0.3 -0.15) (end 0.3 0.15) (stroke (width 0.05) (type default)) (fill none) (layer "F.Fab"))
