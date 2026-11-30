@@ -171,14 +171,14 @@ def inspect_netlist(path: Path) -> dict:
         raise InvariantError("HALL_8 is not a string input; controller J1 pin 19 must be AGND")
     if net_by_pin.get(("J1", "17")) != "HALL_AMBIENT":
         raise InvariantError(
-            f"native nine-sensor connector J1 pin 17 must be HALL_AMBIENT, found {net_by_pin.get((\"J1\", \"17\"))!r}"
+            f"native nine-sensor connector J1 pin 17 must be HALL_AMBIENT, found {net_by_pin.get(('J1', '17'))!r}"
         )
     for pin in ("18", "19", "20"):
         if net_by_pin.get(("J1", pin)) != "AGND":
             raise InvariantError(f"native sensor connector J1 pin {pin} must remain AGND")
     if net_by_pin.get(("J1", "19")) != "AGND":
         raise InvariantError(
-            f"native seven-string connector J1 pin 19 must be AGND, found {net_by_pin.get(('J1', '19'))!r}"
+            f"native nine-sensor connector J1 pin 19 must be AGND, found {net_by_pin.get(('J1', '19'))!r}"
         )
 
     passive_edges: dict[str, list[tuple[str, str, str]]] = {}
@@ -327,7 +327,7 @@ def inspect_netlist(path: Path) -> dict:
         if net_by_pin.get(("U6", pin)) != expected:
             raise InvariantError(
                 f"ambient source mux U6 pin {pin} must connect to {expected}, "
-                f"found {net_by_pin.get((\"U6\", pin))!r}"
+                f"found {net_by_pin.get(('U6', pin))!r}"
             )
 
     expected_opa_pins = {
