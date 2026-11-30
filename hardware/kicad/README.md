@@ -188,7 +188,7 @@ python3 -m unittest discover \\
 
 ## Next CAD tasks
 
-1. Register the embedded custom MIDI symbols as a project-local KiCad symbol library, then resolve the remaining symbol-library and off-grid ERC warnings without suppressing them.
+1. Resolve the remaining symbol-pin endpoint-off-grid ERC warnings (108 controller, 17 sensor-strip) by inspecting symbol pin geometry, placement, and connected wires. Do not suppress the warnings or change the connection grid merely to silence them.
 2. Confirm the final manufacturer land patterns for U4, U5, ESD341, and the other fitted parts; the current library reconciliation is a KiCad baseline, not final manufacturer sign-off.
 3. Obtain the enclosure panel/cutout and module/socket dimensions before finalizing J4 orientation, edge setback, insertion clearance, and Teensy USB access.
 4. Select the fabrication house and lock the layer stackup, copper weight, minimum track/space, via dimensions, and edge-clearance rules before routing.
@@ -249,14 +249,15 @@ The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, 
 **Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
 
 
-## Current KiCad 9.0.9 CI report (PR #32)
+## Current KiCad 9.0.9 CI report (PR #33)
 
-Workflow run [46339089739](https://github.com/mintymelinda/midi-pickup/actions/runs/46339089739) on the post-footprint-reconciliation baseline reports:
+Workflow run [46339670586](https://github.com/mintymelinda/midi-pickup/actions/runs/46339670586) on the project-symbol-library baseline reports:
 
 - Controller PCB: no non-unconnected DRC rule violations and zero schematic/PCB parity findings.
 - Controller PCB: 227 unconnected items remain. These are expected while the board has no copper routing; the board is not fabrication-ready.
-- Controller ERC: 215 warnings, comprising 108 symbol-pin endpoint-off-grid warnings and 107 unresolved MIDI symbol-library references; zero ERC errors.
-- Sensor-strip ERC: 34 warnings, comprising 17 endpoint-off-grid warnings and 17 unresolved MIDI symbol-library references; zero ERC errors.
+- Controller ERC: 108 warnings, all symbol-pin endpoint-off-grid warnings; zero ERC errors and no missing-library or library-mismatch warnings.
+- Sensor-strip ERC: 17 warnings, all symbol-pin endpoint-off-grid warnings; zero ERC errors and no missing-library or library-mismatch warnings.
+- The 14-symbol project-local MIDI library is now registered and resolves all custom symbol references in both schematics.
 - The previous C100 silkscreen finding is cleared, and the J3.12 MODULE_ID no-connect conflict is cleared.
 
-The old PR #22 and PR #26 DRC counts above are historical snapshots, not the current board state. The next cleanup should make the embedded MIDI symbol definitions available through a project-local symbol library and then resolve the off-grid symbol-pin endpoints. Do not suppress either warning class. The controller board remains unrouted.
+The old PR #22 and PR #26 DRC counts above are historical snapshots, not the current board state. The next cleanup should resolve the remaining symbol-pin endpoint-off-grid warnings by inspecting actual symbol and wire geometry. Do not suppress this warning class. The controller board remains unrouted.
