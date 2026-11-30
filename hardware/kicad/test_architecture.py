@@ -110,11 +110,10 @@ def make_netlist(
 
     connect("J1", "1", "+3V3_A")
     connect("J1", "2", "AGND")
-    for pin in ("16", "18", "19", "20"):
+    for pin in ("16", "18", "20"):
         connect("J1", pin, "AGND")
     connect("J1", "17", "HALL_AMBIENT")
-    if wrong_sensor_return_pin:
-        connect("J1", "19", "HALL_8")
+    connect("J1", "19", "HALL_8" if wrong_sensor_return_pin else "AGND")
 
     controller_pins = {
         ("J2", "1"): "AGND",
