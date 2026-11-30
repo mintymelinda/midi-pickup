@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cstring>
 
+#include "ads131m08/ads131m08_registers.hpp"
 #include "ads131m08/spsc_ring_buffer.hpp"
 #include "ads131m08/teensy4_mclk_plan.hpp"
 #include "ads131m08/teensy4_spi_dma.hpp"
@@ -29,6 +30,7 @@ EventResponder prewarmEvent;
 volatile bool prewarmComplete = false;
 bool started = false;
 volatile bool drdyCaptureEnabled = false;
+volatile bool spiReadyRisingEdge = false;
 
 volatile bool drdyPending = false;
 volatile std::uint32_t pendingTimestampUs = 0;
@@ -45,6 +47,10 @@ std::atomic<std::uint32_t> completedFrames{0};
 std::atomic<std::uint32_t> decodeErrors{0};
 
 SpscRingBuffer<RawAdcFrame, kQueueStorageSlots> frameQueue;
+
+void onSpiReadyRise() {
+    spiReadyRisingEdge = true;
+}
 
 void onPrewarmComplete(EventResponderRef) {
     prewarmComplete = true;
@@ -129,6 +135,121 @@ SpiDmaStartResult startSpiDma() {
     started = true;
     // DRDY is attached only after the ADC register/startup sequence is complete.
     return SpiDmaStartResult::Ready;
+}
+
+
+namespace {
+
+using WireFrame = std::array<std::uint8_t, kSpiFrameBytes>;
+
+bool waitForDrdyLevel(bool high, std::uint32_t timeoutUs) {
+    const std::uint32_t startedUs = micros();
+    while ((digitalReadFast(kAdcDrdyPin) == HIGH) != high) {
+        if (static_cast<std::uint32_t>(micros() - startedUs) >= timeoutUs) return false;
+        yield();
+    }
+    return true;
+}
+
+bool releaseResetAndWaitForSpiReady() {
+    digitalWriteFast(kAdcResetPin, LOW);
+    delayMicroseconds(300);
+    spiReadyRisingEdge = false;
+    attachInterrupt(digitalPinToInterrupt(kAdcDrdyPin), onSpiReadyRise, RISING);
+    digitalWriteFast(kAdcResetPin, HIGH);
+
+    const std::uint32_t startedUs = micros();
+    while (!spiReadyRisingEdge) {
+        if (static_cast<std::uint32_t>(micros() - startedUs) >= 10'000U) {
+            detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
+            return false;
+        }
+        yield();
+    }
+    detachInterrupt(digitalPinToInterrupt(kAdcDrdyPin));
+    return true;
+}
+
+bool transferCommandFrame(const WireFrame& tx, WireFrame& rx, std::uint32_t timeoutUs) {
+    if (!waitForDrdyLevel(false, timeoutUs)) return false;
+    digitalWriteFast(kAdcChipSelectPin, LOW);
+    SPI.transfer(tx.data(), rx.data(), kSpiFrameBytes);
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    return waitForDrdyLevel(true, 100U);
+}
+
+}  // namespace
+
+AdcStartupResult configureAndStartAdc() {
+    if (!started) return AdcStartupResult::SpiNotStarted;
+
+    const auto fail = [](AdcStartupResult result) {
+        disableDrdyCapture();
+        digitalWriteFast(kAdcChipSelectPin, HIGH);
+        digitalWriteFast(kAdcResetPin, LOW);
+        return result;
+    };
+
+    disableDrdyCapture();
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    if (!releaseResetAndWaitForSpiReady()) {
+        return fail(AdcStartupResult::SpiReadyTimeout);
+    }
+
+    WireFrame rx{};
+    const auto nullFrame = makeNullFrame();
+    constexpr std::array<std::uint16_t, 2> modeAndClock{{
+        kModeRegisterValue, kClockRegisterValue,
+    }};
+    const auto writeModeAndClock = makeWregFrame(kModeRegisterAddress, modeAndClock);
+
+    // WREG response is pipelined: the following NULL frame returns its ACK.
+    if (!transferCommandFrame(writeModeAndClock, rx, 2'000U) ||
+        !transferCommandFrame(nullFrame, rx, 1'000U)) {
+        return fail(AdcStartupResult::DrdyTimeout);
+    }
+    if (readResponseWord16(rx) != kExpectedModeClockWriteAck) {
+        return fail(AdcStartupResult::WriteAckMismatch);
+    }
+
+    // A single-register RREG response replaces the response/status word next frame.
+    if (!transferCommandFrame(makeRregFrame(kModeRegisterAddress), rx, 1'000U) ||
+        !transferCommandFrame(nullFrame, rx, 1'000U)) {
+        return fail(AdcStartupResult::DrdyTimeout);
+    }
+    if (readResponseWord16(rx) != kModeRegisterValue) {
+        return fail(AdcStartupResult::ModeReadbackMismatch);
+    }
+
+    if (!transferCommandFrame(makeRregFrame(kClockRegisterAddress), rx, 1'000U) ||
+        !transferCommandFrame(nullFrame, rx, 1'000U)) {
+        return fail(AdcStartupResult::DrdyTimeout);
+    }
+    if (readResponseWord16(rx) != kClockRegisterValue) {
+        return fail(AdcStartupResult::ClockReadbackMismatch);
+    }
+
+    if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
+        return fail(AdcStartupResult::DrdyTimeout);
+    }
+    if ((readResponseWord16(rx) & kModeResetMask) != 0U) {
+        return fail(AdcStartupResult::ResetFlagStillSet);
+    }
+
+    // 1 us is 1..2047 CLKIN periods: sync filters and clear the two-sample FIFO.
+    digitalWriteFast(kAdcResetPin, LOW);
+    delayMicroseconds(1);
+    digitalWriteFast(kAdcResetPin, HIGH);
+
+    // Discard three conversions after filter synchronization.
+    for (std::uint32_t i = 0; i < kStartupDiscardFrames; ++i) {
+        if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
+            return fail(AdcStartupResult::DrdyTimeout);
+        }
+    }
+
+    if (!enableDrdyCapture()) return fail(AdcStartupResult::DrdyCaptureEnableFailed);
+    return AdcStartupResult::Ready;
 }
 
 bool enableDrdyCapture() {
