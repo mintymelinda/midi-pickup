@@ -43,6 +43,9 @@ int main() {
           "raw DMA frame queue capacity");
     check(kQueueStallToleranceUs == 218.75,
           "raw DMA queue stall tolerance at 32 kSPS");
+    check(kSinc3SettlingClkinCycles == 856U && kClkinCyclesPerDataFrame == 256U &&
+              kStartupDiscardFrames == 4U,
+          "discard enough complete frames for TI OSR-128 sinc3 settling");
     check(kNullCommandWord == 0U && kTxFillByte == 0U,
           "NULL command and zero-filled SPI transmit frame");
     check(kModeRegisterAddress == 0x02U && kClockRegisterAddress == 0x03U,
