@@ -4,18 +4,19 @@
 
 ## Source layout
 
-- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.\n- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, 24-bit MSB-aligned command frames, and response helpers.
-- `include/ads131m08/ads131m08_registers.hpp`: pure register addresses/values, WREG/RREG command encoders, MSB-aligned 24-bit register-word framing, and readback helpers.
+- `include/ads131m08/frame_decoder.hpp`: 30-byte/10-word 24-bit frame contract, seven-string sample array, separate auxiliary sample, and validated raw output CRC word.
+- `include/ads131m08/ads131m08_registers.hpp`: MODE/CLOCK register addresses and values, WREG/RREG encoders, MSB-aligned command frames, and response helpers.
 - `include/ads131m08/auxiliary_input.hpp` / `src/ads131m08/auxiliary_input.cpp`: host-testable calibration/witness/transition/fault state machine.
-- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `include/ads131m08/peripheral_model.hpp` / `src/ads131m08/peripheral_model.cpp`: deterministic host peripheral with WREG/RREG pipeline, CLKIN/DRDY cadence, settling markers, CRC generation, and injected faults.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
+- `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
+- `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
+- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable gated DRDY ISR and 30-byte asynchronous DMA transport.
+- `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
+- `include/ads131m08/teensy4_spi_dma_plan.hpp`: pure SPI/DMA frame, clock, and queue timing plan.
+- `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
 - `tests/peripheral_model_test.cpp`: protocol/timing tests using production command-frame builders and frame decoder.
-- `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
-- `src/ads131m08/teensy4_spi_dma.cpp`: configure SPI0 mode 1 at 16 MHz, prewarm DMA in thread context, release RESET only after the DRDY SPI-ready edge, program/read back MODE and CLOCK, pulse SYNC, discard four settling frames, then enable the gated DRDY ISR and 30-byte asynchronous DMA transport. Maintain the M7 data cache and queue raw frames for main-loop decoding.
-- `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
-- `src/main.cpp`: starts MCLK1 and SPI0 DMA while RESET is low, then calls the checked ADC startup sequence; failed startup reasserts RESET low.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
