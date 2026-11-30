@@ -46,7 +46,7 @@ After SPI/DMA initialization, startup holds RESET low for 300 µs, attaches a ri
 - Host tests validate the SPI plan, 30-byte/10-word frame sizing, trailing output-CRC preservation, 32-byte cache-line buffer, seven-frame queue capacity, and raw-frame queue metadata preservation.
 - PlatformIO compiles the Teensy 4.0 SPI/DMA implementation; firmware, hardware, and synthetic pitch workflows remain unchanged and green.
 - Physical validation must verify SCK/MOSI/MISO/CS timing, MCLK frequency and duty cycle, the reset-ready edge, register readback, DRDY-to-SPI-start latency, DMA completion timing, and queue/overrun counters under a real 32 kSPS ADC stream.
-- Output CRC verification, timeout recovery, and status-word/error handling remain open. Input CRC is disabled and the output CRC word is captured but not validated.
+- Output CRC verification, timeout recovery, and status-word/error handling remain open. Input CRC is disabled and the output CRC word is validated before streaming samples are delivered.
 
 ## 7. References
 
