@@ -22,7 +22,7 @@ def forms(text: str, kind: str) -> list[str]:
             if quoted:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == "\\":
                     escaped = True
                 elif char == '"':
                     quoted = False
