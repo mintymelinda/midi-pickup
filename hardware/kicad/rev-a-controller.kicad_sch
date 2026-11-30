@@ -2451,7 +2451,7 @@
 (no_connect (at 367.380 181.110) (uuid "00000000-0000-4000-8000-0000000001bd"))
 (no_connect (at 367.380 183.650) (uuid "00000000-0000-4000-8000-0000000001be"))
 (no_connect (at 367.380 186.190) (uuid "00000000-0000-4000-8000-0000000001bf"))
-(no_connect (at 367.380 188.730) (uuid "00000000-0000-4000-8000-0000000001c0"))
+
 (no_connect (at 367.380 191.270) (uuid "00000000-0000-4000-8000-0000000001c1"))
   (text "REV A CONTROLLER / ADC BOARD — ELECTRICAL CAPTURE DRAFT" (at 35 8 0) (effects (font (size 2 2) (thickness 0.3))) (uuid "00000000-0000-4000-8000-00000000f001"))
 (text "7 independent Hall channels. Sensor array connects through J1; sensor-row geometry remains a separate, adjustable mechanical design." (at 35 12 0) (effects (font (size 1.27 1.27))) (uuid "00000000-0000-4000-8000-00000000f002"))

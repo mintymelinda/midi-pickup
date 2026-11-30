@@ -186,15 +186,14 @@ python3 -m unittest discover \\
 
 ## Next CAD tasks
 
-1. Open in KiCad 9 and resolve any import/schema issues.
-2. Run ERC and correct all genuine errors; document intentional unused pins.
-3. Review the Same Sky recommended jack land pattern and mechanical keep-outs against the enclosure drawing; review ESD341 land pattern and return routing against TI's package guidance.
-4. Check OPA320 output isolation and reservoir-capacitor stability.
-5. Verify the ADC input network and all pin-to-net mappings against the datasheet.
-6. Add continuous ground copper and deliberate return routing.
-7. Route the analog input network before the digital SPI/clock connections.
-8. Review the Teensy 4.0 socket pin numbering, pin 13 LED loading, and module/USB mechanical clearance.
-9. Keep the sensor-row geometry open until the target guitar is measured.
+1. Register the embedded custom MIDI symbols as a project-local KiCad symbol library, then resolve the remaining symbol-library and off-grid ERC warnings without suppressing them.
+2. Confirm the final manufacturer land patterns for U4, U5, ESD341, and the other fitted parts; the current library reconciliation is a KiCad baseline, not final manufacturer sign-off.
+3. Obtain the enclosure panel/cutout and module/socket dimensions before finalizing J4 orientation, edge setback, insertion clearance, and Teensy USB access.
+4. Select the fabrication house and lock the layer stackup, copper weight, minimum track/space, via dimensions, and edge-clearance rules before routing.
+5. Finish the analog return-path and grounding plan; keep the channel-8 calibration/witness and seven Hall inputs away from noisy digital return currents.
+6. Route the analog input network first, then the ADC clock/SPI and controller/UI signals. Keep DRC report-only until the board is routed and the remaining unconnected count is resolved.
+7. Correlate the OPA320/OPA2320 and channel-8 simulation assumptions against the exact fitted parts, then perform bench noise, calibration, source-switching, and ADC-recovery measurements.
+8. Keep sensor-row geometry open until the target guitar is measured. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
 
 
 ## Latest PR #22 CI evidence
@@ -246,3 +245,16 @@ The controlling mechanical reference is the current Same Sky SJ2-3589X-SMT datas
 The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, J4.4=MODULE_ID, J4.10=JACK_DETECT_N, and J4.11=NC. The D-variant ring-1 switch on pin 11 is intentionally unconnected.
 
 **Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
+
+
+## Current KiCad 9.0.9 CI report (PR #32)
+
+Workflow run [46339089739](https://github.com/mintymelinda/midi-pickup/actions/runs/46339089739) on the post-footprint-reconciliation baseline reports:
+
+- Controller PCB: no non-unconnected DRC rule violations and zero schematic/PCB parity findings.
+- Controller PCB: 227 unconnected items remain. These are expected while the board has no copper routing; the board is not fabrication-ready.
+- Controller ERC: 215 warnings, comprising 108 symbol-pin endpoint-off-grid warnings and 107 unresolved MIDI symbol-library references; zero ERC errors.
+- Sensor-strip ERC: 34 warnings, comprising 17 endpoint-off-grid warnings and 17 unresolved MIDI symbol-library references; zero ERC errors.
+- The previous C100 silkscreen finding is cleared, and the J3.12 MODULE_ID no-connect conflict is cleared.
+
+The old PR #22 and PR #26 DRC counts above are historical snapshots, not the current board state. The next cleanup should make the embedded MIDI symbol definitions available through a project-local symbol library and then resolve the off-grid symbol-pin endpoints. Do not suppress either warning class. The controller board remains unrouted.
