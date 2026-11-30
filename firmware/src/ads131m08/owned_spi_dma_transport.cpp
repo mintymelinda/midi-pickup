@@ -314,6 +314,117 @@ bool OwnedSpiDmaTransport::testStartMemoryTransfer(
     return true;
 }
 
+
+bool OwnedSpiDmaTransport::testStartLpspiTxOnly(
+    const std::uint8_t* source, std::size_t length, std::uint32_t& generation) {
+    if (state_ != OwnedSpiDmaState::Idle || source == nullptr || length < 8U ||
+        length > 32767U || !cacheAligned(source)) return false;
+
+    LPSPI4_DER = 0U;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    (&DMAMUX_CHCFG0)[txDma_.channel] = 0U;
+    (&DMAMUX_CHCFG0)[rxDma_.channel] = 0U;
+    txDma_.disable();
+    rxDma_.disable();
+    txDma_.clearInterrupt();
+    rxDma_.clearInterrupt();
+    txDma_.clearComplete();
+    rxDma_.clearComplete();
+    txDma_.clearError();
+    rxDma_.clearError();
+
+    LPSPI4_CR = LPSPI_CR_RRF | LPSPI_CR_RTF | LPSPI_CR_MEN;
+    LPSPI4_TCR = (LPSPI4_TCR & ~LPSPI_TCR_FRAMESZ(0x1FU)) |
+                 LPSPI_TCR_FRAMESZ(7U);
+    LPSPI4_SR = 0x3F00U;
+    txDma_.sourceBuffer(const_cast<std::uint8_t*>(source),
+                        static_cast<unsigned int>(length));
+    txDma_.TCD->SLAST = 0;
+    txDma_.destination(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_TDR));
+    txDma_.disableOnCompletion();
+    txDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_TX);
+
+    txBuffer_ = source;
+    rxBuffer_ = nullptr;
+    transferLength_ = length;
+    rxInterruptSeen_ = false;
+    generation = generation_;
+    arm_dcache_flush_delete(const_cast<std::uint8_t*>(source),
+                            cacheMaintenanceLength(length));
+    digitalWriteFast(kAdcChipSelectPin, LOW);
+    state_ = OwnedSpiDmaState::InFlight;
+    LPSPI4_DER = LPSPI_DER_TDDE;
+    txDma_.enable();
+    return true;
+}
+
+bool OwnedSpiDmaTransport::testWaitLpspiTxRequest(
+    std::size_t initialIterations, std::uint32_t timeoutUs) {
+    const std::uint32_t startedAt = micros();
+    while (txDma_.TCD->CITER >= initialIterations && !txDma_.complete()) {
+        if (static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
+    }
+    return txDma_.TCD->CITER < initialIterations && !txDma_.complete() &&
+           !txDma_.error();
+}
+
+bool OwnedSpiDmaTransport::testStartLpspiRxOnly(
+    std::uint8_t* destination, std::size_t length, std::uint32_t& generation) {
+    if (state_ != OwnedSpiDmaState::Idle || destination == nullptr || length < 8U ||
+        length > 32767U || !cacheAligned(destination)) return false;
+
+    LPSPI4_DER = 0U;
+    digitalWriteFast(kAdcChipSelectPin, HIGH);
+    (&DMAMUX_CHCFG0)[txDma_.channel] = 0U;
+    (&DMAMUX_CHCFG0)[rxDma_.channel] = 0U;
+    txDma_.disable();
+    rxDma_.disable();
+    txDma_.clearInterrupt();
+    rxDma_.clearInterrupt();
+    txDma_.clearComplete();
+    rxDma_.clearComplete();
+    txDma_.clearError();
+    rxDma_.clearError();
+
+    LPSPI4_CR = LPSPI_CR_RRF | LPSPI_CR_RTF | LPSPI_CR_MEN;
+    LPSPI4_TCR = (LPSPI4_TCR & ~LPSPI_TCR_FRAMESZ(0x1FU)) |
+                 LPSPI_TCR_FRAMESZ(7U);
+    LPSPI4_SR = 0x3F00U;
+    rxDma_.source(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_RDR));
+    rxDma_.destinationBuffer(destination, static_cast<unsigned int>(length));
+    rxDma_.TCD->DLASTSGA = 0;
+    rxDma_.disableOnCompletion();
+    rxDma_.interruptAtCompletion();
+    rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
+
+    txBuffer_ = nullptr;
+    rxBuffer_ = destination;
+    transferLength_ = length;
+    rxInterruptSeen_ = false;
+    generation = generation_;
+    arm_dcache_delete(destination, cacheMaintenanceLength(length));
+    digitalWriteFast(kAdcChipSelectPin, LOW);
+    state_ = OwnedSpiDmaState::InFlight;
+    LPSPI4_DER = LPSPI_DER_RDDE;
+    rxDma_.enable();
+    return true;
+}
+
+bool OwnedSpiDmaTransport::testFeedLpspiRxByte(
+    std::uint8_t value, std::uint32_t timeoutUs) {
+    const std::uint16_t before = rxDma_.TCD->CITER;
+    const std::uint32_t startedAt = micros();
+    while ((LPSPI4_SR & LPSPI_SR_TDF) == 0U) {
+        if (static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
+    }
+    LPSPI4_TDR = value;
+    while (rxDma_.TCD->CITER == before) {
+        if (rxDma_.error() ||
+            static_cast<std::uint32_t>(micros() - startedAt) >= timeoutUs) return false;
+    }
+    return true;
+}
+
 bool OwnedSpiDmaTransport::testChannelActive(bool useTxChannel) const {
     const DMAChannel& selected = useTxChannel ? txDma_ : rxDma_;
     return (selected.TCD->CSR & DMA_TCD_CSR_ACTIVE) != 0U;

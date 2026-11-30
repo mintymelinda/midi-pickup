@@ -156,3 +156,16 @@ The physical test matrix and acceptance procedure are in [design note 013](../ha
 A separate `teensy40-dma-fault-test` PlatformIO environment builds `src/dma_fault_injection_main.cpp` with test-only controls enabled and excludes the production `src/main.cpp`. It exercises the owned TX/RX DMAChannel objects independently using real software-triggered SRAM transfers, injects and rejects a pending/late RX NVIC interrupt, runs 10,000 start/complete/abort/reinitialize cycles, and validates DMA payload/cache/canary behavior. It also performs MODE/CLOCK write/readback, SYNC, and four-frame CRC-checked settling through the owned LPSPI4 transport.
 
 Build with `pio run -e teensy40-dma-fault-test` and flash only this image for bench work. CI compiles it but does not run it on physical hardware. The independent channel-abort tests use DMAMUX always-on SRAM transfers rather than independent LPSPI4 request sources; the ADC command sequence exercises LPSPI4 in full duplex. See [design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md) for exact scope and acceptance criteria. The production image and acquisition path remain unchanged.
+
+
+### LPSPI4 request-level fault injection
+
+The dedicated `teensy40-dma-fault-test` image now tests TX-only and RX-only
+LPSPI4 DMA request routing. TX-only uses the hardware TX request with the RX
+route disabled and requires observable TCD progress before abort. RX-only uses
+CPU-generated TDR clocks while the RX request alone drains RDR, requiring eight
+observed RX DMA beats before abort. Both paths use the owned transport recovery
+sequence and assert cleared DER/DMAMUX/HRS/ACTIVE state, CS high, released
+buffers, Idle state, and one generation increment. These are target test cases,
+not claimed bench results; CI compiles the image only. See
+[design note 013](../hardware/design-notes/013-owned-dma-fault-injection-harness.md).
