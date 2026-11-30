@@ -93,15 +93,10 @@ bool waitForActive(bool useTxChannel, std::uint32_t timeoutUs) {
     const std::uint32_t started = micros();
     while (static_cast<std::uint32_t>(micros() - started) < timeoutUs) {
         if (transport.testChannelActive(useTxChannel)) return true;
-        const OwnedSpiDmaTestSnapshot s = transport.testSnapshot();
-        const std::uint32_t channelBit =
-            1UL << (useTxChannel ? s.txChannel : s.rxChannel);
+        const OwnedSpiDmaTestSnapshot snapshot = transport.testSnapshot();
         const std::uint32_t status =
-            useTxChannel ? s.txDmaStatus : s.rxDmaStatus;
-        if ((status & DMA_TCD_CSR_DONE) != 0U ||
-            (s.dmaHardwareRequests & channelBit) == 0U) {
-            // Continue polling: A_ON requests can be between minor loops.
-        }
+            useTxChannel ? snapshot.txDmaStatus : snapshot.rxDmaStatus;
+        if ((status & DMA_TCD_CSR_DONE) != 0U) return false;
     }
     return transport.testChannelActive(useTxChannel);
 }
