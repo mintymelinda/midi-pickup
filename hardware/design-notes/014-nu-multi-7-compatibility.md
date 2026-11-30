@@ -73,8 +73,10 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 
 ## Explicit non-goals
 
-- Recreating Nexus or its 19-pin external breakout ecosystem.
-- Requiring users to buy a Nexus-GK or external multichannel audio interface.
+- Recreating the Nexus-GK external breakout enclosure or requiring an external audio interface.
+- Making the native Hall pickup use the 19-pin connector or cable.
+- Requiring a new 19-pin cable when a user's existing compatible cable can be reused.
+- Assuming the Nu Multi 7 pickup assembly itself terminates in the Nexus-GK 19-pin connector; the documented 19-pin interface belongs to the Nexus-GK guitar connection and must be traced through the user's actual harness/adapter.
 - Replacing the Hall pickup as the primary product.
 - Claiming compatibility based only on the Nu Multi product description or synthetic signals.
 - Reusing Cycfi hardware CAD without preserving its CC BY-SA 4.0 attribution/share-alike obligations. Any reused hardware design must be tracked separately from original project design work.
@@ -86,3 +88,31 @@ Cycfi's published material is sufficient to justify an investigation, but it doe
 - [Nu Multi project and license information](https://www.cycfi.com/projects/nu-multi/)
 - [Nu v2 Capsule electrical specifications](https://www.cycfi.com/projects/nu-v2-capsule/)
 - [Cycfi Nu hardware/software source repository](https://github.com/cycfi/nu)
+
+
+## 19-pin Nexus-compatible interface clarification
+
+Cycfi's [Nexus-GK documentation](https://www.cycfi.com/wp-content/uploads/2020/06/Nexus-GK.pdf) documents a 19-pin LEMO-compatible guitar interface. The published assignment is:
+
+| Pins | Nexus-GK guitar-interface function | Rev A treatment |
+|---|---|---|
+| 1–6 | Audio channels 1–6 | Nu string inputs 1–6 |
+| 7–9 | Audio channels 7–9; 7–8 are available for Nu Multi 7/8 | Nu string input 7 on pin 7; pins 8–9 reserved pending exact assembly wiring |
+| 10–15 | Control voltage / switch channels | Reserved; not needed for initial seven-string pitch capture |
+| 16–17 | 12–18 V DC supply | Candidate 12 V Nu supply feed from controller |
+| 18–19 | Main ground | Dedicated Nu return |
+| Shell | Cable shield | Chassis/shield strategy to be reviewed against enclosure and grounding plan |
+
+This pin table is **Nexus-GK cable-interface evidence**, not a verified Nu Multi 7 internal connector pinout. The controller should reserve an integrated 19-pin input interface so an existing compatible cable can be reused, but connector part number, mating gender, orientation, cable continuity, and Nu Multi 7 adapter-board revision must be confirmed before assigning the final PCB footprint or applying power.
+
+The 19-pin connector is controller-side only. The native Hall sensor board will retain a low-cost 2×10, 2.54 mm interface; no 19-pin connector or cable is used by the native pickup module.
+
+## Revised Rev A dual-input direction
+
+- Keep the existing seven Hall channels and their analog conditioning as the native input path.
+- Reserve seven source-select links ahead of the existing seven AC-coupled ADC input networks. Each channel can be configured for Hall or Nu input without adding seven active analog mux channels. The selection method must be made safe against simultaneously bridging both sources; a three-pad solder-select footprint is the current low-cost candidate.
+- Route Nexus-compatible audio channels 1–7 from the 19-pin connector to the Nu side of those source selectors. Preserve channels 8–9 and control pins 10–15 as reserved, not silently repurposed.
+- Add a separately filtered and current-limited Nu supply domain. The Nexus reference specifies 12–18 V on pins 16–17; a nominal 12 V rail is the candidate. The existing +3V3_A Hall rail must never power the Nu pickup.
+- Evaluate a 5 V-to-12 V boost stage with post-filtering from the controller's available 5 V supply. Do not freeze the converter, compensation, current limit, or output filter until the measured load and conducted-noise budget are reviewed.
+- Keep the ADS131M08, Teensy and downstream acquisition path shared. Nu input conditioning may reuse the existing AC coupling, VCM bias and ADC filter only after connector-level output reference, amplitude, and source impedance are verified.
+- Create a separate native Hall sensor PCB with seven DRV5055A2 devices, seven local bypass capacitors, and the existing inexpensive 2×10 sensor-array interface. Use 10.2 mm only as a provisional nominal string pitch; final placement follows the target guitar measurement.
