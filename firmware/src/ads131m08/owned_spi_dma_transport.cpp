@@ -336,6 +336,9 @@ OwnedSpiDmaTestSnapshot OwnedSpiDmaTransport::testSnapshot() const {
     snapshot.generation = generation_;
     snapshot.dmaRequests = LPSPI4_DER;
     snapshot.dmaHardwareRequests = DMA_HRS;
+    snapshot.lpspiStatus = LPSPI4_SR;
+    snapshot.txDmaMux = (&DMAMUX_CHCFG0)[txDma_.channel];
+    snapshot.rxDmaMux = (&DMAMUX_CHCFG0)[rxDma_.channel];
     snapshot.txDmaStatus = txDma_.TCD->CSR;
     snapshot.rxDmaStatus = rxDma_.TCD->CSR;
     snapshot.txIterations = txDma_.TCD->CITER;
