@@ -250,6 +250,8 @@
 
 
  (footprint "MIDI_Pickup:PinSocket_2x10_P2.54mm"
+  (version 20241229)
+  (generator "pcbnew")
   (layer "F.Cu")
   (uuid "10000000-0000-4000-8000-000000000300")
   (at 52.875 15.5 90)
@@ -579,5 +581,5 @@
 (gr_rect (start 0 0) (end 95.55 20) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts") (uuid "20000000-0000-4000-8000-000000000001"))
  (gr_text "REV A 9-SENSOR / 7-STRING HALL STRIP - 10.2mm C-C" (at 47.775 2) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))) (uuid "20000000-0000-4000-8000-000000000002"))
  (gr_text "STANDARD 7-STRING HUMBUCKER MOUNT / 89.5mm SCREW CENTRES" (at 47.775 17.0) (layer "Dwgs.User") (effects (font (size 0.65 0.65) (thickness 0.1))) (uuid "20000000-0000-4000-8000-000000000004"))
- (gr_text "10.2mm PITCH FIXED / UNROUTED" (at 47.775 18.5) (layer "F.SilkS") (effects (font (size 0.7 0.7) (thickness 0.1))) (uuid "20000000-0000-4000-8000-000000000003"))
+ (gr_text "10.2mm PITCH FIXED / UNROUTED" (at 47.775 18.5) (layer "Dwgs.User") (effects (font (size 0.7 0.7) (thickness 0.1))) (uuid "20000000-0000-4000-8000-000000000003"))
 )
