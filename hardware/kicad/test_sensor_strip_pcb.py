@@ -118,7 +118,7 @@ class SensorStripPcbTests(unittest.TestCase):
         positions = []
         for ref in ("MH1", "MH2"):
             block = mounting[ref]
-            at = re.search(r'\\(at ([0-9.]+) ([0-9.]+) 0\\)', block)
+            at = re.search(r'\(at ([0-9.]+) ([0-9.]+) 0\)', block)
             self.assertIsNotNone(at)
             positions.append((float(at.group(1)), float(at.group(2))))
             self.assertIn('(pad "" np_thru_hole circle (at 0 0) (size 3.2 3.2) (drill 3.2)', block)
