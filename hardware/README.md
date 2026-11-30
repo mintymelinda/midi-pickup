@@ -98,7 +98,7 @@ Choose filter values after checking the useful string/harmonic bandwidth, ADS131
 ## 7. ADC and digital interface
 
 - U_ADC: ADS131M08. Prefer the TQFP package for the first PCB unless board-area constraints clearly justify WQFN.
-- Use all eight differential input pairs as documented; channels 0–6 connect to the seven strings and channel 7 is the selectable diagnostic input.
+- Use all eight differential input pairs as documented; channels 0–6 connect to the seven strings and channel 7 (AIN7) selects the averaged outer-sensor ambient reference, calibration stimulus, or external witness coil.
 - Use the internal 1.2 V reference for the first revision unless the noise/reference budget demonstrates a need for an external reference.
 - Provide a stable clock source selected from the ADS131M08 datasheet timing requirements. Place the clock close to the ADC and keep its route short.
 - Route SCLK, MOSI/DIN, MISO/DOUT, CS, DRDY, RESET/SYNC between ADC and Teensy.
@@ -129,7 +129,7 @@ Reserve optional pads for a future hardware trigger/debug signal, but do not add
 
 ### Functional zones
 
-1. **Sensor interface edge:** place the 2×10 sensor-array connector at the analog-board edge. The Hall sensor strip is not placed on this controller board yet; its seven sensor centerlines use fixed 10.2 mm pitch; the overall sensor-to-string alignment and magnetic structures remain to be validated against the target guitar.
+1. **Sensor interface edge:** place the 2×10 sensor-array connector at the analog-board edge. The separate nine-sensor strip uses fixed 10.2 mm pitch: seven middle string sensors span 61.2 mm, and two outer ambient sensors extend the total span to 81.6 mm. The pickup-sized outline, string alignment, and magnetic structures remain to be validated against the target guitar.
 2. **Analog zone:** analog conditioning immediately behind the sensor row. Keep Hall outputs short, matched, and away from USB, SPI, clock, and regulator switching/noise sources.
 3. **ADC zone:** place the ADS131M08 adjacent to the analog conditioning. Keep differential input pairs short and symmetric. Put reference and supply decoupling directly at the relevant pins.
 4. **Digital zone:** place Teensy headers and SPI routing on the opposite side of the ADC where practical. Keep the ADC clock and SPI away from sensor inputs.
