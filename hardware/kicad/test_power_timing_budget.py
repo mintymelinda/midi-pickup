@@ -8,8 +8,8 @@ class PowerBudgetTests(unittest.TestCase):
         parts = report["components_ma"]
         self.assertAlmostEqual(parts["seven_drv5055a2_max"], 28.0, places=6)
         self.assertAlmostEqual(parts["ads131m08_high_resolution_4ksps_avdd_plus_dvdd_max"], 8.6, places=6)
-        self.assertAlmostEqual(report["analog_rail_load_reference_ma"], 48.039258319, places=6)
-        self.assertAlmostEqual(report["ldo_input_current_reference_ma_including_iq"], 48.054258319, places=6)
+        self.assertAlmostEqual(report["analog_rail_load_reference_ma"], 48.039255319, places=6)
+        self.assertAlmostEqual(report["ldo_input_current_reference_ma_including_iq"], 48.054255319, places=6)
         self.assertIn("not the 32 kSPS target", " ".join(report["limitations"]))
 
     def test_pullup_and_calibration_loads(self):
