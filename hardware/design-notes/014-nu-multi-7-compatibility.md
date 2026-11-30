@@ -1,0 +1,88 @@
+# Nu Multi 7 compatibility investigation
+
+**Status:** Compatibility target selected for investigation; electrical interface not yet released.  
+**Primary product direction:** compact, self-contained controller. No Nexus-style external breakout box is part of this project.
+
+## Goal
+
+Allow a guitar already fitted with a Cycfi Nu Multi 7 to use this project's controller and pitch-to-MIDI firmware, without requiring replacement of the pickup. Treat Nu Multi as a supported alternate seven-channel sensor source, not as a reason to redesign or abandon the native Hall pickup.
+
+The existing Hall Rev A design is frozen as the comparison baseline at [commit a6e7b510835b8fa5cc2430f014f11f00c6e1a060](https://github.com/mintymelinda/midi-pickup/commit/a6e7b510835b8fa5cc2430f014f11f00c6e1a060). See [baseline record](../../docs/baselines/2026-11-30-hall-rev-a-pre-nu-multi.md).
+
+## What the vendor documents establish
+
+Cycfi's [Nu Multi 7 product page](https://www.cycfi.com/product/nu-multi-7/) identifies a seven-string, 10.2 mm spacing configuration and describes the Nu family as active low-impedance pickups with a differential, low-power, low-noise preamplifier for each coil. The page says the Nu Multi exposes power, signal, and ground connections for use with other audio input devices.
+
+Cycfi's [Nu Series technical project page](https://www.cycfi.com/projects/nu-series/) documents the capsule connector signals as GND, V+ (5 V clean regulated supply), and preamp output. It describes the Nu Multi as grouped Nu Modules and links the Nu7_Multi technical drawing and adapter-board design.
+
+The [Nu v2 Capsule specification](https://www.cycfi.com/projects/nu-v2-capsule/) lists 5–18 V supply, 580–740 mV peak-to-peak output under its stated moderate-picking test, and 10 kΩ output impedance. These are capsule-family published figures, not a guarantee of the signal at every Nu Multi 7 assembly output or at an arbitrary cable/adapter.
+
+Cycfi's published material is sufficient to justify an investigation, but it does **not** yet establish a safe, production-ready pin-for-pin connection to this controller. We must obtain and review the exact Nu Multi 7 drawing, adapter-board revision, connector orientation, power path, output reference/return, and any cable or breakout arrangement the user intends to use before assigning pins or applying power.
+
+## Product and architecture constraints
+
+- Keep the controller compact and self-contained. Do not add an external Nexus-like breakout enclosure.
+- Keep the native seven-channel DRV5055A2 Hall pickup and its existing analog front end as the primary design.
+- Treat Nu Multi as a separately selected input profile with its own analog conditioning requirements.
+- Keep seven string channels simultaneous and independent through the ADS131M08; channel 8 remains the calibration/witness/diagnostic path and is not repurposed as an eighth string.
+- Reuse the existing ADS131M08, Teensy 4.0, DMA, frame validation, and downstream pitch-tracking infrastructure only where electrical and timing evidence supports it.
+- Do not assume the Nu's published capsule output is differential at the controller connector merely because the capsule preamplifier is described as differential. Confirm the actual accessible output pins and reference topology in the Nu Multi adapter documentation.
+- Do not power a Nu Multi from the existing 3.3 V Hall sensor rail. The capsule documentation specifies a clean regulated 5 V supply; the published capsule operating range is 5–18 V. Determine the actual Nu Multi assembly's required supply and current before designing a compact onboard rail.
+- Do not connect an unverified Nu output directly to the ADC. Confirm peak and common-mode limits, output impedance, grounding, cable behavior, protection, AC coupling/biasing, anti-aliasing, and ADC gain/headroom first.
+- No firmware or CAD change in this compatibility track may silently alter native Hall defaults. Hall regression fixtures must continue to pass.
+
+## Development sequence and acceptance gates
+
+### Gate A — Interface discovery (no PCB pinout assumptions)
+
+1. Retrieve the official Nu7_Multi drawing, adapter schematic, BOM, and relevant installation instructions from Cycfi's repository.
+2. Identify the exact connector and pin numbers for all seven outputs, supply, signal ground, and power ground. Record connector viewing orientation and cable mapping.
+3. Resolve whether the available output is single-ended, differential, or pseudo-differential at the intended connection point; trace the actual signal return and impedance-balancing network.
+4. Confirm required supply voltage/current and whether the user's existing installation includes the Nu adapter board or only the pickup assembly.
+5. Produce a reviewed interface-control document with source revision and unresolved questions.
+
+**Exit:** every conductor has a documented function and reference; no inferred or guessed pin assignments remain.
+
+### Gate B — Analog compatibility design
+
+1. Model the published 580–740 mVpp capsule output as a bounded source scenario, while explicitly separating this published capsule test condition from guaranteed Nu Multi output limits.
+2. Check the ADS131M08 differential full-scale and common-mode constraints, gain options, AC-coupling/bias network, anti-alias response, input impedance, protection leakage/capacitance, and worst-case overdrive.
+3. Determine whether the existing Hall input network can be shared safely or whether a small selectable input-conditioning stage is required.
+4. Evaluate Nu supply generation, filtering, sequencing, fault protection, and current budget without injecting supply noise into the Hall/ADC analog rails.
+5. Keep any required adaptation on the controller PCB or a compact in-guitar adapter; do not create a separate floor/breakout box.
+
+**Exit:** reviewed schematic and calculations demonstrate safe ADC pin limits and adequate signal headroom across bounded cases; simulation evidence is labelled as simulation, not measurement.
+
+### Gate C — Firmware and signal-processing compatibility
+
+1. Introduce an explicit sensor/input profile boundary. The acquisition frame remains sensor-neutral: seven simultaneous signed channels plus the independent auxiliary channel.
+2. Add Nu-specific scaling, polarity, offset, and calibration metadata only when supported by measurements or documented interface facts.
+3. Keep pitch tracking shared; do not fork the tracker into Hall and Nu implementations.
+4. Extend the deterministic corpus with Nu-like audio waveforms, including the published output-level scenario, low fundamentals, strong harmonics, decay, noise, hum, clipping, and seven-string simultaneous cases.
+5. Compare tracker accuracy, onset latency, bend tracking, false notes, and CPU budget against the unchanged Hall baseline corpus.
+
+**Exit:** all existing Hall regression tests remain unchanged and passing; Nu profile tests are independently identifiable; synthetic performance is not presented as real Nu hardware validation.
+
+### Gate D — Prototype and bench validation
+
+1. Build a protected seven-channel interface prototype with verified connector wiring and current-limited power.
+2. Measure all seven outputs at the intended controller connector with a scope/audio analyzer, including idle noise, peak output, common-mode/reference behavior, crosstalk, and power-up/down transients.
+3. Capture real Nu Multi recordings and add them as a separately licensed/permissioned test corpus.
+4. Verify ADC clipping margin, noise, channel alignment, pitch error, latency, and bend tracking.
+5. Only after bench evidence, update the production PCB and claim Nu Multi 7 compatibility.
+
+## Explicit non-goals
+
+- Recreating Nexus or its 19-pin external breakout ecosystem.
+- Requiring users to buy a Nexus-GK or external multichannel audio interface.
+- Replacing the Hall pickup as the primary product.
+- Claiming compatibility based only on the Nu Multi product description or synthetic signals.
+- Reusing Cycfi hardware CAD without preserving its CC BY-SA 4.0 attribution/share-alike obligations. Any reused hardware design must be tracked separately from original project design work.
+
+## References
+
+- [Nu Multi 7 product page](https://www.cycfi.com/product/nu-multi-7/)
+- [Nu Series technical documentation and Nu7_Multi drawing links](https://www.cycfi.com/projects/nu-series/)
+- [Nu Multi project and license information](https://www.cycfi.com/projects/nu-multi/)
+- [Nu v2 Capsule electrical specifications](https://www.cycfi.com/projects/nu-v2-capsule/)
+- [Cycfi Nu hardware/software source repository](https://github.com/cycfi/nu)
