@@ -55,21 +55,21 @@ The calibration generator is a functional self-test, not a traceable voltage ref
 
 ## 3. TRRS witness-coil interface and module detection
 
-Use a 4-conductor 3.5 mm TRRS jack with an independent normally-open insertion-detect contact. The schematic connector J4 is captured with the five logical contacts. The exact jack manufacturer/footprint remains a mechanical selection item; do not assume every TRRS jack uses the same switch-contact pinout.
+Select **Same Sky SJ2-35894D-SMT-TR** (4-conductor TRRS, surface-mount right-angle, tip and ring-1 switch contacts). The D suffix is essential: the B variant has only a tip switch and leaves physical pin 11 not populated. The D variant maps physical pin 10 to tip switch and pin 11 to ring-1 switch. Use physical pin 10 as the independent insertion-detect input; leave pin 11 unconnected unless a later revision assigns it. The jack is not yet placed on the PCB: its recommended land pattern, two 1.4 mm mechanical holes, panel insertion axis, and enclosure clearance must be transferred from the current manufacturer drawing and checked against the board outline before fabrication. Do not reuse a generic TRRS footprint.
 
 Project-specific connector assignment:
 
 | Contact | Signal | Circuit treatment |
 |---|---|---|
-| Tip | WITNESS_P | First floating coil lead |
-| Ring 1 | WITNESS_N | Second floating coil lead |
-| Ring 2 | MODULE_ID | Resistor-coded passive module identification |
-| Sleeve | SHIELD | Cable shield; single-point AGND coupling |
-| Jack detect | JACK_DETECT_N | Independent contact, active low when inserted |
+| Physical pin 2 (Tip) | WITNESS_P | First floating coil lead |
+| Physical pin 3 (Ring 1) | WITNESS_N | Second floating coil lead |
+| Physical pin 4 (Ring 2) | MODULE_ID | Resistor-coded passive module identification |
+| Physical pin 1 (Sleeve) | SHIELD | Cable shield; single-point AGND coupling |
+| Physical pin 10 (Tip switch) | JACK_DETECT_N | Independent contact, active low when inserted; physical pin 11 (Ring-1 switch) is NC |
 
 Initial input protection and identification:
 
-- Provide matched low-capacitance ESD protection footprints for Tip and Ring 1 at the connector, referenced to AGND; select the exact device after reviewing capacitance, clamp voltage, and the expected analog range.
+- Fit one TI ESD341DPLR bidirectional TVS per witness lead, with the protected line at pin 1 and AGND at pin 2, placed immediately at the jack entry and before the matched 1 kΩ series resistors. ESD341 is the 0.66 pF typical, ±3.6 V working-voltage, 30 kV IEC 61000-4-2 contact/air-gap device in 0.6 × 0.3 mm X2SON/DPL. Its specified clamp voltage is much higher than its working voltage; the 1 kΩ series resistors and short, low-inductance ESD return are therefore important. This protects against ESD events, not sustained overvoltage. The witness module must be specified so normal lead-to-ground voltage remains within the ESD device's working range and within the TMUX1136/ADC input limits.
 - Route Tip and Ring 1 through matched 1.0 kΩ series resistors to the TMUX1136 witness-side inputs.
 - The witness coil remains electrically floating. Its differential signal is sensed only through the selected switch and the symmetric 1 MΩ VCM bias network.
 - Connect Sleeve/SHIELD to AGND at one controlled point through 100 Ω in parallel with 1 nF. The 100 Ω path provides a defined DC return for the module-ID resistor while keeping the cable shield connection localized; revisit this bond after enclosure/chassis construction and do not create multiple shield-to-ground paths.
@@ -166,3 +166,10 @@ Before fabrication, complete:
 - PJRC, [Teensy 4.0 pinout reference](https://www.pjrc.com/teensy/card10a_rev2_web.pdf)
 - PJRC, [Teensy 4.0 product page](https://www.pjrc.com/store/teensy40.html)
 - Texas Instruments, [ADS131M08 datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf)
+
+
+### Selected connector and protection references
+
+- Same Sky, [SJ2-3589X-SMT datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf), Rev. 1.05 (2024-09-12), especially the D-variant pin table and recommended PCB layout. Selected orderable configuration: SJ2-35894D-SMT-TR.
+- Texas Instruments, [ESD341 datasheet](https://www.ti.com/lit/ds/symlink/esd341.pdf), Rev. A; orderable part ESD341DPLR. One device per witness conductor, connector-side of the series resistor.
+- The ESD clamp model is not included in the present ngspice small-signal deck; only the typical 0.66 pF capacitance is represented. Do not interpret the simulation as IEC 61000-4-2 validation.
