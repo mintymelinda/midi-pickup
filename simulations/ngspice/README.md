@@ -203,3 +203,33 @@ The runner writes generated ngspice decks, logs and raw data plus four CSV table
 All switch behavior is represented by ideal complementary voltage-controlled switches. The VCM buffer and OPA2320 calibration outputs are ideal sources with the captured series resistors. The ADS131M08 is represented by its documented average differential input resistance; individual sampling kickback and sinc³ filter state are not modeled. Hall output impedance, noise, magnetic exposure, sensor matching, temperature drift, and PCB parasitics remain unmeasured. No resistor TCR is assumed. Analog settling is reported separately from ADC digital-filter recovery and must not be translated directly into a firmware frame-discard count.
 
 All outputs are simulation evidence only. Physical measurements are still required before freezing the ambient path or using it for compensation.
+
+
+### First ambient/AIN7 simulation result (ngspice CI)
+
+The dedicated runner completed with all numerical checks passing in the repository hardware workflow. Evidence is labeled **simulation**, not bench validation.
+
+| Result | Simulated outcome |
+|---|---:|
+| Ambient Thevenin resistance | 5.000 kΩ nominal for ideal Hall outputs |
+| Thevenin sensitivity envelope | 5.000–10.000 kΩ across the stated independent source-impedance cases |
+| Average network agreement | Maximum 0.5 µV difference from analytic calculation across 24 corners |
+| Ambient-path high-frequency −3 dB corner | 1.393–2.336 kHz across source-impedance and U6 Ron corners |
+| Gain at 100 Hz | −0.24 to −0.43 dB, including source loading |
+| U4/U6 analog transition settling | 0.181–0.902 ms across 12 modeled transitions |
+
+The ambient-path AC result is materially different from the older calibration/witness path: the nominal 5 kΩ averaging source plus the captured AIN7 filter yields a roughly 2.33 kHz corner with ideal Hall sources. A 10 kΩ source-impedance assumption per Hall sensor lowers it to about 1.39 kHz. These are sensitivity results, not a measured DRV5055 output impedance. The 100 Hz gain includes static loading, not only frequency-dependent attenuation.
+
+The headroom sweep produced a design warning:
+
+| Shared Hall/ADC rail | DRV5055 linear output envelope | Approximate source-output window within AIN7 ±1.2 V |
+|---:|---:|---:|
+| 3.0 V | 0.2–2.8 V | 0.267–2.733 V |
+| 3.3 V | 0.2–3.1 V | 0.417–2.883 V |
+| 3.6 V | 0.2–3.4 V | 0.567–3.033 V |
+
+The windows are calculated from the simulated linear network's transfer ratio around VCM = rail/2. At the 3.3 V endpoints, the modeled differential input is approximately ±1.411 V, exceeding the ADC's ±1.2 V full scale by about 0.211 V. The modeled AIN pins remain inside the ADS131M08 datasheet input-voltage range; it is the differential full-scale range that is exceeded. This does **not** prove the outer sensors reach those endpoint voltages in the actual magnetic geometry. Their DC operating point and field excursion must be measured.
+
+The 0.181–0.902 ms settling result is for the modeled analog network with 1 kΩ source impedance per Hall sensor and the TMUX1136 typical/maximum Ron cases. It excludes ADS131M08 sinc³ filter recovery, DRDY frame timing, software sequencing, and real switch charge injection. It must not be used directly as a firmware discard-frame count.
+
+**Disposition:** the simulation harness and arithmetic checks pass, but this is not an electrical design sign-off. Before ambient compensation is accepted, physical validation must measure the outer Hall sensors' DC output and field excursion, confirm AIN7 differential headroom, and measure the actual ambient-path transfer/settling. No PCB change is authorized by this simulation result.
