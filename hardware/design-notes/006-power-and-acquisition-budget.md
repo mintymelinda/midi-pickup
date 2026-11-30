@@ -67,7 +67,7 @@ At DVDD from 2.7 V to 3.6 V, TI specifies a 40 ns minimum SCLK period (25 MHz ma
 
 The 25 MHz case is the ADS131M08 timing ceiling, not a selected or bench-verified Teensy SPI setting. These figures are idealized bus occupancy only. They exclude driver gaps, DMA setup, interrupt latency, chip-select GPIO overhead beyond the datasheet minima, and signal-integrity constraints. The time remaining before the next sample is not a CPU-processing budget.
 
-The datasheet SPI mode is CPOL=0, CPHA=1. The firmware currently has no SPI driver, DMA path, MCLK setup, or DRDY interrupt. The Teensy 4.0 MCLK1 output on pin 23 still needs a measured 8.192 MHz configuration and clock-quality check.
+The datasheet SPI mode is CPOL=0, CPHA=1. The firmware now configures the nominal MCLK1 output through PLL4/SAI1; its physical frequency, duty cycle, jitter, and startup behavior still require scope validation. SPI driver, DMA path, and DRDY interrupt remain unimplemented. The Teensy 4.0 MCLK1 output on pin 23 still needs a measured 8.192 MHz configuration and clock-quality check.
 
 ## 5. Filter delay, reset, and buffering
 

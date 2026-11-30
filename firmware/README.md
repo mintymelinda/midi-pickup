@@ -1,6 +1,6 @@
 # Firmware and ADS131M08 acquisition
 
-**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering, plus a compile-only Teensy 4.0 firmware shell. CI does not require physical hardware.
+**Stage:** host-tested eight-channel frame decoding, auxiliary-source state selection, and bounded buffering; Teensy 4.0 PLL4/SAI1 MCLK1 generation is implemented and compile-tested. The ADC remains held in reset; SPI, DMA, DRDY service, and register programming are not yet implemented. CI does not require physical hardware.
 
 ## Source layout
 
@@ -9,7 +9,9 @@
 - `src/ads131m08/frame_decoder.cpp`: big-endian word decoding and signed 24-bit extension for all eight ADC channels.
 - `include/ads131m08/spsc_ring_buffer.hpp`: bounded single-producer/single-consumer queue with explicit dropped-frame count.
 - `tests/test_main.cpp`: host tests for channel order, sign boundaries, malformed lengths, FIFO ordering, wraparound, and overflow.
-- `src/main.cpp`: compile-only Teensy entry point; intentionally does not configure or clock an ADC.
+- `src/ads131m08/teensy4_mclk.cpp`: configure PLL4 and SAI1 clock root to generate nominal 8.192 MHz on MCLK1 pin 23, with PLL/SAI conflict checks.
+- `include/ads131m08/teensy4_mclk_plan.hpp`: pure compile-time clock plan and exact-frequency assertions.
+- `src/main.cpp`: starts MCLK1 while holding ADC RESET low and CS high; no conversion or SPI traffic starts.
 - `platformio.ini`: pinned PlatformIO Teensy 4.0 build target.
 
 ## Frame contract
@@ -26,13 +28,13 @@ The implementation uses C++ atomics with acquire/release ordering. This is a sin
 
 ## Deliberately not implemented yet
 
-- ADS131M08 register configuration, reset/startup sequencing, or synchronization.
-- SPI mode, clock generation, Teensy pin assignment, DMA, or DRDY ISR.
+- ADS131M08 register configuration and release-from-reset/startup sequencing.
+- SPI mode, DMA, or DRDY ISR. MCLK1 generation is implemented, but its physical frequency/duty/jitter still needs scope verification.
 - CRC verification, timeout recovery, or command/response pipeline handling.
 - Measured throughput, interrupt jitter, and worst-case processing time.
 - Physical Teensy/ADC validation.
 
-The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is now documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). Hardware acquisition remains blocked on implementing and validating the clock/XTAL configuration, SPI mode and timing, reset/DRDY wiring, frame/CRC configuration, and matching KiCad schematic. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
+The Teensy 4.0 SPI0/MCLK1/DRDY/RESET pin map is documented in [design note 004](../hardware/design-notes/004-teensy-40-controller.md). The nominal 8.192 MHz MCLK1 clock plan is implemented in firmware and documented in [design note 007](../hardware/design-notes/007-teensy4-mclk.md); scope validation remains open. Hardware acquisition is still blocked on SPI mode/timing, DMA/DRDY service, ADC register/CRC configuration, and physical validation. The portable parser and queue establish a tested foundation without inventing hardware pin assignments or claiming live acquisition.
 
 ## Build and test
 
@@ -80,4 +82,4 @@ The original SPI1 mapping used MOSI1 pin 26 and SCK1 pin 27, which are underside
 | ADC RESET/SYNC | 3 | GPIO |
 | ADC CLKIN | 23 | MCLK1 |
 
-This is a planned board-level mapping, not an implemented SPI driver. Firmware currently remains compile-only and does not configure SPI, DRDY, MCLK, or the ADC. The CAD migration must verify the exact physical header orientation and all pin-to-net mappings before the new controller board is treated as electrically checked.
+The board-level pin map is implemented in CAD. Firmware now configures the nominal 8.192 MHz MCLK1 output on pin 23 and holds ADC RESET low with CS inactive; SPI, DRDY service, DMA, and ADC register programming remain unimplemented. The exact physical header orientation and all pin-to-net mappings still require mechanical and bench validation.

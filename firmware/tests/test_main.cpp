@@ -1,6 +1,7 @@
 #include "ads131m08/auxiliary_input.hpp"
 #include "ads131m08/frame_decoder.hpp"
 #include "ads131m08/spsc_ring_buffer.hpp"
+#include "ads131m08/teensy4_mclk_plan.hpp"
 
 #include <array>
 #include <cstdint>
@@ -24,6 +25,14 @@ static void word(std::array<std::uint8_t, 27>& b, std::size_t i, std::uint32_t v
 }
 
 int main() {
+    using namespace midi_pickup::ads131m08::teensy4;
+    check(kPll4Hz == 688128000ULL, "PLL4 exact output frequency");
+    check(kSai1Divider == 84U, "SAI1 divider");
+    check(kMclkHz == 8192000ULL, "ADC MCLK1 exact nominal frequency");
+    check(kMclkPin == 23U && kMclkPinMux == 3U, "MCLK1 pin mux");
+    check(kAdcResetPin == 3U && kAdcChipSelectPin == 10U && kAdcDrdyPin == 2U,
+          "Teensy 4.0 ADC control pin plan");
+
     std::array<std::uint8_t, 27> bytes{};
     word(bytes, 0, 0xA1B2C3U);
     word(bytes, 1, 1U);

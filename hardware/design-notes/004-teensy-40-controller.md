@@ -2,7 +2,7 @@
 
 **Decision:** Select the PJRC Teensy 4.0 as the replaceable controller module for the next controller-board revision. Retire Teensy 4.1 as the target.
 
-**Status:** Controller architecture, PlatformIO target, schematic connector symbols, PCB socket footprints, and netlist pin-map invariants have been migrated to Teensy 4.0. KiCad CI validation is pending for this change. The PCB remains unrouted and is not fabrication-ready; mechanical fit and SPI signal integrity have not been bench-validated.
+**Status:** Controller architecture, PlatformIO target, schematic connector symbols, PCB socket footprints, and netlist pin-map invariants are migrated to Teensy 4.0. The 8.192 MHz MCLK1 output is implemented and compile-tested. KiCad ERC/DRC and parity checks are clean on the current placement snapshot, but the PCB remains unrouted and is not fabrication-ready; MCLK frequency, mechanical fit, and SPI signal integrity have not been bench-validated.
 
 ## 1. Why Teensy 4.0 is sufficient
 
@@ -42,13 +42,13 @@ On Teensy 4.0, MOSI1 pin 26 and SCK1 pin 27 are underside pads. Using them would
 | SCLK | 13 | SCK / SPI0 | Accessible through-hole pin; onboard LED is also connected |
 | DRDY | 2 | GPIO | Interrupt-capable digital input |
 | SYNC/RESET | 3 | GPIO | Active-low ADC reset/sync control |
-| CLKIN | 23 | MCLK1 | Verify clock output configuration and exact frequency in firmware |
+| CLKIN | 23 | MCLK1 | Firmware configures nominal 8.192 MHz; scope verification remains open |
 
 All Teensy 4.0 digital pins are 3.3 V logic and are not 5 V tolerant. The ADC digital I/O rail remains 3.3 V. Confirm the ADS131M08 I/O thresholds and power sequencing against its datasheet during schematic review.
 
 Pin 13 also drives the Teensy's onboard LED. Confirm the LED loading and signal integrity are acceptable for the selected SPI clock; if not, select a different valid SCK-capable SPI0 mapping or document the necessary series isolation. Do not assume the pin mux alone proves signal integrity.
 
-The controller schematic and PCB now implement this CAD pin map. The current firmware is still compile-only: it does not configure SPI, MCLK, DRDY, RESET/SYNC, DMA, or the ADC. No physical acquisition capability is claimed.
+The controller schematic and PCB now implement this CAD pin map. Firmware configures the nominal 8.192 MHz MCLK1 output and holds the ADC in reset; SPI, DRDY service, RESET/SYNC release, DMA, and ADC register programming remain unimplemented. No physical acquisition capability is claimed.
 
 ## 3. Module and PCB implications
 
@@ -81,7 +81,7 @@ The migration is a CAD connectivity and footprint update, not a mechanical quali
 - CI must compile `pio run --environment teensy40`.
 - Keep the existing pinned PlatformIO Core and Teensy platform versions unless a reproducible build failure requires a separate toolchain change.
 - Host tests for ADS131M08 frame parsing, auxiliary source selection, and ring buffering remain hardware-independent and unchanged.
-- Implement the SPI0/clock/control mapping in a later firmware acquisition increment. The CAD pin map is now captured, but the SPI driver and hardware timing remain unimplemented.
+- MCLK1 generation on pin 23 is implemented in the Teensy target; see [design note 007](007-teensy4-mclk.md). SPI0, DMA, DRDY service, and ADC register programming remain unimplemented.
 - Benchmark DMA, interrupt latency, buffer service time, and worst-case pitch-processing load on the actual Teensy 4.0. Prior Teensy 4.1 host-build success is not a timing qualification.
 
 ## 5. Acceptance criteria for the controller migration
@@ -91,10 +91,12 @@ The migration is a CAD connectivity and footprint update, not a mechanical quali
 - [x] ADC SPI nets map to pins 10/11/12/13 (SPI0) in the CAD connector mapping.
 - [x] ADC CLKIN, DRDY, and RESET/SYNC map to pins 23/2/3 in the CAD connector mapping.
 - [x] No required ADC signal depends on Teensy 4.0 underside pads.
-- [x] The KiCad XML netlist checker and mutation tests reject swapped SPI pins and legacy Teensy 4.1 connector footprints (CI run pending).
-- [x] KiCad 9 schematic/PCB load, ERC/DRC report generation, netlist export, and architecture unit tests pass. The report-only DRC still records the existing C8/U1 placement errors; the board remains unrouted.
+- [x] The KiCad XML netlist checker and mutation tests reject swapped SPI pins and legacy Teensy 4.1 connector footprints; CI passes.
+- [x] KiCad 9 schematic/PCB load, ERC/DRC report generation, netlist export, and architecture unit tests pass with zero ERC violations, zero non-unconnected DRC violations, and zero parity findings. The board remains unrouted with 227 unconnected items.
 - [ ] The module outline and connector placement are checked against the official Teensy 4.0 mechanical drawing.
-- [ ] Firmware SPI/MCLK/DRDY/DMA implementation is validated on physical hardware before acquisition is described as operational.
+- [x] The Teensy target calculates and configures the nominal 8.192 MHz SAI1 MCLK1 output while holding ADC RESET low and CS high.
+- [ ] Scope-verify MCLK frequency, duty cycle, startup behavior, and jitter on the physical Teensy 4.0.
+- [ ] Firmware SPI/DRDY/DMA implementation is validated on physical hardware before acquisition is described as operational.
 
 ## References
 
