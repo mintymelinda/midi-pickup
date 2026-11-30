@@ -197,7 +197,7 @@ Acceptance:
 **Purpose:** Explore assembly and clearances without locking the design to an unmeasured guitar.
 
 Use a scriptable CAD workflow (for example, FreeCAD or OpenSCAD) to model:
-- adjustable seven-sensor carrier;
+- adjustable nine-sensor carrier with seven string positions and two outer ambient-reference positions;
 - replaceable sensor pockets and package-orientation references;
 - provisional magnet/pole-piece placeholders;
 - height-adjustment and mounting concepts;
@@ -273,13 +273,13 @@ Acceptance:
 
 ## Immediate execution order
 
-0. **Protect the native Hall baseline:** baseline commit `a6e7b510835b8fa5cc2430f014f11f00c6e1a060` and dedicated baseline branch are recorded in [the rollback note](baselines/2026-11-30-hall-rev-a-pre-nu-multi.md). Create the corresponding Git tag when tag-write access is available. Keep all Nu Multi work additive.
+1. **Documentation reconciliation:** update the top-level README and this roadmap to match the merged nine-sensor Rev A architecture, two-sensor ambient averaging, three-source differential AIN7 path, and actual PCB placement status. This stage is documentation-only.
+2. **Ambient/AIN7 simulation:** add explicit ngspice coverage for the 5 kΩ nominal Thevenin network, AIN7 headroom, mux transitions, and settling. Do not change PCB placement.
+3. **Physical ADC acquisition validation:** measure the Teensy 4.0/ADS131M08 clock, SPI, DRDY, CRC, DMA, frame continuity, recovery, and calibrated analog input behavior on hardware.
+4. **Seven-string pitch-to-MIDI:** resolve the 64 ms synthetic analysis-window result against the <15 ms note-on target, then implement early causal onset, refinement tracking, independent bends, note lifecycle, MPE, and USB MIDI.
+5. **Nu Multi compatibility:** continue separately after the native validation/pipeline work, beginning with exact interface discovery. No Nu-specific electrical connections before that investigation is complete.
 
-0a. **Start Nu Multi 7 compatibility in parallel with native hardware validation:** complete the vendor pinout/power/interface review before schematic or PCB wiring, then implement and test a sensor-profile boundary without changing Hall defaults. See [design note 014](../hardware/design-notes/014-nu-multi-7-compatibility.md).
-
-0b. **Continue the existing native design sequence:**
-
-0c. **Review the Teensy 4.0 controller CAD migration:** confirm the 1×14 socket-row geometry and module orientation against the exact Teensy and socket parts, review pin 13 LED loading for SPI integrity, and inspect the updated KiCad ERC/DRC and schematic/PCB parity reports. The netlist checker now locks ADC SPI0 pins 10–13 and MCLK1/DRDY/RESET pins 23/2/3 (see [design note 004](../hardware/design-notes/004-teensy-40-controller.md)). Keep the board unrouted and not fabrication-ready until mechanical review, routing, and rule cleanup are complete.
+The Hall baseline and its synthetic corpus remain protected throughout. Do not interpret historical PR notes below as a newer execution order.
 
 1. **Completed:** KiCad ERC/DRC reports and ngspice outputs are published as downloadable CI artifacts; the main-branch baseline findings are recorded below.
 2. **Completed (PR #20):** export the controller's KiCad XML netlist, enforce seven-string differential input mapping and distinctness, check required analog rails, and explicitly lock the current grounded channel-8 placeholder until its auxiliary schematic is reviewed.
