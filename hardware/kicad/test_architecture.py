@@ -31,6 +31,7 @@ def make_netlist(
     wrong_controller_pin_map: bool = False,
     legacy_controller_footprint: bool = False,
     wrong_sensor_return_pin: bool = False,
+    wrong_ambient_pin: bool = False,
 ) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
@@ -112,7 +113,7 @@ def make_netlist(
     connect("J1", "2", "AGND")
     for pin in ("16", "18", "20"):
         connect("J1", pin, "AGND")
-    connect("J1", "17", "HALL_AMBIENT")
+    connect("J1", "17", "AGND" if wrong_ambient_pin else "HALL_AMBIENT")
     connect("J1", "19", "HALL_8" if wrong_sensor_return_pin else "AGND")
 
     controller_pins = {
@@ -269,6 +270,14 @@ class ArchitectureInvariantTests(unittest.TestCase):
         finally:
             path.unlink(missing_ok=True)
 
+    def test_native_sensor_connector_pin_17_is_ambient(self):
+        path = make_netlist(wrong_ambient_pin=True)
+        try:
+            with self.assertRaisesRegex(InvariantError, "J1 pin 17 must be HALL_AMBIENT"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
     def test_swapped_teensy_spi_pins_fail(self):
         path = make_netlist(wrong_controller_pin_map=True)
         try:
@@ -321,6 +330,22 @@ class ArchitectureInvariantTests(unittest.TestCase):
                             net.remove(node)
             tree.write(path, encoding="utf-8", xml_declaration=True)
             with self.assertRaisesRegex(InvariantError, "TMUX1136 U4 pin 5"):
+                inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def test_ambient_mux_requires_both_ambient_and_vcm_legs(self):
+        path = make_netlist()
+        try:
+            tree = ET.parse(path)
+            nets = tree.getroot().find("./nets")
+            for net in list(nets):
+                if net.get("name") == "HALL_AMBIENT":
+                    for node in list(net):
+                        if node.get("ref") == "U6" and node.get("pin") == "9":
+                            net.remove(node)
+            tree.write(path, encoding="utf-8", xml_declaration=True)
+            with self.assertRaisesRegex(InvariantError, "ambient source mux U6 pin 9"):
                 inspect_netlist(path)
         finally:
             path.unlink(missing_ok=True)
