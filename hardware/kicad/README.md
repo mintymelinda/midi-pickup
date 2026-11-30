@@ -231,7 +231,7 @@ The controller board now uses a project-local `MIDI_Pickup_Frozen.pretty` librar
 
 The Same Sky SJ2-35894D-SMT board instance was brought back into parity with the project-local `MIDI_Pickup` footprint: the two 1.4 mm NPTH locating holes are now present in the board instance, and the six numbered SMT pads retain their established pin mapping. The ESD341 board instances were reconciled with the project-local definition without changing their pad geometry or net assignments.
 
-The frozen library is not a claim that these historical footprints are manufacturer-validated. In particular, package pad dimensions for the VSSOP-10 and SOIC-8, and the 0805/1206 passives, remain subject to datasheet/package-land-pattern review before fabrication. The library mismatch warnings must be confirmed cleared by the KiCad 9.0.9 CI DRC report; no warnings are suppressed. The board remains unrouted and is not fabrication-ready.
+The frozen library is not a claim that these historical footprints are manufacturer-validated. In particular, package pad dimensions for the VSSOP-10 and SOIC-8, and the 0805/1206 passives, remain subject to datasheet/package-land-pattern review before fabrication. KiCad 9.0.9 CI confirms all 105 footprint-library mismatch warnings are cleared, with zero DRC violations classified as errors and zero schematic-parity findings. The remaining 55 DRC warnings are text-height warnings; 227 unrouted/unconnected items remain. No warnings are suppressed. The board remains unrouted and is not fabrication-ready.
 
 
 ## J4 manufacturer-layout and edge-orientation review
