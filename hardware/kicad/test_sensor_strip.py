@@ -16,22 +16,16 @@ def forms(text: str, kind: str) -> list[str]:
     while (start := text.find(needle, pos)) >= 0:
         depth = 0
         quoted = False
-        escaped = False
         for end in range(start, len(text)):
             char = text[end]
-            if quoted:
-                if escaped:
-                    escaped = False
-                elif char == chr(92):
-                    escaped = True
-                elif char == chr(92):
-                    quoted = False
-                continue
             if char == '"':
-                quoted = True
-                elif char == chr(92):
+                quoted = not quoted
+                continue
+            if quoted:
+                continue
+            if char == "(":
                 depth += 1
-                elif char == chr(92):
+            elif char == ")":
                 depth -= 1
                 if depth == 0:
                     found.append(text[start:end + 1])
