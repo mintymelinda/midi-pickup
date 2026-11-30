@@ -44,7 +44,7 @@ def footprint_blocks(source: str) -> dict[str, str]:
 
 def pad_net(block: str, pad_number: int) -> str | None:
     match = re.search(
-        rf'\\(pad "{pad_number}" [\\s\\S]*?\\(net \\d+ "([^"]+)"\\)\\)',
+        rf'\(pad "{pad_number}" [\s\S]*?\(net \d+ "([^"]+)"\)\)',
         block,
     )
     return match.group(1) if match else None
