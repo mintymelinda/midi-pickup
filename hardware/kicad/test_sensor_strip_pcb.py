@@ -111,10 +111,26 @@ class SensorStripPcbTests(unittest.TestCase):
         self.assertEqual("/AGND", pad_net(block, 19))
         self.assertEqual("/AGND", pad_net(block, 20))
 
+    def test_standard_seven_string_humbucker_mounting_interface(self) -> None:
+        mounting = {ref: block for ref, block in self.footprints.items()
+                    if ref in {"MH1", "MH2"}}
+        self.assertEqual({"MH1", "MH2"}, set(mounting))
+        positions = []
+        for ref in ("MH1", "MH2"):
+            block = mounting[ref]
+            at = re.search(r'\\(at ([0-9.]+) ([0-9.]+) 0\\)', block)
+            self.assertIsNotNone(at)
+            positions.append((float(at.group(1)), float(at.group(2))))
+            self.assertIn('(pad "" np_thru_hole circle (at 0 0) (size 3.2 3.2) (drill 3.2)', block)
+        self.assertAlmostEqual(89.5, positions[1][0] - positions[0][0], places=3)
+        self.assertEqual(10.0, positions[0][1])
+        self.assertEqual(positions[0][1], positions[1][1])
+
     def test_board_is_unrouted_and_has_seven_channel_outline(self) -> None:
         self.assertNotIn("(segment ", self.source)
-        self.assertIn('(gr_rect (start 0 0) (end 77.2 20)', self.source)
+        self.assertIn('(gr_rect (start 0 0) (end 95.55 20)', self.source)
         self.assertIn("10.2mm PITCH FIXED", self.source)
+        self.assertIn("STANDARD 7-STRING HUMBUCKER MOUNT", self.source)
         self.assertNotIn("LEMO", self.source)
         self.assertNotIn("19-pin", self.source)
 
