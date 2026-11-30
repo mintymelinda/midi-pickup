@@ -16,6 +16,21 @@ enum class OwnedSpiDmaState : std::uint8_t {
     Faulted,
 };
 
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+struct OwnedSpiDmaTestSnapshot {
+    std::uint32_t generation = 0;
+    std::uint32_t dmaRequests = 0;
+    std::uint32_t dmaHardwareRequests = 0;
+    std::uint32_t txDmaStatus = 0;
+    std::uint32_t rxDmaStatus = 0;
+    std::uint16_t txIterations = 0;
+    std::uint16_t rxIterations = 0;
+    std::uint8_t txChannel = 0;
+    std::uint8_t rxChannel = 0;
+    bool rxInterruptPending = false;
+};
+#endif
+
 class OwnedSpiDmaTransport {
 public:
     OwnedSpiDmaTransport() {
@@ -43,6 +58,22 @@ public:
         return txBuffer_ != nullptr || rxBuffer_ != nullptr;
     }
     std::uint32_t generation() const { return generation_; }
+
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+    // These methods exist only in the separate fault-test firmware image.
+    // They run real eDMA channels in continuous software-trigger mode using
+    // SRAM buffers, isolating TX/RX channel cancellation from LPSPI wire timing.
+    bool testStartMemoryTransfer(bool useTxChannel, const std::uint8_t* source,
+                                 std::uint8_t* destination, std::size_t length,
+                                 std::uint32_t& generation);
+    bool testChannelActive(bool useTxChannel) const;
+    bool testWaitMemoryTransfer(bool useTxChannel, std::uint8_t* destination,
+                                std::size_t length, std::uint32_t timeoutUs);
+    OwnedSpiDmaTestSnapshot testSnapshot() const;
+    void testSetRxInterruptPending();
+    bool testRxInterruptPending() const;
+    std::uint32_t testIgnoredRxInterrupts() const { return ignoredRxInterrupts_; }
+#endif
 
 private:
     class RecoveryBackend {
@@ -74,6 +105,9 @@ private:
     volatile bool rxInterruptSeen_ = false;
     std::uint32_t generation_ = 0;
     bool channelsAllocated_ = false;
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+    volatile std::uint32_t ignoredRxInterrupts_ = 0;
+#endif
     static OwnedSpiDmaTransport* activeInstance_;
 };
 
