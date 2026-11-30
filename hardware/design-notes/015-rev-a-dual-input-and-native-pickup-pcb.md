@@ -24,7 +24,7 @@ Cycfi's [Nexus-GK documentation](https://www.cycfi.com/wp-content/uploads/2020/0
 | 18–19 | Main ground | Nu return |
 | Shell | Cable shield | Chassis/shield review required |
 
-The connector is reserved on the controller side to permit reuse of a user's existing compatible cable. The actual mating connector, gender, keying, pin-view orientation, cable continuity and Nu Multi 7 adapter revision must be verified before selecting a PCB footprint or connecting power. No cable wiring should be inferred from connector photos or pin count alone.
+The connector is reserved on the controller side to permit reuse of a user's existing compatible cable. A plausible PCB-mount candidate is LEMO EGG.2B.319.CLN: 19 contacts, 2B shell, fixed panel receptacle, straight PCB contacts and one-key orientation. It is not selected until the user's cable plug part number/keying and the Nexus connector drawing are matched. The LEMO part is expensive, so the 19-pin receptacle must remain an optional controller assembly variant; evaluate a third-party 2B.319-compatible panel receptacle only after mating tests. The actual mating connector, gender, keying, pin-view orientation, cable continuity and Nu Multi 7 adapter revision must be verified before selecting a PCB footprint or connecting power. No cable wiring should be inferred from connector photos or pin count alone.
 
 ## Analog architecture
 
@@ -99,3 +99,12 @@ This means Rev A does not need seven extra differential receiver stages merely t
 ## Optional connector population
 
 The 19-pin interface is a Nu-compatibility option, not a cost imposed on every native Hall build. Keep the connector and its power domain as an optional controller assembly variant if mechanical design permits. The native Hall controller build must remain usable with the 19-pin connector unpopulated; the native pickup PCB never uses it.
+
+
+## 19-pin connector mechanical candidate
+
+The Nexus main-board reference design includes a 19-pin circular PCB footprint named 19PIN_LEMO. The LEMO catalog offers EGG.2B.319.CLN as a 19-contact fixed panel receptacle with straight PCB contacts, a 2B shell, one-key orientation and an M15 panel hole. This is a **candidate only**: the exact plug on the user's existing cable must be identified, and the pin numbering/orientation must be compared against the manufacturer's drawing before importing or authoring a footprint.
+
+The branded receptacle is a meaningful BOM cost. Keep it optional so a Hall-only controller can omit it. The native Hall pickup PCB must never include this connector. A low-cost third-party 2B.319-compatible receptacle is worth evaluating, but compatibility must be physically tested against the user's cable before it is approved.
+
+Reference: [LEMO EGG.2B.319.CLN](https://www.lemo.com/int_en/solutions/originals/b-indoor-keyed/egg-2b-319-cln.html).
