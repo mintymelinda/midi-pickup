@@ -1,14 +1,23 @@
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).parent
 
 
 class CadHygieneTests(unittest.TestCase):
-    def test_module_id_controller_pin_is_not_marked_no_connect(self):
+    def test_live_controller_signal_labels_are_not_marked_no_connect(self):
         schematic = (ROOT / "rev-a-controller.kicad_sch").read_text(encoding="utf-8")
-        self.assertIn('(label "MODULE_ID" (at 367.03 189.23', schematic)
-        self.assertNotIn('(no_connect (at 367.03 189.23)', schematic)
+        live_labels = re.findall(
+            r'\(label "(?:MODULE_ID|CAL_PWM|AUX_SOURCE_SEL)" \(at ([\d.]+) ([\d.]+)',
+            schematic,
+        )
+        no_connects = set(
+            re.findall(r'\(no_connect \(at ([\d.]+) ([\d.]+)\)', schematic)
+        )
+        self.assertTrue(live_labels)
+        for position in live_labels:
+            self.assertNotIn(position, no_connects, f"live signal label at {position} has a no-connect marker")
 
     def test_c100_reference_is_clear_of_adjacent_c6_pad(self):
         board = (ROOT / "rev-a-controller.kicad_pcb").read_text(encoding="utf-8")
