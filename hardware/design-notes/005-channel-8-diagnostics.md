@@ -1,3 +1,5 @@
+> **Superseded source-count description:** [Design Note 016](016-nine-sensor-ambient-reference.md) extends this two-source AIN7 design with the outer-sensor ambient input and a second selector. The calibration driver, original U4 calibration/witness selector, TRRS witness interface, and ESD protection described below remain retained.
+
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface
 
 **Decision status:** The channel-8/UI schematic, six-contact jack, two ESD341 devices, and provisional PCB placement are captured. The exported-netlist checker validates the new physical jack pin numbers and ESD shunts. The PCB remains unrouted; exact enclosure fit, final land-pattern review, analog simulation correlation, and bench validation remain outstanding.
