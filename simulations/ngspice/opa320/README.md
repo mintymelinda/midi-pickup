@@ -36,9 +36,9 @@ The downloaded `opa320-vcm-results` artifact contains the model hash/identity, l
 
 ## Model applicability investigation
 
-TI's current [OPA320 product page](https://www.ti.com/product/OPA320) lists **OPAx320 PSpice Model (Rev. G), SBOM437G.ZIP** under the non-Q1 catalog device. TI's [OPA320-Q1 product page](https://www.ti.com/product/OPA320-Q1) also lists that same Rev. G family model, while additionally listing a separate **OPAx320-Q1 PSpice Model** (SBOMBW3). This is stronger evidence for the Rev. G model's intended catalog applicability than the internal subcircuit name alone.
+TI's official [non-Q1 OPA320 product page](https://www.ti.com/product/OPA320) lists **OPAx320 PSpice Model (Rev. G), SBOM437G.ZIP**. The [OPA320-Q1 product page](https://www.ti.com/product/OPA320-Q1) also lists SBOM437G and separately lists the Q1-specific **OPAx320-Q1 PSpice Model, SBOMBW3.ZIP**. The testbench uses SBOM437G, not SBOMBW3. This is direct TI catalog evidence that SBOM437G is intended for the non-Q1 OPA320 family.
 
-The downloaded SBOM437 archive is hash-pinned and its declared subcircuit is OPAx320-Q1. TI's [non-Q1 OPA320 page](https://www.ti.com/product/OPA320) lists SBOM437G as the OPAx320 PSpice Model Rev. G. TI's [OPA320-Q1 page](https://www.ti.com/product/OPA320-Q1) lists the same generic Rev. G archive and, separately, the Q1-specific SBOMBW3 archive. This establishes catalog applicability of SBOM437G to non-Q1 OPA320; the internal .SUBCKT name remains a documented naming ambiguity. No separate TI engineer response explaining that internal name was located. The runner records both product-page URLs and keeps the Q1-specific archive out of the testbench.
+The SBOM437 archive's internal `.SUBCKT` name remains `OPAx320-Q1`; TI's public product pages do not explain that internal label. No separate TI engineer response explaining the name was located. Keep the catalog association and internal subcircuit name as separate facts. The catalog listing supports using SBOM437G for OPA320, but it is not a claim of exact macromodel-to-silicon correlation for every orderable variant.
 
 ## Supply and temperature corners
 
