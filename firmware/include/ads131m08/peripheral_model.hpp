@@ -3,9 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 #include "ads131m08/ads131m08_registers.hpp"
+#include "ads131m08/teensy4_spi_dma_plan.hpp"
 namespace midi_pickup::ads131m08::model {
-constexpr std::uint32_t kClkinCyclesPerConversion=256U;
-constexpr std::uint32_t kSpiTransferClkinCyclesCeil=123U;
+constexpr std::uint32_t kClkinCyclesPerConversion = teensy4::kClkinCyclesPerDataFrame;
+constexpr std::uint64_t kSpiFrameClkinCyclesNumerator =
+    kFrameBytes * 8ULL * teensy4::kAdcClkinHz;
+constexpr std::uint32_t kSpiTransferClkinCyclesCeil =
+    static_cast<std::uint32_t>(
+        (kSpiFrameClkinCyclesNumerator + teensy4::kSpiClockHz - 1U) /
+        teensy4::kSpiClockHz);
 enum class TransferError:std::uint8_t{None,ResetAsserted,NoDrdy,Busy,InvalidatedByDrdyOverrun};
 enum class InjectedFault:std::uint8_t{None,CorruptOutputCrc,NonzeroCrcPadding,SuppressNextDrdy};
 struct TransferResult {
