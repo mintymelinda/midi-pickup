@@ -262,3 +262,6 @@ A green workflow means only that the checks configured for that workflow passed.
 
 
 - **Power and acquisition timing budget (PR #36):** the first-pass reference calculation gives a 48.039 mA +3V3_A load at the ADS131M08 datasheet's 4 kSPS current-test condition, with the 32 kSPS active-SPI ADC current explicitly left unbounded pending measurement. The 27-byte frame requires 216 SCLKs; at the ADC's 25 MHz SCLK ceiling the idealized transfer plus datasheet CS timing allowances is 8.681 µs (27.78% of the 31.25 µs sample period). The Teensy clock/DMA/DRDY path and worst-case processing remain unimplemented and unmeasured. See [design note 006](../hardware/design-notes/006-power-and-acquisition-budget.md).
+
+
+- **Teensy 4.0 ADC clock output (PR #37):** implement the exact 8.192 MHz SAI1 MCLK1 plan from PLL4 (688.128 MHz / 84), compile it in the pinned PlatformIO teensy40 target, and hold the ADS131M08 in reset with CS inactive. Host tests validate the rational clock plan. Physical MCLK frequency/duty/jitter and startup behavior still require scope validation; SPI/DMA/DRDY remain the next firmware work. See [design note 007](../hardware/design-notes/007-teensy4-mclk.md).
