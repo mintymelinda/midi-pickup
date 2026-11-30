@@ -68,6 +68,20 @@ jobs:
       - name: Run deterministic peripheral-model tests
         run: /tmp/ads131m08-peripheral-model-tests
 
+  sensor-profile-tests:
+    name: Sensor input profile metadata tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile sensor profile tests with warnings as errors
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/include \
+            firmware/tests/sensor_profile_test.cpp \
+            -o /tmp/sensor-profile-tests
+      - name: Run sensor profile tests
+        run: /tmp/sensor-profile-tests
+
   teensy-build:
     name: Teensy 4.0 firmware compile
     runs-on: ubuntu-latest
