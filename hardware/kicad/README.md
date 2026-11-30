@@ -237,3 +237,12 @@ The update intentionally adopts the KiCad library land patterns where the cached
 - J4 now includes both 1.4 mm NPTH locating holes from the checked-in Same Sky footprint library; the previous board cache had only the six numbered electrical pads.
 
 The two ESD341 footprints, 2x10 socket, and all standard library references are synchronized with their registered definitions. This change does not route the board or establish enclosure clearance. KiCad 9 ERC/DRC and schematic parity must pass on this revision; any new copper, mask, courtyard, or mechanical findings are to be resolved rather than suppressed.
+
+
+## J4 manufacturer-layout and edge-orientation review
+
+The controlling mechanical reference is the current Same Sky SJ2-3589X-SMT datasheet (revision 1.05, 2024-09-12), not the older 2019 CUI drawing: [Same Sky datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf). The 2024 recommended PCB layout specifies two pad columns 8.8 mm apart, three terminal rows on 5.50 mm pitch, six numbered solder pads, and two Ø1.4 mm locating holes on the centerline. It calls out 2.0 × 1.5 mm pads for terminals 1/4 and 1.6 × 1.5 mm pads for terminals 2/3/10/11. The project-local J4 footprint uses columns at X=±4.4 mm, rows at Y=-5.475/0.025/5.525 mm, and locating holes at X=0, Y=±2.75 mm. Terminal numbering is consistent with the D variant: 1=sleeve, 2=tip, 3=ring 1, 4=ring 2, 10=tip switch, 11=ring-1 switch.
+
+The electrical pin mapping remains J4.1=SHIELD, J4.2=WITNESS_P, J4.3=WITNESS_N, J4.4=MODULE_ID, J4.10=JACK_DETECT_N, and J4.11=NC. The D-variant ring-1 switch on pin 11 is intentionally unconnected.
+
+**Edge orientation is not yet approved.** The footprint's `JACK EDGE` marker is on its local Y=-7.8 mm side. J4 is currently at (174, 60) mm, rotation 0°, while the board outline's nearest perimeter is X=184 mm. At the present rotation the marked edge does not face that perimeter; the body also sits about 3.2 mm inside the right board edge. Do not treat the current placement as mechanically final or route around it as a fixed connector position. Rotate/reposition J4 only after checking the rendered footprint orientation and the actual enclosure panel/cutout, wall thickness, plug clearance, and required insertion access. The board has no enclosure reference geometry in this KiCad placement file, so the required panel setback cannot be inferred from the PCB alone.
