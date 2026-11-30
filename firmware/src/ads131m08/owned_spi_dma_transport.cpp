@@ -11,6 +11,8 @@ namespace midi_pickup::ads131m08::teensy4 {
 namespace {
 constexpr std::uint32_t kLpspiDmaRequests = LPSPI_DER_TDDE | LPSPI_DER_RDDE;
 constexpr std::uint32_t kDmaQuiescePollLimitUs = 1000U;
+alignas(32) std::uint8_t dummyTxBuffer[kDmaBufferBytes] = {};
+alignas(32) std::uint8_t dummyRxBuffer[kDmaBufferBytes] = {};
 
 bool cacheAligned(const void* pointer) {
     return (reinterpret_cast<std::uintptr_t>(pointer) & (kDCacheLineBytes - 1U)) == 0U;
@@ -55,15 +57,28 @@ bool OwnedSpiDmaTransport::configureDmaDescriptors() {
 
     txDma_.disable();
     rxDma_.disable();
-    txDma_.disableOnCompletion();
-    rxDma_.disableOnCompletion();
-    txDma_.sourceBuffer(const_cast<std::uint8_t*>(txBuffer_ == nullptr
-        ? reinterpret_cast<const std::uint8_t*>(txDma_.TCD) : txBuffer_), 1U);
+    txDma_.clearInterrupt();
+    rxDma_.clearInterrupt();
+    txDma_.clearComplete();
+    rxDma_.clearComplete();
+    txDma_.clearError();
+    rxDma_.clearError();
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + txDma_.channel);
+    NVIC_CLEAR_PENDING(IRQ_DMA_CH0 + rxDma_.channel);
+
+    std::uint8_t* tx = txBuffer_ == nullptr
+        ? dummyTxBuffer : const_cast<std::uint8_t*>(txBuffer_);
+    std::uint8_t* rx = rxBuffer_ == nullptr ? dummyRxBuffer : rxBuffer_;
+    const unsigned int count = transferLength_ == 0U
+        ? 1U : static_cast<unsigned int>(transferLength_);
+    txDma_.sourceBuffer(tx, count);
     txDma_.destination(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_TDR));
-    rxDma_.source(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_RDR));
-    rxDma_.destinationBuffer(rxBuffer_ == nullptr
-        ? reinterpret_cast<std::uint8_t*>(rxDma_.TCD) : rxBuffer_, 1U);
+    txDma_.disableOnCompletion();
     txDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_TX);
+
+    rxDma_.source(*reinterpret_cast<volatile std::uint8_t*>(&LPSPI4_RDR));
+    rxDma_.destinationBuffer(rx, count);
+    rxDma_.disableOnCompletion();
     rxDma_.triggerAtHardwareEvent(DMAMUX_SOURCE_LPSPI4_RX);
     return true;
 }
@@ -81,6 +96,10 @@ bool OwnedSpiDmaTransport::start(const std::uint8_t* tx, std::uint8_t* rx,
     rxInterruptSeen_ = false;
     generation = generation_;
 
+    if (!configureDmaDescriptors()) {
+        markFaulted();
+        return false;
+    }
     arm_dcache_flush_delete(const_cast<std::uint8_t*>(txBuffer_), transferLength_);
     arm_dcache_delete(rxBuffer_, transferLength_);
     LPSPI4_CR = LPSPI_CR_RRF | LPSPI_CR_RTF | LPSPI_CR_MEN;
