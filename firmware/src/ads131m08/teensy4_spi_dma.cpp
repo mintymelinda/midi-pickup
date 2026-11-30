@@ -241,7 +241,7 @@ AdcStartupResult configureAndStartAdc() {
     delayMicroseconds(1);
     digitalWriteFast(kAdcResetPin, HIGH);
 
-    // Discard three conversions after filter synchronization.
+    // Discard four conversions after filter synchronization.
     for (std::uint32_t i = 0; i < kStartupDiscardFrames; ++i) {
         if (!transferCommandFrame(nullFrame, rx, 1'000U)) {
             return fail(AdcStartupResult::DrdyTimeout);
