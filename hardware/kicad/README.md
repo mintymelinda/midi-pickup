@@ -12,8 +12,9 @@ The [KiCad PCB render workflow](../../.github/workflows/kicad-render.yml) produc
 
 - `controller-top.png` — top-side orthographic 3D view, showing component placement and silkscreen.
 - `controller-isometric.png` — angled 3D view with perspective, floor, and shadows.
+- `sensor-strip-top.png` and `sensor-strip-isometric.png` — the eight-sensor strip in orthographic and angled 3D views.
 
-On a pull request or manual workflow run, download the `rev-a-controller-pcb-renders` artifact from the Actions run. To render locally with Docker, run `hardware/kicad/render_board.sh` from the repository root. The script uses the same `kicad/kicad:9.0` image as the existing CAD checks and writes PNGs under `artifacts/kicad-render/`.
+On a pull request or manual workflow run, download the `rev-a-pcb-renders` artifact from the Actions run. To render locally with Docker, run `hardware/kicad/render_board.sh` from the repository root. The script uses the same `kicad/kicad:9.0` image as the existing CAD checks and writes PNGs under `artifacts/kicad-render/`.
 
 These are visualizations of the current KiCad placement study, not evidence of routing, DRC clearance, enclosure fit, assembly feasibility, or fabrication readiness. The board remains unrouted.
 
