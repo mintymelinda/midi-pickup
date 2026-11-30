@@ -125,6 +125,11 @@ void OwnedSpiDmaTransport::onRxDmaInterrupt() {
     if (instance->state_ == OwnedSpiDmaState::InFlight) {
         instance->rxInterruptSeen_ = true;
     }
+#if defined(MIDI_PICKUP_ENABLE_DMA_FAULT_TEST_HOOKS)
+    else {
+        ++instance->ignoredRxInterrupts_;
+    }
+#endif
 }
 
 bool OwnedSpiDmaTransport::service() {
