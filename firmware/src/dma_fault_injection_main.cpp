@@ -77,6 +77,12 @@ void printSnapshot(const char* label, const OwnedSpiDmaTestSnapshot& s) {
     Serial.print(s.rxIterations);
     Serial.print(",dma_hrs=0x");
     Serial.print(s.dmaHardwareRequests, HEX);
+    Serial.print(",tx_dmamux=0x");
+    Serial.print(s.txDmaMux, HEX);
+    Serial.print(",rx_dmamux=0x");
+    Serial.print(s.rxDmaMux, HEX);
+    Serial.print(",lpspi_sr=0x");
+    Serial.print(s.lpspiStatus, HEX);
     Serial.print(",lpspi_der=0x");
     Serial.print(s.dmaRequests, HEX);
     Serial.print(",rx_nvic_pending=");
@@ -113,7 +119,13 @@ void testIndependentChannelAbort(bool useTxChannel) {
 
     const bool activeObserved = waitForActive(useTxChannel, kDmaTestTimeoutUs);
     printSnapshot("independent_channel_pre_abort", transport.testSnapshot());
+    const std::uint32_t recoveryStarted = micros();
     const bool recovered = transport.abortAndReinitialize(kRecoveryTimeoutUs);
+    const std::uint32_t recoveryElapsed = static_cast<std::uint32_t>(micros() - recoveryStarted);
+    Serial.print("RECOVERY_US,");
+    Serial.print(name);
+    Serial.print(',');
+    Serial.println(recoveryElapsed);
     const OwnedSpiDmaTestSnapshot after = transport.testSnapshot();
     printSnapshot("independent_channel_post_abort", after);
     const bool noActive =
@@ -217,6 +229,8 @@ void testCacheAndCanaries() {
 
 void testRepeatedRecoveryCycles() {
     constexpr std::uint32_t kCycles = 10'000U;
+    std::uint64_t totalRecoveryUs = 0;
+    std::uint32_t maxRecoveryUs = 0;
     for (std::uint32_t i = 0; i < kCycles; ++i) {
         for (std::size_t b = 0; b < 30U; ++b) {
             shortSource[b] = static_cast<std::uint8_t>((i + b * 13U) & 0xFFU);
@@ -227,9 +241,19 @@ void testRepeatedRecoveryCycles() {
         if (!transport.testStartMemoryTransfer(useTx, shortSource, shortDestination,
                                                30U, generation) ||
             !transport.testWaitMemoryTransfer(useTx, shortDestination, 30U,
-                                              kDmaTestTimeoutUs) ||
-            !transport.abortAndReinitialize(kRecoveryTimeoutUs) ||
-            transport.generation() != generation + 1U ||
+                                              kDmaTestTimeoutUs)) {
+            Serial.print("STRESS_FAILURE,cycle=");
+            Serial.println(i);
+            result("repeated_abort_reinitialize_start", "FAIL", "transfer_failed");
+            return;
+        }
+        const std::uint32_t recoveryStarted = micros();
+        const bool recovered = transport.abortAndReinitialize(kRecoveryTimeoutUs);
+        const std::uint32_t recoveryElapsed =
+            static_cast<std::uint32_t>(micros() - recoveryStarted);
+        totalRecoveryUs += recoveryElapsed;
+        maxRecoveryUs = std::max(maxRecoveryUs, recoveryElapsed);
+        if (!recovered || transport.generation() != generation + 1U ||
             !std::equal(shortSource, shortSource + 30U, shortDestination)) {
             Serial.print("STRESS_FAILURE,cycle=");
             Serial.println(i);
@@ -237,6 +261,10 @@ void testRepeatedRecoveryCycles() {
             return;
         }
     }
+    Serial.print("STRESS_RECOVERY_TOTAL_US,");
+    Serial.println(static_cast<unsigned long>(totalRecoveryUs));
+    Serial.print("STRESS_RECOVERY_MAX_US,");
+    Serial.println(maxRecoveryUs);
     result("repeated_abort_reinitialize_start", "PASS", "10000_real_eDMA_start_complete_abort_cycles");
 }
 
@@ -374,6 +402,18 @@ void printBanner() {
     Serial.println("TEENSY_CORE,Teensyduino");
     Serial.print("MCLK1_EXPECTED_HZ,");
     Serial.println(kMclkHz);
+    Serial.print("BUFFER,long_source=0x");
+    Serial.print(reinterpret_cast<std::uintptr_t>(longSource), HEX);
+    Serial.print(",long_destination=0x");
+    Serial.println(reinterpret_cast<std::uintptr_t>(longDestination), HEX);
+    Serial.print("BUFFER,short_source=0x");
+    Serial.print(reinterpret_cast<std::uintptr_t>(shortSource), HEX);
+    Serial.print(",short_destination=0x");
+    Serial.println(reinterpret_cast<std::uintptr_t>(shortDestination), HEX);
+    Serial.print("BUFFER,guarded_source=0x");
+    Serial.print(reinterpret_cast<std::uintptr_t>(&guardedSource), HEX);
+    Serial.print(",guarded_destination=0x");
+    Serial.println(reinterpret_cast<std::uintptr_t>(&guardedDestination), HEX);
     Serial.print("SPI_EXPECTED_HZ,");
     Serial.println(kSpiClockHz);
     Serial.print("BOOT_RUN_ID_US,");
