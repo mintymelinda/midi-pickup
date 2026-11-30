@@ -146,6 +146,7 @@ void testPendingAndLateInterrupts() {
         return;
     }
 
+    transport.testMaskRxInterrupt();
     transport.testSetRxInterruptPending();
     if (!transport.testRxInterruptPending()) {
         result("pending_dma_interrupt", "FAIL", "could_not_set_nvic_pending_bit");
