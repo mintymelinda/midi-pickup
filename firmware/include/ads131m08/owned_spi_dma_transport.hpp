@@ -21,6 +21,9 @@ struct OwnedSpiDmaTestSnapshot {
     std::uint32_t generation = 0;
     std::uint32_t dmaRequests = 0;
     std::uint32_t dmaHardwareRequests = 0;
+    std::uint32_t lpspiStatus = 0;
+    std::uint32_t txDmaMux = 0;
+    std::uint32_t rxDmaMux = 0;
     std::uint32_t txDmaStatus = 0;
     std::uint32_t rxDmaStatus = 0;
     std::uint16_t txIterations = 0;
