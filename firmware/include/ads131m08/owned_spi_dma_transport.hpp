@@ -70,6 +70,7 @@ public:
     bool testWaitMemoryTransfer(bool useTxChannel, std::uint8_t* destination,
                                 std::size_t length, std::uint32_t timeoutUs);
     OwnedSpiDmaTestSnapshot testSnapshot() const;
+    void testMaskRxInterrupt();
     void testSetRxInterruptPending();
     bool testRxInterruptPending() const;
     std::uint32_t testIgnoredRxInterrupts() const { return ignoredRxInterrupts_; }
