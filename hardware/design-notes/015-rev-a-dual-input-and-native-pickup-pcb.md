@@ -1,0 +1,90 @@
+# Rev A dual-input controller and native pickup PCB
+
+**Status:** Architecture decision / CAD planning. No connector footprint, Nu power converter, source selector or new board is fabrication-released.
+
+## Product split
+
+Rev A consists of two physical boards:
+
+1. **Controller/ADC board** — Teensy 4.0, ADS131M08, seven analog input networks, calibration/witness channel, UI and two mutually exclusive pickup-source options.
+2. **Native Hall pickup board** — seven DRV5055A2 sensors, seven local bypass capacitors, and an inexpensive 2×10 sensor-array connector.
+
+The native Hall board does not use the 19-pin connector or cable. Its controller connection remains the existing 2×10, 2.54 mm interface. The 10.2 mm sensor pitch is only an initial nominal placement value; the actual guitar/string geometry controls final mechanical placement.
+
+## 19-pin interface: what it is and is not
+
+Cycfi's [Nexus-GK documentation](https://www.cycfi.com/wp-content/uploads/2020/06/Nexus-GK.pdf) describes a 19-pin LEMO-compatible guitar interface. It is the cable interface used by Nexus-GK to carry analog audio, control and power. It is **not yet established as the direct connector on every Nu Multi 7 assembly**.
+
+| Pin(s) | Published Nexus-GK function | Rev A plan |
+|---|---|---|
+| 1–6 | Audio 1–6 | Candidate Nu string inputs 1–6 |
+| 7–9 | Audio 7–9; 7–8 usable for Nu Multi 7/8 | Pin 7 candidate string 7; pins 8–9 reserved |
+| 10–15 | Control voltage / switches | Reserved for later |
+| 16–17 | 12–18 V DC | Candidate 12 V pickup supply |
+| 18–19 | Main ground | Nu return |
+| Shell | Cable shield | Chassis/shield review required |
+
+The connector is reserved on the controller side to permit reuse of a user's existing compatible cable. The actual mating connector, gender, keying, pin-view orientation, cable continuity and Nu Multi 7 adapter revision must be verified before selecting a PCB footprint or connecting power. No cable wiring should be inferred from connector photos or pin count alone.
+
+## Analog architecture
+
+The existing seven Hall channels each have an AC-coupling capacitor, 1 MΩ VCM bias, matched 1 kΩ input legs and 10 nF differential filter. The first candidate is to keep those ADC-side networks shared and select the source ahead of each coupling capacitor.
+
+- One three-pad solder-select link per string: Hall source / ADC-side node / Nu source.
+- Exactly one side is bridged per channel. Do not bridge both.
+- The source-selection links are passive and do not require seven analog mux IC channels.
+- Hall remains the default populated selection.
+- The Nu path must be checked for source impedance, maximum output, output reference/return, common-mode, clipping margin and cable transient behavior before the shared network is approved.
+- Preserve the ADS131M08 channels 0–6 for the seven strings and channel 7 for the existing calibration/witness function.
+
+A passive selector is preferred for Rev A because the product needs one pickup source at a time, not simultaneous Hall and Nu acquisition. If firmware-controlled switching or hot-plug switching becomes a requirement, re-evaluate this decision.
+
+## Nu power architecture
+
+The capsule-family Nu v2 documentation lists 5–18 V supply, 10 kΩ output impedance and 450 µA quiescent current per capsule under its published specification. Those values are useful design references, not a verified worst-case load for the assembled Nu Multi 7 and cable.
+
+- Reserve a separate Nu supply rail; never connect the Nu supply pins to +3V3_A.
+- Nominal 12 V is the candidate because it falls within the capsule-family range and the Nexus-GK interface documents 12–18 V on pins 16–17.
+- Evaluate a 5 V-to-12 V boost converter followed by filtering, soft-start and current limiting.
+- Establish the actual assembled pickup current, startup transient and permitted supply range before choosing the converter and protection.
+- Keep switching-current loops and the boost node away from the ADS131M08 inputs, VCM and reference circuitry.
+- Include a hardware disable/current-limit strategy so a cable fault cannot collapse the controller's 5 V/3.3 V rails.
+
+No power is to be applied through the 19-pin interface until cable and pickup wiring have been continuity-checked against the correct documentation and a current-limited bench supply.
+
+## Native Hall sensor PCB placement study
+
+The missing rev-a-sensor-strip.kicad_pcb is a required artifact. Its first placement study should contain:
+
+- U_H1–U_H7: DRV5055A2QDBZR, SOT-23-3, one per string.
+- C100–C106: 100 nF X7R local bypass, one at each sensor.
+- J1: 2×10, 2.54 mm connector matching the controller J1 pin assignment.
+- Provisional 10.2 mm sensor pitch, with the pitch and board outline marked as adjustable.
+- No magnets, pole pieces, guitar-specific mounting holes or final enclosure assumptions until the target guitar is measured.
+
+The exact sensor orientation relative to the strings, magnet geometry, sensor-to-string gap, mounting height, connector insertion direction, and strain relief remain mechanical design inputs. The board is a placement study until those are resolved and routing/DRC are complete.
+
+## Required verification sequence
+
+1. Obtain the exact Nu Multi 7 drawing, adapter PCB revision, connector drawing and cable continuity map for the intended installation.
+2. Verify whether the user's cable is actually the Nexus-GK 19-pin LEMO-compatible cable and confirm mating gender/keying and pin-1 view.
+3. Measure or obtain connector-level Nu output range, reference, output impedance, current draw and supply limits.
+4. Model the shared input network at worst-case Nu output and verify ADS131M08 absolute maximum, common-mode, full-scale and anti-alias constraints.
+5. Calculate the boost converter and post-filter for seven capsules, startup, hot-plug, current limit and conducted/radiated noise.
+6. Place and route both boards only after the exact connector mechanics and physical envelope are known.
+7. Bench test with current-limited power and actual Nu hardware before enabling Nu as a production profile.
+
+## Evidence boundaries
+
+- **Vendor-documented:** Nexus-GK 19-pin cable pin functions; Nu capsule-family specifications.
+- **Architecture decision:** separate low-cost Hall connector; controller-side 19-pin compatibility provision; passive per-channel source selection candidate.
+- **Not yet verified:** direct Nu Multi 7 connector mapping, cable compatibility, assembly-level output limits/current, exact connector part, boost converter selection, mechanical fit.
+- **Not yet performed:** routed dual-board CAD, power integrity simulation, connector hot-plug tests, Nu bench capture or fabrication release.
+
+## References
+
+- [Cycfi Nu Multi 7](https://www.cycfi.com/product/nu-multi-7/)
+- [Cycfi Nu technical project](https://www.cycfi.com/projects/nu-series/)
+- [Cycfi Nu capsule specifications](https://www.cycfi.com/projects/nu-capsule/)
+- [Cycfi Nexus-GK documentation (19-pin interface)](https://www.cycfi.com/wp-content/uploads/2020/06/Nexus-GK.pdf)
+- [Cycfi Nu hardware repository](https://github.com/cycfi/nu)
