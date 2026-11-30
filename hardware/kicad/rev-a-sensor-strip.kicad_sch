@@ -404,8 +404,8 @@
 (label "AGND" (at 227.33 140.97 0) (effects (font (size 1 1)) (justify left bottom)) (uuid "00000000-0000-4000-8000-000000000c35"))
  (text "REV A — NINE-SENSOR / SEVEN-STRING HALL SENSOR STRIP" (at 35.56 11.43 0) (effects (font (size 2 2) (thickness 0.3))) (uuid "00000000-0000-4000-8000-000000000c36"))
 (text "DRV5055A2 pinout: 1 VCC, 2 OUT, 3 GND. Each sensor has local 100nF supply bypassing." (at 35.56 20.32 0) (effects (font (size 1.2 1.2))) (uuid "00000000-0000-4000-8000-000000000c37"))
-(text "Package top-face normal defines the Hall sensing axis. Orient all nine packages consistently. U_H1 and U_H9 sit outside the string path and form the ambient average." (at 35.56 263.00 0) (effects (font (size 1.2 1.2))) (uuid "00000000-0000-4000-8000-000000000c38"))
-(text "J1 pinout matches the controller board. Nine sensor centers are fixed at 10.2 mm pitch. U_H2–U_H8 are the seven string channels (61.2 mm span); U_H1/U_H9 are outer ambient references. R100/R101 (matched 10k, 0.1%) average the outer outputs onto J1 pin 17. Mechanical field response remains to be validated." (at 35.56 276.00 0) (effects (font (size 1.2 1.2))) (uuid "00000000-0000-4000-8000-000000000c39"))
+(text "Package top-face normal defines the Hall sensing axis. Orient all nine packages consistently. U_H1 and U_H9 sit outside the string path and form the ambient average." (at 35.56 262.89 0) (effects (font (size 1.2 1.2))) (uuid "00000000-0000-4000-8000-000000000c38"))
+(text "J1 pinout matches the controller board. Nine sensor centers are fixed at 10.2 mm pitch. U_H2–U_H8 are the seven string channels (61.2 mm span); U_H1/U_H9 are outer ambient references. R100/R101 (matched 10k, 0.1%) average the outer outputs onto J1 pin 17. Mechanical field response remains to be validated." (at 35.56 276.86 0) (effects (font (size 1.2 1.2))) (uuid "00000000-0000-4000-8000-000000000c39"))
  (symbol
   (lib_id "MIDI:DRV5055A2")
   (at 80.01 220.98 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
