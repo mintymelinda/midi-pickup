@@ -1,6 +1,6 @@
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface
 
-**Decision status:** Component-level schematic capture is now present in `hardware/kicad/rev-a-controller.kicad_sch`, with a netlist checker enforcing the selector, buffer, differential filter, calibration, and TRRS connectivity. The PCB placement/routing, analog simulation, jack-specific footprint, ESD selection, and bench validation remain outstanding.
+**Decision status:** The channel-8/UI schematic, six-contact jack, two ESD341 devices, and provisional PCB placement are captured. The exported-netlist checker validates the new physical jack pin numbers and ESD shunts. The PCB remains unrouted; exact enclosure fit, final land-pattern review, analog simulation correlation, and bench validation remain outstanding.
 
 ## 1. Functional partition
 
@@ -55,7 +55,7 @@ The calibration generator is a functional self-test, not a traceable voltage ref
 
 ## 3. TRRS witness-coil interface and module detection
 
-Select **Same Sky SJ2-35894D-SMT-TR** (4-conductor TRRS, surface-mount right-angle, tip and ring-1 switch contacts). The D suffix is essential: the B variant has only a tip switch and leaves physical pin 11 not populated. The D variant maps physical pin 10 to tip switch and pin 11 to ring-1 switch. Use physical pin 10 as the independent insertion-detect input; leave pin 11 unconnected unless a later revision assigns it. The jack is not yet placed on the PCB: its recommended land pattern, two 1.4 mm mechanical holes, panel insertion axis, and enclosure clearance must be transferred from the current manufacturer drawing and checked against the board outline before fabrication. Do not reuse a generic TRRS footprint.
+Select **Same Sky SJ2-35894D-SMT-TR** (4-conductor TRRS, surface-mount right-angle, tip and ring-1 switch contacts). The D suffix is essential: the B variant has only a tip switch and leaves physical pin 11 not populated. The D variant maps physical pin 10 to tip switch and pin 11 to ring-1 switch. Use physical pin 10 as the independent insertion-detect input; leave pin 11 unconnected unless a later revision assigns it. The jack is now assigned the project-local `MIDI_Pickup:SameSky_SJ2-35894D-SMT` footprint and placed at the board edge. The six SMT pads and two 1.4 mm NPTH locating holes follow the manufacturer-recommended layout dimensions. The insertion axis, board-edge relationship, mechanical keep-out, and enclosure clearance still require a drawing-to-board review before fabrication. Do not substitute the generic TRRS footprint.
 
 Project-specific connector assignment:
 
@@ -150,12 +150,11 @@ The analog RC network, source impedance of the physical coil, ADS131M08 digital 
 - Each 10 kΩ / 10 nF PWM reconstruction pole has a nominal 1.59 kHz corner before inter-stage loading. Simulate the cascaded response and carrier rejection; verify PWM frequency and timer resolution on Teensy 4.0.
 
 Before fabrication, complete:
-- PCB footprint placement and schematic-parity review for the new channel-8 components; the TRRS jack footprint is still TBD.
-- ESD part selection and connector-specific pinout verification.
+- KiCad ERC/DRC and schematic-parity review of the newly placed channel-8/UI footprints; the board is still unrouted and the custom jack land pattern needs independent drawing review.
+- Confirm the two ESD341 placements and the low-inductance AGND return geometry; verify the witness module's normal voltage stays within ±3.6 V working voltage.
 - KiCad netlist invariants for every channel-8 path, selector pole, VCM bias, and GPIO mapping (now implemented in `check_architecture.py`).
 - ngspice transient/AC analyses for the PWM filter, differential buffer, current-limited outputs, switch resistance/leakage, witness source impedance, and ADC input filter.
 - Worst-case resistor/capacitor tolerance sweeps and supply/temperature corners where models support them.
-- ESD part selection and jack-specific pinout verification.
 - ERC/DRC and PCB placement review, including separation of the high-impedance witness pair from PWM, SPI, and display wiring.
 - Physical tests for calibration amplitude repeatability, source-switch transients, witness-coil hum, magnetic leakage from the seven string pickup, and encoder/OLED noise coupling.
 
@@ -172,4 +171,9 @@ Before fabrication, complete:
 
 - Same Sky, [SJ2-3589X-SMT datasheet](https://www.sameskydevices.com/product/resource/sj2-3589x-smt.pdf), Rev. 1.05 (2024-09-12), especially the D-variant pin table and recommended PCB layout. Selected orderable configuration: SJ2-35894D-SMT-TR.
 - Texas Instruments, [ESD341 datasheet](https://www.ti.com/lit/ds/symlink/esd341.pdf), Rev. A; orderable part ESD341DPLR. One device per witness conductor, connector-side of the series resistor.
-- The ESD clamp model is not included in the present ngspice small-signal deck; only the typical 0.66 pF capacitance is represented. Do not interpret the simulation as IEC 61000-4-2 validation.
+- The ESD clamp model is not included in the present ngspice small-signal deck; only the typical 0.66 pF capacitance is represented. Do not interpret the simulation as IEC 61000-4-2 validation. The ESD341 pin 1 is the protected witness line and pin 2 is AGND; the device is bidirectional.
+
+
+### CAD placement and parity result (2026-11-30)
+
+The controller PCB now carries the channel-8/UI footprints and the selected six-contact Same Sky jack plus two ESD341 devices. KiCad 9 schematic load/netlist export and the architecture checks pass; the exported schematic/PCB parity report is zero. The board net table carries the 76 connected hierarchical nets and 11 isolated unconnected-pad nets. DRC still reports the inherited U1/C8 placement conflict (two shorting errors, one courtyard overlap, two solder-mask bridges), 105 footprint-library mismatch warnings, 55 text-height warnings on the original board, and 227 unrouted/unconnected items. No routing or fabrication-readiness claim is made. The jack's mechanical orientation and enclosure fit still require review against the manufacturer's drawing.
