@@ -137,7 +137,7 @@ Programmatic checks performed on the committed CAD text:
 - Unique PCB footprint references and UUIDs.
 - Every PCB footprint has a schematic path.
 - All PCB pad-to-net references resolve to the canonical 76 connected schematic nets.
-- The 76 connected controller schematic nets are represented in the PCB net table; pad-to-net parity is checked from the KiCad-exported netlist.
+- The PCB net table contains 76 connected hierarchical schematic nets plus 11 isolated unconnected-pad nets; the KiCad-exported schematic/PCB parity report is zero.
 - Controller and sensor-strip schematic UUIDs are unique.
 - Standard footprint identifiers and the project-local J1 footprint are assigned.
 
@@ -213,6 +213,6 @@ The report-only design findings are:
 The KiCad CLI successfully loaded the migrated schematic and PCB, exported the netlist, and completed the checker. The DRC workflow remains report-only for design violations. A green job means the design loaded and the reports were generated; it does not mean the PCB has zero DRC findings or is ready to fabricate. The report artifact is attached to [workflow run 92](https://github.com/mintymelinda/midi-pickup/actions/runs/46320464128).
 
 
-## Channel-8/UI placement increment (pending CI)
+## Channel-8/UI placement increment (KiCad 9 CI validated)
 
-The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OPA2320 SOIC-8, two encoder headers and their six RC/pull-up networks, OLED header and pull-ups, Same Sky SJ2-35894D-SMT-TR six-contact jack, and two TI ESD341DPLR shunt footprints. The board outline is expanded to 184 mm × 104 mm to hold the placement study. The jack footprint uses the six physical contact numbers and two 1.4 mm non-plated locating holes shown in the manufacturer drawing. The board is still unrouted. KiCad ERC/DRC, netlist export, architecture checks, and placement inspection are pending on this branch; no fabrication-readiness claim is made.
+The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OPA2320 SOIC-8, two encoder headers and their six RC/pull-up networks, OLED header and pull-ups, Same Sky SJ2-35894D-SMT-TR six-contact jack, and two TI ESD341DPLR shunt footprints. The board outline is expanded to 184 mm × 104 mm to hold the placement study. The jack footprint uses the six physical contact numbers and two 1.4 mm non-plated locating holes shown in the manufacturer drawing. The board is still unrouted. KiCad 9 schematic load/netlist export, architecture invariants, and all 15 architecture tests pass. The schematic/PCB parity report has zero findings. DRC is report-only and currently records 5 inherited U1/C8 errors, 160 warnings (105 footprint-library mismatches and 55 original-board text-height warnings), and 227 unrouted/unconnected items. The board remains a placement study, not fabrication-ready.
