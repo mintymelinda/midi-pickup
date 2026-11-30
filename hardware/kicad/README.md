@@ -188,14 +188,13 @@ python3 -m unittest discover \\
 
 ## Next CAD tasks
 
-1. Resolve the remaining symbol-pin endpoint-off-grid ERC warnings (108 controller, 17 sensor-strip) by inspecting symbol pin geometry, placement, and connected wires. Do not suppress the warnings or change the connection grid merely to silence them.
-2. Confirm the final manufacturer land patterns for U4, U5, ESD341, and the other fitted parts; the current library reconciliation is a KiCad baseline, not final manufacturer sign-off.
-3. Obtain the enclosure panel/cutout and module/socket dimensions before finalizing J4 orientation, edge setback, insertion clearance, and Teensy USB access.
-4. Select the fabrication house and lock the layer stackup, copper weight, minimum track/space, via dimensions, and edge-clearance rules before routing.
-5. Finish the analog return-path and grounding plan; keep the channel-8 calibration/witness and seven Hall inputs away from noisy digital return currents.
-6. Route the analog input network first, then the ADC clock/SPI and controller/UI signals. Keep DRC report-only until the board is routed and the remaining unconnected count is resolved.
-7. Correlate the OPA320/OPA2320 and channel-8 simulation assumptions against the exact fitted parts, then perform bench noise, calibration, source-switching, and ADC-recovery measurements.
-8. Keep sensor-row geometry open until the target guitar is measured. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
+1. Confirm the final manufacturer land patterns for U4, U5, ESD341, and the other fitted parts; the current library reconciliation is a KiCad baseline, not final manufacturer sign-off.
+2. Obtain the enclosure panel/cutout and module/socket dimensions before finalizing J4 orientation, edge setback, insertion clearance, and Teensy USB access.
+3. Select the fabrication house and lock the layer stackup, copper weight, minimum track/space, via dimensions, and edge-clearance rules before routing.
+4. Finish the analog return-path and grounding plan; keep the channel-8 calibration/witness and seven Hall inputs away from noisy digital return currents.
+5. Route the analog input network first, then the ADC clock/SPI and controller/UI signals. Keep DRC report-only until the board is routed and the remaining unconnected count is resolved.
+6. Correlate the OPA320/OPA2320 and channel-8 simulation assumptions against the exact fitted parts, then perform bench noise, calibration, source-switching, and ADC-recovery measurements.
+7. Keep sensor-row geometry open until the target guitar is measured. Do not generate fabrication outputs until mechanical, electrical, routing, and manufacturing reviews are complete.
 
 
 ## Latest PR #22 CI evidence
