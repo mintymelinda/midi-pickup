@@ -30,6 +30,7 @@ def make_netlist(
     wrong_channel_mapping: bool = False,
     wrong_controller_pin_map: bool = False,
     legacy_controller_footprint: bool = False,
+    frozen_controller_footprint: bool = False,
 ) -> Path:
     root = ET.Element("export")
     components_node = ET.SubElement(root, "components")
@@ -50,7 +51,11 @@ def make_netlist(
         component_node.find("footprint").text = (
             "Connector_PinSocket_2.54mm:PinSocket_1x24_P2.54mm_Vertical"
             if legacy_controller_footprint
-            else "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
+            else (
+                "MIDI_Pickup_Frozen:PinSocket_1x14_P2.54mm_Vertical"
+                if frozen_controller_footprint
+                else "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical"
+            )
         )
     for index in range(7):
         add_component(f"C{index * 2 + 1}", "1uF")
@@ -257,6 +262,18 @@ class ArchitectureInvariantTests(unittest.TestCase):
                 inspect_netlist(path)
         finally:
             path.unlink(missing_ok=True)
+
+    def test_frozen_as_used_teensy_socket_footprint_passes(self):
+        path = make_netlist(frozen_controller_footprint=True)
+        try:
+            report = inspect_netlist(path)
+        finally:
+            path.unlink(missing_ok=True)
+
+        self.assertEqual(
+            report["controller"]["connector_footprint"],
+            "MIDI_Pickup_Frozen:PinSocket_1x14_P2.54mm_Vertical",
+        )
 
     def test_legacy_teensy_41_socket_footprint_fails(self):
         path = make_netlist(legacy_controller_footprint=True)
