@@ -216,3 +216,10 @@ The KiCad CLI successfully loaded the migrated schematic and PCB, exported the n
 ## Channel-8/UI placement increment (KiCad 9 CI validated)
 
 The current CAD branch adds the channel-8 passive network, TMUX1136 VSSOP-10, OPA2320 SOIC-8, two encoder headers and their six RC/pull-up networks, OLED header and pull-ups, Same Sky SJ2-35894D-SMT-TR six-contact jack, and two TI ESD341DPLR shunt footprints. The board outline is expanded to 184 mm × 104 mm to hold the placement study. The jack footprint uses the six physical contact numbers and two 1.4 mm non-plated locating holes shown in the manufacturer drawing. The board is still unrouted. KiCad 9 schematic load/netlist export, architecture invariants, and all 15 architecture tests pass. The schematic/PCB parity report has zero findings. DRC is report-only and currently records 5 inherited U1/C8 errors, 160 warnings (105 footprint-library mismatches and 55 original-board text-height warnings), and 227 unrouted/unconnected items. The board remains a placement study, not fabrication-ready.
+
+
+## U1/C8 placement correction (current CAD increment)
+
+The inherited U1/C8 conflict was corrected by moving C8 from (49.0, 42.0) mm to (50.5, 37.5) mm. The KiCad 9 DRC report on PR #27 confirms that both shorts, the courtyard overlap, and both solder-mask bridge findings are gone: zero DRC errors and zero schematic-parity findings. The capacitor remains on the existing nets; no schematic, component value, or pad-net assignment changed.
+
+The report still contains 105 lib_footprint_mismatch warnings and 55 text-height warnings; neither category is suppressed or reclassified. The 227 unrouted/unconnected items remain. The library mismatches require a separate reconciliation pass against the exact KiCad 9 standard-library definitions, preserving each footprint's pad numbering, net assignment, and placement. The board remains unrouted and is not fabrication-ready.
