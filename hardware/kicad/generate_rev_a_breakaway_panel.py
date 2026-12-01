@@ -59,13 +59,13 @@ def remove_edge_cuts(board):
             board.Remove(item)
 
 
-def add_edge(board, x1, y1, x2, y2):
+def add_edge(board, x1, y1, x2, y2, layer=pcbnew.Edge_Cuts):
     shape = pcbnew.PCB_SHAPE()
     shape.SetShape(pcbnew.SHAPE_T_SEGMENT)
     shape.SetStart(mm_point(x1, y1))
     shape.SetEnd(mm_point(x2, y2))
-    shape.SetLayer(pcbnew.Edge_Cuts)
-    shape.SetWidth(MM(0.05))
+    shape.SetLayer(layer)
+    shape.SetWidth(MM(0.05 if layer == pcbnew.Edge_Cuts else 0.15))
     board.Add(shape)
 
 
@@ -73,6 +73,8 @@ def add_hole(board, x, y, reference):
     fp = pcbnew.FOOTPRINT(board)
     fp.SetReference(reference)
     fp.SetValue("MOUSEBITE_0.5MM")
+    fp.Reference().SetVisible(False)
+    fp.Value().SetVisible(False)
     pad = pcbnew.PAD(fp)
     pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
     pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
@@ -211,6 +213,7 @@ def add_panel_outline_and_tabs(panel):
     add_edge(panel, PANEL_W, 0, PANEL_W, PANEL_H)
     add_edge(panel, PANEL_W, PANEL_H, 0, PANEL_H)
     add_edge(panel, 0, PANEL_H, 0, 0)
+    route_layer = pcbnew.Dwgs_User
 
     # Bridge perimeter, interrupted only where its three breakaway tabs join
     # the controller.  The bridge's long axis is the panel's long axis.
@@ -218,17 +221,17 @@ def add_panel_outline_and_tabs(panel):
     cursor = 0.0
     for center in bridge_tab_x:
         half = TAB_SPAN / 2
-        add_edge(panel, cursor, BRIDGE_H, center - half, BRIDGE_H)
+        add_edge(panel, cursor, BRIDGE_H, center - half, BRIDGE_H, route_layer)
         cursor = center + half
-    add_edge(panel, cursor, BRIDGE_H, PANEL_W, BRIDGE_H)
+    add_edge(panel, cursor, BRIDGE_H, PANEL_W, BRIDGE_H, route_layer)
 
     # Controller perimeter; gaps in the upper edge match the bridge tabs.
     cursor = CTRL_X0
     for center in bridge_tab_x:
         half = TAB_SPAN / 2
-        add_edge(panel, cursor, CTRL_Y0, center - half, CTRL_Y0)
+        add_edge(panel, cursor, CTRL_Y0, center - half, CTRL_Y0, route_layer)
         cursor = center + half
-    add_edge(panel, cursor, CTRL_Y0, CTRL_X1, CTRL_Y0)
+    add_edge(panel, cursor, CTRL_Y0, CTRL_X1, CTRL_Y0, route_layer)
 
     # Breakaway edges to sacrificial side rails and bottom rail.  Two tabs on
     # each side and three along the bottom keep the small daughterboard stable.
@@ -236,19 +239,19 @@ def add_panel_outline_and_tabs(panel):
     cursor = CTRL_Y0
     for center in side_tab_y:
         half = TAB_SPAN / 2
-        add_edge(panel, CTRL_X0, cursor, CTRL_X0, center - half)
-        add_edge(panel, CTRL_X1, cursor, CTRL_X1, center - half)
+        add_edge(panel, CTRL_X0, cursor, CTRL_X0, center - half, route_layer)
+        add_edge(panel, CTRL_X1, cursor, CTRL_X1, center - half, route_layer)
         cursor = center + half
-    add_edge(panel, CTRL_X0, cursor, CTRL_X0, CTRL_Y1)
-    add_edge(panel, CTRL_X1, cursor, CTRL_X1, CTRL_Y1)
+    add_edge(panel, CTRL_X0, cursor, CTRL_X0, CTRL_Y1, route_layer)
+    add_edge(panel, CTRL_X1, cursor, CTRL_X1, CTRL_Y1, route_layer)
 
     bottom_tab_x = [24.0, 47.775, 71.55]
     cursor = CTRL_X0
     for center in bottom_tab_x:
         half = TAB_SPAN / 2
-        add_edge(panel, cursor, CTRL_Y1, center - half, CTRL_Y1)
+        add_edge(panel, cursor, CTRL_Y1, center - half, CTRL_Y1, route_layer)
         cursor = center + half
-    add_edge(panel, cursor, CTRL_Y1, CTRL_X1, CTRL_Y1)
+    add_edge(panel, cursor, CTRL_Y1, CTRL_X1, CTRL_Y1, route_layer)
 
     next_ref = 1
     for center in bridge_tab_x:
