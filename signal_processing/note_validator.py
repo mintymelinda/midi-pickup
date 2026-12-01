@@ -79,8 +79,13 @@ def estimate_harmonic_candidate(
     active_samples = len(x) - int(active_indices[0]) if active_indices.size else 0
     range_check_available = active_samples >= GLOBAL_RANGE_MIN_CYCLES * sample_rate / FMIN_HZ
 
-    windowed = x * np.hanning(len(x))
-    nfft = max(8192, 1 << (len(x) * 4 - 1).bit_length())
+    # Do not taper a long pre-onset padded window together with the note:
+    # the Hann window would down-weight the newest, signal-bearing samples.
+    # Analyze only the signal-bearing tail, while retaining its true duration
+    # for the cycle-availability checks above.
+    signal_x = x[int(active_indices[0]):] if active_indices.size else x
+    windowed = signal_x * np.hanning(len(signal_x))
+    nfft = max(8192, 1 << (len(signal_x) * 4 - 1).bit_length())
     magnitude = np.abs(np.fft.rfft(windowed, nfft))
     frequencies = np.fft.rfftfreq(nfft, 1.0 / sample_rate)
     total = float(np.sum(magnitude)) + 1e-12
@@ -119,7 +124,7 @@ def estimate_harmonic_candidate(
         if active_samples >= PERIODICITY_MIN_CYCLES * lag:
             integer_lag = int(round(lag))
             offsets = range(max(1, integer_lag - 1), min(len(x) - 2, integer_lag + 1) + 1)
-            centered = x - np.mean(x)
+            centered = signal_x - np.mean(signal_x)
             best_corr = -1.0
             for offset in offsets:
                 left = centered[:-offset]
@@ -253,7 +258,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                         "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
                             if end >= 2048 else None,
                     })
-                    if evidence["harmonic_valid"] and not provisional_pending:
+                    if evidence["harmonic_valid"] and evidence["in_range"] and not provisional_pending:
                         provisional_pending = True
                         provisional_start_s = available
                         provisional_note_on_detections.append({
@@ -549,10 +554,67 @@ def _evaluate_crosstalk_sweep() -> list[dict]:
             "peak_8ms_receiving_rms": peak_frame_rms,
             "crosses_candidate_rms_gate": peak_frame_rms >= CANDIDATE_RMS_THRESHOLD,
             "pitch_estimator_accepts_leak": bool(candidate.get("valid", False)),
+            "harmonic_score": candidate.get("harmonic_score"),
+            "periodicity": candidate.get("periodicity"),
             "estimated_pitch_hz": candidate.get("estimate_hz"),
             "pitch_in_receiving_channel_range": candidate.get("in_range", False),
         })
     return rows
+
+
+def _harmonic_threshold_sweep(rows: list[dict]) -> list[dict]:
+    """Compare confirmed-evidence coverage and negative-channel triggers by score threshold."""
+    observations = []
+    for fixture in rows:
+        for channel in fixture["channels"]:
+            traces = [
+                frame for frame in channel["candidate_trace"]
+                if frame["candidate"] is not None
+                and frame["candidate"].get("periodicity_valid", False)
+                and frame["candidate"].get("in_range", False)
+            ]
+            for event in channel["events"]:
+                matching = [
+                    frame["candidate"]["harmonic_score"] for frame in traces
+                    if frame["truth"] is not None
+                    and frame["truth"].get("label") == event["label"]
+                ]
+                observations.append({
+                    "kind": "event",
+                    "fixture_id": fixture["fixture_id"],
+                    "channel": channel["channel"],
+                    "label": event["label"],
+                    "max_score": max(matching, default=0.0),
+                })
+            negative_scores = [
+                frame["candidate"]["harmonic_score"] for frame in traces
+                if frame["truth"] is None
+            ]
+            if negative_scores:
+                observations.append({
+                    "kind": "negative",
+                    "fixture_id": fixture["fixture_id"],
+                    "channel": channel["channel"],
+                    "label": None,
+                    "max_score": max(negative_scores),
+                })
+    thresholds = []
+    for threshold in (0.002, 0.003, 0.004, 0.005, 0.006, 0.008, 0.010):
+        positives = [row for row in observations if row["kind"] == "event"]
+        negatives = [row for row in observations if row["kind"] == "negative"]
+        tp = sum(row["max_score"] >= threshold for row in positives)
+        fn = len(positives) - tp
+        fp = sum(row["max_score"] >= threshold for row in negatives)
+        thresholds.append({
+            "harmonic_score_threshold": threshold,
+            "event_true_positives": tp,
+            "event_false_negatives": fn,
+            "event_recall": tp / len(positives) if positives else None,
+            "negative_channel_false_candidates": fp,
+            "negative_channel_observations": len(negatives),
+            "negative_channel_false_candidate_rate": fp / len(negatives) if negatives else None,
+        })
+    return thresholds
 
 
 def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
@@ -687,6 +749,7 @@ def run_study(report_path: Path) -> dict:
         },
         "fixtures": rows,
         "in_range_crosstalk_sweep": _evaluate_crosstalk_sweep(),
+        "harmonic_threshold_sweep": _harmonic_threshold_sweep(rows),
         "limitations": [
             "All signals are deterministic synthetic fixtures; no physical pickup recordings are used.",
             "The 24-semitone channel range is a study bound, not a confirmed playable fret range.",
