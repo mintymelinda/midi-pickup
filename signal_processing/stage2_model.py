@@ -17,6 +17,11 @@ from typing import Sequence
 import numpy as np
 
 from hall_afe_design import PassiveChannelFilter
+from magnetic_temperature import (
+    MagnetThermalScenario,
+    TemperatureResponse,
+    evaluate_temperature_response,
+)
 
 
 # TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
@@ -588,6 +593,7 @@ class Stage2CaptureResult:
     hall_output_rail_clipped: np.ndarray
     adc_clipped: np.ndarray
     channel_variations: tuple[HallChannelVariation, ...]
+    temperature_response: TemperatureResponse
     sensor_variant: str
     sample_rate_hz: int
     sensor_channel_names: tuple[str, ...]
@@ -701,6 +707,7 @@ def simulate_stage2_capture(
     random_seed: int = 1,
     static_bias_mt: np.ndarray | Sequence[float] | float = 0.0,
     ambient_field_mt: np.ndarray | float = 0.0,
+    thermal_scenario: MagnetThermalScenario | None = None,
     analog_path: Stage2AnalogPath | None = None,
     sensor_supply_v: float = 5.0,
     adc_snr_db_typical: float = 87.0,
@@ -731,6 +738,8 @@ def simulate_stage2_capture(
     )
     spatial = spatial_model or SpatialHallArrayModel()
     path = analog_path or Stage2AnalogPath()
+    thermal = thermal_scenario or MagnetThermalScenario()
+    thermal_response = evaluate_temperature_response(thermal)
     variations = (
         tuple(channel_variations)
         if channel_variations is not None
@@ -742,13 +751,24 @@ def simulate_stage2_capture(
     rng = np.random.default_rng(random_seed)
     strings = render_string_array(scenarios, sample_rate_hz, sample_count)
     spatial_matrix = spatial.sensitivity_matrix()
-    fields = spatial_matrix @ strings
-    fields += _static_bias_array(static_bias_mt)[:, None]
-    fields += _ambient_array(ambient_field_mt, sample_count)
+    # Permanent-magnet field includes both the static bias and string-motion
+    # modulation. Ambient field is kept separate and is not magnet-temperature
+    # compensated by this first-order model.
+    magnet_generated_fields = spatial_matrix @ strings
+    magnet_generated_fields += _static_bias_array(static_bias_mt)[:, None]
+    fields = (
+        magnet_generated_fields * thermal_response.magnet_field_factor
+        + _ambient_array(ambient_field_mt, sample_count)
+    )
 
     q = np.asarray([item.quiescent_fraction for item in variations])
+    quiescent_voltage = (
+        q * sensor_supply_v
+        + thermal_response.quiescent_drift_fraction * sensor_supply_v
+    )
     sensitivity = (
         variant.sensitivity_v_per_mt
+        * thermal_response.sensor_sensitivity_factor
         * np.asarray([item.sensitivity_scale for item in variations])
     )
     bandwidth = (
@@ -758,9 +778,7 @@ def simulate_stage2_capture(
     delay = np.asarray([item.extra_delay_s for item in variations])
     noise_scale = np.asarray([item.noise_density_scale for item in variations])
 
-    hall_unclipped = (
-        q[:, None] * sensor_supply_v + sensitivity[:, None] * fields
-    )
+    hall_unclipped = quiescent_voltage[:, None] + sensitivity[:, None] * fields
     hall_in_linear_range = (
         np.abs(fields) <= variant.linear_field_range_mt_minimum_at_25c
     )
@@ -773,7 +791,7 @@ def simulate_stage2_capture(
 
     sensor_filtered = np.empty_like(hall_voltage)
     for channel, variation in enumerate(variations):
-        dc = q[channel] * sensor_supply_v
+        dc = quiescent_voltage[channel]
         ac = hall_voltage[channel] - dc
         filtered_ac = _one_pole_lowpass(
             ac, float(bandwidth[channel]), sample_rate_hz, initial_value=float(ac[0])
@@ -854,6 +872,7 @@ def simulate_stage2_capture(
         hall_output_rail_clipped=hall_output_rail_clipped,
         adc_clipped=adc_clipped,
         channel_variations=variations,
+        temperature_response=thermal_response,
         sensor_variant=variant.name,
         sample_rate_hz=sample_rate_hz,
         sensor_channel_names=tuple(
