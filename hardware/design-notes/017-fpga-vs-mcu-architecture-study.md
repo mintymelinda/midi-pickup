@@ -279,6 +279,129 @@ The existing 64 ms analysis-window result remains a regression reference. It is 
 - No physical Hall pickup recordings or bench measurements are part of this study.
 - No architecture migration or PCB change is authorized.
 
+## 11A. Single-chip 16-channel ADC investigation
+
+### Requirement and scope
+
+The current preferred signal partition contains ten analog sources: seven independent string Hall outputs, two independent outer Hall ambient references, and one witness-coil input. A 16-channel device therefore provides six spare inputs. This is sufficient for the currently defined nine-sensor + witness architecture; a 24-channel converter is not a requirement.
+
+A single 16-channel device could remove the second-ADC clock/SYNC/DRDY coordination and reduce the number of converter ICs. It is only an improvement if it preserves simultaneous sampling where required, signal quality, useful bandwidth, deterministic filter timing, and a Teensy-readable data rate. Fewer chips alone is not an acceptance criterion.
+
+### Candidate comparison
+
+| Candidate | Channels and architecture | Relevant capability | Principal concern | Disposition |
+|---|---|---|---|---|
+| TI ADS9324 | 16-channel, 16-bit SAR; simultaneous sampling; configurable single-ended or differential inputs | Up to 1 MSPS/channel; per-channel PGA/input conditioning; selectable analog bandwidth; digital block/moving-average/FIR filters and channel phase calibration | 16-bit nominal resolution and range-dependent 82–88 dB SNR are materially different from the current 24-bit ADS131M08 delta-sigma path; filter latency, noise, input range, gain and effective resolution must be tested against real sensor-level requirements | **Primary single-chip candidate for study** |
+| TI ADS9308V8I | 16-channel, 24-bit SAR; eight current-sense and eight voltage-sense front ends; simultaneous sampling | Up to 125 kSPS/channel; 24-bit output; integrated precision reference | Only eight channels have the voltage-sense front end. The other eight are specialized low-level current-sense inputs, so it does not provide ten interchangeable voltage-sensor inputs. TI currently marks it preview and the product listing showed evaluation/sample availability constraints | **Not a direct fit; retain as a research lead only** |
+| TI ADS125P08 | 8 fully differential or up to 16 single-ended inputs; 24-bit delta-sigma with input multiplexer and channel sequencer | Up to 1.067 MSPS aggregate conversion rate; FIFO and automatic sequencing | Inputs are multiplexed, not simultaneously sampled. Channel-to-channel time skew and per-channel effective sample cadence make it unlike the current simultaneous-sampling architecture; maximum aggregate rate must not be mistaken for per-channel rate | **Does not meet the simultaneous-sampling requirement without a deliberate architecture change** |
+| Two TI ADS131M08 | Two identical 8-channel, 24-bit simultaneous delta-sigma ADCs | Existing preferred partition; 32 kSPS operating target; identical part/package commonality | Requires deterministic multi-device clock/SYNC/DRDY coordination and a viable Teensy SPI/DMA service strategy | **Known fallback and comparison baseline** |
+
+The ADS9324 is the most promising *general-purpose single-chip topology* found so far: all sixteen inputs can be configured for simultaneous acquisition and are not split into voltage/current-specific banks. It is not yet a selected replacement. Its 16-bit SAR converter and integrated front end must be compared with the ADS131M08's 24-bit delta-sigma path at the actual DRV5055A2 signal amplitudes, noise, bandwidth and conditioning. Nominal bit count alone does not establish usable resolution for this instrument.
+
+The ADS9308V8I is a useful example of why channel count is not enough: its 16 inputs are not electrically equivalent. Eight voltage-sense channels are insufficient for the ten current analog sources, and the current-sense bank is not assumed to be repurposable as ordinary voltage inputs.
+
+The ADS125P08 is included to prevent a misleading comparison between “16 inputs” and “16 simultaneous channels.” Its input multiplexer scans channels; it does not capture all ten sensor waveforms at the same sample instant.
+
+### Teensy transfer-budget screening for ADS9324
+
+A first-order lower bound for reading sixteen 16-bit results at 32 kframes/s is:
+
+- Payload per full 16-channel frame: 16 × 16 = 256 bits.
+- Payload rate: 256 × 32,000 = 8.192 Mbit/s, or 1.024 MB/s.
+- At a 16 MHz single-lane serial clock, payload-only transfer time is 16.0 µs per 31.25 µs frame period (51.2% occupancy).
+
+This is a calculation, not a verified ADS9324 interface transaction or Teensy measurement. It excludes command/status/CRC bits, chip-select timing, data-lane configuration, DMA setup, ISR latency, firmware overhead and signal-integrity limits. The exact ADS9324 serial protocol and achievable Teensy peripheral clock must be taken from the datasheet and validated before this budget is accepted. The device's 1 MSPS/channel maximum is not a proposed Teensy operating point; the current comparison target remains 32 kframes/s unless the signal-processing requirements justify otherwise.
+
+### Required ADS9324 evaluation gates
+
+1. **Input compatibility:** map the actual DRV5055A2 output range, bias, source impedance and witness-coil conditioning to the ADS9324 single-ended/differential input ranges. Determine whether existing AC coupling, VCM bias and external RC components remain necessary or should change. No schematic edits until this is reviewed.
+2. **Signal quality:** compare input-referred noise, SNR/ENOB, quantization, offset, gain, linearity and channel matching against the current ADS131M08 path. Use a sensor-level amplitude/noise model and the existing deterministic seven-string corpus; do not equate 16 nominal bits with 16 noise-free bits.
+3. **Bandwidth and filter delay:** establish the configured analog bandwidth and digital-filter response/group delay. Measure or derive the delay for all selected filter modes and ensure onset detection, pitch tracking, bend cadence and witness transients retain their acceptance targets.
+4. **Simultaneity and alignment:** confirm the selected configuration samples all ten used channels on a common conversion epoch. Verify channel-to-channel phase/skew and whether filter phase calibration or per-channel correction is required.
+5. **Teensy interface:** account for every output bit and timing allowance in the real serial frame; verify SPI lane support, clock limits, DRDY/CONVST behavior, DMA feasibility, buffering and fault recovery on the Teensy 4.0.
+6. **Power, reference and layout:** compare total analog/digital supply requirements, reference noise/drive, decoupling, thermal behavior, package/footprint, routing and analog return paths against one and two ADS131M08 devices.
+7. **Economics and availability:** compare complete BOM, package, distributor stock/lead time and assembly cost at quantities 1/10/100. Retain the project's preference for fewer unique part types; do not claim cost savings from a headline IC price alone.
+
+### Decision rule
+
+Keep the Teensy 4.0 as the controller candidate. Advance the ADS9324 only to a documented electrical/performance comparison; do not change the current Rev A CAD or declare the one-chip architecture preferred until gates 1–7 have defensible results. If it passes signal-quality, simultaneity, latency, interface and power gates, one ADS9324 may be simpler than two ADS131M08 devices. If 16-bit effective performance or its front end is inadequate, retain the two-identical-ADS131M08 direction and test concurrent Teensy acquisition before considering an FPGA.
+
+### References
+
+- Texas Instruments, [ADS9324 product and datasheet](https://www.ti.com/product/ADS9324): 16-channel, 16-bit simultaneous-sampling SAR with configurable single-ended/differential inputs, per-channel PGA, selectable analog bandwidth and digital filtering.
+- Texas Instruments, [ADS9324 datasheet](https://www.ti.com/lit/ds/symlink/ads9324.pdf): channel configuration, serial interface, filter and phase-calibration details.
+- Texas Instruments, [ADS9308V8I product page](https://www.ti.com/product/ADS9308V8I): 16-channel 24-bit simultaneous SAR with eight current-sense and eight voltage-sense inputs.
+- Texas Instruments, [ADS125P08 product page](https://www.ti.com/product/ADS125P08): multiplexed 8/16-input 24-bit delta-sigma converter; not simultaneous sampling across all channels.
+- Texas Instruments, [ADS131M08 product page](https://www.ti.com/product/ADS131M08): current 8-channel, 24-bit simultaneous-sampling baseline.
+
+## 11B. ADS9324 first-order noise and input-network simulation
+
+The ADS9324 has been added to the existing ngspice simulation workflow in
+`simulations/ngspice/ads9324/`. This is a research model alongside, not a
+replacement for, the ADS131M08 model.
+
+### Why 16-bit remains viable
+
+At the current ADS131M08 operating point (32 kSPS, gain 1, OSR 128), TI's
+SBAS950B Table 7-1 specifies 21.31 µV RMS typical input-referred noise. TI's
+Table 7-2 reports 16.8 effective-resolution bits for that setting. The
+24-bit output word therefore does not imply 24 noise-free bits at our chosen
+data rate.
+
+For the ADS9324, TI specifies 82 dB typical SNR in differential ±2.5 V,
+low-bandwidth mode at a near-full-scale 1 kHz input and maximum throughput.
+This corresponds to approximately 140.4 µV RMS equivalent input noise
+at that range. The candidate operating point investigated here is 1 MSPS
+followed by 32-sample block averaging, giving 31.25 kSPS and 15.5 µs
+boxcar group delay. If the noise were independent and white, averaging 32
+samples would reduce the estimated converter noise to approximately
+24.8 µV RMS. For a common 1.2 V-peak comparison signal, this idealized
+estimate is about 1.3 dB noisier than the ADS131M08 32 kSPS gain-1
+reference. The ±5 V and ±6.25 V ranges estimate 27.9 µV and 34.9 µV RMS
+after averaging respectively, so ±2.5 V is the best of these three ranges.
+Even its ideal estimate is close enough to merit signal-corpus evaluation,
+but it is not cleaner than the ADS131M08 under these assumptions.
+
+**This is an optimistic calculation, not a guaranteed ADS9324 OSR=32 noise
+specification.** TI does not publish a guaranteed OSR=32 SNR/noise figure in
+the datasheet. The calculation assumes uncorrelated white noise and does not
+prove that quantization, reference, PGA, or other correlated error terms
+average down by √32. The comparison retains the ADS9324's ±2.5 V minimum differential range versus the ADS131M08's ±1.2 V gain-1 range; the common 1.2 V-peak signal assumption makes the input-range utilization difference explicit. The runner also reports the ±5 V and ±6.25 V alternatives.
+
+### Simulated input loading and filter model
+
+The ADS9324 input network runner uses ngspice with the datasheet's 1 MΩ input
+resistance on each differential input pin, 10 pF input capacitance per pin,
+and the existing Rev A external 1 µF / 1 MΩ / 1 kΩ-per-leg / 10 nF network.
+It models the 25.5 kHz low-bandwidth internal analog LPF as a first-order
+corner and the 32-sample block average as a boxcar frequency response. The
+report includes response at 61.7, 329.6, 1k, 2k, 3k, 4k, 5k and 8kHz.
+
+TI's ADS9324 product page lists an IBIS model, not an analog SPICE macromodel.
+Therefore the ngspice simulation covers the external passive network and
+documented input loading only; the converter noise and digital-filter
+calculations are explicit Python models. Do not describe this as a transistor-
+level ADS9324 simulation or as bench validation.
+
+### Acceptance and next experiment
+
+- The standard ngspice run must generate the ADS9324 input-network raw sweep,
+  log, JSON report, and pass its numerical checks.
+- Unit tests must check the 1 MSPS / 32 = 31.25 kSPS rate, boxcar response,
+  15.5 µs group delay, and the distinction between ideal and guaranteed noise.
+- Compare ADS9324 and ADS131M08 using identical calibrated input-voltage
+  scenarios once the Hall sensor signal amplitude is bounded.
+- Extend the deterministic pitch and temporal corpora with ADS9324-specific
+  filter and noise paths; compare onset latency, pitch error, weak-signal
+  detection, crosstalk, and upper-harmonic retention.
+- Validate OSR-dependent noise on an ADS9324 evaluation board or obtain
+  additional TI characterization before selecting the part.
+
+**Preliminary result:** the ideal OSR=32 noise bound is promising enough to
+continue. It is not sufficient to select ADS9324 or alter the Rev A CAD.
+The dual-identical-ADS131M08 direction remains the fallback until the
+signal-quality, timing, interface, power, and availability gates are closed.
+
 ## 12. References
 
 - Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08): 8-channel simultaneous-sampling 24-bit ADC, 32 kSPS maximum.
@@ -290,4 +413,4 @@ The existing 64 ms analysis-window result remains a regression reference. It is 
 
 ---
 
-**Study conclusion:** retain the Teensy 4.0 pending Experiment 1 and Experiment 2. The next measurable decision is whether the existing MCU can acquire both synchronized ADS131M08 devices concurrently and run the actual pitch pipeline with at least 30% headroom while meeting the less-than-15-ms note-on target. An FPGA is a conditional fallback for a demonstrated bottleneck, not the default cost-reduction path.
+**Study conclusion:** retain the Teensy 4.0 pending measurement. Evaluate the ADS9324 as a single-chip, 16-channel alternative before committing to two ADS131M08 devices; its simultaneous 16-channel topology is promising, but its 16-bit SAR signal quality and integrated front end must pass the documented gates. If it does not, the two-identical-ADS131M08 partition remains the fallback, with concurrent Teensy acquisition as the first hardware experiment. An FPGA is a conditional fallback for a demonstrated bottleneck, not the default cost-reduction path.
