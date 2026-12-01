@@ -5,6 +5,8 @@
 
 **Active Rev A hardware CAD roadmap:** [Rev A integrated master assembly roadmap](docs/rev-a-integrated-master-assembly-roadmap.md) defines the one-schematic, one-PCB-file, fully routed and populated breakaway master assembly. The [system-level hardware development roadmap](docs/hardware-development-roadmap.md) continues to govern firmware, signal-processing, simulation, and validation work.
 
+**Architecture status:** The detailed hardware sections below document the earlier ADS131M08 / three-source AIN7 and split-board Rev A baseline. They are retained as design history, not as the approved specification for the new master assembly. In particular, the old 95.55 × 20 mm sensor-strip outline and ADS131M08 controller-side acquisition are not locked requirements. Follow the integrated master-assembly roadmap for all new hardware CAD decisions.
+
 ## 1. Product requirements
 
 - Nine physical linear analog Hall-effect sensors: seven independent string sensors plus two outer ambient-reference sensors.
