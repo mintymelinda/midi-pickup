@@ -1,0 +1,204 @@
+# Stage 1 — Electrical Interface Contract
+
+**Status:** Complete logical interface baseline; candidate circuit, not a released design.  
+**Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [machine-readable Stage 1 interface](../hardware/schematics/stage1-electrical-interface.json), and [detailed Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).  
+**Purpose:** Define what connects to what, the signal and power domains, conversion framing, startup, fault semantics and unresolved electrical decisions.  
+**Excluded:** footprints, packages for layout, pin-number selection for any non-ADC component, board outlines, placement, routing, mechanical geometry, fabrication and firmware implementation.
+
+## 1. System-level signal contract
+
+The seven physical strings remain seven independent oscillators. Nine Hall observations are digitized simultaneously: one observation per string plus left and right outer reference observations. A tenth ADC input observes the Hall sensor supply so the ratiometric sensor outputs can be normalized against the actual rail.
+
+```mermaid
+flowchart LR
+  STRINGS["7 physical strings"] --> HALL["9 independent DRV5055-family Hall observations"]
+  HALL --> AFE["9 identical DC-coupled passive AFE paths"]
+  AFE --> ADC["ADS9324 simultaneous 16-channel ADC candidate"]
+  MON["V5_SENSOR rail divider"] --> ADC
+  ADC --> FRAME["16-channel timestamped conversion frame"]
+  FRAME --> DSP["7 independent oscillator-state estimators"]
+  DSP --> POLICY["note / pitch confirmation / bend / release policy"]
+  POLICY --> MIDI["USB MIDI / MPE"]
+  CTRL["Controller timing and register interface"] <--> ADC
+```
+
+**Non-negotiable invariants:** no pre-ADC summing of string channels; the two outer references stay independent; channel identities and common sample timing survive the ADC driver; note-on, pitch confirmation, pitch bend and note-off remain independently measurable.
+
+The 10.2 mm centre spacing is only a sensor-array concept constraint. It does not specify a footprint, board outline, mechanical placement or mounting arrangement.
+
+## 2. Sensor observation and analog input contract
+
+### 2.1 Nine identical Hall channels
+
+| Logical channel | Observation | ADC input |
+|---:|---|---|
+| H1–H7 | Seven independent string positions | AIN1–AIN7 |
+| H8 | Left outer reference | AIN8 |
+| H9 | Right outer reference | AIN9 |
+
+The lead sensor technology is TI's ratiometric DRV5055 family at a candidate 5.0 V supply. DRV5055A2 and A3 remain comparison candidates; neither suffix is selected. The output is DC-coupled and biased near (V_{CC}/2). The modeled field transfer is:
+
+[
+V_H(t) = 0.5 V_{CC} + S_H B_perp(t)
+]
+
+The present (pm 36 mathrm{mT}) field envelope is an unmeasured design assumption. A2 gives more sensitivity but less linear-field margin; A3 gives more field margin at lower sensitivity. The magnetic field at each sensor must be modelled before selecting a suffix.
+
+**Local supply bypass:** every DRV5055 requires a ceramic decoupling capacitor of at least 0.01 µF close to the device. This contract records 0.1 µF per sensor as the candidate value. It is a logical/electrical requirement, not a placement instruction. TI source: [DRV5055 Rev C datasheet, power supply recommendations](https://www.ti.com/lit/ds/symlink/drv5055.pdf).
+
+**Unclosed rail budget:** the June 2026 Rev C datasheet's 5 V current table (3 mA typical / 5 mA maximum) conflicts with its typical-current graph (about 6.1 mA near room temperature). Do not size or close the 5 V sensor regulator from one of those values until TI clarifies it.
+
+### 2.2 One repeated analog path per Hall observation
+
+Each `HALL_OUT_n` is DC-coupled into the same candidate two-pole passive network:
+
+```text
+HALL_OUT_n
+   |
+  R_AFE1_n  680 ohm
+   +---------- C_AFE1_n  3.3 nF ---------- GND
+   |
+  R_AFE2_n  680 ohm
+   +---------- C_AFE2_n  3.3 nF ---------- GND
+   |
+   +-------------------------------------- ADC_AINn_P
+
+ADC_AINn_M -------- R_MATCH_n 1.47 kohm -------- GND
+```
+
+The ADS9324 1 MΩ input load and 10 pF model capacitance are included in the current transfer model. The 1.47 kΩ negative-input return is presently matched to (100 + 680 + 680 = 1460 Omega), but the 100 Ω sensor output resistance is explicitly **an unsupported model assumption**, not a DRV5055 datasheet output-resistance specification. The match and RC values remain candidates pending a 0–300 Ω source-impedance sweep, noise analysis and phase/tolerance co-validation.
+
+The ADS9324 integrates an input clamp and analog front-end. This contract does not add external clamps by habit. External ESD, cable-transient, reverse-supply and fault protection remain open until the interface threat model and clamp-current/leakage/headroom analysis are complete.
+
+## 3. ADC channel assignment and conversion mode
+
+### 3.1 Channel map
+
+| ADC channel | Positive input | Signal | Negative return |
+|---:|---|---|---|
+| 1–7 | AIN1P–AIN7P | Seven Hall string observations | Matching resistor to GND |
+| 8 | AIN8P | Left outer reference | Matching resistor to GND |
+| 9 | AIN9P | Right outer reference | Matching resistor to GND |
+| 10 | AIN10P | V5_SENSOR monitor | 4.99 kΩ to GND |
+| 11–16 | AIN11–AIN16 | Reserved, unassigned | No active signal assignment |
+
+AIN10 uses a 10 kΩ / 10 kΩ divider from V5_SENSOR to GND. With the ADS9324's 1 MΩ input load the divider ratio is approximately 0.4975, not exactly 0.5. Calibration and resistor tolerance must retain that loading correction. If the rail monitor is invalid, downstream ratiometric correction is suppressed.
+
+The six unused channels are included in the 16-channel frame. The ADS9324 is documented as open-wire safe with near-zero output code for floating inputs; their use as diagnostic/reserved channels remains explicit, and their exact handling must be verified in the later register/schematic checks.
+
+### 3.2 The ten assigned observations require 16-channel mode
+
+The ADS9324 supports 2-, 4-, 8- or 16-channel data-interface modes; it does not provide a ten-channel mode. Therefore configure the 16-channel output mode (`ADC_NUM_SEL = 00b`) so AIN1–AIN10 are always present and six reserved channels follow them. The frame parser must preserve and validate all sixteen channel slots. Do not claim that only ten channels are transmitted.
+
+### 3.3 Conversion format and actual serial throughput
+
+The converter is a 16-bit SAR. With oversampling disabled, TI specifies the 16-bit conversion result MSB-first inside a **24-bit serial packet per channel**, with the trailing eight bits zero. The contract therefore uses the following initial data interface:
+
+- 16-bit conversion result; 24-bit channel packet.
+- Four output lanes: D7, D6, D5 and D4 (`DOUT_LANE_SEL = 01b`, `ADC_DATA_SDOUT_EN = 0b`).
+- Sixteen channels per frame.
+- 16 × 24 = 384 serial payload bits per conversion frame.
+- 384 / 4 = 96 SCLK cycles per frame.
+- At 96 kSPS, the data-only serial lower bound is 9.216 MHz SCLK. This excludes conversion-ready latency, CS setup/hold and scheduling margin.
+- The ADS9324 SCLK absolute operating maximum for this interface is 60 MHz.
+
+At 96 kSPS, 36.864 Mbit/s is the full sixteen-channel serial payload rate, or 9.216 Mbit/s on each of four lanes. The earlier 16-bit rate figures describe conversion information, **not** the full 24-bit-per-channel wire framing. The detailed machine-readable contract and updated study report carry both figures.
+
+The 96 kSPS sample cadence is a candidate (10.4167 µs period), not a proven controller throughput result. The host must complete every 96-clock read with margin after DRDY and before the next frame. Controller SCLK, DMA/interrupt load, channel alignment and actual sustained throughput remain Stage 4/5 measurements.
+
+TI source: [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), especially Sections 4, 5.6–5.8, 7.3.6 and 7.3.14.
+
+## 4. Power, ground and reference contract
+
+| Logical net | Candidate operating range | Consumers / role | Status |
+|---|---:|---|---|
+| `V5_SENSOR` | 5.0 V ±1% | Nine Hall sensors; monitored on AIN10 | Candidate, source and current budget open |
+| `AVDD_5V_ADC` | 4.75–5.25 V | ADS9324 5 V analog supply | Candidate, regulator open |
+| `AVDD_1V8_ADC` | 1.7–1.9 V | ADS9324 1.8 V analog supply | Candidate, regulator open |
+| `IOVDD_3V3` | 1.7–3.6 V; 3.3 V target | ADC digital I/O | Candidate, controller compatibility open |
+| `GND` | 0 V logical reference | Hall, analog, ADC reference and digital returns | Common logical reference; physical return topology not defined |
+
+The sensor 5 V and ADC 5 V are separate logical power branches even though both are nominally 5 V. Whether they share an upstream source, filter or regulator remains a power-integrity decision. No regulator, connector, fuse, power-entry topology or PCB return geometry is selected here.
+
+ADS9324 local support connections in the candidate contract:
+
+- Each AVDD_5V, AVDD_1V8 and IOVDD supply pin receives local ceramic 0.1 µF and 1 µF bypassing to GND as specified by TI's pin guidance.
+- Select the internal 4.096 V reference with REFSEL high.
+- REFIO to REFM: 4.7 µF ceramic.
+- REFCAPA to REFM: 1 µF low-ESR X7R.
+- REFCAPB to REFM: 1 µF low-ESR X7R.
+- REFM is tied to the common GND reference.
+- The ADS9324 has no required ordering between its three supplies. With the specified 1 µF REFCAP network, allow at least 30 ms for reference power-up before conversion use.
+
+These are functional connection requirements. Capacitor package, voltage rating, regulator parts, placement and return geometry remain outside Stage 1.
+
+## 5. ADC-to-controller interface
+
+The controller/DSP feasibility baseline remains Teensy 4.0; Stage 1 assigns no MCU pin numbers and does not approve a firmware implementation.
+
+| Signal | Direction | Electrical / functional contract |
+|---|---|---|
+| `ADC_CONVST` | Controller → ADC | Timer-derived 96 kHz conversion trigger; CONVST pulse high and low times each at least 50 ns |
+| `ADC_DRDY` | ADC → Controller | DRDY/ALARM in default DRDY mode, active high; data-ready interrupt source |
+| `ADC_CS_N` | Controller → ADC | Active-low serial interface chip select |
+| `ADC_SCLK` | Controller → ADC | Serial interface clock; ≤60 MHz and above the 9.216 MHz data-only lower bound with real timing margin |
+| `ADC_SDI` | Controller → ADC | Register/configuration serial data input |
+| `ADC_SDOUT` | ADC → Controller | Register readback output |
+| `ADC_D7_D4` | ADC → Controller | Four simultaneous conversion-data lanes |
+| `ADC_RESET_N` | Controller → ADC | Active-low reset; must have a defined inactive-high state |
+| `ADC_REFSEL` | Logic high → ADC | Select internal 4.096 V reference |
+
+The four-lane conversion outputs use D7:D4; SDOUT remains the register-readback interface. D0:D3 are not selected as conversion lanes and are not configured as daisy-chain connections. Their final unused-pin handling is to be checked during schematic verification.
+
+The controller turns each completed read into one aligned sixteen-channel frame. Downstream DSP consumes seven distinct string channels and two outer references; it also receives the sensor-rail monitor and frame-valid/diagnostic metadata. The event policy emits USB MIDI/MPE events only from validated string-state updates.
+
+## 6. Startup, synchronization and fault semantics
+
+### Startup sequence
+
+1. Establish V5_SENSOR, AVDD_5V_ADC, AVDD_1V8_ADC, IOVDD_3V3 and GND within their operating ranges.
+2. Assert ADC_RESET_N low; deassert only after the supplies are valid.
+3. Wait at least 30 ms for the reference network to settle.
+4. Initialize the ADS9324 through CS_N/SCLK/SDI and verify configuration by reading registers over SDOUT.
+5. Configure internal reference, low-bandwidth analog mode, 16-channel output, 16-bit conversion format, four data lanes D7:D4, and the 96 kSPS CONVST cadence.
+6. Clear the power-up RESET_DETECT_FLAG after confirming initialization.
+7. Require a complete DRDY/data frame with valid framing, channel order and rail monitor before enabling DSP/event updates.
+
+### Fault behaviour
+
+| Fault | Required response |
+|---|---|
+| Reset detected or register readback mismatch | Invalidate frames; reinitialize; require a verified clean frame before resuming |
+| Missing DRDY or incomplete serial frame | Drop the whole frame; do not reuse stale samples |
+| ADC clipping or channel diagnostic | Preserve channel identity; mark the data invalid for estimator updates |
+| Sensor rail monitor outside calibrated range | Suppress ratiometric correction and flag capture invalid |
+| Hall field outside selected sensor's linear range | Mark that observation out of range; do not treat clipped output as a valid pitch waveform |
+| Controller reset or lost acquisition cadence | Mute event generation until configuration, alignment and valid frames are restored |
+
+## 7. Parameter provenance and remaining decisions
+
+The active documents and the JSON contract distinguish datasheet limits, datasheet typical values, calculated quantities, candidate values, assumptions and unresolved items. The following remain intentionally open; Stage 1 does not quietly select them:
+
+1. DRV5055A2 versus A3; magnetic field envelope and magnet bias must be modelled first.
+2. DRV5055 supply-current discrepancy with TI; keep both datasheet interpretations in the budget.
+3. Actual Hall output impedance and its effect on RC response and the matching return.
+4. Final RC values, full noise budget, analog phase and external protection requirements.
+5. Regulator/source topology and power integrity between the sensor and ADC supply branches.
+6. Controller SCLK, DRDY servicing, DMA/frame transfer and seven-channel DSP throughput at 96 kSPS.
+7. Reset pull-up/driver value and unused D0:D3 handling.
+8. Reserved-channel open-wire diagnostics and any need for explicit bias.
+9. Detailed schematic ERC and SPICE/vendor-model co-validation (Stage 3).
+
+## 8. Stage 1 review package
+
+The review deliverable is generated as **one ZIP package** containing this contract, the canonical circuit contract, detailed Hall AFE candidate, DSP-aligned parts audit, machine-readable interface JSON, validation report and source manifest. The archive root contains `README-FIRST.md` with a reading order and review checklist. The CI artifact is named `stage1-electrical-interface-review-package`.
+
+To regenerate locally:
+
+```sh
+python -m unittest discover --start-directory signal_processing --pattern 'test_stage1_electrical_contract.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_design.py' --verbose
+python signal_processing/build_stage1_review_package.py --output artifacts/stage1-electrical-interface-review-package.zip
+```
+
+The package is a single review handoff, not a physical design release or evidence of bench validation.
