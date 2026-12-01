@@ -168,9 +168,9 @@ Cost comparisons must use the complete production circuit, not just the headline
 The common two-ADC cost is not an FPGA saving: both A and B require the same two ADS131M08 devices if the preferred signal partition is retained.
 
 A current web price snapshot found:
-- ADS131M08IPBS at DigiKey Canada: approximately C$22.83 each in the retrieved listing. Two devices are approximately C$45.66 before tax/shipping.
-- Teensy 4.0 at Canada Robotix: approximately C$32.69 in the retrieved listing.
-- ECP5 evaluation boards are substantially more expensive than the MCU module in current distributor listings; for example, Newark lists an ECP5-5G evaluation board at approximately C$155.58. This is an evaluation-board price, not a production FPGA IC price.
+- ADS131M08IPBS at [DigiKey Canada](https://www.digikey.ca/en/products/detail/texas-instruments/ADS131M08IPBS/11502282): approximately C$22.83 each in the retrieved listing. Two devices are approximately C$45.66 before tax/shipping.
+- Teensy 4.0 at [Canada Robotix](https://www.canadarobotix.com/products/2531): approximately C$32.69 in the retrieved listing.
+- An ECP5-25F OrangeCrab development board at [Newark Canada](https://www.newark.com/c/groupgets-llc/orange-crab-r0d2-25/): approximately C$127.59; an ECP5-5G-85 evaluation board is listed at approximately C$161.49. These are evaluation-board prices, not production FPGA IC prices.
 - Low-cost third-party ECP5 boards are available in marketplace listings, but they are not equivalent to a qualified production BOM and must not be used as a proxy for the cost of a custom FPGA design.
 
 These listings are volatile and are evidence of order-of-magnitude cost only. A reliable production price for the selected FPGA package, configuration flash, and companion USB MCU has not been established. Therefore no defensible claim that an FPGA is cheaper can be made from current pricing.
