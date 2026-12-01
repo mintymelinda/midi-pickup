@@ -41,7 +41,9 @@ from temporal_benchmark import (
 ADS9324_INPUT_RATE = 1_000_000
 ADS9324_OSR = 32
 ADS9324_RATE = ADS9324_INPUT_RATE // ADS9324_OSR
-ADS9324_WINDOW = 2_000  # 64 ms nominal at 31.25 kS/s
+ADS9324_WINDOW = 4_000  # 128 ms, matching the existing stable-pitch window
+ADS131_TEMPORAL_WINDOW = 2_048  # 64 ms causal activity/pitch window
+ADS9324_TEMPORAL_WINDOW = 2_000  # 64 ms at 31.25 kS/s
 ADS131_RATE = 32_000
 ADS131_DELAY_S = 3 * (128 - 1) / (2 * 4_096_000)
 ADS9324_DELAY_S = (ADS9324_OSR - 1) / (2 * ADS9324_INPUT_RATE)
@@ -102,6 +104,7 @@ def _paths(raw: np.ndarray, seed: int) -> dict:
             "rate": ADS131_RATE,
             "delay": ADS131_DELAY_S,
             "window": ADS131_WINDOW,
+            "temporal_window": ADS131_TEMPORAL_WINDOW,
             "hop": 256,
         },
         "ADS9324": {
@@ -109,6 +112,7 @@ def _paths(raw: np.ndarray, seed: int) -> dict:
             "rate": ADS9324_RATE,
             "delay": ADS9324_DELAY_S,
             "window": ADS9324_WINDOW,
+            "temporal_window": ADS9324_TEMPORAL_WINDOW,
             "hop": 250,
         },
     }
@@ -255,7 +259,7 @@ def run(output: Path) -> dict:
         raw, metadata = generate_sequence(spec, apply_adc=False)
         for candidate, path in _paths(raw, 2000 + index).items():
             report = _temporal_report(path["samples"], metadata, path["rate"], path["delay"],
-                                      path["window"], path["hop"])
+                                      path["temporal_window"], path["hop"])
             results["temporal"].append({"fixture": spec["id"], "candidate": candidate, **report})
     results["limitations"] = [
         "All inputs are synthetic; there are no pickup recordings or physical sensor measurements.",
