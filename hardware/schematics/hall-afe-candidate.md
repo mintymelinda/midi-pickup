@@ -53,7 +53,7 @@ TI's ADS9324 datasheet (SBASB22, December 2025) specifies:
 - 1 MΩ input resistance per analog input path.
 - Single-ended ranges including ±5 V, with single-ended common-mode range of ±range/2.
 - A programmable low-bandwidth analog input filter with 25.5 kHz typical −3 dB bandwidth and 6.2 µs typical phase delay.
-- 88 dB typical SNR.
+- 87 dB typical SNR in single-ended low-bandwidth ±5 V mode.
 - 5 V and 1.8 V analog rails plus a 1.8–3.6 V digital I/O rail.
 
 The ADS9324 is the preferred candidate for the first uniform nine-channel circuit because every Hall signal can use the same voltage-input path. The 24-bit ADS9308V8I is retained as a comparison only: its eight voltage-sense plus eight current-sense input partition is less uniform for nine equivalent Hall voltage signals, and TI still labels it PREVIEW.
@@ -134,7 +134,7 @@ These rates exclude protocol framing, status words, and implementation overhead.
 
 ## 6. Noise and timing estimates
 
-The synthetic model integrates the DRV5055A2's 130 nT/√Hz typical input-referred noise density through the sensor pole, external RC ladder and ADC low-bandwidth pole. It estimates approximately 0.10 mTpp sensor noise at the output of the modeled chain, compared with the datasheet's 0.12 mTpp full-bandwidth figure. The ADC's 88 dB typical SNR corresponds to roughly 0.141 mVrms at the ±5 V range, or about 0.0028 mTrms when referred through the nominal 50 mV/mT Hall sensitivity. These are first-order typical estimates, not a guaranteed total-noise specification.
+The synthetic model integrates the DRV5055A2's 130 nT/√Hz typical input-referred noise density through the sensor pole, external RC ladder and ADC low-bandwidth pole. It estimates approximately 0.10 mTpp sensor noise at the output of the modeled chain, compared with the datasheet's 0.12 mTpp full-bandwidth figure. The ADC's 87 dB typical SNR in single-ended low-bandwidth ±5 V mode corresponds to roughly 0.158 mVrms at the ±5 V range, or about 0.00316 mTrms when referred through the nominal 50 mV/mT Hall sensitivity. These are first-order typical estimates, not a guaranteed total-noise specification.
 
 The model reports these timing terms separately:
 - DRV5055A2 10 µs datasheet propagation-delay metric.
