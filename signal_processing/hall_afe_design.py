@@ -111,7 +111,8 @@ class ADS9324Candidate:
     input_capacitance_f: float = 10e-12
     low_bandwidth_hz: float = 25_500.0
     low_bandwidth_phase_delay_s: float = 6.2e-6
-    # TI ADS9324 single-ended, low-bandwidth, ±5 V performance table.\n    snr_db_typical: float = 87.0
+    # TI ADS9324 single-ended, low-bandwidth, ±5 V performance table.
+    snr_db_typical: float = 87.0
     common_mode_limit_v: float = 2.5
     analog_supply_v: float = 5.0
     core_supply_v: float = 1.8
@@ -404,7 +405,8 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "input_impedance_ohm": design.adc.input_resistance_ohm,
             "low_bandwidth_filter_hz_typical": design.adc.low_bandwidth_hz,
             "low_bandwidth_phase_delay_s_typical": design.adc.low_bandwidth_phase_delay_s,
-            "snr_db_typical": design.adc.snr_db_typical,\n            "snr_test_condition": "single-ended, low-bandwidth, ±5 V input range",
+            "snr_db_typical": design.adc.snr_db_typical,
+            "snr_test_condition": "single-ended, low-bandwidth, ±5 V input range",
             "lsb_v": design.adc.lsb_v,
             "field_per_lsb_mt_nominal": design.field_per_lsb_mt,
             "noise_estimates_are_typical_not_guaranteed": True,
