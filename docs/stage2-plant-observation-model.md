@@ -173,6 +173,8 @@ The Stage 2 report now includes a 96-case thermal sweep: two magnet materials, t
 
 The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate path:
 
+The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](https://www.ti.com/lit/ds/symlink/ads9324.pdf): input resistance is 0.8 MΩ minimum, 1 MΩ typical and 1.2 MΩ maximum; input capacitance is 10 pF typical; input-impedance thermal drift is 10 ppm/°C typical and 30 ppm/°C maximum. The input-resistance extrema are used as 25 °C corner inputs; thermal drift is projected separately so the broad resistance corners are not double-counted with the temperature coefficient.
+
 1. Nine DC-coupled DRV5055 Hall outputs at the selected 5 V supply.
 2. Per-channel first-order sensor bandwidth approximation, with channel-specific bandwidth and additional delay variation.
 3. Two-node passive RC ladder: 680 Ω, 680 Ω, 3.3 nF and 3.3 nF. The 100 Ω Hall source resistance remains an unsupported assumption.
