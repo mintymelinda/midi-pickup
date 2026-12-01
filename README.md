@@ -20,7 +20,7 @@ The project will finish and synthetically validate the circuit and end-to-end si
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the new deterministic model tests and uploads a machine-readable characterization report. Longer legacy studies are manual or main-branch regression workflows; they do not slow every estimator iteration.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the new deterministic model tests and uploads a machine-readable characterization report. Legacy signal studies are manual-only; archived CAD, PCB-render, mechanical, ADC and firmware jobs are disabled. They do not slow estimator iterations.
 
 Run locally:
 
