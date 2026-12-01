@@ -290,3 +290,57 @@ pass, but overall acceptance remains **not met** because provisional and
 confirmed note-on recall, provisional latency, and quiet-note missed frames
 still fail. CI success means the deterministic study ran and its tests
 passed; it does not mean the engineering targets passed.
+
+
+## Follow-on: calibration and persistence experiments
+
+This increment adds two diagnostic experiments without changing the active
+note-validator decision path.
+
+### Per-string harmonic reference profile
+
+A deterministic isolated open-string reference is generated for each of the
+seven channels. Each reference records the clean 64 ms harmonic score and
+estimated pitch. Fixture candidate scores are then divided by their matching
+channel's reference score, and a normalized-threshold sweep reports event
+coverage against negative-channel false-candidate observations.
+
+This is a calibration hypothesis, not an adopted threshold. The reference
+fixture currently uses the same synthetic timbre and nominal amplitude model
+as the test corpus; it does not represent a measured per-string pickup
+response. A real implementation would need a repeatable per-string
+calibration or an online baseline that can distinguish gain variation from
+quiet playing and sensor coupling. Do not interpret normalized scores as
+probabilities.
+
+### Amplitude/coherence discriminator stress test
+
+The original 7.5% single-source leakage control is expanded with independent
+same-pitch receiving notes at amplitude scales from 5% to 100% and five phase
+offsets. The report evaluates an illustrative rule (receiver/source RMS ratio
+at most 15%, correlation at least 0.95) to expose false suppression, not to
+select a production threshold.
+
+The stress test deliberately includes quiet independent notes. If an
+independent G3 note is weak and phase-aligned with the leaking D3 source, its
+receiver/source ratio and correlation can resemble leakage. Thus amplitude
+ratio plus coherence is informative only when combined with independent
+onset, temporal evolution, calibrated channel coupling, and evidence that
+the receiving channel is not producing its own note. A single static ratio
+and correlation gate is unsafe.
+
+### Persistence
+
+Candidate persistence remains a separate follow-up decision. The present
+validator can revisit a provisional candidate on subsequent 8 ms hops, but
+the current confirmed decision is still based on one candidate evaluation.
+Before adding a persistence rule to the detector, the next report should
+compare one-frame evidence with 2- and 3-hop accumulated evidence on the
+same per-channel traces, measuring onset latency, event recall, transient
+false positives, and chord independence together. This increment records
+calibration and discriminator evidence first; it intentionally avoids
+changing note-on decisions before the new tradeoffs are measured.
+
+All new sweeps remain synthetic. The current note-on acceptance verdict is
+still **not met** until recall, latency, and quiet low-B missed-frame targets
+are demonstrated together.
