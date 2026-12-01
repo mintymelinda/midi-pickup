@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ads9324_comparison import (
     ADS131_DELAY_S, ADS9324_DELAY_S, ADS9324_RATE, ADS9324_WINDOW,
-    ADS131_RATE, ADS131_WINDOW, run,
+    ADS131_RATE, ADS131_WINDOW, ADS131_TEMPORAL_WINDOW, ADS9324_TEMPORAL_WINDOW, run,
 )
 
 
@@ -12,8 +12,10 @@ class ADS9324ComparisonTests(unittest.TestCase):
     def test_candidate_rates_and_window_durations_are_explicit(self):
         self.assertEqual(ADS131_RATE, 32_000)
         self.assertEqual(ADS9324_RATE, 31_250)
-        self.assertAlmostEqual(ADS131_WINDOW / ADS131_RATE, 0.064)
-        self.assertAlmostEqual(ADS9324_WINDOW / ADS9324_RATE, 0.064)
+        self.assertAlmostEqual(ADS131_WINDOW / ADS131_RATE, 0.128)
+        self.assertAlmostEqual(ADS9324_WINDOW / ADS9324_RATE, 0.128)
+        self.assertAlmostEqual(ADS131_TEMPORAL_WINDOW / ADS131_RATE, 0.064)
+        self.assertAlmostEqual(ADS9324_TEMPORAL_WINDOW / ADS9324_RATE, 0.064)
         self.assertAlmostEqual(ADS131_DELAY_S * 1e6, 46.5087890625, places=8)
         self.assertAlmostEqual(ADS9324_DELAY_S * 1e6, 15.5, places=8)
 
