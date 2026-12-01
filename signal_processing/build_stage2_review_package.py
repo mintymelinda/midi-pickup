@@ -23,7 +23,9 @@ PACKAGE_SOURCES = {
     "hardware/synthetic-circuit-contract.md": "hardware/schematics/synthetic-circuit-contract.md",
     "hardware/hall-afe-candidate.md": "hardware/schematics/hall-afe-candidate.md",
     "source/stage2_model.py": "signal_processing/stage2_model.py",
+    "source/magnetic_temperature.py": "signal_processing/magnetic_temperature.py",
     "source/test_stage2_model.py": "signal_processing/test_stage2_model.py",
+    "source/test_magnetic_temperature.py": "signal_processing/test_magnetic_temperature.py",
     "source/stage2_model_study.py": "signal_processing/stage2_model_study.py",
 }
 
