@@ -180,3 +180,41 @@ the physical instrument. In particular, note-off latency is within the
 proposed 50 ms bound on matched events, but note-off recall is not; a latency
 pass cannot conceal missed releases. The same applies to confirmed note-on
 latency versus recall.
+
+
+## Interpretation after signal-tail correction and expanded fixture coverage
+
+The estimator now applies its spectral taper and periodicity calculation to the
+signal-bearing tail rather than tapering pre-onset silence together with the
+new note. Provisional note-on also requires the candidate to be inside the
+receiving channel's pitch range whenever an unconstrained range check is
+available. This removes repeated provisional false triggers from the
+out-of-range low-B-to-E2 leakage fixture. These are host-study corrections,
+not production firmware changes.
+
+The expanded run adds the seven-string chord and same-channel re-articulation.
+Re-articulation detects both events, but only B1 is confirmed in the chord
+fixture with the current 0.008 harmonic-score threshold. The measured
+per-channel candidate RMS is high across the chord, so the other misses are
+not caused by insufficient signal amplitude at the RMS gate.
+
+The observed-trace harmonic threshold sweep illustrates the tradeoff:
+- 0.008: 40% confirmed-event candidate recall and zero negative-channel
+  candidates in the sampled negative observations.
+- 0.004: 80% candidate recall, but a 20% false-candidate rate in those
+  negative observations.
+No tested global threshold meets both high recall and high rejection. This is
+evidence for improving harmonic-score normalization and adding independent
+channel evidence, not justification to simply lower the threshold.
+
+The single-source D3-fret-5 to G3-open sweep shows the estimator accepting
+the in-range leaked pitch at 5% coupling and above. At 7.5% coupling the
+receiving/source RMS ratio is about 7.5% and waveform correlation is about
+0.996 in this deterministic copy-leak model. An additional same-pitch
+independent-G3 control is included to compare amplitude ratio and correlation
+when the receiving channel also contains a legitimate note. These are
+diagnostic features only; no amplitude or coherence threshold is selected.
+
+The latest report contains a machine-evaluated acceptance verdict. Passing
+the workflow means the analysis and tests ran; it does not mean the proposed
+engineering acceptance targets passed.
