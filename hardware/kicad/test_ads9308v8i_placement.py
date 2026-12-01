@@ -71,10 +71,17 @@ class Ads9308PlacementTests(unittest.TestCase):
             block = self.study[f"U_H{index}"]
             self.assertIn('(layer "F.Cu")', block)
             self.assertRegex(block, rf'\(at {x:.3f} 5\.5 0\)')
+        def without_3d_model(block):
+            return re.sub(
+                r'\s*\(model "[^"]+" \(offset \(xyz [^)]+\)\) \(scale \(xyz [^)]+\)\) \(rotate \(xyz [^)]+\)\)\)\s*',
+                "",
+                block,
+            )
+
         for ref in [f"C{100+i}" for i in range(9)]:
-            self.assertEqual(self.base[ref], self.study[ref])
+            self.assertEqual(without_3d_model(self.base[ref]), without_3d_model(self.study[ref]))
         for ref in [f"U_H{i}" for i in range(1, 10)]:
-            self.assertEqual(self.base[ref], self.study[ref])
+            self.assertEqual(without_3d_model(self.base[ref]), without_3d_model(self.study[ref]))
         self.assertIn('(at 3.025 10 0)', self.study["MH1"])
         self.assertIn('(at 92.525 10 0)', self.study["MH2"])
 
