@@ -198,7 +198,7 @@ def encode_smf(notes: list[dict], *, ppq: int = PPQ) -> bytes:
         start_tick = max(0, round(float(note["start_s"]) * ppq * 2.0))
         end_tick = max(start_tick + 1, round(float(note["end_s"]) * ppq * 2.0))
         events.append((start_tick, 2, bytes((0x90 | channel, pitch, velocity))))
-        events.append((end_tick, 1, bytes((0x80 | channel, pitch, 0)))))
+        events.append((end_tick, 1, bytes((0x80 | channel, pitch, 0))))
     events.sort(key=lambda row: (row[0], row[1]))
     track = bytearray()
     previous_tick = 0
