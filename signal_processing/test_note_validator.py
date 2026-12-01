@@ -1,0 +1,85 @@
+import unittest
+
+import numpy as np
+
+from pitch_benchmark import SAMPLE_RATE, STRINGS
+from temporal_benchmark import generate_sequence, sequence_specs
+from note_validator import (
+    WINDOW_MS,
+    _evaluate_fixture,
+    _make_ambiguous_crosstalk_fixture,
+    channel_pitch_range,
+    estimate_harmonic_candidate,
+)
+
+
+class NoteValidatorTests(unittest.TestCase):
+    def test_channel_ranges_are_open_string_anchored_and_ordered(self):
+        for channel, string in enumerate(STRINGS):
+            low, high = channel_pitch_range(channel)
+            self.assertAlmostEqual(low, string["open_hz"])
+            self.assertGreater(high, low)
+        self.assertLess(channel_pitch_range(0)[1], channel_pitch_range(1)[0] * 4)
+
+    def test_clean_low_b_has_early_harmonic_and_periodicity_evidence(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
+        samples, _ = generate_sequence(spec)
+        # 32 ms after the nominal onset: enough for about two low-B periods.
+        segment = samples[int(0.18 * SAMPLE_RATE):int(0.212 * SAMPLE_RATE), 0]
+        result = estimate_harmonic_candidate(segment, 0)
+        self.assertTrue(result["in_range"])
+        self.assertIsNotNone(result["periodicity"])
+        self.assertGreaterEqual(result["periodicity"], 0.35)
+        self.assertGreaterEqual(result["harmonic_score"], 0.025)
+        self.assertTrue(result["valid"])
+
+    def test_one_ms_pick_transient_does_not_pass_note_validator(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "isolated_pick_transient")
+        samples, _ = generate_sequence(spec)
+        start = int(0.50 * SAMPLE_RATE)
+        for window_ms in WINDOW_MS:
+            count = int(SAMPLE_RATE * window_ms / 1000)
+            segment = samples[start + int(0.008 * SAMPLE_RATE):start + int(0.008 * SAMPLE_RATE) + count, 0]
+            result = estimate_harmonic_candidate(segment, 0)
+            self.assertFalse(result["valid"], msg=f"1 ms transient passed at {window_ms} ms")
+
+    def test_low_b_leakage_is_outside_e2_channel_range(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "low_b_to_e2_transition")
+        samples, _ = generate_sequence(spec)
+        start = int(0.30 * SAMPLE_RATE)
+        segment = samples[start:start + int(0.064 * SAMPLE_RATE), 1]
+        result = estimate_harmonic_candidate(segment, 1)
+        low, _ = channel_pitch_range(1)
+        self.assertGreaterEqual(result["range_hz"][0], low)
+        self.assertFalse(result["valid"])
+
+    def test_in_range_neighbor_leakage_is_not_claimed_solved_by_pitch_range(self):
+        samples, metadata = _make_ambiguous_crosstalk_fixture()
+        # D3 fret 5 is approximately G3 open; the leaked pitch is physically
+        # plausible in the receiving G3 channel, so range gating cannot reject it.
+        source_hz = metadata["events_by_channel"][3][0]["f0_hz"]
+        low, high = channel_pitch_range(4)
+        self.assertGreaterEqual(source_hz, low)
+        self.assertLessEqual(source_hz, high)
+        start = int(0.45 * SAMPLE_RATE)
+        segment = samples[start:start + int(0.064 * SAMPLE_RATE), 4]
+        result = estimate_harmonic_candidate(segment, 4)
+        self.assertTrue(result["in_range"])
+
+    def test_report_separates_note_on_note_off_and_pitch_reference_metrics(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
+        samples, metadata = generate_sequence(spec)
+        report = _evaluate_fixture(samples, metadata)
+        channel = report["channels"][0]
+        self.assertIn("precision", channel["note_on"])
+        self.assertIn("recall", channel["note_on"])
+        self.assertIn("p95_latency_ms", channel["note_on"])
+        self.assertIn("precision", channel["note_off"])
+        self.assertIn("recall", channel["note_off"])
+        self.assertIn("p95_latency_ms", channel["note_off"])
+        self.assertIn("yin64_reference_hz", channel["events"][0])
+        self.assertIn("early_vs_yin64_cents", channel["events"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()
