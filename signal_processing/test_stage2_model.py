@@ -346,6 +346,27 @@ class Stage2CaptureTests(unittest.TestCase):
             float(np.ptp(a3.hall_voltage_v)),
         )
 
+    def test_ads9324_input_load_corner_also_changes_ain10_divider_loading(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        low_load = simulate_stage2_capture(
+            scenarios,
+            sample_count=64,
+            analog_path=Stage2AnalogPath(adc_input_resistance_ohm=800_000.0),
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        high_load = simulate_stage2_capture(
+            scenarios,
+            sample_count=64,
+            analog_path=Stage2AnalogPath(adc_input_resistance_ohm=1_200_000.0),
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        self.assertLess(
+            float(np.mean(low_load.adc_input_voltage_v[9])),
+            float(np.mean(high_load.adc_input_voltage_v[9])),
+        )
+
     def test_static_magnetic_bias_is_added_before_sensor_transfer(self):
         scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
         capture = simulate_stage2_capture(
