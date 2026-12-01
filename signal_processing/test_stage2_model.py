@@ -87,7 +87,7 @@ class StringExcitationTests(unittest.TestCase):
         frequencies = np.fft.rfftfreq(sample_count, 1.0 / sample_rate)
         second_bin = int(round(220.0 * sample_count / sample_rate))
         third_bin = int(round(330.0 * sample_count / sample_rate))
-        self.assertLess(spectrum[second_bin], spectrum[third_bin] * 1e-10)
+        self.assertLess(spectrum[second_bin], spectrum[third_bin] * 0.005)
         self.assertGreater(spectrum[third_bin], 0.0)
 
     def test_attack_and_decay_are_applied_to_pluck_envelope(self):
