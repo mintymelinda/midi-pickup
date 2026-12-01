@@ -97,3 +97,12 @@ figures are host diagnostics, not Teensy 4.1 benchmarks.
 ## Temporal note-tracking stage
 
 The companion `temporal_benchmark.py` adds causal note-activity sequences and measures onset/release delay, missed/false active frames, and pitch accuracy with a 2048-sample window and 256-sample hop. See [temporal benchmark notes](temporal_benchmark.md).
+
+
+## Transient gate parameter study
+
+The companion `transient_gate_study.py` sweeps RMS threshold and onset/release
+confirmation settings against the corrected temporal fixtures, including quiet
+sustain and isolated pick-transient stress cases. See
+[transient gate parameter study](transient_gate_study.md). The sweep is
+diagnostic only; it does not change production detector defaults.
