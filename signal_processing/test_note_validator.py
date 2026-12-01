@@ -109,6 +109,9 @@ class NoteValidatorTests(unittest.TestCase):
         samples, metadata = generate_sequence(spec)
         report = _evaluate_fixture(samples, metadata)
         channel = report["channels"][0]
+        self.assertIn("precision", channel["provisional_note_on"])
+        self.assertIn("recall", channel["provisional_note_on"])
+        self.assertIn("p95_latency_ms", channel["provisional_note_on"])
         self.assertIn("precision", channel["note_on"])
         self.assertIn("recall", channel["note_on"])
         self.assertIn("p95_latency_ms", channel["note_on"])
@@ -117,6 +120,7 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertIn("p95_latency_ms", channel["note_off"])
         self.assertIn("yin64_reference_hz", channel["events"][0])
         self.assertIn("early_vs_yin64_cents", channel["events"][0])
+        self.assertIn("provisional_vs_yin64_cents", channel["events"][0])
 
 
 if __name__ == "__main__":
