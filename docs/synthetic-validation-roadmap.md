@@ -10,6 +10,10 @@ The project is resetting around a single objective: finish the electrical circui
 
 ## Project governance
 
+**Permanent main-branch requirement:** `main` must always be independently handoff-ready for a new engineer. A clean clone of `main` must explain the product goal, current scope and architecture, what has actually landed, what remains unproven or blocked, the highest-priority next work and its acceptance criteria, and how to set up and validate the project. This is continuous governance, not a final milestone. The [main-branch handoff standard](main-branch-handoff-standard.md) defines the review checklist and repository-truth rules.
+
+Open pull requests and unmerged branches are proposals, not part of `main`; they must never be required to understand the current baseline or next step. Roadmap status must distinguish merged implementation from proposed work. Completed means the implementation and its required validation are on `main`. Changes that alter project direction, architecture, scope, status, known risks, validation instructions or next steps must update the relevant repository documentation in the same change.
+
 - [ ] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (in progress)
 
 ## Current decisions
