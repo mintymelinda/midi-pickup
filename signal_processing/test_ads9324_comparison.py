@@ -41,6 +41,11 @@ class ADS9324ComparisonTests(unittest.TestCase):
             self.assertIn("not guaranteed", model["noise_assumption"])
             self.assertEqual(model["sar_bits"], 16)
             self.assertEqual(model["output_modes"].keys(), {"16", "24"})
+            self.assertIn("does not specify", model["datasheet_snr_output_word_assumption"])
+            self.assertGreater(
+                model["modeled_total_noise_vrms_16bit_mode"],
+                model["target_output_noise_vrms_24bit_mode"],
+            )
             self.assertTrue(any("fractional-word alignment" in item for item in report["limitations"]))
 
 
