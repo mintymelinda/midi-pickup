@@ -34,7 +34,7 @@ instrument's fret count or playable range.
 Harmonic evidence is a normalized weighted sum at integer multiples of each
 candidate fundamental. Periodicity is a normalized autocorrelation around the
 candidate period. The initial study accepts a candidate only when both the
-harmonic score (at least 0.008) and periodicity (at least 0.35) pass. A provisional 1.10 frame-to-frame RMS rise ratio prevents a decaying release tail from immediately reopening a candidate. These
+harmonic score (at least 0.008) and periodicity (at least 0.35) pass. A provisional 1.10 frame-to-frame RMS rise ratio prevents a decaying release tail from immediately reopening a candidate. Note-off uses an independent adaptive hysteresis threshold: the larger of a 0.004 RMS floor and 30% of the active note's peak RMS, followed by three below-threshold frames. These
 are experimental thresholds, not production settings.
 
 The periodicity metric is unavailable when a window contains fewer than 1.5
@@ -86,7 +86,7 @@ Note-on and note-off have separate state and event accounting:
 
 - Note-on is emitted only when a provisional RMS candidate passes harmonic
   and periodicity validation.
-- Note-off uses its own RMS threshold and release confirmation counter.
+- Note-off uses its own peak-relative RMS threshold and release confirmation counter. The release threshold is the larger of a 0.004 RMS floor and 30% of the note's observed peak RMS.
 - Ground-truth events are matched one-to-one by channel and pitch within
   50 cents; onset matching is restricted to the event's active interval.
 - Unmatched detections count as false positives; unmatched ground-truth events
