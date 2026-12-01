@@ -49,10 +49,33 @@ docker run --rm \
       --background opaque --floor --perspective \
       --rotate '-45,0,45' \
       rev-a-sensor-strip.kicad_pcb
+
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/ads9308-study-top.png \
+      --width 2400 --height 1600 \
+      --side top --quality high --preset follow_pcb_editor \
+      --background opaque \
+      ads9308v8i-sensor-acquisition-study.kicad_pcb
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/ads9308-study-bottom.png \
+      --width 2400 --height 1600 \
+      --side bottom --quality high --preset follow_pcb_editor \
+      --background opaque \
+      ads9308v8i-sensor-acquisition-study.kicad_pcb
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/ads9308-study-bottom-isometric.png \
+      --width 2400 --height 1600 \
+      --side bottom --quality high --preset follow_pcb_editor \
+      --background opaque --floor --perspective \
+      --rotate '-45,0,45' \
+      ads9308v8i-sensor-acquisition-study.kicad_pcb
   "
 
 test -s "$ROOT_DIR/$OUTPUT_DIR/controller-top.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/controller-isometric.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/sensor-strip-top.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/sensor-strip-isometric.png"
-printf 'KiCad controller and sensor-strip renders written to %s\n' "$ROOT_DIR/$OUTPUT_DIR"
+test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-top.png"
+test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-bottom.png"
+test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-bottom-isometric.png"
+printf 'KiCad controller, sensor-strip, and ADS9308 study renders written to %s\n' "$ROOT_DIR/$OUTPUT_DIR"
