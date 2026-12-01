@@ -905,8 +905,12 @@ def simulate_stage2_capture(
     if include_adc_noise:
         afe += rng.normal(0.0, adc_noise_rms_v, afe.shape)
 
-    # AIN10 monitors V5_SENSOR through the Stage 1 10k/10k divider loaded by 1M.
-    divider_bottom_loaded = 1.0 / (1.0 / 10_000.0 + 1.0 / 1_000_000.0)
+    # AIN10 monitors V5_SENSOR through the Stage 1 10k/10k divider.
+    # Use the same datasheet-bounded ADS9324 input load as the nine signal inputs.
+    adc_input_resistance = path.effective_adc_input_resistance_ohm
+    divider_bottom_loaded = 1.0 / (
+        1.0 / 10_000.0 + 1.0 / adc_input_resistance
+    )
     monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
     monitor = np.full(
         (1, sample_count), sensor_supply_v * monitor_ratio, dtype=np.float64
