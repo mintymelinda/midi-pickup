@@ -42,7 +42,14 @@ class HallSensorAndAdcRangeTests(unittest.TestCase):
         self.assertAlmostEqual(bounds["adc_common_mode_max_v"], bounds["sensor_output_max_v"] / 2.0)
         self.assertLess(bounds["adc_common_mode_max_v"], design.adc.common_mode_limit_v)
 
-    def test_adc_snr_matches_selected_single_ended_low_bandwidth_mode(self):\n        design = HallAFEArchitecture()\n        self.assertEqual(design.adc.snr_db_typical, 87.0)\n        report = run_hall_afe_study(design)\n        self.assertEqual(report["adc"]["snr_db_typical"], 87.0)\n        self.assertIn("single-ended", report["adc"]["snr_test_condition"])\n\n    def test_adc_lsb_and_magnetic_quantum_are_explicit(self):
+    def test_adc_snr_matches_selected_single_ended_low_bandwidth_mode(self):
+        design = HallAFEArchitecture()
+        self.assertEqual(design.adc.snr_db_typical, 87.0)
+        report = run_hall_afe_study(design)
+        self.assertEqual(report["adc"]["snr_db_typical"], 87.0)
+        self.assertIn("single-ended", report["adc"]["snr_test_condition"])
+
+    def test_adc_lsb_and_magnetic_quantum_are_explicit(self):
         design = HallAFEArchitecture()
         self.assertAlmostEqual(design.adc.lsb_v, 10.0 / 65_536.0, places=12)
         self.assertAlmostEqual(design.field_per_lsb_mt, 0.0030517578125, places=12)
