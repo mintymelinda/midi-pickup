@@ -347,3 +347,89 @@ recall, including candidate triggers that never reach the estimator.
 All new sweeps remain synthetic. The current note-on acceptance verdict is
 still **not met** until recall, latency, and quiet low-B missed-frame targets
 are demonstrated together.
+
+
+## Follow-on experiment results (2026-12-01)
+
+The new experiments ran on the deterministic corpus at 32 kSPS with 8 ms
+hops. They do not change the active validator, and the original acceptance
+verdict remains **not met** (40% provisional/confirmed note-on recall).
+
+### Per-string normalization result
+
+All seven isolated open-string reference profiles were valid. Their raw
+harmonic scores ranged only from 0.02107 to 0.02146 (about a 1.8% spread).
+That is too little channel-to-channel variation to explain the chord misses;
+the current corpus does not support per-string scalar gain normalization as
+the main fix.
+
+Dividing candidate scores by each channel's solo reference and sweeping a
+normalized threshold produced:
+- 0.05–0.15: 80% event recall, but 100% false candidates in the five sampled
+  negative-channel observations.
+- 0.20: 80% event recall and 20% negative-channel false-candidate rate.
+- 0.30: 40% event recall and 20% negative-channel false-candidate rate.
+- 0.40: 40% event recall and zero false candidates in those five observations.
+
+The profile is useful as a diagnostic baseline, but does not create a
+separating threshold. A more meaningful normalization likely needs to account
+for multi-string spectral interference and noise floor, not just isolated
+channel gain.
+
+### Candidate persistence result
+
+The one/two/three-hop sweep shows a sharp sensitivity/rejection tradeoff:
+
+| Normalized score | Required hops | Event recall | Negative false-candidate rate |
+|---:|---:|---:|---:|
+| 0.05 | 1 | 100% | 46.7% |
+| 0.05 | 2 | 93.3% | 46.7% |
+| 0.05 | 3 | 40% | 0% |
+| 0.15 | 1 | 100% | 46.7% |
+| 0.15 | 2 | 80% | 20% |
+| 0.15 | 3 | 40% | 0% |
+| 0.20 | 1 | 93.3% | 20% |
+| 0.20 | 2 | 60% | 6.7% |
+| 0.20 | 3 | 40% | 0% |
+
+Requiring three hops suppresses the sampled negative observations but drops
+event recall back to the original 40%. Two hops improves recall at some
+thresholds, but does not reach a useful precision/recall operating point.
+This says persistence by itself is not the missing signal feature. The sweep
+is conditional on candidate-trace frames that reached the estimator and does
+not yet include the added 8–16 ms latency in an end-to-end detector simulation.
+
+### Crosstalk discriminator result
+
+At 7.5% single-source coupling, the illustrative ratio/correlation rule
+(ratio ≤15%, correlation ≥0.95) classifies pure leakage as leakage. But it
+also misclassifies 2 of 25 independent same-pitch controls at 5% independent
+note amplitude when the independent signal is phase-aligned or nearly
+phase-aligned with the leakage. The receiving/source ratios are 12.5% and
+11.7%, with correlations 0.999 and 0.960.
+
+The rule therefore cannot be safely used as a hard suppression gate. For
+same-pitch, phase-aligned independent and leaked signals, one receiver
+waveform can be nearly indistinguishable from a scaled source waveform.
+Amplitude and coherence remain useful confidence features, but the detector
+needs additional evidence such as an independent receiver onset, calibrated
+cross-channel transfer model, multi-sensor spatial evidence, or temporal
+changes in the coupling relationship. A hard gate risks suppressing a quiet
+legitimate string.
+
+### Engineering decision
+
+- Do not adopt per-string scalar normalization alone.
+- Do not adopt a fixed two- or three-hop persistence requirement as the
+  validator policy.
+- Do not hard-reject a channel based only on amplitude ratio and coherence.
+- Keep all three measurements in the report as regression tools.
+- The next useful algorithm study should focus on separating a string's
+  harmonic structure from the other six simultaneously active strings, with
+  per-channel spectral interference measurements and a causal multi-channel
+  model. Continue scoring every string independently so a chord is never
+  treated as one dominant source.
+
+These results are synthetic and deterministic. The seven reference scores,
+the coupling fractions, and the independent-note phase grid are not physical
+pickup measurements.
