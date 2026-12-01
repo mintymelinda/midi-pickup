@@ -12,7 +12,7 @@
 4. **`interface/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
 5. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
 6. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
-7. **`source/stage2_model.py`**, **`source/test_stage2_model.py`** and **`source/stage2_model_study.py`** — executable model, tests and report runner.
+7. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`** and **`source/stage2_model_study.py`** — executable models, tests and report runner.
 8. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
 
 ## What the model now covers
@@ -21,13 +21,15 @@
 - Optional damped sympathetic resonator components.
 - Nine independent Hall observations with a tunable 9×7 spatial response matrix.
 - DRV5055A2/A3/A4 5 V candidate parameters from TI Rev C.
+- First-order temperature compensation for DRV5055A sensitivity and separate NdFeB/ferrite magnet field coefficients, with an explicit quiescent-drift corner.
 - Per-channel quiescent offset, sensitivity, bandwidth, additional delay and noise stress variation.
 - Static and time-varying field bias, sensor field-range/output-rail checks, and the Stage 1 AFE/ADS9324 candidate signal path.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
+- A 96-case sensor/magnet temperature sweep using TI's DRV5055A compensation coefficients and typical NdFeB/ferrite field coefficients.
 
 ## Key review cautions
 
-The Gaussian spatial model is a proxy, not a magnetostatic field solution. Pluck amplitudes in mT are synthetic inputs, not calibrated displacement-to-field measurements. The 100 Ω Hall output resistance remains an unsupported assumption. Bandwidth/delay/noise channel variation ranges are stress assumptions, not production distributions. The DRV5055 current table/typical graph discrepancy is carried through as an unresolved power-budget conflict.
+The Gaussian spatial model is a proxy, not a magnetostatic field solution. Pluck amplitudes in mT are synthetic inputs, not calibrated displacement-to-field measurements. The 100 Ω Hall output resistance remains an unsupported assumption. Bandwidth/delay/noise channel variation ranges are stress assumptions, not production distributions. The DRV5055 current table/typical graph discrepancy is carried through as an unresolved power-budget conflict. The temperature model uses TI's typical material coefficients as first-order scenarios, not a magnet guarantee or measured thermal calibration.
 
 The package is calculated and synthetic-model evidence only. It contains no measured field map, SPICE vendor macromodel, schematic ERC, PCB, firmware timing result or bench measurement.
 
@@ -35,6 +37,7 @@ The package is calculated and synthetic-model evidence only. It contains no meas
 
 ```sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
 python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
 python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 ```
