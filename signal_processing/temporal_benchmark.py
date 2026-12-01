@@ -227,6 +227,7 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
         active_frames = [row for row in frames if row["detected_active"]]
         onset_delays = []
         release_delays = []
+        event_diagnostics = []
         ordered_events = sorted(events, key=lambda event: event["start_s"])
         for event_index, event in enumerate(ordered_events):
             # Match each event only inside its own onset interval. This prevents
@@ -246,10 +247,28 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
                 if row["detected_falling_edge"]
                 and event["end_s"] <= row["available_time_s"] < next_start
             ), None)
-            if onset:
-                onset_delays.append((onset["available_time_s"] - event["start_s"]) * 1000.0)
-            if release:
-                release_delays.append((release["available_time_s"] - event["end_s"]) * 1000.0)
+            onset_delay = (
+                (onset["available_time_s"] - event["start_s"]) * 1000.0
+                if onset else None
+            )
+            release_delay = (
+                (release["available_time_s"] - event["end_s"]) * 1000.0
+                if release else None
+            )
+            if onset_delay is not None:
+                onset_delays.append(onset_delay)
+            if release_delay is not None:
+                release_delays.append(release_delay)
+            event_diagnostics.append({
+                "label": event["label"],
+                "start_s": event["start_s"],
+                "end_s": event["end_s"],
+                "f0_hz": event["f0_hz"],
+                "onset_detected": onset is not None,
+                "onset_delay_ms": onset_delay,
+                "release_detected": release is not None,
+                "release_delay_ms": release_delay,
+            })
         false_onset_edges = [
             row for row in frames
             if row["detected_rising_edge"] and not row["expected_active"]
@@ -274,6 +293,7 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
             "channel": channel,
             "channel_name": STRINGS[channel]["name"],
             "events": events,
+            "event_diagnostics": event_diagnostics,
             "expected_active_frames": expected_active_frames,
             "detected_active_frames": len(active_frames),
             "missed_active_frame_rate": missed_frames / expected_active_frames if expected_active_frames else None,
