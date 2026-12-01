@@ -48,10 +48,33 @@ not a measured property. Host timings are not Teensy 4.1 measurements. The
 DRV5055A2 transfer function, string mechanics, magnet geometry, and real noise
 remain unvalidated.
 
+## Fixture correction and diagnostic baseline
+
+The original fixture named `low_b_to_e2_transition` was incorrectly authored
+as two low-B events on channel 0. It therefore did not represent a string
+transition, and its previously reported 19.7% false-active frame rate must not
+be interpreted as low-B energy being mistaken for E2.
+
+The corrected fixture places low B on channel 0 and E2 on channel 1, with the
+same explicit 7.5% adjacent-channel leakage used by the crosstalk scenario.
+A separate `same_channel_rearticulation` fixture retains two low-B events on
+channel 0 with a 100 ms gap. These scenarios separate string-to-string
+transitions from same-string note re-articulation.
+
+Frame diagnostics now expose the RMS gate's above/below confirmation counters,
+actual rising/falling state edges, and the active ground-truth event label.
+Onset and release delays are scored against edges, not simply the first frame
+whose detector state happens to be high/low after an event boundary. This
+means a detector that stays active across two notes cannot receive credit for
+detecting the second note onset.
+
+No threshold or detector behavior is tuned in this diagnostic increment.
+
 ## Initial CI baseline
 
 The first passing temporal run reports the following controlled synthetic
-results for the simple RMS gate:
+results for the simple RMS gate (historical values from the pre-correction
+fixture set):
 
 | Scenario | Onset delay | Release delay | Missed active frames | False active frames |
 |---|---:|---:|---:|---:|
@@ -62,7 +85,8 @@ results for the simple RMS gate:
 The open-low-B YIN median absolute pitch error with the 64 ms window is
 22.81 cents in this run. This is notably worse than the first benchmark's
 128 ms window, and is a real latency/accuracy trade-off to investigate rather
-than something to hide. The two-note transition sequence has a 19.7% false-
-active frame rate, showing that the simple gate can bridge the inter-note gap.
-These numbers are synthetic baselines from one deterministic fixture set, not
+than something to hide. The historical 19.7% transition false-active result is invalidated by the
+fixture correction above. Re-run the corrected benchmark artifact before
+drawing conclusions about inter-string leakage or note transitions. These
+numbers are synthetic baselines from one deterministic fixture set, not
 production acceptance claims.
