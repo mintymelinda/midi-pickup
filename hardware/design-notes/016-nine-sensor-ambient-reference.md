@@ -1,6 +1,6 @@
 # Design Note 016 — Nine-sensor ambient reference and three-source AIN7
 
-**Status:** Rev A CAD implementation captured; dedicated ambient-path simulation passed; physical validation remains open  
+**Status:** Existing Rev A CAD topology captured; ambient-path simulation passed; physical validation remains open. The 2026-11-30 architecture review records a preferred future topology using a second identical ADS131M08 and independent outer Hall signals; that proposal is not yet implemented.  
 **Supersedes:** the seven-sensor-only strip interpretation and the two-source-only AIN7 source description in Design Note 005. The calibration and witness circuits themselves are retained.
 
 ## 1. Sensor geometry and channel assignment
@@ -105,3 +105,28 @@ Key simulation results:
 The clipping envelope is a real design risk to investigate, not proof of clipping in the installed pickup: the outer sensors' magnetic-field exposure and DC operating point are unknown. Do not change the PCB based only on this simulation. Physical validation must measure both outer sensor outputs under the intended magnet geometry, confirm differential headroom at AIN7, and measure the actual ambient-path transfer and settling.
 
 The model uses ideal Hall voltage sources with sensitivity-only series resistances, ideal VCM and calibration sources, and behavioral mux models. It does not reproduce Hall output-stage impedance/noise, switch charge injection or internal break-before-make timing, ADC kickback, sinc³ filter recovery, PCB parasitics, or temperature drift. See the simulation README for the full assumptions and evidence boundaries.
+
+
+
+## 7. 2026-11-30 architecture review — proposed next revision, not current CAD
+
+The circuit above documents the **implemented placement-study topology**: U_H1/U_H9 are passively averaged by R100/R101 and selected onto the existing ADS131M08 AIN7 alongside calibration and the TRRS witness. The latest design discussion revisits that partition.
+
+The component-commonality preference is now explicit: avoid adding a different, smaller ADC model merely to reduce the per-board IC cost. If a dedicated ambient converter is used, prefer a second ADS131M08 matching U1's exact orderable part number and package. A few unused channels are acceptable in exchange for fewer unique BOM parts.
+
+The preferred signal partition to investigate is:
+
+- Existing U1 ADS131M08: retain AIN0–AIN6 for the seven independent string channels and use AIN7 for the witness coil during normal playing. Keep the OPA2320 calibration stimulus available as an optional electrical path-integrity diagnostic.
+- Second identical ADS131M08: acquire HALL_AMB_L and HALL_AMB_R independently. The outer sensors should no longer be averaged together on the pickup strip if this topology is approved.
+- Preserve all nine DRV5055A2 sensors and the accepted 10.2 mm centre pitch. The two outer sensors remain reference inputs, not extra string channels.
+
+The witness coil's intended product role is broader than the earlier environmental-interference diagnostic description: it is intended to help capture secondary sounds produced by the guitar, including pick sounds and tapping, during normal playing. It is not one of the two outer Hall sensors and is not the electrical calibration source. Its signal quality and useful bandwidth are not yet validated; do not assume it can be used for interference cancellation or label it a microphone without characterization.
+
+Before implementing this direction, verify:
+1. Exact ADS131M08 MPN/package commonality with U1 and current procurement status.
+2. Shared clock/SPI feasibility, independent CS and DRDY handling, reset/SYNC topology, deterministic synchronization, ADC filter delay, and firmware sample alignment. Shared MCLK alone is not proof of phase alignment.
+3. Independent HALL_AMB_L/HALL_AMB_R routing through the sensor-strip connector, including a complete 2×10 pin/ground-return budget and mating controller header audit.
+4. Teensy GPIO availability, ADC control-pin budget, analog supply/reference/decoupling, power budget, board area, and return-current routing.
+5. Updated simulations, architecture invariants, firmware models/tests, and manufacturing data.
+
+This is a preferred direction for the next electrical design review, not authorization to alter the current schematic or PCB silently. Until those checks and an explicit CAD increment are complete, Sections 1–6 above remain the accurate description of the committed Rev A CAD and its simulation evidence.
