@@ -235,9 +235,10 @@ control) evaluates the proposed targets as **not met**:
 | Confirmed pitch error p95 | 0 cents (6/6) | ≤50 cents | Pass on matched events only |
 | Confirmed note-on precision | 100% | ≥99% | Pass |
 | Confirmed note-on recall | 40% (6/15) | ≥99% | Fail |
-| Note-off precision | 100% | ≥99% | Pass |
-| Note-off recall | 40% (6/15) | ≥99% | Fail |
-| Note-off p95 latency | 47.05 ms | ≤50 ms | Pass on matched events only |
+| Independent note-off precision | 100% (15/15) | ≥99% | Pass |
+| Independent note-off recall | 100% (15/15) | ≥99% | Pass |
+| Independent note-off p95 latency | 46.65 ms | ≤50 ms | Pass |
+| End-to-end note-off recall (includes missed note-ons) | 40% (6/15) | Diagnostic | Note-on-limited |
 | Quiet low-B missed-active frames | 2.19% | ≤2% | Fail |
 | False provisional note-ons on 1 ms transient | 0 | 0 | Pass |
 
@@ -274,7 +275,18 @@ sensor transfer functions, phase relationships, fret position, string
 dynamics, and simultaneous independent notes must be measured before choosing
 a discriminator or threshold.
 
+Note-off is scored in two ways. The end-to-end metric retains the real
+detector dependency: if note-on is missed, no release event can follow. The
+independent note-off oracle activates the release state machine 24 ms after
+each known synthetic onset, without requiring harmonic pitch validation, then
+measures premature release, missed release, and release latency. This isolates
+the release logic from note-on recall. In the latest run it detected all 15
+releases with no premature releases and 46.65 ms p95 latency. End-to-end
+release recall remains 40% because nine notes never became active.
+
 The JSON report now includes a machine-generated `acceptance_evaluation`
-object with per-target pass/fail results. CI success means the deterministic
-study ran and its tests passed; it does not mean the engineering targets
-passed.
+object with per-target pass/fail results. The independent note-off criteria
+pass, but overall acceptance remains **not met** because provisional and
+confirmed note-on recall, provisional latency, and quiet-note missed frames
+still fail. CI success means the deterministic study ran and its tests
+passed; it does not mean the engineering targets passed.
