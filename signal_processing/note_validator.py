@@ -123,7 +123,7 @@ def estimate_harmonic_candidate(
         # of a padded frame. This is especially important for low B.
         if active_samples >= PERIODICITY_MIN_CYCLES * lag:
             integer_lag = int(round(lag))
-            offsets = range(max(1, integer_lag - 1), min(len(x) - 2, integer_lag + 1) + 1)
+            offsets = range(max(1, integer_lag - 1), min(len(signal_x) - 2, integer_lag + 1) + 1)
             centered = signal_x - np.mean(signal_x)
             best_corr = -1.0
             for offset in offsets:
