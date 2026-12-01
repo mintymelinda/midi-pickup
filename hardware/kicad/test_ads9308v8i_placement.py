@@ -12,6 +12,9 @@ from ads9308v8i_design_contract import (
     hall_field_peak_mt, ldo_1v8_dissipation_mw, output_rate_hz,
     payload_bps, sensor_rail_current_ma, spi_occupancy, spi_wire_time_s,
     conservative_frame_bits, conservative_frame_bps,
+    ADS131M08_NOISE_VRMS, ADS9324_MATCHED_MODEL_NOISE_VRMS,
+    ADS9308_CURRENT_NOISE_VRMS_AT_200MV, ADS9308_VOLTAGE_NOISE_VRMS_AT_2V5,
+    ADS9324_OUTPUT_RATE_HZ,
     voltage_channel_count, voltage_sense_noise_vrms,
 )
 
@@ -131,6 +134,11 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertAlmostEqual(6.6666667, hall_field_peak_mt(200), places=5)
         self.assertAlmostEqual(4.25e-6, current_sense_noise_vrms(200), delta=0.1e-6)
         self.assertAlmostEqual(44.5e-6, voltage_sense_noise_vrms(2.5), delta=1e-6)
+        self.assertAlmostEqual(4.27e-6, ADS9308_CURRENT_NOISE_VRMS_AT_200MV, delta=0.05e-6)
+        self.assertAlmostEqual(44.5e-6, ADS9308_VOLTAGE_NOISE_VRMS_AT_2V5, delta=0.1e-6)
+        self.assertAlmostEqual(21.31e-6, ADS131M08_NOISE_VRMS, delta=0.01e-6)
+        self.assertAlmostEqual(51.7e-6, ADS9324_MATCHED_MODEL_NOISE_VRMS, delta=0.1e-6)
+        self.assertEqual(31_250, ADS9324_OUTPUT_RATE_HZ)
 
     def test_conversion_rate_latency_and_spi_margin(self):
         self.assertEqual(512_000, CONVST_HZ)
