@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "status": "reference_only_not_target_instrument_geometry",
+  "units": "mm",
+  "sensor_array": {
+    "count": 9,
+    "pitch_mm": 10.2,
+    "left_to_right_roles": ["left_outer_reference", "high_e", "b", "g", "d", "a", "low_e", "low_b", "right_outer_reference"],
+    "string_sensor_indices_zero_based": [1, 2, 3, 4, 5, 6, 7],
+    "footprint": "MIDI_Pickup:HallSensor_SOT23",
+    "footprint_fab_envelope_mm": {"x": 3.2, "y": 2.4},
+    "existing_cad_centres_mm": {
+      "x": [6.975, 17.175, 27.375, 37.575, 47.775, 57.975, 68.175, 78.375, 88.575],
+      "y": 5.5,
+      "coordinate_origin_x": 47.775,
+      "mounting_hole_line_y": 10.0
+    }
+  },
+  "reference_pickup_profiles": [
+    {
+      "id": "dimarzio_7_string_humbucker_2015",
+      "description": "Manufacturer drawing for a representative conventional 7-string humbucker; not a guitar cavity drawing.",
+      "manufacturer": "DiMarzio",
+      "source_url": "https://d2emr0qhzqfj88.cloudfront.net/s3fs-public/diagrams/7_String_Pickup_Dimensions_4.pdf",
+      "drawing_date": "2015-08-24",
+      "overall_mounting_span_x_mm": 95.55,
+      "mounting_hole_pitch_x_mm": 89.76,
+      "pickup_body_span_x_mm": 78.79,
+      "pickup_body_span_y_mm": 36.58,
+      "seven_pole_pitch_x_mm": 10.21,
+      "seven_pole_span_x_mm": 61.26,
+      "pickup_height_variants_mm": [15.88, 18.42]
+    },
+    {
+      "id": "fishman_fluence_modern_humbucker_7_tabbed_2025",
+      "description": "Manufacturer drawing for a different 7-string tabbed pickup variant; dimensions demonstrate product-to-product variation.",
+      "manufacturer": "Fishman",
+      "source_url": "https://fishman.com/wp-content/uploads/2025/01/Fluence_Electric_Guitar_Pickup_Dimensions.pdf",
+      "drawing_date": "2025-01",
+      "overall_mounting_span_x_mm": 95.5,
+      "mounting_hole_pitch_x_mm": 89.0,
+      "pickup_body_span_x_mm": 79.31,
+      "pickup_body_span_y_mm": 37.88,
+      "seven_pole_pitch_x_mm": null,
+      "seven_pole_span_x_mm": null,
+      "pickup_height_variants_mm": []
+    }
+  ],
+  "legacy_strip_reference": {
+    "pcb_length_x_mm": 95.55,
+    "pcb_depth_y_mm": 20.0,
+    "mounting_hole_pitch_x_mm": 89.5,
+    "sensor_row_offset_from_mounting_hole_line_y_mm": -4.5,
+    "status": "historical_geometry_only_not_an_approved_target_outline"
+  },
+  "target_instrument_measurements": {
+    "instrument_make_model_year": null,
+    "pickup_mounting_style": null,
+    "pickup_cavity_length_x_mm": null,
+    "pickup_cavity_width_y_mm": null,
+    "pickup_cavity_depth_z_mm": null,
+    "mounting_hole_pitch_x_mm": null,
+    "mounting_hole_diameter_mm": null,
+    "mounting_hole_to_string_plane_y_mm": null,
+    "seven_string_centres_x_mm": null,
+    "pickup_slant_degrees": null,
+    "mounting_ring_or_guard_dimensions_mm": null,
+    "cable_exit_and_bend_clearance_mm": null,
+    "measurement_source": null,
+    "measured_by": null,
+    "measurement_date": null
+  },
+  "design_targets": {
+    "maximum_sensor_board_depth_y_mm": null,
+    "pcb_thickness_mm": null,
+    "maximum_component_height_top_mm": null,
+    "maximum_component_height_bottom_mm": null,
+    "magnet_polepiece_stackup_mm": null,
+    "assembly_clearance_mm": null
+  }
+}

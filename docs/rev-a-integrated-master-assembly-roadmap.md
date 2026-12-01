@@ -204,6 +204,8 @@ Work proceeds in this order. Each stage produces reviewable evidence and has a s
 **Deliverables:** system block diagram, initial requirements matrix, interface-control document, baseline/rollback note.  
 **Gate:** all required functions and their physical/electrical boundaries are represented; no conflict remains between nine Hall inputs, witness, Nu, and the high-speed ADC link.
 
+**Initial implementation evidence (2026-12-01):** [Rev A Master Assembly — System and Interface Control](rev-a-master-interface-control.md) captures the initial signal boundaries, nine-channel role map, external interfaces, Nu connector caveats, and interconnect groups. [The mechanical reference package](../hardware/mechanical/README.md) adds source-backed seven-string pickup envelopes and an executable nine-sensor reference model. This closes the first documentation/modeling deliverables only. The target guitar cavity, mount details, ADC selection, witness/Nu routing and connector pinout remain open; no board outline or schematic is frozen.
+
 ### Stage 1 — Pickup envelope and sensor mechanical design
 
 - Measure or obtain the target seven-string pickup mounting/cavity envelope and create a dimensioned datum model.

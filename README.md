@@ -7,6 +7,8 @@
 
 **Architecture status:** The detailed hardware sections below document the earlier ADS131M08 / three-source AIN7 and split-board Rev A baseline. They are retained as design history, not as the approved specification for the new master assembly. In particular, the old 95.55 × 20 mm sensor-strip outline and ADS131M08 controller-side acquisition are not locked requirements. Follow the integrated master-assembly roadmap for all new hardware CAD decisions.
 
+**Stage 0 implementation:** [Master assembly interface control](docs/rev-a-master-interface-control.md) and the [pickup mechanical reference model](hardware/mechanical/README.md) now capture the initial system boundaries and source-backed pickup envelope constraints.
+
 ## 1. Product requirements
 
 - Nine physical linear analog Hall-effect sensors: seven independent string sensors plus two outer ambient-reference sensors.

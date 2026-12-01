@@ -1,0 +1,55 @@
+name: Mechanical reference checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mechanical-reference-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pickup-reference:
+    name: Nine-sensor pickup envelope contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate reference model and report
+        run: |
+          mkdir -p artifacts/mechanical
+          python hardware/mechanical/pickup_envelope.py \
+            --write-scad hardware/mechanical/rev-a-pickup-reference.scad \
+            --write-svg hardware/mechanical/rev-a-pickup-reference.svg \
+            > artifacts/mechanical/pickup-reference-report.json
+
+      - name: Run mechanical contract tests
+        run: python -m unittest discover --start-directory hardware/mechanical --pattern 'test_*.py' --verbose
+
+      - name: Verify generated reference assets are current
+        run: git diff --exit-code -- hardware/mechanical/rev-a-pickup-reference.scad hardware/mechanical/rev-a-pickup-reference.svg
+
+      - name: Upload mechanical reference evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rev-a-pickup-reference
+          path: |
+            artifacts/mechanical/pickup-reference-report.json
+            hardware/mechanical/rev-a-pickup-reference.scad
+            hardware/mechanical/rev-a-pickup-reference.svg
+          if-no-files-found: error
+          retention-days: 14
