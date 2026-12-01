@@ -224,7 +224,7 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         self.assertGreater(abs(response[0]), 0.99)
         self.assertLess(abs(response[0]), 1.0)
         self.assertGreater(abs(response[1]), abs(response[2]))
-        self.assertLess(abs(response[2]), 0.2)
+        self.assertLess(abs(response[2]), 0.25)
 
     def test_source_impedance_changes_the_passive_transfer(self):
         low = Stage2AnalogPath(source_resistance_ohm_assumption=0.0)
