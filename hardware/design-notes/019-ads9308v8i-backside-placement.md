@@ -27,15 +27,17 @@ The new ads9308v8i-sensor-acquisition-study.kicad_pcb is a separate placement-on
 | Ref | Side | X (mm) | Y (mm) | Candidate part / purpose |
 |---|---|---:|---:|---|
 | U10 | B.Cu | 52.875 | 14.500 | ADS9308V8I, 64-pin 8×8 mm VQFN |
-| U11 | B.Cu | 28.000 | 15.500 | TPS7A2018, local 1.8 V ADC analog rail |
-| FB1 | B.Cu | 38.000 | 15.500 | 0603 ferrite bead, +5V_USB to filtered +5V_ADC |
-| C110–C118 | B.Cu | Around U10 | | AVDD5, AVDD1V8, IOVDD and reference bypass starting positions |
-| C119–C120 | B.Cu | 25–31 | 12.500 | 1.8 V LDO input/output bypass |
-| J2 | F.Cu | 80.000 | 15.500 | 2×8, 1.27 mm-pitch controller interconnect |
+| U11 | B.Cu | 15.000 | 11.500 | TPS7A2018, local 1.8 V ADC analog rail |
+| FB1 | B.Cu | 40.000 | 18.500 | 0603 ferrite bead, +5V_USB to filtered +5V_ADC |
+| C110–C118 | B.Cu | Around U10 | | AVDD5, AVDD1V8, IOVDD and reference bypass starting positions
+| C130–C138, C140–C148 | F.Cu | Channel groups | 13.5–17.5 | Nine 1 µF coupling capacitors and nine 10 nF C0G differential capacitors
+| R130–R138, R140–R148, R150–R158 | F.Cu | Channel groups | 13.5–15.5 | Nine 1 MΩ bias resistors and eighteen 1 kΩ series resistors |
+| C119–C120 | B.Cu | 11–19 | 11.500 | 1.8 V LDO input/output bypass |
+| J2 | F.Cu | 8.000 | 15.500 | 2×8, 1.27 mm-pitch controller interconnect |
 
-The ADC body occupies approximately X=48.875–56.875 mm and Y=10.5–18.5 mm. The lower edge has 1.5 mm board-edge clearance; its courtyard has 0.9 mm nominal clearance. The Hall die row is at Y=5.5 mm, with sensor body extents ending near Y=6.7 mm, so the ADC is not directly beneath a Hall die. The nearest top-side bypass capacitors are at Y=9.5 mm; their physical bodies remain separated from the QFN body in the proposed placement, but the tight 0.2 mm nominal Y gap needs 3D verification.
+The ADC body occupies approximately X=48.875–56.875 mm and Y=10.5–18.5 mm. The nine filter groups are centred at X=20, 26, 32, 38, 44, 62, 69, 77, and 88 mm; the two groups nearest the QFN are offset outside its courtyard to preserve opposite-side component clearance. The lower edge has 1.5 mm board-edge clearance; its courtyard has 0.9 mm nominal clearance. The Hall die row is at Y=5.5 mm, with sensor body extents ending near Y=6.7 mm, so the ADC is not directly beneath a Hall die. The nearest top-side bypass capacitors are at Y=9.5 mm; their physical bodies remain separated from the QFN body in the proposed placement, but the tight 0.2 mm nominal Y gap needs 3D verification.
 
-The backside component zone is intentionally kept below Y=10 mm. No inductor, switching converter, or fast digital component is placed directly beneath a Hall sensor. The 1.8 V regulator is an LDO, not a switching converter. Keep the ADC reference bypass capacitors immediately adjacent to their respective pins in final routing; the current positions are placement envelopes, not final routed distances.
+The underside component zone is intentionally kept below Y=10 mm. The nine Hall input networks are placed on the top side in the lower band (Y=13.5–17.5 mm), away from the Hall die row and the underside QFN footprint. Each channel has a 1 µF AC-coupling capacitor, 1 MΩ AGND bias resistor, matched 1 kΩ series legs, and 10 nF C0G differential capacitor. The 45 footprints are net-mapped to the nine sensor outputs and the corresponding ADS9308 input pins; copper routing is not yet added. No inductor, switching converter, or fast digital component is placed directly beneath a Hall sensor. The 1.8 V regulator is an LDO, not a switching converter. Keep the ADC reference bypass capacitors immediately adjacent to their respective pins in final routing; the current positions are placement envelopes, not final routed distances.
 
 The current 2×10 header J1 and outer-sensor averaging resistors R100/R101 are removed **only in the study copy**. This exposes both outer Hall outputs as independent signals and frees the central/outer lower-band area. The nine Hall sensor and bypass-capacitor footprints are byte-for-byte identical to the Rev A board. The two mounting holes and outline are unchanged.
 
@@ -140,7 +142,7 @@ The board uses the existing controller-generated +3V3_A for Hall sensors and ADC
 
 ## 6. Controller interconnect and RJ45 decision
 
-The study connector J2 is a 2×8, 1.27 mm-pitch, 16-contact header at X=80.0 mm, Y=15.5 mm. It is substantially shorter than the existing 2×10, 2.54 mm-pitch analog sensor connector. Proposed pinout:
+The study connector J2 is a 2×8, 1.27 mm-pitch, 16-contact header at X=8.0 mm, Y=15.5 mm, using the free lower-left band after the averaging network is removed. It is substantially shorter than the existing 2×10, 2.54 mm-pitch analog sensor connector. Proposed pinout:
 
 | Pin | Signal | Pin | Signal |
 |---:|---|---:|---|
@@ -153,7 +155,7 @@ The study connector J2 is a 2×8, 1.27 mm-pitch, 16-contact header at X=80.0 mm,
 | 13 | WITNESS_P | 14 | WITNESS_N |
 | 15 | +3V3_A | 16 | AGND |
 
-This is a short internal board-to-board interface, not a long external cable. The witness differential pair is kept together. Ground contacts are interleaved with the data/clock signals where possible. The exact mating connector, retention, height, and cable/board-to-board geometry remain open.
+This is a short internal board-to-board interface, not a long external cable. The witness differential pair is kept together. Ground contacts are interleaved with the data/clock signals where possible. The footprint is a generic through-hole placeholder; select the exact low-profile mating connector and verify retention, height, and cable/board-to-board geometry before mechanical release.
 
 An 8P8C/RJ45 connector is **not suitable for this direct interface**: eight contacts cannot carry the seven ADC digital/control signals, both analog witness legs, two supply rails, and multiple returns. RJ45 would require a local serializer/bridge and a different link architecture; that adds firmware and hardware complexity without a benefit for a short internal interconnect.
 
