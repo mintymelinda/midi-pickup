@@ -154,6 +154,29 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertTrue(all("waveform_correlation" in row for row in rows))
         self.assertTrue(all("crosses_candidate_rms_gate" in row for row in rows))
 
+    def test_per_string_harmonic_normalization_has_seven_valid_reference_profiles(self):
+        from note_validator import _per_string_harmonic_reference
+        references = _per_string_harmonic_reference()
+        self.assertEqual(len(references), 7)
+        self.assertEqual([row["channel"] for row in references], list(range(7)))
+        self.assertTrue(all(row["reference_valid"] for row in references))
+        self.assertTrue(all(row["reference_harmonic_score"] > 0.0 for row in references))
+
+    def test_crosstalk_discriminator_sweep_includes_quiet_independent_notes(self):
+        from note_validator import _crosstalk_discriminator_sweep
+        rows = _crosstalk_discriminator_sweep()
+        self.assertEqual(len(rows), 35)
+        self.assertTrue(any(
+            row["ground_truth_independent_note_present"]
+            and row["would_reject_as_leak_at_ratio_15pct_corr_95pct"]
+            for row in rows
+        ), "The study must expose false suppression of quiet independent same-pitch notes")
+        self.assertTrue(any(
+            not row["ground_truth_independent_note_present"]
+            and row["would_reject_as_leak_at_ratio_15pct_corr_95pct"]
+            for row in rows
+        ))
+
     def test_report_separates_note_on_note_off_and_pitch_reference_metrics(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
         samples, metadata = generate_sequence(spec)
