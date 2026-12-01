@@ -277,10 +277,19 @@ class HallAFEArchitecture:
 
     @property
     def raw_data_rate_bps(self) -> int:
+        """16-bit conversion-information payload for assigned observations.
+
+        This is not the ADS9324 serial wire rate; each 16-bit result is carried
+        in a 24-bit packet when oversampling is disabled.
+        """
         return self.active_channels * self.sample_rate_hz * self.adc.resolution_bits
 
     @property
     def full_adc_data_rate_bps(self) -> int:
+        """16-bit conversion-information payload for all ADC channels.
+
+        Use adc_serial_wire_data_rate_bps for actual interface framing.
+        """
         return self.adc.channels * self.sample_rate_hz * self.adc.resolution_bits
 
     @property
