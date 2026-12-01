@@ -145,7 +145,8 @@ class NoteValidatorTests(unittest.TestCase):
     def test_in_range_crosstalk_sweep_reports_amplitude_and_coherence(self):
         from note_validator import _evaluate_crosstalk_sweep
         rows = _evaluate_crosstalk_sweep()
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 8)
+        self.assertEqual(rows[-1]["case"], "independent_same_pitch_note_control")
         self.assertTrue(all("receiving_to_source_rms_ratio" in row for row in rows))
         self.assertTrue(all("waveform_correlation" in row for row in rows))
         self.assertTrue(all("crosses_candidate_rms_gate" in row for row in rows))
