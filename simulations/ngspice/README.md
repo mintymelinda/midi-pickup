@@ -251,8 +251,8 @@ Converted to an equivalent input noise, this is approximately 140.4 µV RMS.
 An *ideal uncorrelated-white-noise* 32-sample average would reduce that to
 approximately 24.8 µV RMS. The ADS131M08 datasheet specifies 21.31 µV RMS at
 gain 1, OSR 128 and 32 kSPS. Under that ideal averaging assumption, the
-ADS9324's estimated converter noise is lower by about 4.7 dB for the same
-1.2 V-peak comparison signal.
+ADS9324's estimated converter noise is about 1.3 dB higher than the ADS131M08
+reference for the same 1.2 V-peak comparison signal.
 
 This is promising, not a pass result. TI does not publish a guaranteed
 ADS9324 OSR=32 noise figure in the datasheet. Real ADC noise is not guaranteed
