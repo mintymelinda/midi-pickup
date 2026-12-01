@@ -24,6 +24,7 @@
 - First-order temperature compensation for DRV5055A sensitivity and separate NdFeB/ferrite magnet field coefficients, with an explicit quiescent-drift corner.
 - Per-channel quiescent offset, sensitivity, bandwidth, additional delay and noise stress variation.
 - Static and time-varying field bias, sensor field-range/output-rail checks, and the Stage 1 AFE/ADS9324 candidate signal path.
+- ADS9324 input-load model with datasheet 0.8–1.2 MΩ resistance corners, 10 pF typical input capacitance, and separate 10/30 ppm/°C thermal-drift projections.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
 - A 96-case sensor/magnet temperature sweep using TI's DRV5055A compensation coefficients and typical NdFeB/ferrite field coefficients.
 

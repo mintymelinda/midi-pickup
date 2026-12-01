@@ -506,14 +506,30 @@ def generate_channel_variations(
     )
 
 
+# TI ADS9324 SBASB22, Section 5.5, analog input characteristics.
+ADS9324_INPUT_RESISTANCE_MIN_OHM = 800_000.0
+ADS9324_INPUT_RESISTANCE_TYP_OHM = 1_000_000.0
+ADS9324_INPUT_RESISTANCE_MAX_OHM = 1_200_000.0
+ADS9324_INPUT_CAPACITANCE_TYP_F = 10e-12
+ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C = 10.0
+ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C = 30.0
+ADS9324_INPUT_REFERENCE_TEMPERATURE_C = 25.0
+ADS9324_OPERATING_TEMPERATURE_RANGE_C = (-40.0, 125.0)
+
+
 @dataclass(frozen=True)
 class Stage2AnalogPath:
-    """Stage 1 two-pole RC ladder plus ADS9324 low-bandwidth pole.
+    """Stage 1 RC ladder loaded by ADS9324 input R/C and low-bandwidth pole.
 
-    The two-node passive transfer is the same analytical ladder used by the
-    Stage 1 Hall AFE model. A bilinear transform provides a sampled-time
-    implementation for synthetic captures; this is not SPICE or a converter
-    macromodel.
+    The ADC input resistance is a datasheet-bounded value (0.8–1.2 MΩ,
+    1.0 MΩ typical). The 10 pF input capacitance is added at the AINP node.
+    A linearized input-impedance temperature coefficient is available as a
+    separate stress parameter; do not combine its extreme with the full
+    min/max input-resistance corners without checking for double-counting.
+
+    A bilinear transform provides a sampled-time implementation for synthetic
+    captures. This remains a reduced signal-path model, not an ADS9324
+    internal analog macromodel or a SPICE simulation.
     """
 
     r1_ohm: float = 680.0
@@ -521,7 +537,12 @@ class Stage2AnalogPath:
     c1_f: float = 3.3e-9
     c2_f: float = 3.3e-9
     source_resistance_ohm_assumption: float = 100.0
-    adc_input_resistance_ohm: float = 1_000_000.0
+    adc_input_resistance_ohm: float = ADS9324_INPUT_RESISTANCE_TYP_OHM
+    adc_input_capacitance_f: float = ADS9324_INPUT_CAPACITANCE_TYP_F
+    adc_input_temperature_c: float = ADS9324_INPUT_REFERENCE_TEMPERATURE_C
+    adc_input_resistance_drift_ppm_per_c: float = (
+        ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C
+    )
     adc_low_bandwidth_hz_typical: float = 25_500.0
 
     def __post_init__(self) -> None:
@@ -529,18 +550,57 @@ class Stage2AnalogPath:
             raise ValueError("RC values must be positive")
         if self.source_resistance_ohm_assumption < 0:
             raise ValueError("source resistance cannot be negative")
-        if self.adc_input_resistance_ohm <= 0 or self.adc_low_bandwidth_hz_typical <= 0:
-            raise ValueError("ADC load and bandwidth must be positive")
+        if not (
+            ADS9324_INPUT_RESISTANCE_MIN_OHM
+            <= self.adc_input_resistance_ohm
+            <= ADS9324_INPUT_RESISTANCE_MAX_OHM
+        ):
+            raise ValueError("ADS9324 input resistance must be within the datasheet 0.8–1.2 MΩ range")
+        if (
+            not math.isfinite(self.adc_input_capacitance_f)
+            or self.adc_input_capacitance_f < 0
+        ):
+            raise ValueError("ADC input capacitance must be finite and non-negative")
+        if not (
+            ADS9324_OPERATING_TEMPERATURE_RANGE_C[0]
+            <= self.adc_input_temperature_c
+            <= ADS9324_OPERATING_TEMPERATURE_RANGE_C[1]
+        ):
+            raise ValueError("ADS9324 input temperature must be within -40 to 125 °C")
+        if not (
+            0.0
+            <= self.adc_input_resistance_drift_ppm_per_c
+            <= ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C
+        ):
+            raise ValueError("ADS9324 input-resistance drift must be within 0–30 ppm/°C")
+        if self.adc_low_bandwidth_hz_typical <= 0:
+            raise ValueError("ADC low-bandwidth frequency must be positive")
+
+    @property
+    def effective_adc_input_resistance_ohm(self) -> float:
+        """Linearized R_IN at the requested temperature from its 25 °C value."""
+        delta_c = (
+            self.adc_input_temperature_c
+            - ADS9324_INPUT_REFERENCE_TEMPERATURE_C
+        )
+        return self.adc_input_resistance_ohm * (
+            1.0 + self.adc_input_resistance_drift_ppm_per_c * delta_c / 1e6
+        )
 
     def continuous_coefficients(self) -> tuple[float, float, float, float]:
-        """Return D0,D1,D2,K for H(s)=K/(D0+D1*s+D2*s²)."""
+        """Return D0,D1,D2,K for the passive ladder with ADC R/C loading.
+
+        The ADS9324's AINP input capacitance is lumped to ground at the final
+        ladder node. This is the first-order shunt-load approximation of the
+        published input capacitance, not an internal converter circuit.
+        """
         r1 = self.source_resistance_ohm_assumption + self.r1_ohm
         r2 = self.r2_ohm
         c1 = self.c1_f
-        c2 = self.c2_f
+        c2 = self.c2_f + self.adc_input_capacitance_f
         g1 = 1.0 / r1
         g2 = 1.0 / r2
-        gl = 1.0 / self.adc_input_resistance_ohm
+        gl = 1.0 / self.effective_adc_input_resistance_ohm
         d0 = g1 * g2 + g1 * gl + g2 * gl
         d1 = (g1 + g2) * c2 + c1 * (g2 + gl)
         d2 = c1 * c2
@@ -848,8 +908,12 @@ def simulate_stage2_capture(
     if include_adc_noise:
         afe += rng.normal(0.0, adc_noise_rms_v, afe.shape)
 
-    # AIN10 monitors V5_SENSOR through the Stage 1 10k/10k divider loaded by 1M.
-    divider_bottom_loaded = 1.0 / (1.0 / 10_000.0 + 1.0 / 1_000_000.0)
+    # AIN10 monitors V5_SENSOR through the Stage 1 10k/10k divider.
+    # Use the same datasheet-bounded ADS9324 input load as the nine signal inputs.
+    adc_input_resistance = path.effective_adc_input_resistance_ohm
+    divider_bottom_loaded = 1.0 / (
+        1.0 / 10_000.0 + 1.0 / adc_input_resistance
+    )
     monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
     monitor = np.full(
         (1, sample_count), sensor_supply_v * monitor_ratio, dtype=np.float64
@@ -1018,6 +1082,41 @@ def run_stage2_study() -> dict:
 
     default_variant = drv5055_variant("A2")
     path = Stage2AnalogPath()
+    adc_input_load_sweep = []
+    input_load_frequencies_hz = (1_000.0, 8_000.0, 20_000.0, 48_000.0)
+    for input_resistance in (
+        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+    ):
+        trial = Stage2AnalogPath(adc_input_resistance_ohm=input_resistance)
+        response = trial.frequency_response(np.asarray(input_load_frequencies_hz))
+        adc_input_load_sweep.append({
+            "adc_input_resistance_ohm_at_25c": input_resistance,
+            "adc_input_capacitance_f_typical": trial.adc_input_capacitance_f,
+            "effective_adc_input_resistance_ohm": trial.effective_adc_input_resistance_ohm,
+            "magnitude_db_by_frequency": {
+                str(int(frequency)): float(20.0 * math.log10(abs(value)))
+                for frequency, value in zip(input_load_frequencies_hz, response)
+            },
+        })
+
+    adc_input_temperature_drift_sweep = []
+    for temperature_c in ADS9324_OPERATING_TEMPERATURE_RANGE_C:
+        for drift_ppm in (
+            ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C,
+            ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C,
+        ):
+            trial = Stage2AnalogPath(
+                adc_input_temperature_c=temperature_c,
+                adc_input_resistance_drift_ppm_per_c=drift_ppm,
+            )
+            adc_input_temperature_drift_sweep.append({
+                "reference_input_resistance_ohm_at_25c": trial.adc_input_resistance_ohm,
+                "temperature_c": temperature_c,
+                "drift_ppm_per_c": drift_ppm,
+                "effective_input_resistance_ohm": trial.effective_adc_input_resistance_ohm,
+            })
     frequencies = (1_000.0, 8_000.0, 12_000.0, 20_000.0, 48_000.0)
     transfer = path.frequency_response(np.asarray(frequencies))
     source_impedance_sweep = []
@@ -1058,6 +1157,28 @@ def run_stage2_study() -> dict:
             for frequency, value in zip(frequencies, transfer)
         },
         "hall_source_impedance_sweep": source_impedance_sweep,
+        "ads9324_input_load": {
+            "datasheet_reference": "TI ADS9324 SBASB22 Rev Dec 2025, Section 5.5",
+            "input_resistance_ohm": {
+                "minimum": ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                "typical": ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                "maximum": ADS9324_INPUT_RESISTANCE_MAX_OHM,
+            },
+            "input_capacitance_f_typical": ADS9324_INPUT_CAPACITANCE_TYP_F,
+            "input_resistance_drift_ppm_per_c": {
+                "typical": ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C,
+                "maximum": ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C,
+            },
+            "operating_temperature_range_c": list(ADS9324_OPERATING_TEMPERATURE_RANGE_C),
+            "resistance_corner_sweep": adc_input_load_sweep,
+            "temperature_drift_projection": adc_input_temperature_drift_sweep,
+            "model_notes": [
+                "The AINP 10 pF typical capacitance is lumped to ground at the last passive-filter node.",
+                "The 0.8–1.2 MΩ limits are swept as input-resistance corners at the 25 °C reference point.",
+                "The 10 ppm/°C typical and 30 ppm/°C maximum input-impedance drift is projected separately from nominal 1 MΩ so the full resistance min/max and temperature drift are not blindly double-counted.",
+                "The ADS9324's internal 25.5 kHz low-bandwidth filter remains a first-order typical approximation.",
+            ],
+        },
         "sensor_power_budget": nine_sensor_current_budget,
         "assumption_register": {
             "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
@@ -1069,7 +1190,7 @@ def run_stage2_study() -> dict:
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
             "adc_noise": "87 dB typical ADS9324 single-ended, low-bandwidth, ±5 V SNR mapped to equivalent Gaussian input noise; no device-specific spectrum is claimed.",
-            "afe": "The Stage 1 passive RC ladder is bilinear-transformed for sampled simulation; sensor and ADS9324 analog filters are first-order approximations.",
+            "afe": "The Stage 1 passive RC ladder includes TI's 0.8–1.2 MΩ ADS9324 input-resistance bounds and 10 pF typical input capacitance; the ADS9324 10–30 ppm/°C input-impedance drift is projected separately. Sensor and ADC internal filters remain first-order approximations.",
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
         "limitations": [
