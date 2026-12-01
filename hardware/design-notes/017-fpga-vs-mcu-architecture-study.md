@@ -455,6 +455,58 @@ This comparison is intentionally not a complete ADC validation:
 Do not change Rev A CAD, firmware, or the accepted ADS131M08 baseline based on this result. The next ADS9324 gates remain input compatibility using bounded real sensor levels, converter-noise characterization on an evaluation board or TI data, exact interface/clock/DRDY review, and Teensy transport validation. The dual-identical-ADS131M08 direction remains the fallback if ADS9324 fails those gates.
 
 
+## 11D. ADS9324 bit-accurate SAR and block-average refinement
+
+The first ADS9324 corpus pass applied the 32-sample boxcar as an equivalent floating-point transfer function and injected an idealized output-noise estimate. This follow-up replaces that approximation with a conversion-code model and runs both supported output-word widths through the same seven-string fixtures.
+
+### Datasheet facts used
+
+TI's ADS9324 datasheet (SBASB22, December 2025) specifies:
+
+- A 16-bit simultaneous SAR conversion at up to 1 MSPS per channel.
+- A block-average filter with OSR=32 and a maximum output rate of 31.25 kSPS.
+- Typical SNR of 96.7 dB at OSR=32 in the ±5 V range (Table 7-8).
+- A selectable 16-bit or 24-bit ADC data output length (GEN_CFG3.DOUT_LENGTH). With oversampling disabled, the 16-bit conversion result occupies the most-significant 16 bits of the 24-bit data packet and the low eight bits are zero.
+- A typical 6.2 µs phase delay for the low-bandwidth analog input filter.
+
+References: [ADS9324 datasheet, digital filter and SNR table](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=35), [data interface and output length](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=42), and [GEN_CFG3 register](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=55).
+
+### Refined model
+
+The model now performs the following operations for ADS9324:
+
+1. Apply the existing Rev A high-pass / external low-pass network and the first-order 25.5 kHz internal analog LPF approximation to the shared 32 kS/s band-limited source.
+2. Interpolate that source onto a 1 MSPS conversion-time grid. This supplies sample values for the SAR model but does not create physical source bandwidth above the original 16 kHz Nyquist limit.
+3. Convert each sample to a saturating signed 16-bit two's-complement SAR code using nearest-even rounding as an explicit quantizer tie convention.
+4. Add independent per-conversion Gaussian analog noise. Its standard deviation is calibrated so that ideal OSR32 averaging plus modeled SAR quantization reproduces the datasheet's typical 96.7 dB SNR point at ±5 V. This is a calibrated stochastic approximation, not a guaranteed device-noise model.
+5. Sum each non-overlapping group of 32 integer conversion codes and encode both supported data-length choices:
+   - **16-bit output:** round the averaged SAR code back to an integer, discarding fractional-average bits.
+   - **24-bit output:** preserve the five fractional SAR-code bits available from a 32-sample average. The model scales the 32-code sum by eight (sum(codes) × 8) into the signed 24-bit word. This yields a 21-bit effective averaged code representation, not a 24-bit SAR converter.
+
+The 24-bit fractional alignment is an explicit interpretation of the datasheet's 16-/24-bit output modes and its statement that the low eight output bits are zero when oversampling is disabled. The datasheet does not spell out the exact fractional accumulator alignment in the prose. Confirm this interpretation against ADS9324EVM captures or directly with TI before using it as a hardware-interface contract.
+
+ADS131M08 now also receives explicit signed 24-bit two's-complement quantization after its existing Rev A + sinc³ path and 21.31 µV RMS noise injection. This quantization step is much finer than the modeled noise but removes the previous asymmetry where both ADC paths were represented only as floating-point samples.
+
+The ADS9324 timing model now reports the 15.5 µs OSR32 boxcar group delay plus the 6.2 µs typical low-bandwidth analog-filter phase delay, for 21.7 µs total modeled delay. The first-order analog LPF approximation remains a model limitation; the 6.2 µs figure is a datasheet typical phase-delay value, not a complete frequency-dependent analog phase characterization.
+
+### Comparison outputs and acceptance
+
+CI now runs three paired paths over the same fixtures:
+
+- ADS131M08 with explicit 24-bit output quantization.
+- ADS9324 with 16-bit output data length.
+- ADS9324 with 24-bit output data length and fractional average bits retained.
+
+The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixture/candidate rows. Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, rounding ties, invalid partial blocks, and consistency of the calibrated noise budget.
+
+### Evidence boundary
+
+This remains a synthetic comparative model. The ADS9324 noise model is calibrated to TI's typical OSR32 SNR table at ±5 V; it does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
+
+The source fixtures remain band-limited at 32 kS/s, and the internal analog filter remains first-order approximated. The ADS9324's 1 MΩ input loading is studied separately in the ngspice network model and is not folded into this waveform comparison. No ADS9324 EVM capture, physical conversion, Teensy serial transport, DMA timing, or target CPU measurement is claimed.
+
+**Decision:** this refinement improves the fidelity of the numerical comparison but does not select ADS9324 or authorize CAD/firmware changes. Keep the accepted Rev A ADS131M08 hardware baseline and placements unchanged until input compatibility, EVM noise/word-format behavior, serial-interface timing, and Teensy transport are independently validated.
+
 ## 12. References
 
 - Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08): 8-channel simultaneous-sampling 24-bit ADC, 32 kSPS maximum.
