@@ -402,6 +402,59 @@ continue. It is not sufficient to select ADS9324 or alter the Rev A CAD.
 The dual-identical-ADS131M08 direction remains the fallback until the
 signal-quality, timing, interface, power, and availability gates are closed.
 
+## 11C. ADS9324 seven-string signal-corpus comparison
+
+The candidate-specific paired model is implemented in signal_processing/ads9324_comparison.py. It reuses the deterministic raw seven-string pitch fixtures and causal temporal sequences, then sends the same source scenarios through the ADS131M08 and ADS9324 response models. CI generates 20 pitch fixture/candidate reports and 10 temporal fixture/candidate reports. The JSON artifact is ads9324-comparison.json in the ads9324-seven-string-comparison workflow artifact.
+
+### Model configuration
+
+- ADS131M08: existing Rev A analog corners and sinc³ OSR128 model, 32,000 samples/s, 46.5088 µs modeled group delay, 21.31 µV RMS output-referred noise estimate.
+- ADS9324: 1 MSPS / 32 block-average equivalent response, 31,250 samples/s, 15.5 µs boxcar group delay, first-order 25.5 kHz internal LPF approximation, and 24.82 µV RMS ideal OSR32 white-noise estimate.
+- Both candidates use the same source fixtures and normalized amplitude mapping. Stable pitch windows are held at 128 ms (4096 / 4000 samples); causal windows are held at 64 ms (2048 / 2000 samples), with an 8 ms hop.
+- The ADS9324 boxcar response is applied as its equivalent frequency response to the existing 32 kS/s band-limited synthetic source, then sampled at 31.25 kS/s. This avoids falsely implying that interpolation creates source information above the corpus' 16 kHz Nyquist limit.
+
+### Results from the passing CI artifact
+
+| Stable pitch metric | ADS131M08 | ADS9324 |
+|---|---:|---:|
+| YIN median of fixture median absolute errors | 1.480 cents | 1.468 cents |
+| YIN worst fixture 95th-percentile absolute error | 6.621 cents | 6.623 cents |
+| YIN octave-error frames | 0 / 48 | 0 / 48 |
+| Harmonic-summation median of fixture medians | 17.748 cents | 11.507 cents |
+| Harmonic-summation worst fixture 95th-percentile error | 20.085 cents | 26.749 cents |
+| Harmonic-summation octave-error frames | 0 / 48 | 0 / 48 |
+
+The YIN results are effectively tied. Harmonic summation has a lower median fixture error on ADS9324 but a worse worst-fixture tail; this is not a consistent enough improvement to select the candidate. The pitch metrics are small deterministic fixture counts, not a population estimate.
+
+| Causal temporal scenario | Metric | ADS131M08 | ADS9324 |
+|---|---|---:|---:|
+| Open low B | Median onset delay | 12.047 ms | 12.016 ms |
+| Open low B | Median release delay | 60.047 ms | 60.015 ms |
+| Open low B | Missed / false active frames | 1.33% / 6.25% | 1.33% / 6.25% |
+| Low B → E2 transition | False-active frame rate | 19.70% | 19.70% |
+| Seven-string chord | Missed / false active frames | 1.87% / 7.86% | 1.87% / 7.86% |
+| Adjacent-channel crosstalk | Missed / false active frames | 1.87% / 7.50% | 1.87% / 7.50% |
+| Noise-only negative control | False-active frame rate | 0% | 0% |
+
+The modeled ADS9324 onset/release times are about 0.032 ms earlier, essentially the 31.0 µs difference between the two modeled ADC group delays. The detector still waits on the same 8 ms hop and two/three-frame confirmation policy; this is not a meaningful system-latency improvement. The transition fixture's 19.70% false-active frame rate is unchanged and remains a detector limitation.
+
+### Interpretation and limitations
+
+**Result:** under this model, ADS9324 preserves the current YIN pitch accuracy and temporal activity metrics. It does not demonstrate a material pitch or transient advantage over ADS131M08. It remains a viable candidate for further electrical/interface evaluation, not a selected replacement.
+
+This comparison is intentionally not a complete ADC validation:
+- The ADS9324 internal analog filter is approximated as a first-order 25.5 kHz pole; no analog converter macromodel is available in this workflow.
+- The 24.82 µV RMS ADS9324 noise is the optimistic ideal independent-white-noise OSR32 estimate, not a guaranteed or measured result. Correlated noise, quantization behavior, reference noise, and device variation may be worse.
+- Noise is injected using a 1.2 V-peak normalized source mapping. Actual DRV5055A2 output amplitudes, source impedances, Hall/magnet transfer, pickup mechanics, and witness-coil levels remain unmeasured.
+- The ADS9324 1 MΩ input loading was studied separately in the ngspice input network simulation; its effect is not folded into this waveform comparison.
+- The source fixtures are synthetic and band-limited at the existing 32 kS/s source cadence. They do not validate content above 16 kHz, real string transients, or physical sensor noise.
+- Host calculations do not validate ADS9324 serial transport, Teensy DMA, conversion timing, channel simultaneity, or MCU CPU headroom.
+
+### Decision
+
+Do not change Rev A CAD, firmware, or the accepted ADS131M08 baseline based on this result. The next ADS9324 gates remain input compatibility using bounded real sensor levels, converter-noise characterization on an evaluation board or TI data, exact interface/clock/DRDY review, and Teensy transport validation. The dual-identical-ADS131M08 direction remains the fallback if ADS9324 fails those gates.
+
+
 ## 12. References
 
 - Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08): 8-channel simultaneous-sampling 24-bit ADC, 32 kSPS maximum.
