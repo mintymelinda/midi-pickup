@@ -5,6 +5,12 @@
 
 This roadmap describes work that can be completed in the development environment before physical parts or a test guitar are available. Calculations, CAD checks, circuit simulations, and synthetic-signal tests are useful engineering evidence, but they are not substitutes for bench measurements or a final instrument fit check. Each result must be labelled by its evidence class.
 
+## Active Rev A integrated master-assembly direction
+
+The current hardware CAD deliverable is now governed by the [Rev A Integrated Master Assembly Roadmap](rev-a-integrated-master-assembly-roadmap.md). It requires one integrated schematic project and one authoritative master PCB file containing the nine-sensor pickup/acquisition region and the Teensy/controller region, both fully routed and populated before the master is separated at assembly time. The prior separate controller/sensor-strip placement files and the pickup-side ADC studies remain engineering references only; they are not a substitute for this integrated design. The rejected auto-packed PR #73 layout is explicitly not a placement baseline.
+
+This roadmap remains the system-level plan for firmware, signal processing, simulation, and validation. Where earlier hardware CAD sequencing or physical-partition text conflicts with the integrated master-assembly document, the integrated master-assembly document governs the hardware implementation.
+
 ## Engineering principles
 
 - Keep the seven string channels independent from sensor to ADC; do not sum them before conversion. The current Rev A CAD passively averages the two outer Hall sensors, but the latest architecture review prefers retaining their signals independently if a dedicated ambient ADC is added. Do not treat the current averaging network as an immutable requirement.
