@@ -73,7 +73,8 @@ def ads9324_path(raw: np.ndarray, seed: int, output_bits: int = 24,
     interpolated onto the ADC's 1 MSPS conversion grid. Each conversion gets
     independent analog noise and is quantized to signed 16-bit SAR code.
     Groups of 32 integer codes are accumulated and encoded as 16- or 24-bit
-    output words.
+    output words. The noise calibration is selected independently so both
+    possible DOUT_LENGTH interpretations of TI's SNR table can be compared.
     """
     if output_bits not in (16, 24) or snr_table_output_bits not in (16, 24):
         raise ValueError("ADS9324 output_bits and snr_table_output_bits must be 16 or 24")
