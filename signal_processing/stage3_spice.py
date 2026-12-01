@@ -204,10 +204,10 @@ def solve_external_nodes(
             stamp_admittance(a, b, 1j * omega * capacitance_f)
 
     if case.source_resistance_ohm > 0:
-        stamp_resistor("N_SRC", "SRC", case.source_resistance_ohm)
         fixed["SRC"] = source_voltage
-    # N_SRC is fixed to the source voltage for the ideal-source case.
-    elif "N_SRC" not in fixed:
+        stamp_resistor("N_SRC", "SRC", case.source_resistance_ohm)
+    else:
+        # N_SRC is the ideal source node in this case.
         fixed["N_SRC"] = source_voltage
 
     stamp_resistor("N_SRC", "N1", case.r1_ohm)
