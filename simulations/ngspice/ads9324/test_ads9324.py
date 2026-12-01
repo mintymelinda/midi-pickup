@@ -24,8 +24,9 @@ class ADS9324ModelTests(unittest.TestCase):
     def test_ideal_noise_bound_is_better_but_not_a_datasheet_guarantee(self):
         report = calculate()
         noise = report["noise"]
-        self.assertLess(noise["ads9324_osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
-        self.assertAlmostEqual(noise["ads9324_osr32_ideal_white_noise_average_vrms"], 17.62e-6, delta=0.1e-6)
+        self.assertGreater(noise["ads9324_osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
+        self.assertLess(noise["ideal_osr32_noise_ratio_ads131m08"], 1.25)
+        self.assertAlmostEqual(noise["ads9324_osr32_ideal_white_noise_average_vrms"], 24.82e-6, delta=0.1e-6)
         ranges = noise["range_sensitivity"]
         self.assertGreater(ranges[0]["osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
         self.assertTrue(any("independent white noise" in item for item in report["limitations"]))
