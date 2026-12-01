@@ -16,7 +16,7 @@ A single ADS9308V8I can plausibly replace the current controller-side ADS131M08 
 - Use the ADC's **one-lane SDOUT SPI mode** first. The raw 16-channel × 24-bit payload is 384 clocks; the default diagnostic status field adds overhead whose exact length needs confirmation. Budget 512 clocks conservatively: at 25 MHz this occupies 65.54% of a 32 kSPS period. This avoids the multi-lane Teensy capture problem entirely.
 - Use 16-channel simultaneous sampling with OSR=16 and CONVST=512 kHz, producing exactly 32 kSPS. The calculated block-average group delay is 14.65 µs; TI's OSR≥8 conversion-ready expression gives 30.55 µs from the first CONVST in the block to DRDY.
 
-The 64-pin VQFN is 8 × 8 mm, 1 mm maximum package height, with a 5.31 × 5.31 mm exposed pad. It physically fits as a placement candidate in the lower band of the existing board. This is a desk placement result only: enclosure clearance, solder/assembly access, magnetic coupling, and routed signal integrity remain open.
+The 64-pin VQFN is 8 × 8 mm, 1 mm maximum package height, with a 5.31 × 5.31 mm exposed pad, 0.4 mm pitch, and 0.7 × 0.2 mm perimeter land pads. It physically fits as a placement candidate in the lower band of the existing board. This is a desk placement result only: enclosure clearance, solder/assembly access, magnetic coupling, and routed signal integrity remain open.
 
 TI currently marks the ADS9308V8I **PREVIEW** and its June 2026 datasheet **ADVANCE INFORMATION**. Do not release a production design around it until TI confirms lifecycle/orderability and the final datasheet is stable.
 
