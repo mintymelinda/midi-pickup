@@ -34,15 +34,16 @@ instrument's fret count or playable range.
 Harmonic evidence is a normalized weighted sum at integer multiples of each
 candidate fundamental. Periodicity is a normalized autocorrelation around the
 candidate period. The initial study accepts a candidate only when both the
-harmonic score (at least 0.008) and periodicity (at least 0.35) pass. These
+harmonic score (at least 0.008) and periodicity (at least 0.35) pass. A provisional 1.10 frame-to-frame RMS rise ratio prevents a decaying release tail from immediately reopening a candidate. These
 are experimental thresholds, not production settings.
 
 The periodicity metric is unavailable when a window contains fewer than 1.5
-candidate periods. This matters especially for low B: an 8 ms window cannot
-contain even one 61.7 Hz cycle (about 16.2 ms). A 32 ms window contains roughly
-two cycles and is the earliest window in this set that can provide meaningful
-low-B periodicity. Harmonic evidence may be available earlier, but the study
-does not silently treat that as a complete periodicity measurement.
+signal-bearing candidate periods. The implementation estimates the start of
+the signal-bearing portion of a trailing window so pre-onset padding cannot
+count as additional cycles. This matters especially for low B: an 8 ms window
+cannot contain even one 61.7 Hz cycle (about 16.2 ms). Harmonic evidence may be
+available earlier, but the study does not silently treat that as a complete
+periodicity measurement.
 
 ## Crosstalk interpretation
 
@@ -73,9 +74,11 @@ For each detected event, the report records:
 - the difference between the early candidate and that later YIN reference.
 
 The 64 ms YIN value is a comparator, not ground truth. Both estimates are
-scored independently against the known synthetic frequency. The comparison
-does not imply that the early estimate is as accurate as YIN or that YIN is
-physically calibrated.
+scored independently against the known synthetic frequency. Note-event
+precision/recall is scored by channel and onset timing; pitch error is a
+separate metric, so a correctly detected event with a bad early pitch is not
+misreported as a missed onset. The comparison does not imply that the early
+estimate is as accurate as YIN or that YIN is physically calibrated.
 
 ## Independent event metrics
 
@@ -108,6 +111,13 @@ passes:
 | Note-off p95 latency | ≤50 ms |
 | Quiet-note missed-active frames | ≤2% |
 | False note-ons on isolated transient | 0 |
+
+The report aggregates event-level note-on and note-off true/false positives,
+false negatives, precision, recall, median latency and p95 latency across the
+fixtures. It also records per-channel missed/false active-frame rates and
+per-event early-pitch errors. A fixture with no ground-truth events and no
+predictions reports precision/recall as not applicable rather than a perfect
+score.
 
 The report labels these targets as proposed. They must be assessed across the
 full seven-string corpus, including chords, re-articulation, quiet sustain,
