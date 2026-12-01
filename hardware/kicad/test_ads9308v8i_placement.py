@@ -100,7 +100,7 @@ class Ads9308PlacementTests(unittest.TestCase):
 
     def test_compact_connector_replaces_2x10_sensor_header(self):
         x, y, layer = placement(self.study["J2"])
-        self.assertEqual((80.0, 15.5, "F.Cu"), (x, y, layer))
+        self.assertEqual((8.0, 15.5, "F.Cu"), (x, y, layer))
         self.assertIn("2x8 1.27mm", self.study["J2"])
         self.assertEqual(16, len(re.findall(r'\(pad "[0-9]+" thru_hole', self.study["J2"])))
         self.assertEqual(16, len(CONNECTOR_PINOUT))
@@ -111,12 +111,19 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertRegex(self.study["J2"], r'\(pad "13" thru_hole[\s\S]*?\(net 23 "/WITNESS_P"\)')
         self.assertRegex(self.study["U10"], r'\(pad "38" smd[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
         self.assertRegex(self.study["U10"], r'\(pad "13" smd[\s\S]*?\(net 23 "/WITNESS_P"\)')
+        self.assertRegex(self.study["J2"], r'\(pad "4" thru_hole[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
+        self.assertRegex(self.study["J2"], r'\(pad "13" thru_hole[\s\S]*?\(net 23 "/WITNESS_P"\)')
+        self.assertRegex(self.study["U10"], r'\(pad "38" smd[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
+        self.assertRegex(self.study["U10"], r'\(pad "13" smd[\s\S]*?\(net 23 "/WITNESS_P"\)')
 
     def test_study_is_placement_only_and_not_a_fabrication_release(self):
         self.assertNotIn("(segment ", self.study_source)
         self.assertNotIn("(via ", self.study_source)
         self.assertIn("PLACEMENT ONLY", self.study_source)
         self.assertIn("NOT FOR FAB", self.study_source)
+        footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
+        self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
+        self.assertIn('(size 5.31 5.31)', footprint)
         footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
         self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
         self.assertIn('(size 5.31 5.31)', footprint)
@@ -142,6 +149,32 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertAlmostEqual(15.36e-6, spi_wire_time_s(25_000_000), places=12)
         self.assertAlmostEqual(0.1536, spi_occupancy(80_000_000), places=6)
 
+
+    def test_nine_sensor_filter_networks_are_placed_and_net_mapped(self):
+        for i in range(9):
+            coupling = self.study[f"C{130+i}"]
+            bias = self.study[f"R{130+i}"]
+            series_p = self.study[f"R{140+i}"]
+            series_n = self.study[f"R{150+i}"]
+            differential = self.study[f"C{140+i}"]
+            for block in [coupling, bias, series_p, series_n, differential]:
+                self.assertIn('(layer "F.Cu")', block)
+            self.assertIn("1uF 0603", coupling)
+            self.assertIn("1M 1%", bias)
+            self.assertIn("1k 1%", series_p)
+            self.assertIn("1k 1%", series_n)
+            self.assertIn("10nF C0G", differential)
+        refs = [
+            *[f"C{130+i}" for i in range(9)], *[f"R{130+i}" for i in range(9)],
+            *[f"R{140+i}" for i in range(9)], *[f"R{150+i}" for i in range(9)],
+            *[f"C{140+i}" for i in range(9)]
+        ]
+        self.assertEqual(45, sum(ref in self.study for ref in refs))
+        for pin, net in [(58, "HALL_HE_ADC_P"), (57, "HALL_HE_ADC_N"),
+                         (9, "HALL_AMB_L_ADC_P"), (10, "HALL_AMB_L_ADC_N"),
+                         (11, "HALL_AMB_R_ADC_P"), (12, "HALL_AMB_R_ADC_N")]:
+            self.assertRegex(self.study["U10"], rf'\(pad "{pin}" smd[\s\S]*?\(net [0-9]+ "/{net}"\)')
+
     def test_supply_budget_and_fixed_sensor_geometry(self):
         self.assertEqual(42.0, sensor_rail_current_ma())
         self.assertAlmostEqual(102.4, ldo_1v8_dissipation_mw(), places=3)
@@ -149,7 +182,7 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertEqual(10.2, SENSOR_PITCH_MM)
         self.assertEqual(9, len(SENSOR_CENTRES_MM))
         self.assertEqual((52.875, 14.5), ADC_PLACEMENT_MM)
-        self.assertEqual((80.0, 15.5), HEADER_PLACEMENT_MM)
+        self.assertEqual((8.0, 15.5), HEADER_PLACEMENT_MM)
 
 
 if __name__ == "__main__":
