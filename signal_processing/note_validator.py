@@ -33,7 +33,7 @@ RELEASE_RMS_THRESHOLD = 0.035
 HARMONIC_COUNT = 8
 WINDOW_MS = (8, 16, 24, 32, 64)
 PERIODICITY_MIN = 0.35
-HARMONIC_SCORE_MIN = 0.025
+HARMONIC_SCORE_MIN = 0.008
 
 
 def channel_pitch_range(channel: int, max_fret_semitones: float = MAX_FRET_SEMITONES) -> tuple[float, float]:
