@@ -51,12 +51,16 @@ jobs:
         run: |
           python -m unittest discover --start-directory signal_processing --pattern 'test_synthetic_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_design.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_harmonic_state_model.py' --verbose
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
 
       - name: Generate Hall AFE and ADS9324 candidate report
         run: python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
+
+      - name: Generate offline harmonic-state research report
+        run: python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
 
       - name: Enforce model-report sanity checks
         run: |
@@ -83,7 +87,15 @@ jobs:
           assert hall["passive_filter"]["tolerance_sweep"]["passband_loss_8khz_worst_db"] <= 2.0
           assert hall["passive_filter"]["tolerance_sweep"]["nyquist_attenuation_worst_db"] >= 20.0
           assert hall["limitations"], "circuit model limitations must remain explicit"
-          print("Synthetic oscillator and Hall AFE report sanity checks passed.")
+          harmonic = json.loads(Path("artifacts/harmonic-state-study.json").read_text())
+          assert harmonic["status"] == "completed"
+          assert harmonic["evidence_class"] == "synthetic_harmonic_state_model_study"
+          assert len(harmonic["results"]) == 30
+          assert harmonic["frequency_prior_half_width_cents"] == 100.0
+          assert harmonic["input_corpus"]["sample_rate_hz"] == 32000
+          assert harmonic["input_corpus"]["current_hall_afe_candidate_applied"] is False
+          assert harmonic["limitations"], "harmonic-state study limitations must remain explicit"
+          print("Synthetic oscillator, Hall AFE and harmonic-state report sanity checks passed.")
           PY
 
       - name: Upload synthetic model report
@@ -93,5 +105,6 @@ jobs:
           path: |
             artifacts/oscillator-model-study.json
             artifacts/hall-afe-design-study.json
+            artifacts/harmonic-state-study.json
           if-no-files-found: error
           retention-days: 30

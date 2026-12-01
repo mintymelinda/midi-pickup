@@ -18,11 +18,12 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055 channels (A2 baseline, A3 comparison), ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
 - [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
+- [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the new deterministic model tests and uploads a machine-readable characterization report. Legacy signal studies are manual-only; archived CAD, PCB-render, mechanical, ADC and firmware jobs are disabled. They do not slow estimator iterations.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Hall AFE and offline harmonic-state model tests, then uploads machine-readable characterization reports. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not an ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
 
 Run locally:
 
@@ -30,6 +31,8 @@ Run locally:
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover -s signal_processing -p 'test_synthetic_model.py' -v
 python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
+python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
+python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
 python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
 ```
 
