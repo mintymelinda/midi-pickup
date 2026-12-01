@@ -1,42 +1,16 @@
-name: KiCad PCB renders
+name: DISABLED — historical Rev A PCB rendering
 
 on:
-  pull_request:
-    paths:
-      - "hardware/kicad/**"
-      - ".github/workflows/kicad-render.yml"
-  push:
-    branches:
-      - main
-    paths:
-      - "hardware/kicad/**"
-      - ".github/workflows/kicad-render.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: kicad-render-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+# Intentionally disabled: the Rev A controller and sensor-strip PCBs are
+# obsolete archive artifacts. No automated or manual render job is provided.
 jobs:
-  render:
-    name: Render Rev A controller and sensor-strip PCBs
+  disabled:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Generate top-side and isometric renders
-        run: hardware/kicad/render_board.sh
-
-      - name: Upload PCB render images
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rev-a-pcb-renders
-          path: artifacts/kicad-render/
-          if-no-files-found: warn
-          retention-days: 14
+      - run: echo "PCB rendering is disabled; see docs/synthetic-validation-roadmap.md."

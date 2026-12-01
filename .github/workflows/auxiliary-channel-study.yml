@@ -1,16 +1,5 @@
 name: Auxiliary channel synthetic study
 on:
-  pull_request:
-    paths:
-      - "signal_processing/**"
-      - "hardware/design-notes/003-auxiliary-channel-and-controls.md"
-      - ".github/workflows/auxiliary-channel-study.yml"
-  push:
-    branches: [main]
-    paths:
-      - "signal_processing/**"
-      - "hardware/design-notes/003-auxiliary-channel-and-controls.md"
-      - ".github/workflows/auxiliary-channel-study.yml"
   workflow_dispatch:
 
 permissions:

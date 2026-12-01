@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 > **Superseded source-count description:** [Design Note 016](016-nine-sensor-ambient-reference.md) extends this two-source AIN7 design with the outer-sensor ambient input and a second selector. The calibration driver, original U4 calibration/witness selector, TRRS witness interface, and ESD protection described below remain retained.
 
 # Design note 005 — channel-8 diagnostic circuit and enclosure interface

@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Owned DMA fault-injection harness and bench procedure
 
 **Status:** a separate Teensy 4.0 fault-test image and test-only transport controls are implemented. CI compiles the image. No physical execution is claimed until the image is flashed and the complete serial/logic-analyzer evidence is captured on a Teensy 4.0 + ADS131M08.

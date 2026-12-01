@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design note 012 — independently owned Teensy 4.0 SPI/DMA prototype
 
 **Status:** Isolated prototype added; not selected for production acquisition. Host recovery-order tests and the Teensy 4.0 compile are required before review. Physical fault-injection and recovery remain untested.

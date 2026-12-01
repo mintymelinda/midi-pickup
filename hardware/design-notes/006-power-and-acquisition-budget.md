@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design note 006 — Rev A power and acquisition timing budget
 
 **Status:** First-pass datasheet-derived budget. This closes the arithmetic and documents the major unknowns; it is not a measured power result, an approved USB-current rating, or a validated real-time firmware budget.

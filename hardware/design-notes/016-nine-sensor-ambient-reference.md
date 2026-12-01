@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design Note 016 — Nine-sensor ambient reference and three-source AIN7
 
 **Status:** Existing Rev A CAD topology captured; ambient-path simulation passed; physical validation remains open. The 2026-11-30 architecture review records a preferred future topology using a second identical ADS131M08 and independent outer Hall signals; that proposal is not yet implemented.  
