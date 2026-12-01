@@ -43,10 +43,11 @@ def block_average_codes(codes: np.ndarray, osr: int = ADS9324_BLOCK_OSR,
                         output_bits: int = ADS9324_MAX_OUTPUT_BITS) -> np.ndarray:
     """Average signed SAR codes and encode the result in a 16- or 24-bit word.
 
-    16-bit mode rounds the average back to an integer SAR code.
-    24-bit mode preserves the average's fractional bits by scaling the sum
-    into the 24-bit output word. For OSR=32, the result is sum(codes) * 8,
-    retaining five fractional bits relative to the original 16-bit code.
+    16-bit mode selects the most-significant 16 bits of the averaged fixed-
+    point result, discarding fractional average bits (arithmetic right shift
+    for signed two's-complement values). 24-bit mode preserves the average's
+    fractional bits by scaling the sum into the 24-bit output word. For
+    OSR=32, the result is sum(codes) * 8, retaining five fractional bits.
     """
     values = np.asarray(codes)
     if values.ndim == 0:
@@ -60,7 +61,7 @@ def block_average_codes(codes: np.ndarray, osr: int = ADS9324_BLOCK_OSR,
         (-1, osr) + values.shape[1:]
     ).sum(axis=1, dtype=np.int64)
     if output_bits == 16:
-        output = np.rint(sums / float(osr)).astype(np.int64)
+        output = np.floor_divide(sums, osr).astype(np.int64)
     else:
         output = np.rint(sums * ((1 << (24 - 16)) / float(osr))).astype(np.int64)
 
