@@ -112,11 +112,14 @@ class NoiseAndTransportTests(unittest.TestCase):
         self.assertGreater(noise["hall_sensor_noise_pp_mt_estimate"], 0.08)
         self.assertLess(noise["hall_sensor_noise_pp_mt_estimate"], 0.12)
 
-    def test_simultaneous_sample_transport_budget_is_reported(self):
+    def test_conversion_payload_budget_is_distinct_from_serial_wire_budget(self):
         design = HallAFEArchitecture()
         self.assertEqual(design.raw_data_rate_bps, 15_360_000)
         self.assertEqual(design.full_adc_data_rate_bps, 24_576_000)
         self.assertEqual(design.full_adc_data_rate_bps / 4, 6_144_000)
+
+        self.assertEqual(design.adc_serial_wire_data_rate_bps, 36_864_000)
+        self.assertEqual(design.four_lane_sclk_data_only_lower_bound_hz, 9_216_000)
 
     def test_ads9324_wire_frame_uses_sixteen_24bit_packets_on_four_lanes(self):
         design = HallAFEArchitecture()
