@@ -29,7 +29,8 @@ from temporal_benchmark import (
 # or mechanical limit. Keep it configurable until the target instrument is fixed.
 MAX_FRET_SEMITONES = 24.0
 CANDIDATE_RMS_THRESHOLD = 0.006
-RELEASE_RMS_THRESHOLD = 0.035
+RELEASE_RMS_FLOOR = 0.004
+RELEASE_FRACTION = 0.30
 HARMONIC_COUNT = 8
 WINDOW_MS = (8, 16, 24, 32, 64)
 PERIODICITY_MIN = 0.35
@@ -168,17 +169,20 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         activity_rows = []
         note_on_detections = []
         previous_rms = 0.0
+        peak_rms = 0.0
         note_off_detections = []
         for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
             available = end / SAMPLE_RATE + GROUP_DELAY_S
             start_candidate = max(0, end - int(SAMPLE_RATE * 0.064))
             latest = samples[start_candidate:end, channel]
             rms = float(np.sqrt(np.mean(np.square(latest[-HOP_SIZE:].astype(np.float64)))))
-            if rms < RELEASE_RMS_THRESHOLD:
-                below += 1
+            was_active = active
+            if active:
+                peak_rms = max(peak_rms, rms)
+                release_threshold = max(RELEASE_RMS_FLOOR, peak_rms * RELEASE_FRACTION)
+                below = below + 1 if rms < release_threshold else 0
             else:
                 below = 0
-            was_active = active
             # Candidate validation is independent of the note-off state machine.
             if not active and rms >= CANDIDATE_RMS_THRESHOLD and (
                 previous_rms <= 1e-9 or rms >= previous_rms * ONSET_RISE_RATIO
@@ -201,6 +205,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     })
                     if evidence["valid"]:
                         active = True
+                        peak_rms = rms
                         note_on_detections.append({
                             "available_time_s": available,
                             "pitch_hz": evidence["estimate_hz"],
@@ -223,6 +228,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     active = False
                     note_off_detections.append({"available_time_s": available})
                     below = 0
+                    peak_rms = 0.0
 
             if active and not was_active:
                 # Record the exact accepted validator evidence on the rising edge.
@@ -419,7 +425,8 @@ def run_study(report_path: Path) -> dict:
             "harmonic_score_min": HARMONIC_SCORE_MIN,
             "onset_rise_ratio": ONSET_RISE_RATIO,
             "periodicity_min_cycles": PERIODICITY_MIN_CYCLES,
-            "note_off_rms_threshold": RELEASE_RMS_THRESHOLD,
+            "note_off_rms_floor": RELEASE_RMS_FLOOR,
+            "note_off_peak_fraction": RELEASE_FRACTION,
             "note_off_confirmation_frames": RELEASE_CONFIRM_FRAMES,
         },
         "fixtures": rows,
