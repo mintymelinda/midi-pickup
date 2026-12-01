@@ -4,6 +4,9 @@ import unittest
 import numpy as np
 
 from stage2_model import (
+    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB,
+    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
+    ads9324_snr_equivalent_noise_rms_v,
     DRV5055Variant,
     HallChannelVariation,
     MuteEvent,
@@ -330,6 +333,56 @@ class Stage2CaptureTests(unittest.TestCase):
         np.testing.assert_array_equal(first.magnetic_field_mt, second.magnetic_field_mt)
         self.assertFalse(np.array_equal(first.adc_codes, second.adc_codes))
 
+    def test_ads9324_snr_minimum_and_typical_map_to_correct_test_condition_noise(self):
+        minimum_noise = ads9324_snr_equivalent_noise_rms_v(
+            ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB
+        )
+        typical_noise = ads9324_snr_equivalent_noise_rms_v(
+            ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+        )
+        self.assertAlmostEqual(minimum_noise, 185.5474569799517e-6, delta=1e-12)
+        self.assertAlmostEqual(typical_noise, 156.11872884755242e-6, delta=1e-12)
+        self.assertGreater(minimum_noise, typical_noise)
+        self.assertAlmostEqual(
+            minimum_noise / typical_noise,
+            10.0 ** (
+                (ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+                 - ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB) / 20.0
+            ),
+            places=12,
+        )
+        with self.assertRaises(ValueError):
+            ads9324_snr_equivalent_noise_rms_v(0.0)
+
+    def test_capture_applies_minimum_and_typical_ads9324_snr_cases(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        common = dict(
+            scenarios=scenarios,
+            sample_count=2_048,
+            random_seed=1234,
+            include_sensor_noise=False,
+        )
+        baseline = simulate_stage2_capture(**common, include_adc_noise=False)
+        default_typical = simulate_stage2_capture(**common)
+        typical = simulate_stage2_capture(
+            **common, adc_snr_db=ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+        )
+        minimum = simulate_stage2_capture(
+            **common, adc_snr_db=ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB
+        )
+        np.testing.assert_array_equal(default_typical.adc_codes, typical.adc_codes)
+        typical_noise = typical.afe_voltage_v - baseline.afe_voltage_v
+        minimum_noise = minimum.afe_voltage_v - baseline.afe_voltage_v
+        self.assertGreater(float(np.std(minimum_noise)), float(np.std(typical_noise)))
+        self.assertAlmostEqual(
+            float(np.std(minimum_noise) / np.std(typical_noise)),
+            10.0 ** (
+                (ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+                 - ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB) / 20.0
+            ),
+            places=12,
+        )
+
     def test_variant_sensitivity_changes_voltage_not_field_ground_truth(self):
         scenarios = build_reference_string_scenarios()
         a2 = simulate_stage2_capture(
@@ -450,6 +503,34 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(adc_load["input_resistance_drift_ppm_per_c"]["maximum"], 30.0)
         self.assertEqual(len(adc_load["resistance_corner_sweep"]), 3)
         self.assertEqual(len(adc_load["temperature_drift_projection"]), 4)
+        adc_snr = report["ads9324_snr"]
+        self.assertEqual(
+            adc_snr["snr_db"],
+            {"minimum": 85.5, "typical": 87.0},
+        )
+        self.assertEqual(
+            adc_snr["test_conditions"],
+            {
+                "input_mode": "single-ended",
+                "filter_mode": "low-bandwidth",
+                "input_range_v_peak": 5.0,
+                "input_level_dbfs": -0.1,
+                "input_frequency_hz": 1_000.0,
+                "datasheet_test_throughput_sps": 1_000_000,
+            },
+        )
+        self.assertAlmostEqual(
+            adc_snr["equivalent_input_noise_rms_v"]["minimum_snr_case"],
+            185.5474569799517e-6,
+            delta=1e-12,
+        )
+        self.assertAlmostEqual(
+            adc_snr["equivalent_input_noise_rms_v"]["typical_snr_case"],
+            156.11872884755242e-6,
+            delta=1e-12,
+        )
+        self.assertEqual(adc_snr["model_capture_sample_rate_hz"], 96_000)
+        self.assertTrue(adc_snr["model_notes"])
         self.assertTrue(report["limitations"])
         self.assertEqual(report["sensor_power_budget"]["status"],
                          "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget")
