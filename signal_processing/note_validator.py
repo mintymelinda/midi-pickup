@@ -34,6 +34,8 @@ HARMONIC_COUNT = 8
 WINDOW_MS = (8, 16, 24, 32, 64)
 PERIODICITY_MIN = 0.35
 HARMONIC_SCORE_MIN = 0.008
+ONSET_RISE_RATIO = 1.10
+PERIODICITY_MIN_CYCLES = 1.5
 
 
 def channel_pitch_range(channel: int, max_fret_semitones: float = MAX_FRET_SEMITONES) -> tuple[float, float]:
@@ -79,11 +81,21 @@ def estimate_harmonic_candidate(
     best_hz = float(candidates[best_index])
 
     periodicity = None
+    active_samples = len(x)
     if best_hz is not None:
         lag = sample_rate / best_hz
-        # Require at least 1.5 candidate periods; a shorter record cannot
-        # provide meaningful fundamental-period evidence for low strings.
-        if len(x) >= 1.5 * lag:
+        # A trailing window can contain pre-onset silence. Estimate the first
+        # signal-bearing sample so pre-onset padding cannot masquerade as cycles.
+        envelope_window = max(16, int(sample_rate * 0.001))
+        local_power = np.convolve(x * x, np.ones(envelope_window) / envelope_window, mode="same")
+        active_indices = np.flatnonzero(np.sqrt(local_power) >= CANDIDATE_RMS_THRESHOLD * 0.5)
+        if active_indices.size:
+            active_samples = len(x) - int(active_indices[0])
+        else:
+            active_samples = 0
+        # Require 1.5 cycles of signal-bearing data, not merely 1.5 periods
+        # of a padded frame. This is especially important for low B.
+        if active_samples >= PERIODICITY_MIN_CYCLES * lag:
             integer_lag = int(round(lag))
             offsets = range(max(1, integer_lag - 1), min(len(x) - 2, integer_lag + 1) + 1)
             centered = x - np.mean(x)
@@ -102,6 +114,9 @@ def estimate_harmonic_candidate(
         "harmonic_score": float(best_score),
         "periodicity": periodicity,
         "in_range": best_hz is not None and low_hz <= best_hz <= high_hz,
+        "harmonic_valid": bool(valid_harmonics),
+        "periodicity_valid": bool(valid_periodicity),
+        "active_samples": active_samples,
         "valid": bool(valid_periodicity and valid_harmonics),
         "reason": "accepted" if valid_periodicity and valid_harmonics else (
             "periodicity_unavailable_or_weak" if not valid_periodicity else "weak_harmonic_evidence"
@@ -152,6 +167,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         frames = []
         activity_rows = []
         note_on_detections = []
+        previous_rms = 0.0
         note_off_detections = []
         for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
             available = end / SAMPLE_RATE + GROUP_DELAY_S
@@ -164,7 +180,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 below = 0
             was_active = active
             # Candidate validation is independent of the note-off state machine.
-            if not active and rms >= CANDIDATE_RMS_THRESHOLD:
+            if not active and rms >= CANDIDATE_RMS_THRESHOLD and (
+                previous_rms <= 1e-9 or rms >= previous_rms * ONSET_RISE_RATIO
+            ):
                 active = False
                 for window_ms in WINDOW_MS:
                     count = int(SAMPLE_RATE * window_ms / 1000.0)
@@ -219,6 +237,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 "expected_active": _ground_truth_at(events, available) is not None,
                 "detected_active": active,
             })
+            previous_rms = rms
 
         event_rows = []
         ordered_events = sorted(events, key=lambda event: event["start_s"])
@@ -397,6 +416,8 @@ def run_study(report_path: Path) -> dict:
             "candidate_rms_threshold": CANDIDATE_RMS_THRESHOLD,
             "periodicity_min": PERIODICITY_MIN,
             "harmonic_score_min": HARMONIC_SCORE_MIN,
+            "onset_rise_ratio": ONSET_RISE_RATIO,
+            "periodicity_min_cycles": PERIODICITY_MIN_CYCLES,
             "note_off_rms_threshold": RELEASE_RMS_THRESHOLD,
             "note_off_confirmation_frames": RELEASE_CONFIRM_FRAMES,
         },
