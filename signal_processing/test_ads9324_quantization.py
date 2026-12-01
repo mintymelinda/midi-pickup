@@ -49,20 +49,10 @@ class ADS9324QuantizationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             block_average_codes(np.zeros(31, dtype=np.int32))
 
-    def test_integer_path_reproduces_both_typical_snr_points(self):
-        budget = block_average_noise_budget()
+    def test_integer_path_reproduces_both_typical_snr_points_under_both_width_assumptions(self):
         count = 128_000
         sample_rate = 1_000_000
         t = np.arange(count, dtype=np.float64) / sample_rate
-        rng = np.random.default_rng(20261130)
-        white = rng.normal(0.0, budget['independent_analog_noise_per_conversion_vrms'], count)
-        correlated = rng.normal(0.0, budget['correlated_noise_per_block_vrms'], count // ADS9324_BLOCK_OSR)
-        input_v = ADS9324_RANGE_V * np.sin(2.0 * np.pi * 1_000.0 * t)
-        input_v += white + np.repeat(correlated, ADS9324_BLOCK_OSR)
-        sar_codes = quantize_twos_complement(input_v, ADS9324_RANGE_V, ADS9324_SAR_BITS)
-        unaveraged_v = decode_twos_complement(sar_codes, ADS9324_RANGE_V, ADS9324_SAR_BITS)
-        averaged_codes = block_average_codes(sar_codes, osr=ADS9324_BLOCK_OSR, output_bits=24)
-        averaged_v = decode_twos_complement(averaged_codes, ADS9324_RANGE_V, 24)
 
         def measured_snr(values, times):
             basis = np.column_stack((np.sin(2.0 * np.pi * 1_000.0 * times),
@@ -72,36 +62,65 @@ class ADS9324QuantizationTests(unittest.TestCase):
             residual = values - basis @ coefficients
             return 20.0 * np.log10((ADS9324_RANGE_V / np.sqrt(2.0)) / np.std(residual))
 
-        raw_snr = measured_snr(unaveraged_v, t)
-        averaged_times = (np.arange(len(averaged_v)) * ADS9324_BLOCK_OSR + 15.5) / sample_rate
-        averaged_snr = measured_snr(averaged_v, averaged_times)
-        self.assertAlmostEqual(raw_snr, 87.5, delta=0.3)
-        self.assertAlmostEqual(averaged_snr, 96.7, delta=0.3)
+        for table_output_bits in (16, 24):
+            with self.subTest(table_output_bits=table_output_bits):
+                budget = block_average_noise_budget(table_output_bits=table_output_bits)
+                rng = np.random.default_rng(20261130)
+                white = rng.normal(
+                    0.0, budget["independent_analog_noise_per_conversion_vrms"], count
+                )
+                correlated = rng.normal(
+                    0.0, budget["correlated_noise_per_block_vrms"],
+                    count // ADS9324_BLOCK_OSR,
+                )
+                input_v = ADS9324_RANGE_V * np.sin(2.0 * np.pi * 1_000.0 * t)
+                input_v += white + np.repeat(correlated, ADS9324_BLOCK_OSR)
+                sar_codes = quantize_twos_complement(
+                    input_v, ADS9324_RANGE_V, ADS9324_SAR_BITS
+                )
+                unaveraged_v = decode_twos_complement(
+                    sar_codes, ADS9324_RANGE_V, ADS9324_SAR_BITS
+                )
+                averaged_codes = block_average_codes(
+                    sar_codes, osr=ADS9324_BLOCK_OSR, output_bits=table_output_bits
+                )
+                averaged_v = decode_twos_complement(
+                    averaged_codes, ADS9324_RANGE_V, table_output_bits
+                )
+                raw_snr = measured_snr(unaveraged_v, t)
+                averaged_times = (
+                    np.arange(len(averaged_v)) * ADS9324_BLOCK_OSR + 15.5
+                ) / sample_rate
+                averaged_snr = measured_snr(averaged_v, averaged_times)
+                self.assertAlmostEqual(raw_snr, 87.5, delta=0.3)
+                self.assertAlmostEqual(averaged_snr, 96.7, delta=0.3)
+
     def test_noise_budget_matches_datasheet_snr_target(self):
-        budget = block_average_noise_budget()
-        self.assertAlmostEqual(
-            budget["modeled_total_after_average_vrms"],
-            budget["target_output_noise_vrms"],
-            places=12,
-        )
-        self.assertAlmostEqual(
-            budget["modeled_no_average_noise_vrms"],
-            budget["target_no_average_noise_vrms"],
-            places=12,
-        )
-        self.assertGreater(
-            budget["independent_analog_noise_per_conversion_vrms"],
-            budget["quantization_noise_after_average_vrms"],
-        )
-        self.assertGreater(budget["correlated_noise_per_block_vrms"], 0.0)
-        self.assertAlmostEqual(
-            budget["modeled_16bit_output_noise_vrms"],
-            math.sqrt(
-                budget["target_output_noise_vrms"] ** 2
-                + budget["quantization_noise_16bit_output_vrms"] ** 2
-            ),
-            places=12,
-        )
+        for table_output_bits in (16, 24):
+            with self.subTest(table_output_bits=table_output_bits):
+                budget = block_average_noise_budget(table_output_bits=table_output_bits)
+                self.assertAlmostEqual(
+                    budget["modeled_total_after_average_vrms"],
+                    budget["target_output_noise_vrms"],
+                    places=12,
+                )
+                self.assertAlmostEqual(
+                    budget["modeled_no_average_noise_vrms"],
+                    budget["target_no_average_noise_vrms"],
+                    places=12,
+                )
+                self.assertAlmostEqual(
+                    budget["modeled_output_noise_by_bits_vrms"][str(table_output_bits)],
+                    budget["target_output_noise_vrms"],
+                    places=12,
+                )
+                self.assertGreater(
+                    budget["independent_analog_noise_per_conversion_vrms"],
+                    budget["quantization_noise_after_average_vrms"],
+                )
+                self.assertGreater(budget["correlated_noise_per_block_vrms"], 0.0)
+                self.assertEqual(set(budget["modeled_output_noise_by_bits_vrms"]), {"16", "24"})
+
 
 
 if __name__ == "__main__":
