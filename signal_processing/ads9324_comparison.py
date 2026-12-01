@@ -53,48 +53,37 @@ ADS9324_NOISE_NORM = ADS9324_NOISE_VRMS / SIGNAL_PEAK_VOLTS
 HOP_MS = 8.0
 
 
-def _lowpass(x: np.ndarray, corner_hz: float, rate_hz: float) -> np.ndarray:
-    alpha = math.exp(-2.0 * math.pi * corner_hz / rate_hz)
-    y = np.empty_like(x, dtype=np.float64)
-    y[0] = (1.0 - alpha) * x[0]
-    for i in range(1, len(x)):
-        y[i] = alpha * y[i - 1] + (1.0 - alpha) * x[i]
-    return y
-
-
-def _highpass(x: np.ndarray, corner_hz: float, rate_hz: float) -> np.ndarray:
-    alpha = math.exp(-2.0 * math.pi * corner_hz / rate_hz)
-    y = np.empty_like(x, dtype=np.float64)
-    y[0] = 0.0
-    for i in range(1, len(x)):
-        y[i] = alpha * (y[i - 1] + x[i] - x[i - 1])
-    return y
-
-
-def _resample_linear(samples: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:
-    count = int(round(len(samples) * target_rate / source_rate))
-    old_t = np.arange(len(samples), dtype=np.float64) / source_rate
-    new_t = np.arange(count, dtype=np.float64) / target_rate
-    result = np.empty((count, samples.shape[1]), dtype=np.float32)
-    for channel in range(samples.shape[1]):
-        result[:, channel] = np.interp(new_t, old_t, samples[:, channel]).astype(np.float32)
-    return result
-
-
 def ads9324_path(raw: np.ndarray, seed: int) -> np.ndarray:
-    """1 MSPS -> analog model -> 32-sample boxcar -> 31.25 kS/s."""
-    up = _resample_linear(raw, SOURCE_RATE, ADS9324_INPUT_RATE).astype(np.float64)
-    filtered = np.empty_like(up)
-    for channel in range(up.shape[1]):
-        hp = _highpass(up[:, channel], 0.6337, ADS9324_INPUT_RATE)
-        external_lp = _lowpass(hp, 8067.0, ADS9324_INPUT_RATE)
-        filtered[:, channel] = _lowpass(external_lp, 25_500.0, ADS9324_INPUT_RATE)
-    usable = (len(filtered) // ADS9324_OSR) * ADS9324_OSR
-    averaged = filtered[:usable].reshape(-1, ADS9324_OSR, raw.shape[1]).mean(axis=1)
-    rng = np.random.default_rng(seed)
-    averaged += rng.normal(0.0, ADS9324_NOISE_NORM, averaged.shape)
-    return averaged.astype(np.float32)
+    """Equivalent sampled response of 1 MSPS / 32 block averaging.
 
+    The shared source is band-limited to the existing 32 kS/s corpus. Applying
+    the exact boxcar magnitude/linear phase in the frequency domain avoids
+    pretending that interpolation creates new 1 MSPS source information.
+    The output is then resampled to the candidate's exact 31.25 kS/s cadence.
+    """
+    count = len(raw)
+    fft_count = 4 * count
+    frequency = np.fft.rfftfreq(fft_count, d=1.0 / SOURCE_RATE)
+    omega = 2.0 * np.pi * frequency
+    hp = 1j * frequency / (1j * frequency + 0.6337)
+    external_lp = 1.0 / (1.0 + 1j * frequency / 8067.0)
+    internal_lp = 1.0 / (1.0 + 1j * frequency / 25_500.0)
+    boxcar = np.sinc(ADS9324_OSR * frequency / ADS9324_INPUT_RATE) / np.sinc(
+        frequency / ADS9324_INPUT_RATE
+    )
+    delay = np.exp(-1j * omega * ADS9324_DELAY_S)
+    transfer = hp * external_lp * internal_lp * boxcar * delay
+    spectrum = np.fft.rfft(raw, n=fft_count, axis=0)
+    filtered = np.fft.irfft(spectrum * transfer[:, None], n=fft_count, axis=0)[:count]
+    output_count = int(round(count * ADS9324_RATE / SOURCE_RATE))
+    old_t = np.arange(count, dtype=np.float64) / SOURCE_RATE
+    new_t = np.arange(output_count, dtype=np.float64) / ADS9324_RATE
+    sampled = np.empty((output_count, raw.shape[1]), dtype=np.float64)
+    for channel in range(raw.shape[1]):
+        sampled[:, channel] = np.interp(new_t, old_t, filtered[:, channel])
+    rng = np.random.default_rng(seed)
+    sampled += rng.normal(0.0, ADS9324_NOISE_NORM, sampled.shape)
+    return sampled.astype(np.float32)
 
 def ads131_path(raw: np.ndarray, seed: int) -> np.ndarray:
     """Existing Rev A + ADS131M08 sinc^3 path, with datasheet noise estimate."""
