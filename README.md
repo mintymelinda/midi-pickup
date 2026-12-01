@@ -21,6 +21,7 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
 - [Stage 2 plant and Hall observation model](signal_processing/stage2_model.py) — pluck/decay/mute/sympathetic string events, nine-channel spatial response proxy, DRV5055A2/A3/A4 variants, channel variation and the Stage 1 AFE/ADC capture path.
 - [Stage 2 model study](signal_processing/stage2_model_study.py) and [review package index](docs/stage2-review-package-index.md) — reproducible variant/field/spatial sweeps and one downloadable review ZIP.
+- [Magnet and Hall temperature response](signal_processing/magnetic_temperature.py) — TI-bounded DRV5055A sensitivity compensation, separate magnet-temperature coefficients and quiescent-drift corners.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
@@ -39,6 +40,7 @@ python -m unittest discover -s signal_processing -p 'test_stage1_electrical_cont
 python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
 python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
 python -m unittest discover -s signal_processing -p 'test_stage2_model.py' -v
+python -m unittest discover -s signal_processing -p 'test_magnetic_temperature.py' -v
 python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
 python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
