@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 
 from pitch_benchmark import (
+    FMIN_HZ,
+    FMAX_HZ,
     GROUP_DELAY_S,
     SAMPLE_RATE,
     STRINGS,
@@ -68,7 +70,12 @@ def estimate_harmonic_candidate(
     magnitude = np.abs(np.fft.rfft(windowed, nfft))
     frequencies = np.fft.rfftfreq(nfft, 1.0 / sample_rate)
     total = float(np.sum(magnitude)) + 1e-12
-    candidates = np.arange(low_hz, high_hz + 0.5, 0.5)
+
+    # Estimate over the full instrument fundamental range before applying the
+    # receiving channel's range gate. Searching only inside the channel range
+    # makes "in_range" tautological and can relabel a leaked lower-string
+    # harmonic as a plausible note on the receiving string.
+    candidates = np.arange(FMIN_HZ, FMAX_HZ + 0.5, 0.5)
     scores = np.zeros_like(candidates)
     weights = 0.0
     for harmonic in range(1, HARMONIC_COUNT + 1):
@@ -81,6 +88,7 @@ def estimate_harmonic_candidate(
     best_index = int(np.argmax(normalized_scores))
     best_score = float(normalized_scores[best_index])
     best_hz = float(candidates[best_index])
+    in_range = low_hz <= best_hz <= high_hz
 
     periodicity = None
     active_samples = len(x)
@@ -117,12 +125,13 @@ def estimate_harmonic_candidate(
         "estimate_hz": best_hz,
         "harmonic_score": float(best_score),
         "periodicity": periodicity,
-        "in_range": best_hz is not None and low_hz <= best_hz <= high_hz,
+        "in_range": bool(in_range),
         "harmonic_valid": bool(valid_harmonics),
         "periodicity_valid": bool(valid_periodicity),
         "active_samples": active_samples,
-        "valid": bool(valid_periodicity and valid_harmonics),
-        "reason": "accepted" if valid_periodicity and valid_harmonics else (
+        "valid": bool(in_range and valid_periodicity and valid_harmonics),
+        "reason": "accepted" if in_range and valid_periodicity and valid_harmonics else (
+            "outside_channel_pitch_range" if not in_range else
             "periodicity_unavailable_or_weak" if not valid_periodicity else "weak_harmonic_evidence"
         ),
         "range_hz": [low_hz, high_hz],
