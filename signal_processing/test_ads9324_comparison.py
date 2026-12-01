@@ -37,10 +37,6 @@ class ADS9324ComparisonTests(unittest.TestCase):
                 "ADS9324-24bit-output-SNR24bit-assumption",
             })
             self.assertTrue((Path(directory) / "ads9324-comparison.json").exists())
-
-    def test_noise_assumption_is_not_misrepresented_as_guaranteed(self):
-        with tempfile.TemporaryDirectory() as directory:
-            report = run(Path(directory))
             model = report["model"]["ADS9324"]
             self.assertIn("not guaranteed", model["noise_assumption"])
             self.assertEqual(model["sar_bits"], 16)
@@ -52,8 +48,13 @@ class ADS9324ComparisonTests(unittest.TestCase):
                 "table_24bit_output_assumption",
             })
             for scenario in scenarios.values():
-                self.assertEqual(set(scenario["modeled_output_noise_by_bits_vrms"]), {"16", "24"})
-            self.assertTrue(any("fractional-word alignment" in item for item in report["limitations"]))
+                self.assertEqual(
+                    set(scenario["modeled_output_noise_by_bits_vrms"]), {"16", "24"}
+                )
+            self.assertTrue(any(
+                "fractional-word alignment" in item for item in report["limitations"]
+            ))
+
 
 
 
