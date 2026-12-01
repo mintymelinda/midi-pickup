@@ -534,10 +534,11 @@ def run_study(report_path: Path) -> dict:
             "max_fret_semitones": MAX_FRET_SEMITONES,
         },
         "acceptance_targets": {
-            "note_on_precision_min": 0.99,
-            "note_on_recall_min": 0.99,
+            "provisional_note_on_precision_min": 0.99,
+            "provisional_note_on_recall_min": 0.99,
             "provisional_note_on_p95_latency_ms_max": 15.0,
             "confirmed_note_on_pitch_refinement_window_ms_max": 64.0,
+            "confirmed_pitch_error_abs_p95_cents_max": 50.0,
             "note_off_precision_min": 0.99,
             "note_off_recall_min": 0.99,
             "note_off_p95_latency_ms_max": 50.0,
