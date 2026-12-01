@@ -38,6 +38,9 @@ jobs:
             --workdir /workspace/hardware/kicad \
             kicad/kicad:9.0 -eu -c '
               kicad-cli version
+              python3 generate_rev_a_breakaway_panel.py
+              test -s rev-a.kicad_pcb
+              test -s rev-a-breakaway-panel.json
               kicad-cli sch erc --format json --severity-all \
                 --output /workspace/artifacts/kicad/controller-erc.json \
                 rev-a-controller.kicad_sch
@@ -56,6 +59,17 @@ jobs:
               kicad-cli pcb drc --format json --severity-all \
                 --output /workspace/artifacts/kicad/ads9308-study-drc.json \
                 ads9308v8i-sensor-acquisition-study.kicad_pcb
+              kicad-cli pcb drc --format json --severity-all \
+                --output /workspace/artifacts/kicad/rev-a-breakaway-panel-drc.json \
+                rev-a.kicad_pcb
+              kicad-cli pcb render \
+                --output /workspace/artifacts/kicad/rev-a-breakaway-panel-top.png \
+                --width 2400 --height 1600 --side top --quality high \
+                --preset follow_pcb_editor --background opaque rev-a.kicad_pcb
+              kicad-cli pcb render \
+                --output /workspace/artifacts/kicad/rev-a-breakaway-panel-bottom.png \
+                --width 2400 --height 1600 --side bottom --quality high \
+                --preset follow_pcb_editor --background opaque rev-a.kicad_pcb
               kicad-cli sch export netlist --format kicadxml \
                 --output /workspace/artifacts/kicad/controller-netlist.xml \
                 rev-a-controller.kicad_sch
@@ -66,6 +80,9 @@ jobs:
           test -s artifacts/kicad/controller-drc.json
           test -s artifacts/kicad/sensor-strip-drc.json
           test -s artifacts/kicad/ads9308-study-drc.json
+          test -s artifacts/kicad/rev-a-breakaway-panel-drc.json
+          test -s artifacts/kicad/rev-a-breakaway-panel-top.png
+          test -s artifacts/kicad/rev-a-breakaway-panel-bottom.png
           test -s artifacts/kicad/controller-netlist.xml
 
       - name: Run CAD architecture invariants
