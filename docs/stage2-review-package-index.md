@@ -1,0 +1,40 @@
+# Stage 2 Plant and Hall Observation — Review Package
+
+**Package:** `stage2-plant-observation-review-package.zip`  
+**Model status:** Deterministic plant/sensor-observation baseline; physical calibration remains open.  
+**Hardware status:** Builds on the merged Stage 1 logical interface. No hardware revision is released.
+
+## Recommended reading order
+
+1. **`README-FIRST.md`** — package scope, review order, key findings and known limits.
+2. **`docs/stage2-plant-observation-model.md`** — complete model design, datasheet values, assumptions and Stage 2 remaining gates.
+3. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity and deterministic capture diagnostics.
+4. **`interface/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
+5. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
+6. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
+7. **`source/stage2_model.py`**, **`source/test_stage2_model.py`** and **`source/stage2_model_study.py`** — executable model, tests and report runner.
+8. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
+
+## What the model now covers
+
+- Seven independent plucked-string scenarios with pluck position, attack, modal decay, mute and re-articulation.
+- Optional damped sympathetic resonator components.
+- Nine independent Hall observations with a tunable 9×7 spatial response matrix.
+- DRV5055A2/A3/A4 5 V candidate parameters from TI Rev C.
+- Per-channel quiescent offset, sensitivity, bandwidth, additional delay and noise stress variation.
+- Static and time-varying field bias, sensor field-range/output-rail checks, and the Stage 1 AFE/ADS9324 candidate signal path.
+- A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
+
+## Key review cautions
+
+The Gaussian spatial model is a proxy, not a magnetostatic field solution. Pluck amplitudes in mT are synthetic inputs, not calibrated displacement-to-field measurements. The 100 Ω Hall output resistance remains an unsupported assumption. Bandwidth/delay/noise channel variation ranges are stress assumptions, not production distributions. The DRV5055 current table/typical graph discrepancy is carried through as an unresolved power-budget conflict.
+
+The package is calculated and synthetic-model evidence only. It contains no measured field map, SPICE vendor macromodel, schematic ERC, PCB, firmware timing result or bench measurement.
+
+## Reproduction
+
+```sh
+python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
+python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
+python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
+```
