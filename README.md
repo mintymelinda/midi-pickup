@@ -3,7 +3,7 @@
 **Status:** Rev A nine-sensor Hall topology and three-source AIN7 schematic are captured; PCB placement studies remain unrouted, and analog/physical validation remains in progress.  
 **Target:** Seven-string polyphonic guitar-to-USB-MIDI instrument with independent pitch bend per string.
 
-**Engineering roadmap:** [Hardware development and validation roadmap](docs/hardware-development-roadmap.md) defines the staged CAD, simulation, firmware, signal-processing, mechanical, and manufacturing work, including what automated results do—and do not—prove.
+**Active Rev A hardware CAD roadmap:** [Rev A integrated master assembly roadmap](docs/rev-a-integrated-master-assembly-roadmap.md) defines the one-schematic, one-PCB-file, fully routed and populated breakaway master assembly. The [system-level hardware development roadmap](docs/hardware-development-roadmap.md) continues to govern firmware, signal-processing, simulation, and validation work.
 
 ## 1. Product requirements
 
