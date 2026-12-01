@@ -28,6 +28,7 @@ OVERSAMPLING_RATIO = 16
 OUTPUT_RATE_HZ = 32_000
 CHANNEL_COUNT = 16
 OUTPUT_BITS_PER_CHANNEL = 24
+STATUS_BITS_BUDGET = 128  # Conservative 8 status bits/channel while TI's exact appended status width is verified.
 SPI_CLOCK_CANDIDATES_HZ = (16_000_000, 25_000_000, 40_000_000, 80_000_000)
 HALL_SENSITIVITY_MV_PER_MT_AT_3V3 = 30.0
 HALL_NOISE_MV_PP_AT_3V3 = 6.0
@@ -62,12 +63,22 @@ def payload_bps() -> int:
     return frame_bits() * OUTPUT_RATE_HZ
 
 
-def spi_occupancy(clock_hz: float, rate_hz: float = OUTPUT_RATE_HZ) -> float:
-    return frame_bits() * rate_hz / clock_hz
+def conservative_frame_bits() -> int:
+    return frame_bits() + STATUS_BITS_BUDGET
 
 
-def spi_wire_time_s(clock_hz: float) -> float:
-    return frame_bits() / clock_hz
+def conservative_frame_bps() -> int:
+    return conservative_frame_bits() * OUTPUT_RATE_HZ
+
+
+def spi_occupancy(clock_hz: float, rate_hz: float = OUTPUT_RATE_HZ, include_status_budget: bool = True) -> float:
+    bits = conservative_frame_bits() if include_status_budget else frame_bits()
+    return bits * rate_hz / clock_hz
+
+
+def spi_wire_time_s(clock_hz: float, include_status_budget: bool = True) -> float:
+    bits = conservative_frame_bits() if include_status_budget else frame_bits()
+    return bits / clock_hz
 
 
 def averaging_group_delay_s(convst_hz: float = CONVST_HZ, osr: int = OVERSAMPLING_RATIO) -> float:
