@@ -77,7 +77,7 @@ def sequence_specs() -> list[dict]:
     ]
 
 
-def generate_sequence(spec: dict) -> tuple[np.ndarray, dict]:
+def generate_sequence(spec: dict, apply_adc: bool = True) -> tuple[np.ndarray, dict]:
     t = np.arange(SAMPLE_COUNT, dtype=np.float64) / SAMPLE_RATE
     signals = np.zeros((SAMPLE_COUNT, 7), dtype=np.float64)
     truth = [[] for _ in range(7)]
@@ -116,7 +116,7 @@ def generate_sequence(spec: dict) -> tuple[np.ndarray, dict]:
             if channel < 6:
                 signals[:, channel] += float(spec["crosstalk"]) * original[:, channel + 1]
 
-    filtered = apply_front_end_and_adc(signals)
+    filtered = apply_front_end_and_adc(signals) if apply_adc else signals.astype(np.float32)
     metadata = {
         "id": spec["id"],
         "duration_s": DURATION_S,
