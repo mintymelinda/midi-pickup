@@ -155,6 +155,8 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         active = False
         below = 0
         frames = []
+        note_on_detections = []
+        note_off_detections = []
         for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
             available = end / SAMPLE_RATE + GROUP_DELAY_S
             start_candidate = max(0, end - int(SAMPLE_RATE * 0.064))
@@ -185,6 +187,13 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     })
                     if evidence["valid"]:
                         active = True
+                        note_on_detections.append({
+                            "available_time_s": available,
+                            "pitch_hz": evidence["estimate_hz"],
+                            "window_ms": window_ms,
+                            "harmonic_score": evidence["harmonic_score"],
+                            "periodicity": evidence["periodicity"],
+                        })
                         break
             elif active:
                 frames.append({
@@ -198,6 +207,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 })
                 if below >= RELEASE_CONFIRM_FRAMES:
                     active = False
+                    note_off_detections.append({"available_time_s": available})
                     below = 0
 
             if active and not was_active:
