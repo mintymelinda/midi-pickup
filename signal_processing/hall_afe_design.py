@@ -117,6 +117,11 @@ class ADS9324Candidate:
     analog_supply_v: float = 5.0
     core_supply_v: float = 1.8
     io_supply_v: float = 3.3
+    # TI SBASB22: 16-bit SAR result is serialized in a 24-bit packet when
+    # oversampling is disabled; four-lane output uses D7:D4.
+    output_packet_bits: int = 24
+    output_data_lanes: int = 4
+    maximum_sclk_hz: int = 60_000_000
 
     def __post_init__(self) -> None:
         if self.channels < 1 or self.resolution_bits < 2:
@@ -246,6 +251,29 @@ class HallAFEArchitecture:
     @property
     def nyquist_hz(self) -> float:
         return self.sample_rate_hz / 2.0
+
+    @property
+    def adc_serial_frame_bits_per_conversion(self) -> int:
+        """Full 16-channel serial packet width, including the 24-bit container."""
+        return self.adc.channels * self.adc.output_packet_bits
+
+    @property
+    def adc_serial_sclk_cycles_per_conversion(self) -> int:
+        if self.adc_serial_frame_bits_per_conversion % self.adc.output_data_lanes:
+            raise ValueError("serial frame width is not divisible by data-lane count")
+        return self.adc_serial_frame_bits_per_conversion // self.adc.output_data_lanes
+
+    @property
+    def adc_serial_wire_data_rate_bps(self) -> int:
+        return self.adc_serial_frame_bits_per_conversion * self.sample_rate_hz
+
+    @property
+    def four_lane_sclk_data_only_lower_bound_hz(self) -> float:
+        return self.adc_serial_sclk_cycles_per_conversion * self.sample_rate_hz
+
+    @property
+    def adc_serial_transfer_time_at_max_sclk_s(self) -> float:
+        return self.adc_serial_sclk_cycles_per_conversion / self.adc.maximum_sclk_hz
 
     @property
     def raw_data_rate_bps(self) -> int:
@@ -439,9 +467,19 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
         "sampling_and_transport": {
             "sample_rate_hz": design.sample_rate_hz,
             "nyquist_hz": design.nyquist_hz,
-            "active_channel_raw_data_rate_bps": raw,
-            "all_16_channel_raw_data_rate_bps": full,
-            "all_16_channels_four_lane_raw_rate_bps_per_lane": full / 4.0,
+            "active_channel_16bit_conversion_payload_rate_bps": raw,
+            "all_16_channel_16bit_conversion_payload_rate_bps": full,
+            "conversion_payload_rates_exclude_24bit_serial_packet_padding": True,
+            "serial_packet_bits_per_channel": design.adc.output_packet_bits,
+            "serialized_bits_per_conversion_frame": design.adc_serial_frame_bits_per_conversion,
+            "data_lane_count": design.adc.output_data_lanes,
+            "data_lanes": ["D7", "D6", "D5", "D4"],
+            "sclk_cycles_per_conversion_frame": design.adc_serial_sclk_cycles_per_conversion,
+            "serial_wire_data_rate_bps": design.adc_serial_wire_data_rate_bps,
+            "four_lane_sclk_data_only_lower_bound_hz": design.four_lane_sclk_data_only_lower_bound_hz,
+            "sclk_max_hz": design.adc.maximum_sclk_hz,
+            "serial_read_time_at_max_sclk_us": design.adc_serial_transfer_time_at_max_sclk_s * 1e6,
+            "serial_framing_source": "TI ADS9324 SBASB22 Section 7.3.14: 16-bit results are MSB-first in 24-bit packets; four-lane mode uses D7:D4",
             "transport_rates_exclude_protocol_overhead": True,
         },
         "dc_and_headroom": bounds,
