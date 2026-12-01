@@ -21,6 +21,16 @@ class NoteValidatorTests(unittest.TestCase):
             self.assertGreater(high, low)
         self.assertLess(channel_pitch_range(0)[1], channel_pitch_range(1)[0] * 4)
 
+    def test_low_b_harmonic_only_candidate_is_early_and_pitch_plausible(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
+        samples, metadata = generate_sequence(spec)
+        channel = _evaluate_fixture(samples, metadata)["channels"][0]
+        provisional = channel["provisional_note_on"]
+        self.assertEqual(provisional["true_positives"], 1)
+        event = channel["events"][0]
+        self.assertLessEqual(event["provisional_onset_delay_ms"], 15.0)
+        self.assertTrue(abs(event["provisional_pitch_error_cents"]) <= 50.0)
+
     def test_clean_low_b_has_early_harmonic_and_periodicity_evidence(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
         samples, _ = generate_sequence(spec)
@@ -32,6 +42,12 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertGreaterEqual(result["periodicity"], 0.35)
         self.assertGreaterEqual(result["harmonic_score"], 0.008)
         self.assertTrue(result["valid"])
+
+    def test_one_ms_pick_transient_does_not_emit_provisional_note_on(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "isolated_pick_transient")
+        samples, metadata = generate_sequence(spec)
+        channel = _evaluate_fixture(samples, metadata)["channels"][0]
+        self.assertEqual(channel["provisional_note_on"]["false_positives"], 0)
 
     def test_one_ms_pick_transient_does_not_pass_note_validator(self):
         spec = next(item for item in sequence_specs() if item["id"] == "isolated_pick_transient")
