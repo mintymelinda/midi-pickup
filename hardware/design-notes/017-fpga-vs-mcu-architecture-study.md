@@ -467,7 +467,7 @@ TI's ADS9324 datasheet (SBASB22, December 2025) specifies:
 
 - A 16-bit simultaneous SAR conversion at up to 1 MSPS per channel.
 - A block-average filter with OSR=32 and a maximum output rate of 31.25 kSPS.
-- Typical SNR of 96.7 dB at OSR=32 in the ±5 V range (Table 7-8).
+- Typical SNR of 87.5 dB without averaging and 96.7 dB at OSR=32 in the ±5 V range (Table 7-8). The table does not state the selected DOUT_LENGTH; the noise fit below assumes the 24-bit output mode and leaves this as a datasheet/EVM confirmation item.
 - A selectable 16-bit or 24-bit ADC data output length (GEN_CFG3.DOUT_LENGTH). With oversampling disabled, the 16-bit conversion result occupies the most-significant 16 bits of the 24-bit data packet and the low eight bits are zero.
 - A typical 6.2 µs phase delay for the low-bandwidth analog input filter.
 
@@ -480,7 +480,7 @@ The model now performs the following operations for ADS9324:
 1. Apply the existing Rev A high-pass / external low-pass network and the first-order 25.5 kHz internal analog LPF approximation to the shared 32 kS/s band-limited source.
 2. Interpolate that source onto a 1 MSPS conversion-time grid. This supplies sample values for the SAR model but does not create physical source bandwidth above the original 16 kHz Nyquist limit.
 3. Convert each sample to a saturating signed 16-bit two's-complement SAR code using nearest-even rounding as an explicit quantizer tie convention.
-4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. This is a compact fitted decomposition, not a claim about TI's internal noise mechanisms or a guaranteed device-noise model.
+4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. This is a compact fitted decomposition, not a claim about TI's internal noise mechanisms or a guaranteed device-noise model. Because Table 7-8 does not identify DOUT_LENGTH, the fit assumes the 24-bit output mode. In 16-bit output mode, the model adds the final 16-bit rounding quantization; its calculated total is approximately 67.9 µV RMS versus 51.7 µV RMS for 24-bit output. This difference is a model calculation, not a measured result.
 5. Sum each non-overlapping group of 32 integer conversion codes and encode both supported data-length choices:
    - **16-bit output:** round the averaged SAR code back to an integer, discarding fractional-average bits.
    - **24-bit output:** preserve the five fractional SAR-code bits available from a 32-sample average. The model scales the 32-code sum by eight (sum(codes) × 8) into the signed 24-bit word. This yields a 21-bit effective averaged code representation, not a 24-bit SAR converter.
@@ -501,9 +501,35 @@ CI now runs three paired paths over the same fixtures:
 
 The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixture/candidate rows. Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, rounding ties, invalid partial blocks, and consistency of the calibrated noise budget.
 
+### Results from the passing ADS9324 comparison artifact
+
+The CI artifact completed with 30 pitch fixture/candidate rows and 15 temporal fixture/candidate rows. The three paths were ADS131M08, ADS9324 16-bit output, and ADS9324 24-bit output.
+
+| Stable pitch metric | ADS131M08 | ADS9324 16-bit output | ADS9324 24-bit output |
+|---|---:|---:|---:|
+| YIN median of fixture median absolute errors | 1.482 cents | 1.480 cents | 1.480 cents |
+| YIN worst fixture p95 | 6.621 cents | 6.623 cents | 6.624 cents |
+| YIN octave errors | 0 / 48 | 0 / 48 | 0 / 48 |
+| Harmonic-summation median of fixture medians | 17.748 cents | 11.506 cents | 11.505 cents |
+| Harmonic-summation worst fixture p95 | 20.085 cents | 26.749 cents | 26.749 cents |
+| Harmonic-summation octave errors | 0 / 48 | 0 / 48 | 0 / 48 |
+
+The 16-bit and 24-bit ADS9324 output modes are effectively tied on this corpus. Retaining fractional SAR-code bits does not materially improve the current pitch metrics at the modeled noise level. YIN remains effectively tied with ADS131M08. Harmonic summation has a lower median error on ADS9324 but a worse worst-fixture tail, so it does not provide a consistent candidate advantage.
+
+| Causal temporal scenario | Metric | ADS131M08 | ADS9324 (both output modes) |
+|---|---|---:|---:|
+| Open low B | Median onset / release delay | 12.047 / 60.047 ms | 12.022 / 60.022 ms |
+| Open low B | Missed / false active frames | 1.33% / 6.25% | 1.33% / 6.25% |
+| Low B → E2 transition | False-active frame rate | 19.70% | 19.70% |
+| Seven-string chord | Missed / false active frames | 1.87% / 7.86% | 1.87% / 7.86% |
+| Adjacent-channel crosstalk | Missed / false active frames | 1.87% / 7.50% | 1.87% / 7.50% |
+| Noise-only negative control | False-active frame rate | 0% | 0% |
+
+The modeled ADS9324 decisions are about 0.025 ms earlier than ADS131M08 after accounting for the ADS9324's 21.7 µs modeled total filter delay. This is not a material system-latency improvement; the common 8 ms hop and confirmation logic dominate. The detector's transition false-active limitation remains unchanged.
+
 ### Evidence boundary
 
-This remains a synthetic comparative model. The ADS9324 noise model is fitted to TI's typical OSR1 and OSR32 SNR table points at ±5 V; it does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
+This remains a synthetic comparative model. The ADS9324 noise model is fitted to TI's typical OSR1 and OSR32 SNR table points at ±5 V, assuming the table's measurement used 24-bit output mode; TI does not specify DOUT_LENGTH in Table 7-8. It does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The current synthetic input is 1.2 V peak, only 24% of the ±5 V range; the ±2.5 V range may use the available range better, but the same OSR32 SNR table is not published for that range. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
 
 The source fixtures remain band-limited at 32 kS/s, and the internal analog filter remains first-order approximated. The ADS9324's 1 MΩ input loading is studied separately in the ngspice network model and is not folded into this waveform comparison. No ADS9324 EVM capture, physical conversion, Teensy serial transport, DMA timing, or target CPU measurement is claimed.
 
