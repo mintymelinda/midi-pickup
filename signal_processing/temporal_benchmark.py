@@ -52,7 +52,17 @@ def sequence_specs() -> list[dict]:
         },
         {
             "id": "low_b_to_e2_transition",
-            "events": [_event(0, 0.16, 0.62), _event(0, 0.72, 1.22, label="transition")],
+            "events": [_event(0, 0.16, 0.62, label="low_b"),
+                       _event(1, 0.72, 1.22, label="e2")],
+            "noise_rms": 0.002,
+            # Controlled adjacent-channel leakage, matching the separate
+            # crosstalk fixture's deliberately synthetic 7.5% scenario.
+            "crosstalk": 0.075,
+        },
+        {
+            "id": "same_channel_rearticulation",
+            "events": [_event(0, 0.16, 0.62, label="low_b_first"),
+                       _event(0, 0.72, 1.22, label="low_b_second")],
             "noise_rms": 0.002,
             "crosstalk": 0.0,
         },
@@ -176,7 +186,10 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
             # window is intentionally longer and must not smear release timing.
             gate_samples = frame[-HOP_SIZE:]
             rms = float(np.sqrt(np.mean(np.square(gate_samples, dtype=np.float64))))
+            was_active = active
             active, above_count, below_count = _activity_state(rms, active, above_count, below_count)
+            rising_edge = active and not was_active
+            falling_edge = was_active and not active
             center_input_time = ((end - (WINDOW_SIZE + 1) / 2.0) / SAMPLE_RATE) - GROUP_DELAY_S
             available_time = end / SAMPLE_RATE + GROUP_DELAY_S
             expected_pitch = _ground_truth_at(events, center_input_time)
@@ -186,8 +199,13 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
                 "available_time_s": available_time,
                 "center_input_time_s": center_input_time,
                 "rms": rms,
+                "above_threshold_frames": above_count,
+                "below_threshold_frames": below_count,
                 "detected_active": active,
+                "detected_rising_edge": rising_edge,
+                "detected_falling_edge": falling_edge,
                 "expected_active": expected_activity is not None,
+                "expected_event_label": expected_activity["label"] if expected_activity else None,
                 "expected_f0_hz": expected_pitch["f0_hz"] if expected_pitch else None,
                 "trackers": {},
             }
@@ -209,13 +227,52 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
         active_frames = [row for row in frames if row["detected_active"]]
         onset_delays = []
         release_delays = []
-        for event in events:
-            onset = next((row for row in frames if row["detected_active"] and row["available_time_s"] >= event["start_s"]), None)
-            release = next((row for row in frames if not row["detected_active"] and row["available_time_s"] >= event["end_s"]), None)
-            if onset:
-                onset_delays.append((onset["available_time_s"] - event["start_s"]) * 1000.0)
-            if release:
-                release_delays.append((release["available_time_s"] - event["end_s"]) * 1000.0)
+        event_diagnostics = []
+        ordered_events = sorted(events, key=lambda event: event["start_s"])
+        for event_index, event in enumerate(ordered_events):
+            # Match each event only inside its own onset interval. This prevents
+            # a later note's rising edge from falsely satisfying a missed
+            # earlier onset, and exposes notes merged by a continuously-open gate.
+            next_start = (
+                ordered_events[event_index + 1]["start_s"]
+                if event_index + 1 < len(ordered_events) else float("inf")
+            )
+            onset = next((
+                row for row in frames
+                if row["detected_rising_edge"]
+                and event["start_s"] <= row["available_time_s"] < next_start
+            ), None)
+            release = next((
+                row for row in frames
+                if row["detected_falling_edge"]
+                and event["end_s"] <= row["available_time_s"] < next_start
+            ), None)
+            onset_delay = (
+                (onset["available_time_s"] - event["start_s"]) * 1000.0
+                if onset else None
+            )
+            release_delay = (
+                (release["available_time_s"] - event["end_s"]) * 1000.0
+                if release else None
+            )
+            if onset_delay is not None:
+                onset_delays.append(onset_delay)
+            if release_delay is not None:
+                release_delays.append(release_delay)
+            event_diagnostics.append({
+                "label": event["label"],
+                "start_s": event["start_s"],
+                "end_s": event["end_s"],
+                "f0_hz": event["f0_hz"],
+                "onset_detected": onset is not None,
+                "onset_delay_ms": onset_delay,
+                "release_detected": release is not None,
+                "release_delay_ms": release_delay,
+            })
+        false_onset_edges = [
+            row for row in frames
+            if row["detected_rising_edge"] and not row["expected_active"]
+        ]
 
         tracker_summary = {}
         for name in ("yin_fft", "harmonic_summation"):
@@ -236,10 +293,19 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
             "channel": channel,
             "channel_name": STRINGS[channel]["name"],
             "events": events,
+            "event_diagnostics": event_diagnostics,
             "expected_active_frames": expected_active_frames,
             "detected_active_frames": len(active_frames),
             "missed_active_frame_rate": missed_frames / expected_active_frames if expected_active_frames else None,
             "false_active_frame_rate": false_positive_frames / len(false) if false else None,
+            "detected_onset_events": len(onset_delays),
+            "missed_onset_events": len(events) - len(onset_delays),
+            "false_onset_edges": len(false_onset_edges),
+            "false_onset_edge_times_s": [row["available_time_s"] for row in false_onset_edges],
+            "onset_event_detection_rate": len(onset_delays) / len(events) if events else None,
+            "detected_release_events": len(release_delays),
+            "missed_release_events": len(events) - len(release_delays),
+            "release_event_detection_rate": len(release_delays) / len(events) if events else None,
             "median_onset_detection_delay_ms": float(np.median(onset_delays)) if onset_delays else None,
             "median_release_detection_delay_ms": float(np.median(release_delays)) if release_delays else None,
             "trackers": tracker_summary,
@@ -272,7 +338,7 @@ def run_temporal_benchmark(output_dir: Path, report_path: Path) -> dict:
         "fixtures": reports,
         "limitations": [
             "The RMS gate and hysteresis are baseline logic, not a tuned production detector.",
-            "Frame-level false and missed rates are not event-level precision/recall.",
+            "Frame-level false and missed rates are distinct from event-level onset/release detection rates.",
             "Pitch scores are only computed when the channel's window-center ground truth contains an active note; transition-contaminated frames are excluded from pitch-error summaries.",
             "Host processing times are not Teensy 4.1 timing measurements.",
             "Synthetic fixtures do not model the DRV5055A2 magnetic transfer function, string mechanics, ADC noise, or a real instrument.",

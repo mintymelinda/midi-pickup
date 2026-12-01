@@ -201,6 +201,7 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
             if src < end:
                 frame[src - start:] = samples[src:end, channel]
             rms = float(np.sqrt(np.mean(np.square(frame[-hop:].astype(np.float64)))))
+            was_active = active
             if rms >= ENERGY_THRESHOLD:
                 above += 1
                 below = 0
@@ -211,6 +212,8 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
                 above = 0
                 if active and below >= RELEASE_CONFIRM_FRAMES:
                     active = False
+            rising_edge = active and not was_active
+            falling_edge = was_active and not active
             center_time = ((end - (window + 1) / 2.0) / rate) - delay
             available = end / rate + delay
             truth_pitch = _truth_at(events, center_time)
@@ -224,20 +227,33 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
                         "error_cents": _score_error_cents(estimate, truth_pitch["f0_hz"]),
                     }
             frames.append({"available_time_s": available, "active": active,
+                           "rising_edge": rising_edge, "falling_edge": falling_edge,
                            "expected_active": truth_activity is not None,
                            "pitch_truth": truth_pitch is not None, "trackers": trackers})
         scored = [f for f in frames if f["expected_active"]]
         false = [f for f in frames if not f["expected_active"]]
         onset_delays, release_delays = [], []
-        for event in events:
-            detected_onset = next((f for f in frames if f["active"] and
-                                   f["available_time_s"] >= event["start_s"]), None)
-            detected_release = next((f for f in frames if not f["active"] and
-                                     f["available_time_s"] >= event["end_s"]), None)
+        ordered_events = sorted(events, key=lambda event: event["start_s"])
+        for event_index, event in enumerate(ordered_events):
+            next_start = (
+                ordered_events[event_index + 1]["start_s"]
+                if event_index + 1 < len(ordered_events) else float("inf")
+            )
+            detected_onset = next((
+                f for f in frames if f["rising_edge"]
+                and event["start_s"] <= f["available_time_s"] < next_start
+            ), None)
+            detected_release = next((
+                f for f in frames if f["falling_edge"]
+                and event["end_s"] <= f["available_time_s"] < next_start
+            ), None)
             if detected_onset:
                 onset_delays.append((detected_onset["available_time_s"] - event["start_s"]) * 1000)
             if detected_release:
                 release_delays.append((detected_release["available_time_s"] - event["end_s"]) * 1000)
+        false_onset_edges = [
+            f for f in frames if f["rising_edge"] and not f["expected_active"]
+        ]
         pitch = {}
         for name in ("yin_fft", "harmonic_summation"):
             errors = [abs(f["trackers"][name]["error_cents"]) for f in frames
@@ -251,6 +267,11 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
             "missed_active_frame_rate": (sum(not f["active"] for f in scored) / expected_count
                                          if expected_count else None),
             "false_active_frame_rate": (sum(f["active"] for f in false) / len(false) if false else None),
+            "detected_onset_events": len(onset_delays),
+            "missed_onset_events": len(events) - len(onset_delays),
+            "false_onset_edges": len(false_onset_edges),
+            "detected_release_events": len(release_delays),
+            "missed_release_events": len(events) - len(release_delays),
             "median_onset_delay_ms": float(np.median(onset_delays)) if onset_delays else None,
             "median_release_delay_ms": float(np.median(release_delays)) if release_delays else None,
             "pitch": pitch,
@@ -335,7 +356,8 @@ def run(output: Path) -> dict:
         "The RMS gate is unchanged baseline logic, not a production-tuned onset detector.",
         "Host execution time is not a Teensy measurement; ADC serial transport, firmware scheduling, and MIDI output are excluded.",
     ]
-    results["status"] = "passed" if len(results["fixtures"]) == 50 and len(results["temporal"]) == 25 else "failed"
+    expected_temporal_runs = len(sequence_specs()) * 5  # ADS131M08 plus four ADS9324 model scenarios
+    results["status"] = "passed" if len(results["fixtures"]) == 50 and len(results["temporal"]) == expected_temporal_runs else "failed"
     (output / "ads9324-comparison.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return results
 
