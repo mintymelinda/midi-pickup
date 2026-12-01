@@ -1,7 +1,6 @@
 # Synthetic Circuit and Oscillator Validation Roadmap
 
 **Status:** Active source-of-truth roadmap.  
-**Checklist status convention:** When a roadmap feature's tests pass on an open PR, mark its checked item **(pending approval)**. After that PR is merged, remove the pending-approval label and mark the item **(completed)**. An unchecked item remains unfinished; a checked item awaiting approval is implemented and test-passing but not yet merged.  
 **Scope:** Schematic-level circuit definition, deterministic synthetic signal modelling, numerical analysis, and SPICE/schematic validation only.  
 **Explicit exclusions:** footprints, package selection for layout, PCB outlines, placement, routing, panelization, mechanical assemblies, fabrication, and physical hardware implementation.
 
@@ -85,23 +84,22 @@ Deliverables:
 
 - [x] Stateful harmonic oscillator generator with phase-continuous chunking, modal amplitudes/phases, damping, frequency ramps and vibrato. (completed)
 - [x] Nine-sensor / seven-string mixing baseline with explicit, configurable adjacent coupling. (completed)
-- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map. (pending approval)
-- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets. (pending approval)
-- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation. (pending approval)
-- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios. (pending approval)
+- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map. (completed)
+- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets. (completed)
+- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation. (completed)
+- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios. (completed)
 - [x] Parameterized analog high-pass/low-pass/gain approximation remains available as a simple plant model. (completed)
 - [x] Ideal signed ADC quantizer with range/clipping diagnostics. (completed)
 - [x] Add an ADS9324 16-channel single-ended ADC candidate model, sensor-rail monitor channel and data-rate accounting. (completed)
-- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations. (pending approval)
-- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports. (pending approval)
+- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations. (completed)
+- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports. (completed)
 - [ ] Replace the assumed 100 Ω Hall output resistance with sourced vendor data or measurement; the 0–300 Ω sweep is sensitivity analysis, not a sourced range.
 - [ ] Replace Gaussian spatial response and string-field amplitude assumptions with magnetostatic FEA or measured 9×7 field/sensitivity maps based on actual magnet, string, sensor orientation and air gap.
 - [ ] Replace assumed bandwidth, phase and noise variation ranges with measured or sourced device-to-device/temperature limits.
-- [ ] Add complete magnetic bias, magnet temperature compensation and string-to-field amplitude calibration.
+- [x] Add a first-order DRV5055A magnet-temperature compensation model with independent sensor/magnet temperatures, TI typical NdFeB/ferrite coefficients, and the ±1% × VCC quiescent-drift corner. (pending approval)
+- [ ] Establish the actual magnetic bias and string-displacement-to-field calibration from the selected magnet/string geometry or physical field measurements.
 - [ ] Replace first-order sensor/ADC filter approximations with validated vendor transfer data or measurements, and expand resistor, reference and interference noise models.
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
-
-**Stage 2 implementation status:** The string-event, channel-variation, spatial-proxy and A2/A3/A4 comparison models are implemented and tested in [`stage2_model.py`](../signal_processing/stage2_model.py), with the new deliverables marked **(pending approval)** until [PR #81](https://github.com/mintymelinda/midi-pickup/pull/81) is merged. The repeatable report and one-ZIP review package are generated by [`stage2_model_study.py`](../signal_processing/stage2_model_study.py) and [`build_stage2_review_package.py`](../signal_processing/build_stage2_review_package.py). This closes the initial model-construction increment, **not** the physical observability exit gate.
 
 **Exit:** Every implemented parameter is named, configurable, deterministic and labelled as datasheet, calculated or assumed. The Stage 2 exit gate remains open until the field map, source impedance, magnetic bias, field amplitude and channel/temperature variation assumptions have evidence from sourced data, FEA or measurements.
 

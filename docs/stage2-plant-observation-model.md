@@ -135,9 +135,41 @@ Each of nine channels can vary independently:
 
 The generated variation set is deterministic for a given seed. Uniform sampling inside a min/max interval is a **corner-stress generator**, not a statistical manufacturing distribution, yield forecast or claim that the parameters are uniformly distributed.
 
-The datasheet also specifies quiescent voltage drift over temperature and magnet temperature compensation behaviour. Stage 2 records those values but does not yet implement a complete coupled magnet-temperature/sensor-temperature model. That needs a defined magnet material, thermal range and temperature coefficient before it can be meaningful.
+## 6. Magnet and sensor temperature response
 
-## 6. Stage 1 signal path in sampled time
+The Stage 2 model now treats the sensor temperature and permanent-magnet temperature as separate inputs. This avoids incorrectly assuming that the Hall die and magnet are always at the same temperature.
+
+TI DRV5055 Rev C gives the following values:
+
+| Parameter | Value | Provenance |
+|---|---:|---|
+| DRV5055A sensitivity temperature compensation | 0.04–0.20 %/°C; 0.12 %/°C typical | Datasheet min/typ/max |
+| DRV5055Z sensitivity temperature compensation | 0 %/°C | Datasheet |
+| NdFeB residual-induction temperature coefficient | −0.12 %/°C typical | TI application guidance |
+| Ferrite residual-induction temperature coefficient | −0.20 %/°C typical | TI application guidance |
+| Quiescent voltage temperature drift | ±1% × VCC over −40 to 125 °C versus 25 °C | Datasheet typical |
+| DRV5055 operating temperature | −40 to 125 °C | Recommended operating conditions |
+
+TI explains that the A variants raise their sensitivity with temperature to compensate for magnets weakening as temperature increases. Their sensitivity at 125 °C is typically 12% higher than at 25 °C. This compensation is designed to directly compensate average NdFeB magnet drift and partially compensate ferrite. Z variants do not apply this magnet compensation.
+
+The model uses two independent first-order factors around 25 °C:
+
+` + "```text
+sensor_factor = 1 + sensor_STC_percent_per_C * (sensor_temp_C - 25) / 100
+magnet_factor = 1 + magnet_field_TC_percent_per_C * (magnet_temp_C - 25) / 100
+combined_field_to_output = sensor_factor * magnet_factor
+```" + `
+
+The default A-variant stress uses 0.12 %/°C sensor compensation and −0.12 %/°C NdFeB field drift. At 125 °C for both sensor and magnet, the linear factors are 1.12 and 0.88, giving a combined factor of 0.9856. This is a first-order approximation, not a guaranteed residual-error specification. Ferrite uses −0.20 %/°C, so the default A-variant compensation only partially offsets its typical field drift.
+
+Quiescent drift is kept separate from the magnetic gain factors. The datasheet gives a ±1% × VCC drift over the full operating temperature range; the scenario accepts an explicit offset corner inside that envelope rather than inventing a linear slope that TI does not specify.
+
+The Stage 2 report now includes a 96-case thermal sweep: two magnet materials, three A-variant sensor-compensation coefficients (minimum/typical/maximum), and four independent sensor and magnet temperatures (−40, 25, 85 and 125 °C).
+
+**Important boundaries:** TI's magnet-material coefficients are typical application guidance, not guaranteed properties of the actual magnet. Magnet grade, geometry, thermal gradients, field operating point, ageing and hysteresis are not known. The capture's linear-field mask still uses the datasheet minimum sensing range specified at 25 °C; it is not a temperature-derated limit. The model does not infer the pickup's magnetic bias or calibrate string displacement to field. Those remain Stage 2 exit requirements.
+
+
+## 7. Stage 1 signal path in sampled time
 
 The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate path:
 
@@ -152,7 +184,7 @@ The passive ladder is converted to a discrete biquad using the bilinear transfor
 
 The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
 
-## 7. Important open electrical assumptions
+## 8. Important open electrical assumptions
 
 - The DRV5055A2/A3/A4 output resistance remains unknown. The Stage 1 nominal 100 Ω value is not a TI output-resistance specification. The generated study sweeps 0, 50, 100, 150, 200 and 300 Ω so the sensitivity of the RC path is explicit.
 - The 5 V operating-current table says 3 mA typical / 5 mA maximum per device, while the typical-current graph is approximately 6.1 mA near room temperature. For nine sensors those imply 27 mA table-typical, 45 mA table-maximum and 54.9 mA graph-typical. The regulator budget remains open pending TI clarification.
@@ -161,12 +193,13 @@ The 10 assigned ADC conversion values (nine sensors plus monitor) are returned b
 - Spatial response is not a physical field map. A measured or FEA-derived 9×7 map remains required before claiming isolation or ambient-reference performance.
 - String-motion amplitude in mT is not calibrated against displacement, pluck force or playing style.
 
-## 8. Reproduction and review
+## 9. Reproduction and review
 
 Run the Stage 2 tests and generate the deterministic report:
 
 ```sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
 python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
 python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 ```

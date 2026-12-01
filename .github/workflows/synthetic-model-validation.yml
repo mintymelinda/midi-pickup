@@ -57,6 +57,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage1_electrical_contract.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_harmonic_state_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -125,6 +126,10 @@ jobs:
           assert all(item["hall_linear_fraction"] == 1.0 for item in stage2["sensor_variants"])
           assert stage2["sensor_power_budget"]["status"].startswith("unresolved")
           assert stage2["limitations"], "Stage 2 assumptions must remain explicit"
+          assert stage2["temperature_compensation"]["case_count"] == 96
+          assert len(stage2["temperature_compensation"]["cases"]) == 96
+          assert stage2["temperature_compensation"]["quiescent_temperature_drift_voltage_limit_at_5v"] == 0.05
+          assert stage2["temperature_compensation"]["limitations"]
           assert Path("artifacts/stage2-plant-observation-review-package.zip").is_file()
           print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
