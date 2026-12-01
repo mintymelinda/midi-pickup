@@ -233,3 +233,60 @@ The windows are calculated from the simulated linear network's transfer ratio ar
 The 0.181–0.902 ms settling result is for the modeled analog network with 1 kΩ source impedance per Hall sensor and the TMUX1136 typical/maximum Ron cases. It excludes ADS131M08 sinc³ filter recovery, DRDY frame timing, software sequencing, and real switch charge injection. It must not be used directly as a firmware discard-frame count.
 
 **Disposition:** the simulation harness and arithmetic checks pass, but this is not an electrical design sign-off. Before ambient compensation is accepted, physical validation must measure the outer Hall sensors' DC output and field excursion, confirm AIN7 differential headroom, and measure the actual ambient-path transfer/settling. No PCB change is authorized by this simulation result.
+
+
+## ADS9324 single-chip 16-channel comparison (research model)
+
+The [ADS9324 runner](ads9324/run_ads9324.py) adds an input-network ngspice
+sweep and a datasheet-bounded noise/filter calculation alongside the existing
+ADS131M08 model. It evaluates the ADS9324 at 1 MSPS with a 32-sample block
+average, yielding a calculated 31.25 kSPS output cadence. The block-average
+boxcar group delay is 15.5 µs.
+
+### What the first-order comparison says
+
+TI specifies 82 dB typical SNR for the ADS9324 differential ±2.5 V range in
+low-bandwidth mode at a near-full-scale 1 kHz input and maximum throughput.
+Converted to an equivalent input noise, this is approximately 70.6 µV RMS.
+An *ideal uncorrelated-white-noise* 32-sample average would reduce that to
+approximately 12.5 µV RMS. The ADS131M08 datasheet specifies 21.31 µV RMS at
+gain 1, OSR 128 and 32 kSPS. Under that ideal averaging assumption, the
+ADS9324's estimated converter noise is lower by about 4.7 dB for the same
+1.2 V-peak comparison signal.
+
+This is promising, not a pass result. TI does not publish a guaranteed
+ADS9324 OSR=32 noise figure in the datasheet. Real ADC noise is not guaranteed
+to average as independent white noise, and the ADS9324 input range is ±2.5 V
+rather than the ADS131M08's ±1.2 V gain-1 range. The comparison therefore
+uses a common 1.2 V-peak signal assumption and keeps the range/utilization
+difference explicit.
+
+### Filter and input network
+
+The ADS9324's specified 1 MΩ input resistance is modeled as one 1 MΩ load on
+each differential input pin, rather than reusing the ADS131M08's 330 kΩ
+differential load. The external Rev A 1 µF coupling / 1 MΩ bias / 1 kΩ-per-leg
+/ 10 nF differential network is retained only as a comparison assumption.
+The ADS9324 low-bandwidth analog LPF is represented by its 25.5 kHz corner,
+and the OSR=32 block average is modeled as a 32-point boxcar. The resulting
+filter response is compared at the seven-string fundamental/harmonic
+frequencies in the JSON report.
+
+### Evidence boundary
+
+TI's product page lists an ADS9324 IBIS model, but that is a digital I/O model,
+not an analog PGA/SAR/noise macromodel. The ngspice deck therefore simulates
+only the external passive network and documented input loading. Datasheet
+SNR, analog LPF, and block-average behavior are handled by explicit
+calculations. The OSR=32 noise reduction is an ideal white-noise bound, not a
+datasheet guarantee or measured result. The model does not establish
+quantization-noise decorrelation, INL/SFDR at the actual sensor amplitude,
+channel crosstalk, temperature performance, or physical conversion behavior.
+
+**Preliminary disposition:** the ADS9324 is worth continuing to evaluate. The
+calculated OSR=32 noise bound is competitive with, and potentially cleaner
+than, the ADS131M08 32 kSPS gain-1 noise figure. The next decisive evidence is
+a validated device-noise model or evaluation-board measurement using the
+actual signal amplitude and required bandwidth, followed by the existing
+synthetic pitch/temporal corpus with converter-specific transfer functions.
+No schematic or PCB change is authorized by this simulation.
