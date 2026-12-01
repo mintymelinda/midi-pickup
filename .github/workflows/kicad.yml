@@ -92,7 +92,7 @@ jobs:
       - name: Commit generated breakaway panel to this PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
-          git add hardware/kicad/rev-a.kicad_pcb
+          git add hardware/kicad/rev-a.kicad_pcb hardware/kicad/rev-a-breakaway-panel.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
