@@ -78,6 +78,8 @@ The existing three-source AIN7 behavior (calibration, witness, ambient) must be 
 
 Use the Teensy as SPI master and keep the ADCs on the pickup-side board. A local oscillator on the acquisition board supplies the ADC MCLK; a common SYNC/RESET signal establishes the sample epoch. A shared SPI bus would nominally need SCLK, MOSI, MISO, two chip selects, two DRDY returns, and SYNC/RESET, plus power and adequate ground returns. The shared-MISO arrangement is conditional on confirming the ADS131M08 DOUT high-impedance/CS behavior and the selected multi-device mode.
 
+A 2×10 connector has enough raw contacts for eight single-ended signals plus one power rail and eleven ground/return contacts, so it is a possible direct-SPI connector form factor if the cable is short and the return assignment is verified. This is a separate acquisition-board-to-controller interface; the existing 2×10 sensor-strip connector is the analog sensor interface described in Section 3. An eight-pair differential SPI extension needs at least 16 signal contacts before power and returns, so it does not fit the same 2×10 connector with a defensible return plan.
+
 **Advantages:** few added components; no local processor; straightforward reuse of the current Teensy frame parser and host/firmware architecture.
 
 **Risks:** multiple fast single-ended signals cross the connector; connector pin budget and return paths become important; cable length and edge rate may cause ringing/crosstalk; shared-bus timing remains a constraint. This is only a candidate for a genuinely short, controlled board-to-board interconnect with a ground-reference plan and measured signal integrity. Do not assume it is suitable for an arbitrary pickup cable.
