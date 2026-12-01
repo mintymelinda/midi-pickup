@@ -21,8 +21,8 @@ NETLIST_DIR = OUT / "netlists"
 SAMPLE_RATE_HZ = 31_250.0
 INPUT_RATE_HZ = 1_000_000.0
 BLOCK_AVERAGE_OSR = 32
-ADS9324_RANGE_PEAK_V = 5.0
-ADS9324_SNR_DB = 87.0  # differential, +/-5 V, low-bandwidth, 1 kHz, -0.1 dBFS
+ADS9324_RANGE_PEAK_V = 2.5
+ADS9324_SNR_DB = 82.0  # differential, +/-2.5 V, low-bandwidth, 1 kHz, -0.1 dBFS
 ADS9324_RANGE_ALTERNATIVES = [
     {"range_peak_v": 2.5, "snr_db": 82.0},
     {"range_peak_v": 5.0, "snr_db": 87.0},
