@@ -28,7 +28,8 @@ from temporal_benchmark import (
 # A 24-semitone search span is an explicit study bound, not a confirmed fretboard
 # or mechanical limit. Keep it configurable until the target instrument is fixed.
 MAX_FRET_SEMITONES = 24.0
-CANDIDATE_RMS_THRESHOLD = 0.006
+CANDIDATE_RMS_THRESHOLD = 0.004
+PROVISIONAL_MAX_WAIT_S = 0.064
 RELEASE_RMS_FLOOR = 0.004
 RELEASE_FRACTION = 0.30
 HARMONIC_COUNT = 8
@@ -170,6 +171,10 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         frames = []
         activity_rows = []
         note_on_detections = []
+        provisional_note_on_detections = []
+        provisional_pending = False
+        provisional_start_s = None
+        below_candidate = 0
         previous_rms = 0.0
         peak_rms = 0.0
         note_off_detections = []
@@ -186,9 +191,23 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             else:
                 below = 0
             # Candidate validation is independent of the note-off state machine.
-            if not active and rms >= CANDIDATE_RMS_THRESHOLD and (
-                previous_rms <= 1e-9 or rms >= previous_rms * ONSET_RISE_RATIO
-            ):
+            if not active:
+                below_candidate = below_candidate + 1 if rms < CANDIDATE_RMS_THRESHOLD else 0
+                if provisional_pending and (
+                    available - provisional_start_s > PROVISIONAL_MAX_WAIT_S or below_candidate >= 2
+                ):
+                    provisional_pending = False
+                    provisional_start_s = None
+            candidate_trigger = (
+                not active
+                and rms >= CANDIDATE_RMS_THRESHOLD
+                and (
+                    provisional_pending
+                    or previous_rms <= 1e-9
+                    or rms >= previous_rms * ONSET_RISE_RATIO
+                )
+            )
+            if candidate_trigger:
                 active = False
                 for window_ms in WINDOW_MS:
                     count = int(SAMPLE_RATE * window_ms / 1000.0)
@@ -205,8 +224,20 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                         "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
                             if end >= 2048 else None,
                     })
+                    if evidence["harmonic_valid"] and not provisional_pending:
+                        provisional_pending = True
+                        provisional_start_s = available
+                        provisional_note_on_detections.append({
+                            "available_time_s": available,
+                            "pitch_hz": evidence["estimate_hz"],
+                            "window_ms": window_ms,
+                            "harmonic_score": evidence["harmonic_score"],
+                            "periodicity": evidence["periodicity"],
+                        })
                     if evidence["valid"]:
                         active = True
+                        provisional_pending = False
+                        provisional_start_s = None
                         peak_rms = rms
                         note_on_detections.append({
                             "available_time_s": available,
@@ -231,6 +262,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     note_off_detections.append({"available_time_s": available})
                     below = 0
                     peak_rms = 0.0
+                    provisional_pending = False
+                    provisional_start_s = None
+                    below_candidate = 0
 
             if active and not was_active:
                 # Record the exact accepted validator evidence on the rising edge.
