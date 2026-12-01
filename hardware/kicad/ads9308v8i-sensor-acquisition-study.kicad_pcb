@@ -1040,6 +1040,5 @@
 )
 (gr_rect (start 0 0) (end 95.55 20) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts") (uuid "20000000-0000-4000-8000-000000000001"))
  (gr_text "ADS9308V8I / 9-SENSOR SINGLE-ADC STUDY" (at 47.775 2) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))) (uuid "20000000-0000-4000-8000-000000000002"))
- (gr_text "STANDARD 7-STRING HUMBUCKER MOUNT / 89.5mm SCREW CENTRES" (at 47.775 17.0) (layer "Dwgs.User") (effects (font (size 0.65 0.65) (thickness 0.1))) (uuid "20000000-0000-4000-8000-000000000004"))
- (gr_text "10.2mm PITCH FIXED / BACKSIDE PLACEMENT ONLY / UNROUTED / NOT FOR FAB" (at 47.775 18.5) (layer "Dwgs.User") (effects (font (size 0.7 0.7) (thickness 0.1))) (uuid "20000000-0000-4000-8000-000000000003"))
+ (gr_text "10.2mm PITCH FIXED / 89.5mm SCREW CENTRES / PLACEMENT ONLY / UNROUTED / NOT FOR FAB" (at 47.775 19.1) (layer "Dwgs.User") (effects (font (size 0.45 0.45) (thickness 0.07))) (uuid "20000000-0000-4000-8000-000000000003"))
 )
