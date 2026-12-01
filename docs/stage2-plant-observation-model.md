@@ -166,7 +166,7 @@ Quiescent drift is kept separate from the magnetic gain factors. The datasheet g
 
 The Stage 2 report now includes a 96-case thermal sweep: two magnet materials, three A-variant sensor-compensation coefficients (minimum/typical/maximum), and four independent sensor and magnet temperatures (−40, 25, 85 and 125 °C).
 
-**Important boundaries:** TI's magnet-material coefficients are typical application guidance, not guaranteed properties of the actual magnet. Magnet grade, geometry, thermal gradients, field operating point, ageing and hysteresis are not known. The model does not infer the pickup's magnetic bias or calibrate string displacement to field. Those remain Stage 2 exit requirements.
+**Important boundaries:** TI's magnet-material coefficients are typical application guidance, not guaranteed properties of the actual magnet. Magnet grade, geometry, thermal gradients, field operating point, ageing and hysteresis are not known. The capture's linear-field mask still uses the datasheet minimum sensing range specified at 25 °C; it is not a temperature-derated limit. The model does not infer the pickup's magnetic bias or calibrate string displacement to field. Those remain Stage 2 exit requirements.
 
 
 ## 7. Stage 1 signal path in sampled time
