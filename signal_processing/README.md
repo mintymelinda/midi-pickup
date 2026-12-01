@@ -125,3 +125,14 @@ measures de-mixing on a held-out seven-string chord while retaining independent
 per-string pitch evidence. See [multi-channel spectral interference study](multi_channel_interference_study.md).
 This is diagnostic synthetic work, not a production detector or physical
 pickup calibration.
+
+
+## MIDI file round-trip benchmark
+
+The companion `midi_round_trip.py` accepts a Standard MIDI File, maps MIDI
+channels 1-7 to the seven strings, renders synthetic 32 kSPS ADC-equivalent
+samples through the existing front-end model and note validator, then writes
+and re-reads the detected MIDI output for event-level scoring. See
+[MIDI file round-trip benchmark](midi_round_trip.md). This is host-side
+synthetic evidence only; firmware pitch tracking and MIDI output are not yet
+implemented.
