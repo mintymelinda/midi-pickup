@@ -480,7 +480,7 @@ The model now performs the following operations for ADS9324:
 1. Apply the existing Rev A high-pass / external low-pass network and the first-order 25.5 kHz internal analog LPF approximation to the shared 32 kS/s band-limited source.
 2. Interpolate that source onto a 1 MSPS conversion-time grid. This supplies sample values for the SAR model but does not create physical source bandwidth above the original 16 kHz Nyquist limit.
 3. Convert each sample to a saturating signed 16-bit two's-complement SAR code using nearest-even rounding as an explicit quantizer tie convention.
-4. Add independent per-conversion Gaussian analog noise. Its standard deviation is calibrated so that ideal OSR32 averaging plus modeled SAR quantization reproduces the datasheet's typical 96.7 dB SNR point at ±5 V. This is a calibrated stochastic approximation, not a guaranteed device-noise model.
+4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. This is a compact fitted decomposition, not a claim about TI's internal noise mechanisms or a guaranteed device-noise model.
 5. Sum each non-overlapping group of 32 integer conversion codes and encode both supported data-length choices:
    - **16-bit output:** round the averaged SAR code back to an integer, discarding fractional-average bits.
    - **24-bit output:** preserve the five fractional SAR-code bits available from a 32-sample average. The model scales the 32-code sum by eight (sum(codes) × 8) into the signed 24-bit word. This yields a 21-bit effective averaged code representation, not a 24-bit SAR converter.
@@ -503,7 +503,7 @@ The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixtu
 
 ### Evidence boundary
 
-This remains a synthetic comparative model. The ADS9324 noise model is calibrated to TI's typical OSR32 SNR table at ±5 V; it does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
+This remains a synthetic comparative model. The ADS9324 noise model is fitted to TI's typical OSR1 and OSR32 SNR table points at ±5 V; it does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
 
 The source fixtures remain band-limited at 32 kS/s, and the internal analog filter remains first-order approximated. The ADS9324's 1 MΩ input loading is studied separately in the ngspice network model and is not folded into this waveform comparison. No ADS9324 EVM capture, physical conversion, Teensy serial transport, DMA timing, or target CPU measurement is claimed.
 
