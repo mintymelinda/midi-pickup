@@ -76,11 +76,17 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertEqual(channel["note_on"]["true_positives"], 1)
         self.assertEqual(channel["note_off"]["true_positives"], 1)
 
-    def test_in_range_leakage_remains_a_false_note_candidate(self):
+    def test_in_range_leakage_is_pitch_plausible_and_cannot_be_range_rejected(self):
         samples, metadata = _make_ambiguous_crosstalk_fixture()
-        report = _evaluate_fixture(samples, metadata)
-        g3 = report["channels"][4]
-        self.assertGreater(g3["note_on"]["false_positives"], 0)
+        source_hz = metadata["events_by_channel"][3][0]["f0_hz"]
+        start = int(0.45 * SAMPLE_RATE)
+        segment = samples[start:start + int(0.064 * SAMPLE_RATE), 4]
+        result = estimate_harmonic_candidate(segment, 4)
+        low, high = channel_pitch_range(4)
+        self.assertGreaterEqual(source_hz, low)
+        self.assertLessEqual(source_hz, high)
+        self.assertTrue(result["in_range"])
+        self.assertTrue(result["valid"])
 
     def test_report_separates_note_on_note_off_and_pitch_reference_metrics(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
