@@ -25,6 +25,7 @@
 - Per-channel quiescent offset, sensitivity, bandwidth, additional delay and noise stress variation.
 - Static and time-varying field bias, sensor field-range/output-rail checks, and the Stage 1 AFE/ADS9324 candidate signal path.
 - ADS9324 input-load model with datasheet 0.8–1.2 MΩ resistance corners, 10 pF typical input capacitance, and separate 10/30 ppm/°C thermal-drift projections.
+- ADS9324 single-ended ±5 V low-bandwidth SNR scenarios at 85.5 dB minimum and 87 dB typical, including the −0.1 dBFS / 1 kHz test condition and throughput limitation.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
 - A 96-case sensor/magnet temperature sweep using TI's DRV5055A compensation coefficients and typical NdFeB/ferrite field coefficients.
 
