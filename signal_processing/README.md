@@ -115,3 +115,13 @@ periodicity evidence, per-string pitch plausibility, and early pitch estimates
 against the 64 ms YIN reference. It reports separate note-on/note-off
 precision, recall and latency. See [early note validator study](note_validator_study.md).
 This is diagnostic synthetic work, not production firmware.
+
+
+## Multi-channel spectral interference study
+
+The companion `multi_channel_interference_study.py` calibrates a causal
+seven-channel linear mixing matrix from isolated synthetic strings, then
+measures de-mixing on a held-out seven-string chord while retaining independent
+per-string pitch evidence. See [multi-channel spectral interference study](multi_channel_interference_study.md).
+This is diagnostic synthetic work, not a production detector or physical
+pickup calibration.
