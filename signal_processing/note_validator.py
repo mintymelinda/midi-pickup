@@ -631,7 +631,7 @@ def _per_string_normalization_sweep(rows: list[dict]) -> dict:
                     "fixture_id": fixture["fixture_id"], "label": None,
                     "max_raw_score": max(frame["candidate"]["harmonic_score"] for frame in negative),
                     "max_normalized_score": max(
-                        frame["candidate"]["harmonic_score"] / reference_by_channel[channel]
+                        frame["candidate"]["harmonic_score"] / reference_by_channel[channel["channel"]]
                         for frame in negative
                     ),
                 })
