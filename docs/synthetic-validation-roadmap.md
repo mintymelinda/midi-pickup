@@ -112,16 +112,18 @@ Deliverables:
 **Initial candidate added:** nine DRV5055A2 5 V Hall inputs, a uniform ADS9324 16-channel simultaneous ADC, nine identical two-pole passive RC paths, single-ended ±5 V conversion, a 5 V rail-monitor input, and 96 kSPS as the current sampling candidate. The exact values and limitations are documented in [the Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md) and tested by [hall_afe_design.py](../signal_processing/hall_afe_design.py).
 
 Required analyses:
-- Sensor DC operating point and worst-case field/output headroom, including magnet bias and vibration envelope.
-- Per-channel sensor output swing, source loading, single-ended return matching, passive RC response, ADC common-mode behavior and loading.
-- Combined Hall/AFE/ADC anti-alias filter magnitude/phase response and component-tolerance sweep, including 64/96/128 kSPS comparisons.
-- ADC single-ended input range and common-mode compliance at every rail, quiescent, sensitivity and field corner.
-- Noise budget from Hall sensor, passive filter resistors, ADC SNR, quantization, reference and modeled interference; state model quality limitations where vendor noise models are unavailable.
-- Channel-to-channel gain/phase mismatch and crosstalk propagation.
-- Startup/settling, power sequencing, reset behavior and fault cases.
-- Op-amp stability, capacitive loading and transient recovery where active stages are used.
-- ADC sampling/decimation response, group delay, settling and sample alignment using the selected device's documented model.
-- Parameter sweeps over supply, temperature, component tolerances, magnetic bias, sensor sensitivity, string amplitude, noise and signal frequency.
+- [ ] Sensor DC operating point and worst-case field/output headroom, including magnet bias and vibration envelope. (in progress)
+- [ ] Per-channel sensor output swing, source loading, single-ended return matching, passive RC response, ADC common-mode behavior and loading. (in progress)
+- [ ] Combined Hall/AFE/ADC anti-alias filter magnitude/phase response and component-tolerance sweep, including 64/96/128 kSPS comparisons. (in progress)
+- [ ] Noise budget from Hall sensor, passive filter resistors, ADC SNR, quantization, reference and modeled interference; state model quality limitations where vendor noise models are unavailable. (in progress)
+- [ ] ADC single-ended input range and common-mode compliance at every rail, quiescent, sensitivity and field corner.
+- [ ] Channel-to-channel gain/phase mismatch and crosstalk propagation.
+- [ ] Startup/settling, power sequencing, reset behavior and fault cases.
+- [ ] Op-amp stability, capacitive loading and transient recovery where active stages are used.
+- [ ] ADC sampling/decimation response, group delay, settling and sample alignment using the selected device's documented model.
+- [ ] Parameter sweeps over supply, temperature, component tolerances, magnetic bias, sensor sensitivity, string amplitude, noise and signal frequency.
+
+**Stage 3 first increment (PR #82):** SPICE-vs-analytic co-validation of the nine-channel passive sensor input candidate. The selected scope covers the four in-progress analyses above using TI's published ADS9324 input resistance/capacitance and low-bandwidth filter data, the Stage 1 RC network, explicit Hall source-resistance sweeps, DC/headroom calculations and passive/ADC noise terms. The DRV5055 output source resistance remains unknown and the ADS9324's internal AFE is not represented by a vendor SPICE macromodel; these limits must remain explicit. This increment does not close Stage 3's remaining ADC/controller, protection, startup, temperature, or physical-field requirements.
 
 **Exit:** All declared corners pass numerical assertions, unexplained clipping/instability is zero, and every SPICE model limitation is documented. An ideal behavioral source is not accepted as proof of a vendor device's noise or stability.
 
