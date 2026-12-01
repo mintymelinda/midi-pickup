@@ -2,7 +2,15 @@
 
 **Status:** First-pass schematic and PCB architecture. This is a design baseline, not a released schematic, routed PCB, or validated magnetic design.
 
-## 1. Design objective
+## Current architecture status — 2026-12-01
+
+**This document's original sections describe the protected Rev A baseline.** Rev A still has one ADS131M08 on the controller, seven string inputs on AIN0–AIN6, and the two outer Hall sensors averaged onto AIN7 alongside the selectable witness/calibration path. Those existing PCB files and placements are unchanged.
+
+The current target architecture study is [Design Note 019](design-notes/019-ads9308v8i-backside-placement.md) / [PR #72](https://github.com/mintymelinda/midi-pickup/pull/72): keep all nine Hall sensors and their exact 10.2 mm spacing on the existing sensor board, put one ADS9308V8I and its acquisition support components on the underside, and move the nine Hall AC-coupling/bias/anti-alias networks to the sensor board. The two outer sensors are digitized independently; the controller-side TRRS witness jack and its ESD/source-selection/VCM/calibration circuitry remain on the controller. The future controller revision would remove the existing ADS131M08 and its seven-string analog input conditioning—this is a replacement architecture, not an additional ADC.
+
+The ADS9308V8I is still PREVIEW / ADVANCE INFORMATION. Its status-word frame length, orderability, 3D cavity clearance, magnetic coupling, routed signal integrity, and Teensy timing remain open. The candidate KiCad board is a placement/net-mapping study only, not a schematic-complete or fabrication-ready design. See the new [single-ADC placement study](kicad/ads9308v8i-sensor-acquisition-study.kicad_pcb).
+
+## 1. Rev A design objective
 
 Build one seven-string Hall pickup assembly with nine physical Hall sensors and a controller around:
 
