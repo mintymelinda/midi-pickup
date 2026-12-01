@@ -1,11 +1,7 @@
 name: Pitch tracker optimization study
 on:
-  push:
-    branches: [main]
-    paths: ["signal_processing/**", ".github/workflows/pitch-tracker-study.yml"]
-  pull_request:
-    paths: ["signal_processing/**", ".github/workflows/pitch-tracker-study.yml"]
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
