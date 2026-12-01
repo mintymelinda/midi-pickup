@@ -556,8 +556,11 @@ class Stage2AnalogPath:
             <= ADS9324_INPUT_RESISTANCE_MAX_OHM
         ):
             raise ValueError("ADS9324 input resistance must be within the datasheet 0.8–1.2 MΩ range")
-        if self.adc_input_capacitance_f < 0:
-            raise ValueError("ADC input capacitance cannot be negative")
+        if (
+            not math.isfinite(self.adc_input_capacitance_f)
+            or self.adc_input_capacitance_f < 0
+        ):
+            raise ValueError("ADC input capacitance must be finite and non-negative")
         if not (
             ADS9324_OPERATING_TEMPERATURE_RANGE_C[0]
             <= self.adc_input_temperature_c
