@@ -14,8 +14,8 @@ The project is resetting around a single objective: finish the electrical circui
 2. Each physical string is treated as an oscillator whose state is estimated from its measured Hall signal. The first DSP candidate is an adaptive multi-harmonic oscillator observer, with EKF and PLL implementations compared against it and against existing YIN/harmonic baselines.
 3. The signal model retains nine sensing positions as the current investigation baseline: seven independent string observations plus two outer reference observations. The 10.2 mm centre spacing is a sensor-array concept constraint, not a PCB placement or outline release.
 4. Each string remains independently observable. No pre-conversion summing of string signals is permitted.
-5. The analog front end, ADC input structure, anti-aliasing, common-mode strategy, protection, references, clocking and sampling will be represented and verified in circuit schematics and synthetic models. No ADC part, footprint, package, PCB partition, or board geometry is approved by this roadmap.
-6. Prefer a single simultaneous-sampling converter with sufficient channels for the required observations, including a single 16-channel device as the primary architecture to evaluate. Exact part choice is deferred until input type, channel count, sample rate, noise, dynamic range, latency, data framing, lifecycle and availability are proven against the circuit model.
+5. The analog front end, ADC input structure, anti-aliasing, common-mode strategy, protection, references, clocking and sampling are represented by a schematic-level candidate and deterministic circuit model. No footprint, package-for-layout, PCB partition, or board geometry is approved by this roadmap.
+6. The first uniform-channel candidates are DRV5055A2 at 5.0 V and the 16-channel ADS9324 in single-ended mode. Both remain candidates, not released part selections. The ADS9308V8I remains a less-uniform 24-bit comparison alternative. Final selection depends on magnetic-field envelope, input noise, ADC noise, sampling, data framing, lifecycle and availability evidence.
 7. The Teensy 4.0 remains the software/DSP/MIDI feasibility baseline only. No FPGA or processor migration is authorized without a measured resource/timing failure on a real target.
 
 ## Work boundary and evidence labels
@@ -70,7 +70,10 @@ Deliverables:
 - [x] Parameterized Hall transfer function with field linearity reporting.
 - [x] Parameterized analog high-pass/low-pass/gain approximation.
 - [x] Ideal signed ADC quantizer with range/clipping diagnostics.
-- [ ] Replace assumed sensor transfer with a sourced parameter envelope and uncertainty sweep.
+- [x] Replace the generic 3.3 V Hall placeholder with a sourced DRV5055A2 5 V candidate envelope and explicit tolerance assumptions.
+- [x] Add an ADS9324 16-channel single-ended ADC candidate model, sensor-rail monitor channel and raw data-rate budget.
+- [x] Add a two-pole passive per-channel input filter and loaded frequency-response model with R/C tolerance corners.
+- [ ] Replace the assumed 100 Ω Hall output resistance and first-order vendor filter approximations with sourced model data or measurements.
 - [ ] Add spatial magnetic-field sensitivity maps and sensor-to-string response models; do not claim field isolation from the synthetic adjacent-channel matrix alone.
 - [ ] Add independent per-channel offset, sensitivity, bandwidth, phase and noise variation.
 - [ ] Add pickup attack transients, muting, pluck position, string decay and sympathetic-response scenarios.
@@ -81,12 +84,14 @@ Deliverables:
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
+**Initial candidate added:** nine DRV5055A2 5 V Hall inputs, a uniform ADS9324 16-channel simultaneous ADC, nine identical two-pole passive RC paths, single-ended ±5 V conversion, a 5 V rail-monitor input, and 96 kSPS as the current sampling candidate. The exact values and limitations are documented in [the Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md) and tested by [hall_afe_design.py](../signal_processing/hall_afe_design.py).
+
 Required analyses:
 - Sensor DC operating point and worst-case field/output headroom, including magnet bias and vibration envelope.
-- Per-channel AC-coupling/bias response, differential/common-mode behavior and loading.
-- Anti-alias filter magnitude/phase response and component-tolerance sweep.
-- ADC input common-mode and differential-range compliance at every corner.
-- Noise budget from Hall sensor, resistors, amplifiers, reference, ADC and modeled interference; state model quality limitations where device noise models are unavailable.
+- Per-channel sensor output swing, source loading, single-ended return matching, passive RC response, ADC common-mode behavior and loading.
+- Combined Hall/AFE/ADC anti-alias filter magnitude/phase response and component-tolerance sweep, including 64/96/128 kSPS comparisons.
+- ADC single-ended input range and common-mode compliance at every rail, quiescent, sensitivity and field corner.
+- Noise budget from Hall sensor, passive filter resistors, ADC SNR, quantization, reference and modeled interference; state model quality limitations where vendor noise models are unavailable.
 - Channel-to-channel gain/phase mismatch and crosstalk propagation.
 - Startup/settling, power sequencing, reset behavior and fault cases.
 - Op-amp stability, capacitive loading and transient recovery where active stages are used.
