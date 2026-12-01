@@ -125,6 +125,7 @@ class Ads9308PlacementTests(unittest.TestCase):
         footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
         self.assertEqual(65, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
         self.assertIn('(size 5.31 5.31)', footprint)
+        self.assertIn('(size 0.7 0.2)', footprint)
 
 
     def test_single_adc_channel_partition_and_headroom(self):
