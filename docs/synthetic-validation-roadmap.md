@@ -46,6 +46,23 @@ Do not describe synthetic/model results as bench validation. Do not claim “100
 
 **Goal:** Define the complete electrical signal path without assigning physical footprints or drawing a PCB.
 
+**Stage 1 status:** The logical electrical interface baseline is now documented and machine-checked in
+[the Stage 1 electrical interface contract](stage1-electrical-interface-contract.md) and
+[its machine-readable JSON](../hardware/schematics/stage1-electrical-interface.json).
+The review handoff is one versioned ZIP containing the contract, existing candidate documents,
+validation report and source manifest. The package does not release a part, schematic CAD,
+PCB or physical implementation.
+
+Completed Stage 1 deliverables:
+- [x] Named signal map for nine Hall observations, the sensor-rail monitor, all sixteen ADC slots, and the ADC/controller control and data interfaces.
+- [x] Logical power/reference domains, sensor and ADC bypass requirements, internal-reference capacitor network, common return and supply-current caveats.
+- [x] ADS9324 single-ended input assignment, 16-channel read mode, 16-bit conversion result in 24-bit channel packets, four-lane D7:D4 framing, and serial timing budget.
+- [x] Startup, reset, sample synchronization, invalid-frame and sensor/ADC fault semantics.
+- [x] Machine-readable interface invariants, automated tests and one downloadable review package.
+- [x] Initial headroom/sample-rate/serial-rate budgets with assumptions and unresolved decisions clearly separated.
+
+Full noise, source-impedance, alias, transient/protection, supply-budget and controller throughput closure remains Stage 2/3/4 work; Stage 1 completion is a logical interface baseline, not electrical validation or part release.
+
 Required logical blocks:
 1. Nine Hall sensing channels: seven string channels plus two outer reference channels.
 2. Hall sensor supply, local decoupling, output bias and field/signal observation model.
