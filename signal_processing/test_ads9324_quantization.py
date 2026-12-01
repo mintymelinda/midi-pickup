@@ -1,3 +1,4 @@
+import math
 import unittest
 
 import numpy as np
@@ -60,6 +61,14 @@ class ADS9324QuantizationTests(unittest.TestCase):
             budget["quantization_noise_after_average_vrms"],
         )
         self.assertGreater(budget["correlated_noise_per_block_vrms"], 0.0)
+        self.assertAlmostEqual(
+            budget["modeled_16bit_output_noise_vrms"],
+            math.sqrt(
+                budget["target_output_noise_vrms"] ** 2
+                + budget["quantization_noise_16bit_output_vrms"] ** 2
+            ),
+            places=12,
+        )
 
 
 if __name__ == "__main__":
