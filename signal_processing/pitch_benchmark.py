@@ -116,7 +116,7 @@ def _fixture_spec() -> list[dict]:
     ]
 
 
-def generate_fixture(spec: dict) -> tuple[np.ndarray, dict]:
+def generate_fixture(spec: dict, apply_adc: bool = True) -> tuple[np.ndarray, dict]:
     t = np.arange(SAMPLE_COUNT, dtype=np.float64) / SAMPLE_RATE
     envelope = _envelope(t)
     signals = np.zeros((SAMPLE_COUNT, len(STRINGS)), dtype=np.float64)
@@ -155,7 +155,7 @@ def generate_fixture(spec: dict) -> tuple[np.ndarray, dict]:
     if spec["kind"] == "clipping":
         signals = np.clip(signals * 1.8, -0.72, 0.72)
 
-    filtered = apply_front_end_and_adc(signals)
+    filtered = apply_front_end_and_adc(signals) if apply_adc else signals.astype(np.float32)
     metadata = {
         "id": spec["id"],
         "signal_class": spec["kind"],
