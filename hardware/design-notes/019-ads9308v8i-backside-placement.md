@@ -90,6 +90,16 @@ TI's current-sense SNR figures at OSR=16 and 62.5 kSPS imply approximately 2.4�
 
 The two ambient channels use the voltage-sense inputs. In ±2.5 V low-bandwidth mode, TI specifies 92 dB SNR at OSR=16 / 62.5 kSPS, corresponding to about 44.5 µV RMS input-referred noise. That is higher than the current-sense PGA noise but still small relative to the Hall sensor's millivolt-scale output noise. Confirm ambient-reference performance in the synthetic and physical crosstalk/noise studies.
 
+### Comparison against the existing ADC candidates
+
+| Candidate | Relevant capability | Input-noise reference | Sample-rate / system consequence |
+|---|---|---|---|
+| ADS131M08 (Rev A) | 8-channel, 24-bit delta-sigma; existing controller ADC | 21.31 µV RMS at gain 1 / 32 kSPS | One device cannot simultaneously acquire seven strings, two ambient references, and witness. The current Rev A AIN7 mux time-shares ambient, witness, and calibration. A two-device proposal requires 480 SCLKs per sample period and uses about 96.3% of a shared 16 MHz bus. |
+| ADS9324 | 16-channel, 16-bit SAR with selectable 16-/24-bit averaged output words | Current project noise model gives about 51.7 µV RMS at the ±5 V range when the SNR-table/output-width assumptions match; cross-width sensitivity cases span about 28.2–67.5 µV RMS. These are model estimates, not guaranteed OSR32 device specifications. | At 1 MSPS / OSR32 the output is 31.25 kSPS, 2.34% below the existing 32 kSPS cadence. A 24-bit output word retains averaged fractional information but does not turn the 16-bit SAR core into a 24-bit converter. |
+| ADS9308V8I | 16-channel, 24-bit simultaneous SAR; eight current-sense and eight voltage-sense inputs | About 4.27 µV RMS on a ±200 mV current input; about 44.5 µV RMS on a ±2.5 V voltage input, from TI SNR figures at OSR16 | 512 kHz CONVST / OSR16 gives exactly 32 kSPS. One device handles seven strings, two ambient references, and witness, with six channels spare. The current-sense PGAs are a particularly good range/noise match for the seven Hall string signals. |
+
+The comparison is not a blanket claim that ADS9308 is quieter on every input: its voltage-sense ambient/witness path has a higher noise estimate than the Rev A ADS131M08 gain-1 input. The benefit is the low-noise, low-range current-sense front end on the seven string channels plus 16-channel simultaneous acquisition in one device. The witness/ambient channels should be validated against their actual signal amplitudes and sensor noise. ADS9324's 16-bit SAR core and 31.25 kSPS output are disadvantages for this specific 32 kSPS, low-level Hall path, even though it offers 16 input channels.
+
 The witness channel uses voltage-sense VS3. Keep the TRRS jack and its ESD/source-selection/calibration circuit on the controller. In the final controller migration, remove the current ADS131M08 and its seven-string analog input conditioning; keep the witness front end, VCM, and calibration driver. Transport the existing conditioned differential witness pair to J2 pins 13/14; the ADS9308 differential voltage input supports ±12.5 V common mode and ±2.5 V differential range. Preserve a nearby AGND return and verify cable-induced common-mode/noise effects. The Rev A controller board remains unchanged in this study.
 
 ## 4. Sample timing and SPI budget
