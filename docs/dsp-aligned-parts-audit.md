@@ -118,7 +118,7 @@ Recommended next experiment:
 
 The current candidate’s nominal Hall + passive RC + ADS low-bandwidth chain gives roughly −22 dB at the 48 kHz Nyquist point for 96 kSPS, but only roughly −5 dB near the 16 kHz Nyquist point for direct 32 kSPS conversion. A direct 32 kSPS path therefore needs a stronger analog anti-alias filter or a different ADC filtering configuration. An oversampled 96→32 path is the cleaner experiment, not an already-proven selection.
 
-At 96 kSPS and 16 bits, raw payload rates are about 10.75 Mbit/s for seven string channels, 13.82 Mbit/s for nine Hall channels, or 15.36 Mbit/s including the rail-monitor channel. These exclude status/framing overhead. Compare actual controller/DMA/SPI timing in the transport model before fixing the rate.
+The earlier 16-bit figures (10.75 Mbit/s for seven strings, 13.82 Mbit/s for nine Hall observations, and 15.36 Mbit/s including the rail monitor) are **conversion-information payloads**, not the ADS9324 serial wire budget. TI SBASB22 specifies that a 16-bit conversion result is serialized in a 24-bit packet when oversampling is disabled. The ADC channel modes are 2, 4, 8 or 16, not 10. With all 16 output channels selected, a 24-bit packet and four lanes D7:D4 require 384 serial bits / 96 SCLK cycles per conversion. At 96 kSPS this is 36.864 Mbit/s total, or a 9.216 MHz data-only SCLK lower bound. Add conversion-ready timing, CS setup/hold and controller scheduling margin before selecting an actual clock. This corrected framing is represented in the Stage 1 contract and Hall AFE model; no controller timing result is claimed.
 
 ## 6. AFE and support-component audit
 
