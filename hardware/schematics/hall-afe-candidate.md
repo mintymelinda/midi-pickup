@@ -6,7 +6,7 @@
 
 ## 1. Candidate architecture
 
-- **Sensor candidate:** nine identical TI DRV5055A2 linear Hall sensors operated from a regulated 5.0 V sensor rail.
+- **Sensor candidate:** nine identical TI DRV5055-family linear Hall sensors operated from a regulated 5.0 V sensor rail; A2 remains the baseline and A3 is now a required sensitivity comparison.
 - **ADC candidate:** one TI ADS9324, configured for sixteen simultaneous 16-bit channels, with single-ended inputs for the Hall observations.
 - **Acquisition:** 96 kSPS simultaneous sample cadence as the current candidate. The converter supports up to 1 MSPS/channel; 64 and 128 kSPS remain comparison points.
 - **Signal channels:** seven independent string sensors plus two independent outer reference sensors. No pre-ADC averaging or summing.
@@ -17,7 +17,7 @@ This candidate is intentionally different from the retired Rev A circuit. It doe
 
 ## 2. Why these candidates fit the electrical problem
 
-### DRV5055A2 at 5 V
+### DRV5055A2 baseline at 5 V; compare A3
 
 TI's DRV5055 Rev C datasheet gives the A2 option, at 5 V and 25°C:
 
@@ -25,7 +25,7 @@ TI's DRV5055 Rev C datasheet gives the A2 option, at 5 V and 25°C:
 |---|---:|
 | Quiescent output | 2.43–2.57 V |
 | Sensitivity | 47.5–52.5 mV/mT; 50 mV/mT typical |
-| Linear magnetic range | ±42 mT typical |
+| Linear magnetic range | ±42 mT minimum linear sensing range at 25°C (per datasheet footnote) |
 | Linear output range | 0.2 V to VCC − 0.2 V |
 | Sensing bandwidth | 20 kHz typical |
 | Propagation delay | 10 µs typical |
@@ -33,9 +33,17 @@ TI's DRV5055 Rev C datasheet gives the A2 option, at 5 V and 25°C:
 | Integrated input-referred noise | 0.12 mTpp typical |
 | Output drive | ±1 mA |
 
-At the candidate 5.0 V rail, the A2 option provides the largest voltage-per-mT signal among the higher-sensitivity variants while retaining a ±42 mT nominal linear field range. The operating target is deliberately guarded to **±36 mT** until a real magnetic field map exists. This is not a claim that the physical instrument's field falls inside that envelope.
+At the candidate 5.0 V rail, A2 remains the sensitivity baseline, but the operating target is deliberately guarded to **±36 mT** until a real magnetic field map exists. A2's ±42 mT minimum linear range leaves only 6 mT of margin against that assumed envelope. DRV5055A3 provides 25 mV/mT typical sensitivity and an ±85 mT minimum linear range at 5 V; it is now the lead comparison because the present synthetic noise budget predicts only a modest total-noise penalty while providing substantially more field headroom. Neither suffix is selected until the static magnet bias and peak string-motion field are modelled.
 
 The candidate supply target is 5.0 V ±1%. The 5 V rail must be clean, regulated and measured. Because the Hall output and sensitivity are ratiometric to its supply, the tenth ADC channel monitors that rail so the estimator can normalize channel gain/offset against the actual supply.
+
+### A3 comparison and datasheet items requiring clarification
+
+At 5 V, DRV5055A3 is 25 mV/mT typical with an ±85 mT minimum linear range at 25°C. Its 20 kHz bandwidth and 130 nT/√Hz typical input-referred noise density are the same family-level specifications used in the A2 comparison. The detailed variant comparison and estimated A2/A3 noise trade are in the [DSP-aligned parts audit](../../docs/dsp-aligned-parts-audit.md).
+
+The June 2026 Rev C datasheet also contains two unresolved inconsistencies that affect selection and power budgeting:
+- The A8 feature bullet states ±75 mT, but the detailed 5 V magnetic-characteristics table states ±32.5 mT. Do not use A8 until TI confirms the intended linear range.
+- The 5 V operating-current table gives 3 mA typical / 5 mA maximum, while the typical current-vs-temperature graph is approximately 6.1 mA near room temperature. Do not close the sensor-rail power budget until TI clarifies this conflict; model both interpretations in the meantime.
 
 ### ADS9324
 
