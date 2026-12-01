@@ -268,3 +268,12 @@ The Rev A product architecture now separates the native pickup interface from Nu
 ## Native Hall pickup mounting reference
 
 The nine-sensor strip is mechanically referenced to a standard 7-string humbucker envelope: 95.55 mm overall width, 89.5 mm nominal mounting-screw centres, and a 20 mm board depth. Two 3.2 mm non-plated clearance holes accept #3-48 or M3 pickup hardware. All nine Hall sensors remain at 10.2 mm pitch; the middle seven serve the strings and the two outer sensors provide the ambient reference. Manufacturer screw spans vary slightly, so the interface is a cross-vendor reference rather than guaranteed universal fit; check the intended instrument cavity and mounting hardware before fabrication.
+
+
+## 17. Pickup-side ADC architecture review
+
+[Design Note 018](design-notes/018-pickup-side-adc-architecture.md) records the next architecture direction: move analog conversion close to the Hall sensors, but preserve the existing 95.55 × 20 mm nine-sensor strip as a separate mechanically constrained board. The preferred concept is a separate adjacent acquisition board with two identical ADS131M08 devices, local input filters/VCM/clocking, and a digital connection to the Teensy controller.
+
+No CAD has been changed. The current controller-side ADC and sensor-strip placement studies remain the protected baseline. The acquisition board is not authorized for schematic capture until the witness TRRS input's physical location and signal path, actual pickup-to-controller cable length, connector pin budget, dual-ADC transport timing, local power budget, and board/enclosure fit are resolved.
+
+The 2-ADC data payload is 1.92 MB/s at 32 kSPS before framing. A shared 16 MHz SPI bus is nearly saturated by sequential reads; direct differential SPI would require many signal pairs, while a local bridge adds firmware and fault-handling complexity. The note compares these options and defines the required bench and acceptance gates. This is a desk architecture study, not measured noise or SI evidence.
