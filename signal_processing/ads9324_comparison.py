@@ -356,7 +356,7 @@ def run(output: Path) -> dict:
         "The RMS gate is unchanged baseline logic, not a production-tuned onset detector.",
         "Host execution time is not a Teensy measurement; ADC serial transport, firmware scheduling, and MIDI output are excluded.",
     ]
-    expected_temporal_runs = len(sequence_specs()) * len(_paths(np.zeros((1, 7), dtype=np.float32), 0))
+    expected_temporal_runs = len(sequence_specs()) * 5  # ADS131M08 plus four ADS9324 model scenarios
     results["status"] = "passed" if len(results["fixtures"]) == 50 and len(results["temporal"]) == expected_temporal_runs else "failed"
     (output / "ads9324-comparison.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return results
