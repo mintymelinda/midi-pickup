@@ -1,105 +1,16 @@
-name: Firmware and host acquisition checks
+name: Historical firmware checks (manual only)
 
 on:
-  pull_request:
-    paths:
-      - "firmware/**"
-      - "platformio.ini"
-      - ".github/workflows/firmware.yml"
-  push:
-    branches: [main]
-    paths:
-      - "firmware/**"
-      - "platformio.ini"
-      - ".github/workflows/firmware.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: firmware-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+# The previous firmware and ADC hardware baseline is obsolete. No firmware
+# implementation work is in the active synthetic-analysis phase.
 jobs:
-  host-tests:
-    name: ADS131M08 host parser, buffer, and auxiliary-input tests
+  archived-firmware:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Compile host tests with warnings as errors
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -Ifirmware/include \
-            firmware/src/ads131m08/frame_decoder.cpp \
-            firmware/src/ads131m08/auxiliary_input.cpp \
-            firmware/tests/test_main.cpp \
-            -o /tmp/ads131m08-host-tests
-      - name: Run host tests
-        run: /tmp/ads131m08-host-tests
-
-      - name: Compile acquisition lifecycle tests with warnings as errors
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -Ifirmware/include \
-            firmware/tests/acquisition_lifecycle_test.cpp \
-            -o /tmp/ads131m08-acquisition-lifecycle-tests
-      - name: Run acquisition lifecycle tests
-        run: /tmp/ads131m08-acquisition-lifecycle-tests
-
-      - name: Compile owned DMA recovery sequence tests with warnings as errors
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -Ifirmware/include \
-            firmware/tests/dma_recovery_sequence_test.cpp \
-            -o /tmp/ads131m08-owned-dma-recovery-tests
-      - name: Run owned DMA recovery sequence tests
-        run: /tmp/ads131m08-owned-dma-recovery-tests
-
-      - name: Compile owned DMA fault-injection scenario model
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            firmware/tests/owned_dma_fault_injection_model_test.cpp \
-            -o /tmp/ads131m08-owned-dma-fault-model
-      - name: Run owned DMA fault-injection scenario model
-        run: /tmp/ads131m08-owned-dma-fault-model
-
-      - name: Compile deterministic peripheral-model tests with warnings as errors
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -Ifirmware/include \
-            firmware/src/ads131m08/frame_decoder.cpp \
-            firmware/src/ads131m08/peripheral_model.cpp \
-            firmware/tests/peripheral_model_test.cpp \
-            -o /tmp/ads131m08-peripheral-model-tests
-      - name: Run deterministic peripheral-model tests
-        run: /tmp/ads131m08-peripheral-model-tests
-
-  sensor-profile-tests:
-    name: Sensor input profile metadata tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compile sensor profile tests with warnings as errors
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror -pedantic \
-            -Ifirmware/include \
-            firmware/tests/sensor_profile_test.cpp \
-            -o /tmp/sensor-profile-tests
-      - name: Run sensor profile tests
-        run: /tmp/sensor-profile-tests
-
-  teensy-build:
-    name: Teensy 4.0 firmware compile
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install pinned PlatformIO Core
-        run: python -m pip install platformio==6.1.18
-      - name: Build production Teensy 4.0 target
-        run: pio run --environment teensy40
-      - name: Build isolated DMA fault-test image
-        run: pio run --environment teensy40-dma-fault-test
+      - run: echo "Historical firmware checks are disabled for the current research phase."
