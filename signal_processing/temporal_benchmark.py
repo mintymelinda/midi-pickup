@@ -31,13 +31,15 @@ RELEASE_S = 0.020
 NOTE_AMPLITUDE = 0.24
 
 
-def _event(channel: int, start_s: float, end_s: float, fret: int = 0, label: str = "note") -> dict:
+def _event(channel: int, start_s: float, end_s: float, fret: int = 0,
+           label: str = "note", amplitude_scale: float = 1.0) -> dict:
     return {
         "channel": channel,
         "start_s": start_s,
         "end_s": end_s,
         "fret": fret,
         "label": label,
+        "amplitude_scale": amplitude_scale,
         "f0_hz": STRINGS[channel]["open_hz"] * 2.0 ** (fret / 12.0),
     }
 
@@ -63,6 +65,20 @@ def sequence_specs() -> list[dict]:
             "id": "same_channel_rearticulation",
             "events": [_event(0, 0.16, 0.62, label="low_b_first"),
                        _event(0, 0.72, 1.22, label="low_b_second")],
+            "noise_rms": 0.002,
+            "crosstalk": 0.0,
+        },
+        {
+            "id": "quiet_low_b_sustain",
+            "events": [_event(0, 0.18, 1.28, label="quiet_low_b", amplitude_scale=0.25)],
+            "noise_rms": 0.002,
+            "crosstalk": 0.0,
+        },
+        {
+            "id": "isolated_pick_transient",
+            "events": [],
+            "transients": [{"channel": 0, "start_s": 0.50, "duration_s": 0.001,
+                            "frequency_hz": 3_000.0, "amplitude": 0.8}],
             "noise_rms": 0.002,
             "crosstalk": 0.0,
         },
@@ -107,13 +123,31 @@ def generate_sequence(spec: dict, apply_adc: bool = True) -> tuple[np.ndarray, d
         note = np.zeros_like(t)
         for harmonic, amplitude in enumerate(amplitudes, start=1):
             note += amplitude * np.sin(harmonic * phase + 0.17 * harmonic) / harmonic**0.25
-        signals[:, channel] += NOTE_AMPLITUDE * note * envelope
+        signals[:, channel] += NOTE_AMPLITUDE * float(event.get("amplitude_scale", 1.0)) * note * envelope
         truth[channel].append({
             "start_s": start,
             "end_s": end,
             "f0_hz": float(event["f0_hz"]),
             "label": event["label"],
         })
+
+    # Short damped sinusoidal bursts represent a controlled pick/click
+    # transient. They are not modeled as sustained string-note ground truth.
+    for transient in spec.get("transients", []):
+        channel = int(transient["channel"])
+        start = float(transient["start_s"])
+        duration = float(transient["duration_s"])
+        elapsed = t - start
+        phase_position = np.clip(elapsed / duration, 0.0, 1.0)
+        envelope = np.where(
+            (elapsed >= 0.0) & (elapsed <= duration),
+            np.sin(np.pi * phase_position) ** 2,
+            0.0,
+        )
+        signals[:, channel] += (
+            float(transient["amplitude"]) * envelope
+            * np.sin(2.0 * np.pi * float(transient["frequency_hz"]) * np.maximum(elapsed, 0.0))
+        )
 
     rng = np.random.default_rng(0x51A70000 + sum(ord(c) for c in spec["id"]))
     if spec["noise_rms"]:
