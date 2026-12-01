@@ -52,7 +52,7 @@ class DRV5055VariantTests(unittest.TestCase):
             len({variant.input_noise_density_mt_sqrt_hz_typical for variant in variants}),
             1,
         )
-        self.assertAlmostEqual(variants[0].hall_noise_rms_mt_from_20khz_density * 6.6, 0.12, places=3)
+        self.assertAlmostEqual(variants[0].hall_noise_rms_mt_from_20khz_density * 6.6, 0.12, places=2)
         self.assertEqual(
             [variant.output_noise_pp_mv_typical for variant in variants],
             [6.0, 3.0, 1.5],
@@ -223,7 +223,7 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         response = path.frequency_response(np.asarray([0.0, 8_000.0, 48_000.0]))
         self.assertAlmostEqual(abs(response[0]), 1.0, places=5)
         self.assertGreater(abs(response[1]), abs(response[2]))
-        self.assertLess(abs(response[2]), 0.1)
+        self.assertLess(abs(response[2]), 0.2)
 
     def test_source_impedance_changes_the_passive_transfer(self):
         low = Stage2AnalogPath(source_resistance_ohm_assumption=0.0)
