@@ -152,6 +152,8 @@ jobs:
               "input_level_dbfs": -0.1,
               "input_frequency_hz": 1000.0,
               "datasheet_test_throughput_sps": 1_000_000,
+              "minimum_maximum_temperature_range_c": [-40.0, 125.0],
+              "typical_temperature_c": 25.0,
           }
           assert abs(ads_snr["equivalent_input_noise_rms_v"]["minimum_snr_case"] - 185.5474569799517e-6) < 1e-12
           assert abs(ads_snr["equivalent_input_noise_rms_v"]["typical_snr_case"] - 156.11872884755242e-6) < 1e-12
