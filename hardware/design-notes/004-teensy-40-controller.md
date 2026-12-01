@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design note 004 — Teensy 4.0 controller selection
 
 **Decision:** Select the PJRC Teensy 4.0 as the replaceable controller module for the next controller-board revision. Retire Teensy 4.1 as the target.
