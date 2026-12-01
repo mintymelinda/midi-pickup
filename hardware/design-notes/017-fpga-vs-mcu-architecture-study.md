@@ -334,6 +334,73 @@ Keep the Teensy 4.0 as the controller candidate. Advance the ADS9324 only to a d
 - Texas Instruments, [ADS125P08 product page](https://www.ti.com/product/ADS125P08): multiplexed 8/16-input 24-bit delta-sigma converter; not simultaneous sampling across all channels.
 - Texas Instruments, [ADS131M08 product page](https://www.ti.com/product/ADS131M08): current 8-channel, 24-bit simultaneous-sampling baseline.
 
+## 11B. ADS9324 first-order noise and input-network simulation
+
+The ADS9324 has been added to the existing ngspice simulation workflow in
+`simulations/ngspice/ads9324/`. This is a research model alongside, not a
+replacement for, the ADS131M08 model.
+
+### Why 16-bit remains viable
+
+At the current ADS131M08 operating point (32 kSPS, gain 1, OSR 128), TI's
+SBAS950B Table 7-1 specifies 21.31 µV RMS typical input-referred noise. TI's
+Table 7-2 reports 16.8 effective-resolution bits for that setting. The
+24-bit output word therefore does not imply 24 noise-free bits at our chosen
+data rate.
+
+For the ADS9324, TI specifies 82 dB typical SNR in differential ±2.5 V,
+low-bandwidth mode at a near-full-scale 1 kHz input and maximum throughput.
+This corresponds to approximately 70.6 µV RMS equivalent input noise at
+that range. The candidate operating point investigated here is 1 MSPS
+followed by 32-sample block averaging, giving 31.25 kSPS and 15.5 µs
+boxcar group delay. If the noise were independent and white, averaging 32
+samples would reduce the estimated converter noise to approximately
+12.5 µV RMS. For a common 1.2 V-peak comparison signal, this idealized
+estimate is about 4.7 dB lower noise than the ADS131M08 32 kSPS gain-1
+reference.
+
+**This is an optimistic calculation, not a guaranteed ADS9324 OSR=32 noise
+specification.** TI does not publish a guaranteed OSR=32 SNR/noise figure in
+the datasheet. The calculation assumes uncorrelated white noise and does not
+prove that quantization, reference, PGA, or other correlated error terms
+average down by √32. The comparison also retains the ADS9324's wider ±2.5 V
+input range versus the ADS131M08's ±1.2 V gain-1 range; the common 1.2 V-peak
+signal assumption makes the input-range utilization difference explicit.
+
+### Simulated input loading and filter model
+
+The ADS9324 input network runner uses ngspice with the datasheet's 1 MΩ input
+resistance on each differential input pin, 10 pF input capacitance per pin,
+and the existing Rev A external 1 µF / 1 MΩ / 1 kΩ-per-leg / 10 nF network.
+It models the 25.5 kHz low-bandwidth internal analog LPF as a first-order
+corner and the 32-sample block average as a boxcar frequency response. The
+report includes response at 61.7, 329.6, 1k, 2k, 3k, 4k, 5k and 8kHz.
+
+TI's ADS9324 product page lists an IBIS model, not an analog SPICE macromodel.
+Therefore the ngspice simulation covers the external passive network and
+documented input loading only; the converter noise and digital-filter
+calculations are explicit Python models. Do not describe this as a transistor-
+level ADS9324 simulation or as bench validation.
+
+### Acceptance and next experiment
+
+- The standard ngspice run must generate the ADS9324 input-network raw sweep,
+  log, JSON report, and pass its numerical checks.
+- Unit tests must check the 1 MSPS / 32 = 31.25 kSPS rate, boxcar response,
+  15.5 µs group delay, and the distinction between ideal and guaranteed noise.
+- Compare ADS9324 and ADS131M08 using identical calibrated input-voltage
+  scenarios once the Hall sensor signal amplitude is bounded.
+- Extend the deterministic pitch and temporal corpora with ADS9324-specific
+  filter and noise paths; compare onset latency, pitch error, weak-signal
+  detection, crosstalk, and upper-harmonic retention.
+- Validate OSR-dependent noise on an ADS9324 evaluation board or obtain
+  additional TI characterization before selecting the part.
+
+**Preliminary result:** the ideal OSR=32 noise bound is promising enough to
+continue. It is not sufficient to select ADS9324 or alter the Rev A CAD.
+The dual-identical-ADS131M08 direction remains the fallback until the
+signal-quality, timing, interface, power, and availability gates are closed.
+
 ## 12. References
 
 - Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08): 8-channel simultaneous-sampling 24-bit ADC, 32 kSPS maximum.
