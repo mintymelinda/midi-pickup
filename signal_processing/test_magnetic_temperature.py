@@ -153,10 +153,17 @@ class HallMagnetTemperatureResponseTests(unittest.TestCase):
         # Permanent-magnet field is reduced by 12%; ambient field is not.
         np.testing.assert_allclose(reference.magnetic_field_mt, 13.0)
         np.testing.assert_allclose(hot.magnetic_field_mt, 11.8)
-        # The independent sensor sensitivity compensation is applied too.
-        self.assertGreater(
-            float(np.ptp(hot.hall_voltage_v)),
-            float(np.ptp(reference.hall_voltage_v)),
+        # The independent sensor gain and quiescent drift are both applied.
+        expected_channel_delta = (
+            5.0 * 0.01
+            + 0.050
+            * hot.channel_variations[0].sensitivity_scale
+            * (11.8 - 13.0)
+        )
+        self.assertAlmostEqual(
+            hot.hall_voltage_v[0, 0] - reference.hall_voltage_v[0, 0],
+            expected_channel_delta,
+            places=10,
         )
         self.assertAlmostEqual(hot.temperature_response.sensor_sensitivity_factor, 1.12)
         self.assertAlmostEqual(hot.temperature_response.magnet_field_factor, 0.88)
