@@ -26,11 +26,15 @@ class ADS9324ComparisonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             report = run(Path(directory))
             self.assertEqual(report["status"], "passed")
-            self.assertEqual(len(report["fixtures"]), 30)
-            self.assertEqual(len(report["temporal"]), 15)
+            self.assertEqual(len(report["fixtures"]), 50)
+            self.assertEqual(len(report["temporal"]), 25)
             candidates = {row["candidate"] for row in report["fixtures"]}
             self.assertEqual(candidates, {
-                "ADS131M08", "ADS9324-16bit-output", "ADS9324-24bit-output"
+                "ADS131M08",
+                "ADS9324-16bit-output-SNR16bit-assumption",
+                "ADS9324-24bit-output-SNR16bit-assumption",
+                "ADS9324-16bit-output-SNR24bit-assumption",
+                "ADS9324-24bit-output-SNR24bit-assumption",
             })
             self.assertTrue((Path(directory) / "ads9324-comparison.json").exists())
 
@@ -41,12 +45,16 @@ class ADS9324ComparisonTests(unittest.TestCase):
             self.assertIn("not guaranteed", model["noise_assumption"])
             self.assertEqual(model["sar_bits"], 16)
             self.assertEqual(model["output_modes"].keys(), {"16", "24"})
-            self.assertIn("does not specify", model["datasheet_snr_output_word_assumption"])
-            self.assertGreater(
-                model["modeled_total_noise_vrms_16bit_mode"],
-                model["target_output_noise_vrms_24bit_mode"],
-            )
+            self.assertIn("unknown", model["datasheet_snr_output_word_assumption"])
+            scenarios = model["noise_calibration_scenarios"]
+            self.assertEqual(set(scenarios), {
+                "table_16bit_output_assumption",
+                "table_24bit_output_assumption",
+            })
+            for scenario in scenarios.values():
+                self.assertEqual(set(scenario["modeled_output_noise_by_bits_vrms"]), {"16", "24"})
             self.assertTrue(any("fractional-word alignment" in item for item in report["limitations"]))
+
 
 
 if __name__ == "__main__":
