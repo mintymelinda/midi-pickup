@@ -111,6 +111,8 @@ def net_code(board, name):
 def normalize_assembly_text(fp):
     fab_layer = pcbnew.B_Fab if fp.GetLayer() == pcbnew.B_Cu else pcbnew.F_Fab
     fp.Reference().SetLayer(fab_layer)
+    if fab_layer == pcbnew.B_Fab:
+        fp.Reference().SetMirrored(True)
     fp.Reference().SetTextSize(mm_point(0.8, 0.8))
     fp.Reference().SetTextThickness(MM(0.12))
     fp.Value().SetVisible(False)
