@@ -92,6 +92,8 @@ Use differential line drivers/receivers for the clock, data, chip-select, synchr
 
 **Risks:** eight or more differential pairs are a significant cable/connector and transceiver burden. The shared 16 MHz SPI bus is not a comfortable two-ADC target: the project timing study calculates 96.26% sample-period occupancy for two sequential 240-bit frames at 16 MHz. Two concurrent SPI peripherals at 16 MHz calculate 48.13% occupancy per critical path; a shared 25 MHz bus calculates 61.70% but 25 MHz is the ADC ceiling and has not been validated on the Teensy/board. Differential transceivers do not remove this acquisition scheduling problem.
 
+The Teensy 4.0 has three SPI peripherals, but the current ADS131M08 uses SPI0 pins 10–13. The documented SPI1 MOSI/SCK pins 26/27 are underside pads and were deliberately avoided in the socketed-module design. A second independent bus is therefore not automatically available on the current controller connector: audit the actual SPI2 alternate pins, their accessibility, and conflicts with UI/auxiliary GPIO before relying on concurrent dual-SPI DMA.
+
 This option is viable only after pin-budget, bus-timing, common-mode, termination, and cable tests. Do not select a transceiver or claim a maximum cable length from nominal data rate alone.
 
 ### C. Local acquisition bridge with one high-speed differential data link
