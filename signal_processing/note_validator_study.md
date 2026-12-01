@@ -147,3 +147,36 @@ and provisional. There are no physical pickup recordings, measured sensor
 transfer functions, instrument recordings, calibrated confidence values, or
 Teensy timing measurements. Do not promote the thresholds or architecture to
 production firmware based on this study alone.
+
+
+## Acceptance report investigation (2026-11-30)
+
+The first generated report did not meet the proposed gates. It measured
+provisional pitch within 50 cents on 75% of matched provisional events;
+provisional note-on precision/recall were 50%/66.7%; confirmed note-on
+precision/recall were 100%/66.7%; confirmed pitch p95 absolute error was
+103.5 cents; note-off precision/recall were 100%/66.7%; note-off p95 latency
+was 47.45 ms; quiet low-B missed-active frames were 2.19%. The isolated
+transient produced no provisional note-on. Counts are small and synthetic.
+
+The first report's selected fixture list omitted both the seven-string chord
+and same-channel re-articulation despite the acceptance plan naming chords.
+They are now included in the evaluation set. Per-channel diagnostics now
+record the number of RMS candidate triggers and the distribution/coverage of
+ground-truth active-frame RMS against the candidate threshold. This is needed
+to distinguish a signal-level gate miss from a pitch/periodicity rejection.
+
+A D3-fret-5 to G3-open leakage sweep now records the receiving/source RMS
+ratio, waveform correlation, peak 8 ms receiving-channel RMS, candidate-gate
+crossing, and pitch-estimator acceptance across 2.5%–50% synthetic coupling.
+This quantifies where amplitude gating begins to expose the leaked signal.
+It does not select a threshold: the sweep is a controlled single-source
+coupling model, and a production discriminator must also be tested against
+independent simultaneous notes, varying pickup coupling, phase, dynamics,
+and physical recordings.
+
+The current aggregate is therefore a baseline, not a pass/fail verdict for
+the physical instrument. In particular, note-off latency is within the
+proposed 50 ms bound on matched events, but note-off recall is not; a latency
+pass cannot conceal missed releases. The same applies to confirmed note-on
+latency versus recall.
