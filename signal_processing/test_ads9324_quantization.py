@@ -35,11 +35,15 @@ class ADS9324QuantizationTests(unittest.TestCase):
         averaged = block_average_codes(codes, output_bits=16)
         self.assertEqual(averaged.tolist(), [0])
 
-    def test_16_bit_average_rounding_is_nearest_even(self):
-        half = np.array([1] * 16 + [0] * 16, dtype=np.int32)
-        one_and_half = np.array([2] * 16 + [1] * 16, dtype=np.int32)
-        self.assertEqual(int(block_average_codes(half, output_bits=16)[0]), 0)
-        self.assertEqual(int(block_average_codes(one_and_half, output_bits=16)[0]), 2)
+    def test_16_bit_output_selects_high_word_and_discards_fractional_bits(self):
+        positive_fraction = np.zeros(ADS9324_BLOCK_OSR, dtype=np.int32)
+        positive_fraction[0] = 1
+        negative_fraction = np.zeros(ADS9324_BLOCK_OSR, dtype=np.int32)
+        negative_fraction[0] = -1
+        exact_one = np.ones(ADS9324_BLOCK_OSR, dtype=np.int32)
+        self.assertEqual(int(block_average_codes(positive_fraction, output_bits=16)[0]), 0)
+        self.assertEqual(int(block_average_codes(negative_fraction, output_bits=16)[0]), -1)
+        self.assertEqual(int(block_average_codes(exact_one, output_bits=16)[0]), 1)
 
     def test_block_average_rejects_partial_blocks(self):
         with self.assertRaises(ValueError):
