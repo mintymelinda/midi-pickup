@@ -28,7 +28,8 @@ OVERSAMPLING_RATIO = 16
 OUTPUT_RATE_HZ = 32_000
 CHANNEL_COUNT = 16
 OUTPUT_BITS_PER_CHANNEL = 24
-STATUS_BITS_BUDGET = 128  # Conservative 8 status bits/channel while TI's exact appended status width is verified.
+STATUS_BITS_BUDGET = 128
+DUAL_ADS131M08_FRAME_BITS = 480  # Conservative 8 status bits/channel while TI's exact appended status width is verified.
 SPI_CLOCK_CANDIDATES_HZ = (16_000_000, 25_000_000, 40_000_000, 80_000_000)
 HALL_SENSITIVITY_MV_PER_MT_AT_3V3 = 30.0
 HALL_NOISE_MV_PP_AT_3V3 = 6.0
@@ -76,6 +77,10 @@ def conservative_frame_bps() -> int:
     return conservative_frame_bits() * OUTPUT_RATE_HZ
 
 
+def dual_ads131m08_occupancy(clock_hz: float, rate_hz: float = OUTPUT_RATE_HZ) -> float:
+    return DUAL_ADS131M08_FRAME_BITS * rate_hz / clock_hz
+
+
 def spi_occupancy(clock_hz: float, rate_hz: float = OUTPUT_RATE_HZ, include_status_budget: bool = True) -> float:
     bits = conservative_frame_bits() if include_status_budget else frame_bits()
     return bits * rate_hz / clock_hz
@@ -86,12 +91,12 @@ def spi_wire_time_s(clock_hz: float, include_status_budget: bool = True) -> floa
     return bits / clock_hz
 
 
-def sample_data_available_delay_s(clock_hz: float = 25_000_000, include_status_budget: bool = True) -> float:
+def sample_data_available_delay_s(clock_hz: float = 40_000_000, include_status_budget: bool = True) -> float:
     """Ideal time from first CONVST edge until the complete SPI frame is in memory."""
     return block_ready_delay_s() + spi_wire_time_s(clock_hz, include_status_budget)
 
 
-def sample_data_available_latency_from_group_center_s(clock_hz: float = 25_000_000, include_status_budget: bool = True) -> float:
+def sample_data_available_latency_from_group_center_s(clock_hz: float = 40_000_000, include_status_budget: bool = True) -> float:
     """Ideal frame-availability latency relative to the averaged block's centre timestamp."""
     return sample_data_available_delay_s(clock_hz, include_status_budget) - averaging_group_delay_s()
 
