@@ -136,6 +136,47 @@ Every report must include event-level precision/recall and latency distributions
 
 This is a **known-truth plant/model harness**, not yet a pitch estimator, EKF, PLL, MIDI detector, detailed SPICE simulation, or physical validation. It exists so later observers and circuit models can be compared against a stable input and measurement model.
 
+## Offline harmonic-state fitting prototype (research only)
+
+The repository now contains a first executable reference prototype in
+`signal_processing/harmonic_state_model.py`. For a finite window and a
+caller-supplied fundamental-frequency interval, it evaluates a shared
+fundamental with integer-related cosine/sine modes and solves the linear
+coefficients by weighted least squares. A coarse frequency grid is refined
+around the best candidate. The result reports per-mode amplitudes and phases,
+explained energy, residual RMS, design-matrix condition number, and a
+competing-fit ambiguity ratio.
+
+This is deliberately an **offline finite-window fit**, not a streaming
+oscillator observer. It does not yet carry phase state between updates, model
+frequency dynamics recursively, or implement an EKF/PLL. The diagnostics are
+not calibrated probabilities and must not be treated as confidence scores
+without separate calibration evidence.
+
+The deterministic unit tests cover invalid input, silence, weak low-B
+observability in an upper-harmonic-dominant short window, longer-window
+fundamental recovery, a missing-fundamental octave competitor, noise-only
+input, and independent seven-string chord fits. The companion
+`signal_processing/harmonic_state_study.py` evaluates 8, 12, 16, 24, 32,
+and 64 ms windows over five synthetic fixtures (30 summary rows). Its
+frequency interval is centred on the known synthetic semitone with a ±100-cent
+prior. It therefore measures **within-note harmonic fitting**, not initial
+note/fret recognition.
+
+**Important circuit-provenance limit:** this research study currently consumes
+the older 32 kSPS `pitch_benchmark.py` synthetic corpus, whose acquisition
+metadata models an ADS131M08 sinc³ response and legacy front-end transfer. It
+does not consume the current DRV5055A2 / ADS9324 candidate added by PR #78.
+The study report says so explicitly. Its results are DSP diagnostics only and
+must not be presented as end-to-end validation of the current Hall AFE/ADC.
+Retargeting the corpus to the current candidate, including a measured
+96 kSPS versus 32 kSPS/decimation comparison, remains open work.
+
+The active synthetic CI runs the prototype's deterministic unit tests and
+generates the research report. A successful run verifies reproducibility and
+model behaviour only; it does not close Stage 4, establish streaming latency,
+prove initial-note acquisition, or demonstrate Teensy execution time.
+
 ## Research references
 
 1. P. J. Parker and B. D. O. Anderson, “Frequency tracking of nonsinusoidal periodic signals in noise,” *Signal Processing*, 20(2), 127–152, June 1990. [DOI: 10.1016/0165-1684(90)90124-H](https://doi.org/10.1016/0165-1684(90)90124-H).
