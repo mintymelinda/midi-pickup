@@ -2,9 +2,16 @@ name: Firmware and host acquisition checks
 
 on:
   pull_request:
+    paths:
+      - "firmware/**"
+      - "platformio.ini"
+      - ".github/workflows/firmware.yml"
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - "firmware/**"
+      - "platformio.ini"
+      - ".github/workflows/firmware.yml"
   workflow_dispatch:
 
 permissions:
