@@ -506,20 +506,20 @@ The report contains 50 pitch fixture/candidate rows and 25 causal temporal fixtu
 
 ### Results from the passing ADS9324 comparison artifact
 
-The CI artifact completed with 30 pitch fixture/candidate rows and 15 temporal fixture/candidate rows. The three paths were ADS131M08, ADS9324 16-bit output, and ADS9324 24-bit output.
+The CI artifact completed with 50 pitch fixture/candidate rows and 25 temporal fixture/candidate rows. It compared ADS131M08 against all four ADS9324 combinations: 16-/24-bit output crossed with the two possible interpretations of the SNR table's unspecified DOUT_LENGTH.
 
-| Stable pitch metric | ADS131M08 | ADS9324 16-bit output | ADS9324 24-bit output |
-|---|---:|---:|---:|
-| YIN median of fixture median absolute errors | 1.482 cents | 1.480 cents | 1.480 cents |
-| YIN worst fixture p95 | 6.621 cents | 6.623 cents | 6.624 cents |
-| YIN octave errors | 0 / 48 | 0 / 48 | 0 / 48 |
-| Harmonic-summation median of fixture medians | 17.748 cents | 11.506 cents | 11.505 cents |
-| Harmonic-summation worst fixture p95 | 20.085 cents | 26.749 cents | 26.749 cents |
-| Harmonic-summation octave errors | 0 / 48 | 0 / 48 | 0 / 48 |
+| Stable pitch metric | ADS131M08 | ADS9324 (all four combinations) |
+|---|---:|---:|
+| YIN median of fixture median absolute errors | 1.482 cents | 1.480 cents |
+| YIN worst fixture p95 | 6.621 cents | 6.624 cents |
+| YIN octave errors | 0 / 48 | 0 / 48 |
+| Harmonic-summation median of fixture medians | 17.748 cents | 11.505 cents |
+| Harmonic-summation worst fixture p95 | 20.085 cents | 26.749 cents |
+| Harmonic-summation octave errors | 0 / 48 | 0 / 48 |
 
-The 16-bit and 24-bit ADS9324 output modes are effectively tied on this corpus. Retaining fractional SAR-code bits does not materially improve the current pitch metrics at the modeled noise level. YIN remains effectively tied with ADS131M08. Harmonic summation has a lower median error on ADS9324 but a worse worst-fixture tail, so it does not provide a consistent candidate advantage.
+The four ADS9324 noise/output-width combinations are effectively tied on this corpus: their YIN median errors span only 1.48015–1.48032 cents, and their harmonic-summation medians span 11.50532–11.50544 cents. YIN remains effectively tied with ADS131M08. Harmonic summation has a lower median error on ADS9324 but a worse worst-fixture tail, so it does not provide a consistent candidate advantage.
 
-| Causal temporal scenario | Metric | ADS131M08 | ADS9324 (both output modes) |
+| Causal temporal scenario | Metric | ADS131M08 | ADS9324 (all four combinations) |
 |---|---|---:|---:|
 | Open low B | Median onset / release delay | 12.047 / 60.047 ms | 12.022 / 60.022 ms |
 | Open low B | Missed / false active frames | 1.33% / 6.25% | 1.33% / 6.25% |
@@ -528,7 +528,13 @@ The 16-bit and 24-bit ADS9324 output modes are effectively tied on this corpus. 
 | Adjacent-channel crosstalk | Missed / false active frames | 1.87% / 7.50% | 1.87% / 7.50% |
 | Noise-only negative control | False-active frame rate | 0% | 0% |
 
-The modeled ADS9324 decisions are about 0.025 ms earlier than ADS131M08 after accounting for the ADS9324's 21.7 µs modeled total filter delay. This is not a material system-latency improvement; the common 8 ms hop and confirmation logic dominate. The detector's transition false-active limitation remains unchanged.
+All four ADS9324 scenarios have identical missed/false temporal activity metrics. ADS9324 decisions are about 0.025 ms earlier than ADS131M08 after accounting for the 21.7 µs modeled boxcar-plus-analog delay. This is not a material system-latency improvement; the shared 8 ms hop and confirmation logic dominate. The detector's transition false-active limitation remains unchanged.
+
+The fitted noise scenarios predict:
+- If Table 7-8 used 16-bit output: 51.7 µV RMS (16-bit output) and 28.2 µV RMS (24-bit output).
+- If Table 7-8 used 24-bit output: 67.5 µV RMS (16-bit output) and 51.7 µV RMS (24-bit output).
+
+A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.48 dB (16-bit output assumption) / 96.78 dB (24-bit output assumption) at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the fitted model implementation; it is not an ADC measurement.
 
 ### Evidence boundary
 
