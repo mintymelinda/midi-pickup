@@ -171,6 +171,8 @@ def _fixtures() -> list[tuple[np.ndarray, dict]]:
         "isolated_pick_transient",
         "adjacent_channel_crosstalk",
         "quiet_low_b_sustain",
+        "same_channel_rearticulation",
+        "seven_string_chord",
         "noise_only_negative_control",
     ]
     fixtures = []
@@ -197,11 +199,18 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         previous_rms = 0.0
         peak_rms = 0.0
         note_off_detections = []
+        candidate_trigger_count = 0
+        truth_rms_values = []
+        truth_frames_above_candidate_threshold = 0
         for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
             available = end / SAMPLE_RATE + GROUP_DELAY_S
             start_candidate = max(0, end - int(SAMPLE_RATE * 0.064))
             latest = samples[start_candidate:end, channel]
             rms = float(np.sqrt(np.mean(np.square(latest[-HOP_SIZE:].astype(np.float64)))))
+            truth_active_now = _ground_truth_at(events, available) is not None
+            if truth_active_now:
+                truth_rms_values.append(rms)
+                truth_frames_above_candidate_threshold += int(rms >= CANDIDATE_RMS_THRESHOLD)
             was_active = active
             if active:
                 peak_rms = max(peak_rms, rms)
@@ -227,6 +236,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 )
             )
             if candidate_trigger:
+                candidate_trigger_count += 1
                 active = False
                 for window_ms in WINDOW_MS:
                     count = int(SAMPLE_RATE * window_ms / 1000.0)
@@ -451,6 +461,22 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 ], 95)) if any(row["note_off_delay_ms"] is not None for row in event_rows) else None,
             },
             "accepted_candidates": len(note_on_detections),
+            "candidate_trigger_count": candidate_trigger_count,
+            "ground_truth_active_frames": len(truth_rms_values),
+            "ground_truth_frames_above_candidate_threshold": truth_frames_above_candidate_threshold,
+            "ground_truth_candidate_threshold_coverage": (
+                truth_frames_above_candidate_threshold / len(truth_rms_values)
+                if truth_rms_values else None
+            ),
+            "ground_truth_median_frame_rms": (
+                float(np.median(truth_rms_values)) if truth_rms_values else None
+            ),
+            "ground_truth_p95_frame_rms": (
+                float(np.percentile(truth_rms_values, 95)) if truth_rms_values else None
+            ),
+            "ground_truth_peak_frame_rms": (
+                float(np.max(truth_rms_values)) if truth_rms_values else None
+            ),
             "harmonic_evidence_passes": sum(
                 1 for row in frames if row["candidate"] is not None and row["candidate"].get("harmonic_valid", False)
             ),
@@ -476,6 +502,57 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             "candidate_trace": frames,
         })
     return {"fixture_id": metadata["id"], "channels": channel_rows}
+
+
+def _evaluate_crosstalk_sweep() -> list[dict]:
+    """Measure amplitude ratio and waveform coherence for in-range adjacent leakage."""
+    rows = []
+    source_channel = 3  # D3, fretted to the G3 open-string frequency.
+    receiving_channel = 4  # G3.
+    for coupling in (0.025, 0.05, 0.075, 0.10, 0.15, 0.25, 0.50):
+        spec = {
+            "id": f"d3_to_g3_coupling_{int(coupling * 1000):03d}",
+            "events": [{
+                "channel": source_channel, "start_s": 0.20, "end_s": 1.05,
+                "fret": 5, "label": "d3_fret5",
+                "f0_hz": STRINGS[source_channel]["open_hz"] * 2.0 ** (5.0 / 12.0),
+            }],
+            "noise_rms": 0.002,
+            "crosstalk": coupling,
+        }
+        samples, _ = generate_sequence(spec)
+        start = int(0.40 * SAMPLE_RATE)
+        end = int(0.60 * SAMPLE_RATE)
+        source = samples[start:end, source_channel].astype(np.float64)
+        receiver = samples[start:end, receiving_channel].astype(np.float64)
+        source_rms = float(np.sqrt(np.mean(source * source)))
+        receiver_rms = float(np.sqrt(np.mean(receiver * receiver)))
+        correlation = float(np.corrcoef(source, receiver)[0, 1])
+        frame_count = HOP_SIZE
+        frame_rms = [
+            float(np.sqrt(np.mean(receiver[offset:offset + frame_count] ** 2)))
+            for offset in range(0, len(receiver) - frame_count + 1, frame_count)
+        ]
+        peak_frame_rms = max(frame_rms, default=0.0)
+        candidate = estimate_harmonic_candidate(
+            samples[int(0.45 * SAMPLE_RATE):int(0.45 * SAMPLE_RATE) + int(0.064 * SAMPLE_RATE), receiving_channel],
+            receiving_channel,
+        )
+        rows.append({
+            "coupling_fraction": coupling,
+            "source_channel": source_channel,
+            "receiving_channel": receiving_channel,
+            "source_rms": source_rms,
+            "receiving_rms": receiver_rms,
+            "receiving_to_source_rms_ratio": receiver_rms / (source_rms + 1e-12),
+            "waveform_correlation": correlation,
+            "peak_8ms_receiving_rms": peak_frame_rms,
+            "crosses_candidate_rms_gate": peak_frame_rms >= CANDIDATE_RMS_THRESHOLD,
+            "pitch_estimator_accepts_leak": bool(candidate.get("valid", False)),
+            "estimated_pitch_hz": candidate.get("estimate_hz"),
+            "pitch_in_receiving_channel_range": candidate.get("in_range", False),
+        })
+    return rows
 
 
 def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
@@ -609,11 +686,13 @@ def run_study(report_path: Path) -> dict:
             "note_off_confirmation_frames": RELEASE_CONFIRM_FRAMES,
         },
         "fixtures": rows,
+        "in_range_crosstalk_sweep": _evaluate_crosstalk_sweep(),
         "limitations": [
             "All signals are deterministic synthetic fixtures; no physical pickup recordings are used.",
             "The 24-semitone channel range is a study bound, not a confirmed playable fret range.",
             "The 1 ms 3 kHz transient is a controlled stressor, not a measured pick waveform.",
             "Pitch plausibility rejects out-of-range leakage but cannot reject leakage whose pitch is also valid on the receiving string.",
+            "The in-range crosstalk sweep is a synthetic coupling/amplitude/coherence diagnostic, not a selected production discriminator or calibrated threshold.",
             "The 64 ms YIN estimate is a comparison reference, not ground truth; both estimates are separately scored against the synthetic event frequency.",
             "Note-off uses a separate RMS state machine and is measured independently from candidate validation.",
             "Host execution does not establish Teensy execution time or physical sensor/crosstalk behavior.",
