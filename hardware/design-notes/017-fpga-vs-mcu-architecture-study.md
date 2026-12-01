@@ -1,0 +1,293 @@
+# Design Note 017 — FPGA versus MCU architecture feasibility study
+
+**Study date:** 2026-11-30  
+**Status:** Desk study complete; architecture decision deferred pending reproducible target measurements.  
+**Scope:** Acquisition and processing architecture for the nine-sensor Hall pickup, including the proposed dual-ADS131M08 partition.  
+**Change boundary:** Documentation only. No schematic, PCB, firmware, pin assignment, or CI changes are authorized by this study.
+
+## 1. Executive result
+
+The current evidence does **not** support replacing the Teensy 4.0 with an FPGA as a cost-saving measure. An FPGA does not replace the two precision ADCs required by the proposed signal partition. It also does not, by itself, provide the USB-MIDI/configuration interface needed by the product. A practical FPGA design therefore needs either a USB-capable companion MCU or a deliberately engineered USB device implementation.
+
+The first limiting question is not whether an FPGA can perform pitch DSP. It is whether the proposed two-ADC data path can be serviced with adequate timing margin by the existing Teensy 4.0. The documented Teensy has three SPI peripherals, DMA, a 600 MHz Cortex-M7, and USB high-speed capability. Two full ADS131M08 frames require 480 serial bits per sample period. A single shared 16 MHz SPI bus is nearly saturated; independent SPI buses or a faster shared bus are plausible alternatives that must be measured on the target.
+
+**Recommendation:** retain the Teensy 4.0 as the baseline. First prototype and measure dual-ADS131M08 acquisition on the Teensy, including concurrent DMA/SPI service and the actual pitch-processing workload. Reconsider FPGA only if that prototype fails a stated timing, throughput, determinism, or resource-headroom gate, or if an FPGA demonstrates a substantial system-level advantage that offsets its additional parts and development burden.
+
+This is a feasibility conclusion, not a claim that the Teensy implementation has already passed the dual-ADC test. No physical measurement is claimed.
+
+## 2. Scientific method and falsifiable hypotheses
+
+The investigation separates facts, calculations, hypotheses, and measurements. The decision must be based on archived results from the same signal corpus and equivalent hardware conditions.
+
+### H1 — MCU sufficiency
+
+A Teensy 4.0 can acquire two synchronized ADS131M08 devices at 32 kSPS and execute the current seven-string pitch pipeline while maintaining the product latency target and at least 30% worst-case compute/service headroom.
+
+**Falsification:** any repeatable missed/duplicated frame, CRC failure attributable to transport, deadline miss, or sustained processing load above the acceptance limit under the defined stress workload.
+
+### H2 — FPGA necessity
+
+An FPGA is necessary only if the MCU baseline cannot meet acquisition determinism or processing headroom after using viable MCU-side options (independent SPI peripherals, DMA, bounded buffers, and optimized DSP).
+
+**Falsification:** the Teensy meets all acquisition, latency, and headroom criteria. If it does, an FPGA is not justified by performance necessity.
+
+### H3 — FPGA economic value
+
+An FPGA plus the minimum companion interface circuitry can reduce complete system cost or deliver a quantified product benefit large enough to justify extra BOM types, board complexity, power, and engineering effort.
+
+**Falsification:** the FPGA solution costs more than the MCU baseline without passing a performance gate the MCU fails, or requires a second general-purpose processor while still retaining the Teensy.
+
+### H4 — Dual-ADC timing is tractable
+
+Two ADS131M08 devices can be synchronized from a common clock and SYNC/RESET event, and their full output frames can be captured without sample-epoch slips.
+
+TI documents a multiple-device arrangement using common CLKIN and simultaneous SYNC/RESET, unique chip selects, and a shared SPI bus. This is an available design option, not proof that the existing PCB pinout, firmware, or timing already supports it.
+
+## 3. Fixed system requirements and known facts
+
+The comparison must preserve the current product requirements:
+
+- Nine physical DRV5055A2 sensors remain: seven independent string sensors and two outer ambient/reference sensors.
+- Seven string channels remain independent; no analog summing of string channels.
+- Preserve 10.2 mm sensor centre pitch, 81.6 mm outer-to-outer span, and 61.2 mm seven-string span.
+- The preferred proposed ADC partition is U1 ADS131M08 for seven string channels plus the witness coil on AIN7, and a second identical ADS131M08 for the two independent outer Hall references. This is recorded in Design Note 016 and is not yet implemented in CAD.
+- The witness coil is a normal-playing secondary-sound input (e.g. pick sounds and tapping), not a substitute for either outer Hall sensor or the calibration stimulus.
+- ADC sample rate: 32 kSPS; sample period: 31.25 µs.
+- ADS131M08 frame: ten 24-bit words = 240 bits = 30 bytes, including command response, eight channel words, and output CRC.
+- Existing acquisition budget: 8.192 MHz CLKIN, 4.096 MHz fMOD, OSR 128, 46.5088 µs sinc³ group delay, and 16 MHz SPI0 mode 1 baseline.
+- Existing synthetic pitch study: shortest passing analysis window 2048 samples / 64 ms with an 8 ms hop. This is a regression reference, not proof of the product's less-than-15-ms note-on target.
+- The product note-on latency target remains less than 15 ms. The early causal onset/pitch stage and later refinement stage must be benchmarked separately.
+
+The ADS131M08 is a simultaneous-sampling, 24-bit, eight-channel ADC with a maximum 32 kSPS output rate. Its datasheet documents the multiple-device common-clock/common-SYNC arrangement. The Teensy 4.0 uses a 600 MHz Cortex-M7, has 1 MB RAM, three SPI peripherals, 32 general-purpose DMA channels, and USB 480 Mbit/s capability. These are component capabilities, not measured performance for this application.
+
+## 4. Quantitative acquisition analysis
+
+### 4.1 Raw data volume
+
+Each ADC emits a 30-byte frame at 32,000 frames/s:
+
+\[
+30\;\text{bytes/frame} \times 32,000\;\text{frames/s}
+= 960,000\;\text{bytes/s}
+\]
+
+For two ADCs:
+
+\[
+2 \times 960,000 = 1,920,000\;\text{bytes/s}
+\]
+
+That is 1.92 MB/s (15.36 Mbit/s) of received frame data, before software metadata or buffer copies. The SPI transaction also clocks 240 bits per ADC per sample period; the aggregate serial work is 480 bits per 31.25 µs if the two devices share one bus and are read sequentially.
+
+### 4.2 Sequential shared-bus occupancy
+
+Using the existing 16 MHz SPI rate and the 41 ns aggregate CS timing allowance documented in Design Note 006:
+
+| Configuration | Calculated wire + CS time per sample | Sample-period occupancy | Remaining time |
+|---|---:|---:|---:|
+| One ADC, 16 MHz | 15.041 µs | 48.13% | 16.209 µs |
+| Two ADCs sequential, 16 MHz | 30.082 µs | 96.26% | 1.168 µs |
+| Two ADCs sequential, 25 MHz | 19.282 µs | 61.70% | 11.968 µs |
+| Two ADCs on independent buses, concurrent at 16 MHz | 15.041 µs critical path | 48.13% | 16.209 µs |
+
+The 25 MHz value is the ADC's specified SCLK ceiling, not a validated Teensy setting. The independent-bus row assumes genuinely concurrent hardware transfers, not two sequential transactions on separate peripherals. All values exclude DMA setup, ISR latency, driver gaps, GPIO overhead beyond the stated allowance, and signal-integrity limits.
+
+**Interpretation:** sequential dual-device reads at the existing 16 MHz rate are not an acceptable design target. They leave only 1.168 µs in the sample period before any firmware work. This does not establish that an FPGA is required: the Teensy has three SPI peripherals, so concurrent transfers are a viable experiment. A shared bus at 25 MHz is another possible configuration, but it must be validated against the exact device timing and board signal integrity.
+
+### 4.3 Acquisition buffer and throughput
+
+A one-hour, 32 kSPS test produces 115.2 million frames per ADC. The test must use sequence numbers or equivalent sample counters, retain CRC results, and report dropped, duplicated, late, and invalid frames separately. A passing average throughput number is insufficient; worst-case service time and buffer high-water marks must also be recorded.
+
+## 5. Candidate architectures
+
+### A. MCU baseline — Teensy 4.0 + two identical ADS131M08
+
+- Keep the Teensy as acquisition coordinator, pitch-processing engine, USB-MIDI device, and UI/configuration controller.
+- Share CLKIN and SYNC/RESET between ADCs as permitted by the TI multi-device topology.
+- First test independent SPI peripherals with concurrent DMA. If routing/pin availability prevents this, evaluate sequential shared-bus operation at a validated higher clock.
+- Keep the two ADCs' CS signals independent. Measure DRDY handling and confirm whether one DRDY source is sufficient in the selected synchronized configuration.
+- Reuse the current firmware architecture and host-testable frame decoder where practical.
+
+**Advantages:** lowest architectural change; existing USB-MIDI and UI path retained; no FPGA configuration or separate USB bridge; fewer unique IC types; existing host and target tooling remains relevant.
+
+**Risks:** simultaneous dual-SPI/DMA service is not yet demonstrated; worst-case pitch workload and buffer behavior are not yet measured.
+
+### B. FPGA acquisition/DSP + USB-capable companion MCU + two ADS131M08
+
+- FPGA owns deterministic ADC clocking, SYNC/RESET, DRDY capture, parallel SPI engines, timestamping, and bounded sample buffering.
+- FPGA may implement parallel preprocessing or selected pitch-estimation kernels only where a benchmark proves benefit.
+- A companion USB-capable MCU owns USB-MIDI enumeration/transport, configuration, UI, and firmware-update policy.
+- The FPGA requires a configuration path and nonvolatile configuration storage unless a suitable device configuration mode is deliberately selected.
+
+**Advantages:** parallel ADC capture and deterministic hardware scheduling; parallel DSP can scale if the algorithm maps well to fixed-point pipelines.
+
+**Risks:** adds at least one FPGA device class and likely a companion MCU; configuration flash, power rails, clocking, programming/debug access, and board support are additional; USB-MIDI and configuration become a split-firmware protocol; fixed-point algorithm porting and verification add substantial effort. The ECP5 family is capable of DSP and block RAM, but resource capability alone does not demonstrate that this design benefits from it.
+
+### C. FPGA with soft-core CPU + USB companion/interface
+
+This adds a soft-core processor and embedded firmware inside the FPGA while still requiring a deliberate USB solution. It offers a unified FPGA-controlled system but increases toolchain, verification, and debug complexity. It is not the default candidate for a cost-sensitive pickup controller.
+
+### D. Existing Teensy + one ADC with time-multiplexed ambient/witness
+
+This is the historical single-ADC CAD topology, not the preferred signal partition under review. It reduces ADC count but time-shares AIN7 between functions with different normal-playing requirements. It risks losing transient witness information and is not considered equivalent to the dual-ADC architecture. It remains a separate system trade-off, not an FPGA-versus-MCU comparison.
+
+## 6. Resource, interface, and product implications
+
+### FPGA resource sizing
+
+A small ECP5-25-class device is a reasonable *evaluation candidate*, not a selected part. Lattice's family table lists the LFE5U-25 class at approximately 24k LUTs, 56 embedded 18-kbit memory blocks, and 28 18×18 multipliers. These are device resources, not a resource estimate for this design.
+
+The FPGA prototype must synthesize the actual acquisition and candidate DSP RTL. No resource estimate is accepted from a block diagram alone.
+
+Resource acceptance for an FPGA candidate:
+- post-place-and-route LUT utilization ≤70%;
+- embedded RAM utilization ≤70%;
+- DSP multiplier utilization ≤70%;
+- timing closure at the selected clock with ≥20% period margin on all constrained paths;
+- no unconstrained critical paths in the timing report;
+- deterministic reset, SYNC, DRDY, frame capture, overflow, and fault-injection tests pass.
+
+### USB and configuration
+
+Do not assume an ECP5 fabric device supplies a ready-made USB device interface. The chosen implementation must identify the actual USB PHY/controller or companion MCU, USB-MIDI stack, boot/update path, configuration storage, and recovery behavior. The product still needs USB-MIDI, user configuration, and a safe firmware/FPGA-image update process.
+
+### Power and board
+
+Measure baseline current with the two ADCs and the complete normal-playing workload. Compare the FPGA candidate under the same supply, sensor, ADC, USB, and processing conditions.
+
+Acceptance:
+- FPGA system average and peak input power must be no more than 10% above the measured MCU baseline unless a documented product benefit justifies the increase.
+- Controller board area must not increase by more than 10% relative to the equivalent dual-ADC MCU placement study without an explicit mechanical review.
+- No additional PCB layer or assembly process may be assumed free; report the fabricator quote and assembly constraints.
+- Include FPGA configuration flash, oscillator/clocking, regulators, decoupling, programming/debug connector, companion MCU/USB support, and any required level translation in the BOM.
+
+## 7. Cost model and current evidence
+
+Cost comparisons must use the complete production circuit, not just the headline processor price. Build a BOM at quantities 1, 10, and 100, with currency, distributor, date, package, stock/lead-time, and tax/shipping assumptions recorded.
+
+The common two-ADC cost is not an FPGA saving: both A and B require the same two ADS131M08 devices if the preferred signal partition is retained.
+
+A current web price snapshot found:
+- ADS131M08IPBS at [DigiKey Canada](https://www.digikey.ca/en/products/detail/texas-instruments/ADS131M08IPBS/11502282): approximately C$22.83 each in the retrieved listing. Two devices are approximately C$45.66 before tax/shipping.
+- Teensy 4.0 at [Canada Robotix](https://www.canadarobotix.com/products/2531): approximately C$32.69 in the retrieved listing.
+- An ECP5-25F OrangeCrab development board at [Newark Canada](https://www.newark.com/c/embedded-computers-education-maker-boards/fpga-cpld/embedded-development-kits-fpga-cpld?CMP=AFC-SF-FC&silicon-family-name=ecp5): approximately $127.59 as displayed; an ECP5-5G-85 evaluation board is listed at approximately $161.49 as displayed. The Newark Canada listing extract does not explicitly label the currency, so these figures are directional only. These are evaluation-board prices, not production FPGA IC prices.
+- Low-cost third-party ECP5 boards are available in marketplace listings, but they are not equivalent to a qualified production BOM and must not be used as a proxy for the cost of a custom FPGA design.
+
+These listings are volatile and are evidence of order-of-magnitude cost only. A reliable production price for the selected FPGA package, configuration flash, and companion USB MCU has not been established. Therefore no defensible claim that an FPGA is cheaper can be made from current pricing.
+
+**Economic acceptance rule:** an FPGA option qualifies as a cost-saving architecture only if its complete 100-unit electronics BOM is at least 15% below the measured/quoted Teensy baseline, including all support parts and assembly. If it does not save 15%, it must pass a performance gate that the Teensy demonstrably fails and must state the value of that improvement. This 15% threshold is a study decision criterion, not a market fact.
+
+## 8. Measurable acceptance criteria
+
+All tests use the same source corpus, ADC sample rate, OSR/filter configuration, channel mapping, and firmware algorithm version wherever applicable.
+
+| ID | Measurement | Pass criterion | Evidence required |
+|---|---|---|---|
+| ACQ-01 | Sustained acquisition | Both ADCs sustain 32,000 frames/s for 1 hour; zero dropped, duplicated, reordered, or CRC-invalid frames | Raw counters, timestamp/sequence log, CRC counts |
+| ACQ-02 | Transfer deadline | Every dual-device acquisition cycle completes within 25.0 µs of its sample-ready event (≤80% of 31.25 µs period) | Logic-analyzer capture and firmware/RTL timing histogram |
+| ACQ-03 | Alignment | After common CLKIN and SYNC/RESET, sample epochs remain aligned with no frame slips; measured inter-device output epoch skew ≤1.0 µs after documented phase configuration | DRDY and calibration-edge capture over 1 hour; report measured skew and drift |
+| ACQ-04 | Fault recovery | Injected missing DRDY, bad CRC, late transfer, and reset/SYNC interruption are detected; invalid frames never reach pitch processing; recovery returns to a known sample epoch | Automated fault-injection results and recovery trace |
+| DSP-01 | Note-on latency | Causal onset-to-note-on latency <15 ms at the 95th percentile and no accepted test case exceeds 20 ms | Ground-truth event timestamps and benchmark report |
+| DSP-02 | Pitch correctness | No regression against the current approved synthetic benchmark; report median/p95/max cents error, octave errors, missed notes, and false notes per fixture | Versioned corpus manifest and machine-readable report |
+| DSP-03 | Processing headroom | Worst-case sustained compute/service utilization ≤70% of available processing budget, with no missed acquisition deadline under seven-string stress | Cycle/resource profiler or equivalent timing trace |
+| DSP-04 | Bend behavior | Bend update cadence and error are no worse than the MCU baseline; report update interval, cents error, and jitter | Identical bend/slide/vibrato fixtures and output trace |
+| FPGA-01 | Logic resources | ≤70% LUT, BRAM, and DSP utilization after place-and-route | Tool reports tied to RTL commit and exact part |
+| FPGA-02 | Timing closure | All constrained paths close with ≥20% period margin; zero unconstrained critical paths | Static timing report and constraints |
+| SYS-01 | USB-MIDI | Correct enumeration and MIDI event ordering; no dropped/duplicate events during 1-hour maximum event-rate test; update/recovery path verified | Host capture, USB logs, update/recovery test |
+| SYS-02 | Power | FPGA candidate ≤110% of measured dual-ADC Teensy baseline unless an approved product benefit justifies more | Same-fixture current/voltage logs |
+| SYS-03 | PCB | Board area ≤110% of comparable MCU implementation; no unreviewed layer/assembly increase | KiCad area report, fabricator/assembler quotes |
+| COST-01 | Cost | FPGA candidate ≥15% lower at 100-unit complete electronics BOM to claim cost advantage; otherwise must pass a performance gate the MCU fails | Dated supplier BOM and quote assumptions |
+| REPRO-01 | Reproducibility | Clean-checkout build, simulation, benchmark, and reports reproduce in CI with pinned tools | CI logs, tool versions, artifact hashes |
+
+The existing 64 ms analysis-window result remains a regression reference. It is not a substitute for DSP-01: the new causal onset/early-pitch path must meet the less-than-15-ms target without waiting for a 64 ms window to complete.
+
+## 9. Experiment plan and order
+
+### Experiment 0 — freeze the comparison inputs
+
+- Pin the synthetic seven-string corpus revision and benchmark command.
+- Pin the ADS131M08 register image, sample rate, OSR, frame format, and CRC behavior.
+- Record the current firmware commit and toolchain.
+- Define identical event timestamps and output capture for all candidates.
+
+**Exit:** an archived baseline report exists and can be regenerated from a clean checkout.
+
+### Experiment 1 — Teensy dual-ADC acquisition prototype (first experiment)
+
+- Keep the current production path unchanged; use a dedicated test image or isolated prototype branch.
+- Verify whether two independent SPI peripherals can be clocked and DMA-serviced concurrently with the available Teensy pins.
+- If independent buses are not viable, test a shared bus at progressively higher supported SCLK rates, not exceeding the ADC datasheet maximum.
+- Drive both ADCs from a common clock and SYNC/RESET event.
+- Capture DRDY, CS, SCLK, MISO, SYNC/RESET, and a firmware timing marker.
+- Run ACQ-01 through ACQ-04 before adding pitch DSP.
+
+**Exit:** ACQ-01 through ACQ-04 pass. If they fail, classify the failure as pin-routing, SPI bandwidth, DMA scheduling, synchronization, signal integrity, or firmware rather than jumping directly to FPGA.
+
+### Experiment 2 — combined MCU acquisition and DSP
+
+- Add the current causal pitch pipeline and seven-string stress corpus.
+- Measure note-on latency, pitch correctness, bend behavior, CPU cycles, queue high-water marks, and worst-case acquisition service.
+- Run all seven strings concurrently with worst-case harmonics, noise, transients, bends, and simultaneous notes.
+- Run DSP-01 through DSP-04 and REPRO-01.
+
+**Exit:** MCU baseline passes all applicable gates with ≤70% worst-case service/compute utilization. If it passes, FPGA performance necessity is not established.
+
+### Experiment 3 — FPGA RTL proof only if justified
+
+- Implement only the smallest useful FPGA block first: dual-ADC clock/SYNC/DRDY/SPI capture, timestamping, frame CRC, bounded buffering, and a host-visible test interface.
+- Do not port the entire pitch tracker until the acquisition block proves a measurable benefit.
+- Synthesize/place/route for an exact device and record LUT/BRAM/DSP/timing.
+- Fault-inject DRDY loss, CRC error, reset, buffer overflow, and interrupted configuration.
+- Compare cycle-accurate output against the MCU acquisition reference.
+
+**Exit:** ACQ-01 through ACQ-04 and FPGA-01/02 pass, and the FPGA solves a documented MCU failure or produces a quantified advantage.
+
+### Experiment 4 — complete system and economic comparison
+
+- Integrate the actual USB-capable companion/controller, USB-MIDI, UI/configuration, and update/recovery path.
+- Measure power, board area, complete BOM, assembly constraints, and toolchain reproducibility.
+- Run SYS-01 through SYS-03 and COST-01.
+
+**Exit:** FPGA passes the performance/economic decision rule and has no unresolved product-function gap.
+
+## 10. Decision rules
+
+1. **Choose Teensy baseline** if ACQ-01–04 and DSP-01–04 pass with the required headroom. FPGA is not justified merely because it is more parallel.
+2. **Consider FPGA acquisition offload** if the Teensy cannot meet acquisition deadlines or alignment after independent SPI/DMA options are exhausted, and an FPGA prototype passes the acquisition gates.
+3. **Consider FPGA DSP** only if the measured pitch workload exceeds MCU headroom and a representative FPGA implementation improves the actual benchmark, not just synthetic operation counts.
+4. **Choose FPGA for cost** only if COST-01 passes on a complete quoted BOM. A lower bare-chip price is not sufficient.
+5. **Reject or defer FPGA** if it requires retaining the Teensy as a second processor without a compelling benefit, fails the USB/update/recovery criteria, exceeds power/area limits without an approved trade-off, or cannot be built reproducibly.
+
+## 11. Current findings and unresolved work
+
+### Findings supported by current evidence
+
+- Two ADCs produce 1.92 MB/s of full-frame traffic at 32 kSPS.
+- Sequential reads over one 16 MHz SPI bus consume approximately 96.3% of the sample period and leave insufficient engineering margin.
+- Sequential reads at 25 MHz consume approximately 61.7% of the sample period, before software overhead.
+- Concurrent independent SPI transfers on the Teensy are plausible because it has three SPI peripherals, but pin allocation, simultaneous DMA operation, and physical timing have not been demonstrated.
+- The ADCs can be synchronized using the TI-documented common-clock and simultaneous-SYNC/RESET arrangement. Actual board-level phase/skew still requires measurement.
+- The FPGA candidate has sufficient class-level DSP/BRAM resources for investigation, but no RTL resource estimate exists.
+- Current pricing does not establish an FPGA cost advantage. The common ADC cost remains in both architectures, while an FPGA design adds configuration, power, clock, programming, and USB/controller requirements.
+
+### Explicitly not established
+
+- No dual-ADC Teensy acquisition prototype has passed the criteria.
+- No FPGA RTL has been implemented, synthesized, or measured.
+- No FPGA production BOM, exact device/package, power estimate, or board-area estimate is approved.
+- No FPGA USB-MIDI, firmware-update, or recovery implementation has been selected.
+- No physical Hall pickup recordings or bench measurements are part of this study.
+- No architecture migration or PCB change is authorized.
+
+## 12. References
+
+- Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08): 8-channel simultaneous-sampling 24-bit ADC, 32 kSPS maximum.
+- Texas Instruments, [ADS131M08 datasheet, multiple-device configuration](https://www.ti.com/lit/ds/symlink/ads131m08.pdf): common CLKIN and simultaneous SYNC/RESET alignment, independent chip selects, shared SPI option, and DRDY behavior.
+- Lattice Semiconductor, [ECP5 family overview and datasheet](https://www.latticesemi.com/en/Products/FPGAandCPLD/ECP5): LUT, embedded memory, DSP multiplier, I/O, and configuration resources.
+- PJRC, [Teensy technical specifications](https://www.pjrc.com/teensy/techspecs.html): Teensy 4.0 processor, RAM, SPI, DMA, and USB capabilities.
+- Project [Design Note 006](006-power-and-acquisition-budget.md): existing ADS131M08 frame, SPI, filter-delay, and Teensy acquisition budget.
+- Project [Design Note 016](016-nine-sensor-ambient-reference.md): nine-sensor geometry, AIN7/witness role, and proposed second-identical-ADC partition.
+
+---
+
+**Study conclusion:** retain the Teensy 4.0 pending Experiment 1 and Experiment 2. The next measurable decision is whether the existing MCU can acquire both synchronized ADS131M08 devices concurrently and run the actual pitch pipeline with at least 30% headroom while meeting the less-than-15-ms note-on target. An FPGA is a conditional fallback for a demonstrated bottleneck, not the default cost-reduction path.
