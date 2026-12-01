@@ -51,6 +51,16 @@ Event scoring is edge-based and bounded by the next same-channel event. A
 detector that remains active across two events cannot claim to have detected
 the second note-on. Frame occupancy and false note-on edges are kept separate.
 
+## First observed CI finding
+
+The baseline configuration (0.035 RMS, two onset frames, three release frames)
+does detect the quiet low-B event's onset, but misses 16.79% of its expected
+active frames in the 25%-amplitude fixture. This is a useful sensitivity
+failure: the baseline gate is not robust to this controlled quiet-signal case,
+even though the nominal open-low-B fixture passes. The full sweep artifact is
+needed to determine which lower thresholds recover the quiet signal and what
+they cost on noise and transient negatives.
+
 ## Decision rules for interpreting results
 
 - A one-frame onset may be useful as an internal provisional activity signal,
