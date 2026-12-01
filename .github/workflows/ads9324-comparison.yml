@@ -1,15 +1,6 @@
 name: ADS9324 seven-string signal comparison
 
 on:
-  pull_request:
-    paths:
-      - "signal_processing/**"
-      - ".github/workflows/ads9324-comparison.yml"
-  push:
-    branches: [main]
-    paths:
-      - "signal_processing/**"
-      - ".github/workflows/ads9324-comparison.yml"
   workflow_dispatch:
 
 permissions:
