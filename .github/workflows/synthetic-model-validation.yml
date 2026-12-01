@@ -130,6 +130,19 @@ jobs:
           assert len(stage2["temperature_compensation"]["cases"]) == 96
           assert stage2["temperature_compensation"]["quiescent_temperature_drift_voltage_limit_at_5v"] == 0.05
           assert stage2["temperature_compensation"]["limitations"]
+          ads_load = stage2["ads9324_input_load"]
+          assert ads_load["input_resistance_ohm"] == {
+              "minimum": 800_000.0,
+              "typical": 1_000_000.0,
+              "maximum": 1_200_000.0,
+          }
+          assert ads_load["input_capacitance_f_typical"] == 10e-12
+          assert ads_load["input_resistance_drift_ppm_per_c"] == {
+              "typical": 10.0,
+              "maximum": 30.0,
+          }
+          assert len(ads_load["resistance_corner_sweep"]) == 3
+          assert len(ads_load["temperature_drift_projection"]) == 4
           assert Path("artifacts/stage2-plant-observation-review-package.zip").is_file()
           print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
