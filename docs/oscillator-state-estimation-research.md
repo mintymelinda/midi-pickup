@@ -64,18 +64,17 @@ For each of the seven strings, begin with a state containing:
 
 A useful observation equation is:
 
-[
-y[n] = b + sum_{k=1}^{K} A_k[n],g_k[n],
-sin(kphi[n]+	heta_k[n]) + epsilon[n]
-]
+```text
+y[n] = b + sum(k = 1..K, A_k[n] * g_k[n] * sin(k * phi[n] + theta_k[n])) + epsilon[n]
+```
 
 where `g_k` represents the calibrated sensor/front-end transfer for the mode and `epsilon` includes noise and unmodelled interference. The model should allow modal amplitude decay and changing frequency without forcing all harmonics to have identical amplitude envelopes.
 
 The state transition is phase-continuous:
 
-[
-phi[n+1] = phi[n] + 2pi f_0[n]/f_s
-]
+```text
+phi[n + 1] = phi[n] + 2 * pi * f0[n] / fs
+```
 
 with frequency dynamics and damping modelled separately. A production implementation may use a numerically stable state-space, PLL, or recursive least-squares formulation; the equations above define the modelling problem, not a locked implementation.
 
