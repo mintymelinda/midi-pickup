@@ -45,7 +45,8 @@ Therefore:
 - Do not remove the existing sensor bypass capacitors or mounting references.
 - Do not place ADC clock/SPI traces or switching regulators through the sensor row or beneath the sensing dies without an explicit coupling/layout study.
 - Treat the new acquisition board as a separate adjacent board or flex-connected electronics wing. Its outline, stack-up, mounting, and separation from the magnetic circuit are open mechanical inputs.
-- The existing strip can remain the passive sensor carrier; its connector and ambient resistor network will be revised only after the acquisition board connector contract is agreed.
+- Keep the existing 2×10 sensor-strip connector form factor as the first interface candidate. A clean analog repin is available without changing the connector footprint: pin 1 remains +3V3_A; pins 3, 5, 7, 9, 11, 13, 15, 17, and 19 carry the seven string signals plus HALL_AMB_L and HALL_AMB_R; pins 2, 4, 6, 8, 10, 12, 14, 16, 18, and 20 remain AGND. This uses the currently grounded pin 19 for the second outer sensor and preserves ten interleaved ground returns. Remove R100/R101 from the strip so the outer sensors remain independent.
+- This is a proposed pinout for the future sensor-strip-to-acquisition-board link, not a current CAD change. Update both connector ends, architecture checks, and firmware/profile metadata together when that increment is authorized.
 
 This preserves the current PCB placement work and gives the analog front end a larger, more practical area without assuming that the pickup cover/enclosure has room for it.
 
