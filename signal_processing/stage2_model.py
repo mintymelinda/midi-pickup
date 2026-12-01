@@ -973,10 +973,10 @@ def run_stage2_study() -> dict:
         spatial = SpatialHallArrayModel(gaussian_sigma_pitch_fraction=sigma_fraction)
         matrix = spatial.sensitivity_matrix()
         adjacent = [
-            float(matrix[string_index + 1, string_index + 1 + offset])
-            for string_index in range(6)
+            float(matrix[string_index + 1, string_index + offset])
+            for string_index in range(7)
             for offset in (-1, 1)
-            if 0 <= string_index + 1 + offset < 9
+            if 0 <= string_index + offset < 7
         ]
         spatial_sweep.append(
             {
