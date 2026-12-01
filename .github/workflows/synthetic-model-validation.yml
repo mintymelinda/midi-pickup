@@ -90,6 +90,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: oscillator-and-circuit-model
-          path: |\n            artifacts/oscillator-model-study.json\n            artifacts/hall-afe-design-study.json
+          path: |
+            artifacts/oscillator-model-study.json
+            artifacts/hall-afe-design-study.json
           if-no-files-found: error
           retention-days: 30
