@@ -78,35 +78,51 @@ def decode_twos_complement(codes: np.ndarray, full_scale_v: float,
 
 def block_average_noise_budget(full_scale_v: float = ADS9324_RANGE_V,
                                osr: int = ADS9324_BLOCK_OSR,
-                               snr_db: float = ADS9324_BLOCK_SNR_DB) -> dict:
-    """Derive a white-noise input model matching TI's typical OSR SNR point.
+                               snr_db: float = ADS9324_BLOCK_SNR_DB,
+                               no_average_snr_db: float = 87.5) -> dict:
+    """Fit white and block-correlated noise to TI's two typical SNR points.
 
-    The target output noise is derived from full-scale sine RMS / 10^(SNR/20).
-    Quantization noise is estimated as LSB/sqrt(12*OSR). The remaining
-    independent per-conversion analog-noise term is chosen so its ideal
-    OSR-average, combined with that quantization term, matches the target.
-    This is a calibrated stochastic model, not a claim that silicon noise is
-    white or guaranteed to average independently.
+    TI publishes 87.5 dB at OSR=1 and 96.7 dB at OSR=32 in the ±5 V range.
+    A pure-white model would improve by 15.05 dB at OSR32, unlike the 9.2 dB
+    improvement in the datasheet table. This model therefore decomposes the
+    measured total into independent per-conversion noise (including SAR
+    quantization) and a fully correlated per-block residual. The decomposition
+    is not a claim about TI's internal noise mechanisms; it is a compact model
+    that reproduces both typical SNR points.
     """
-    if full_scale_v <= 0 or osr < 1:
-        raise ValueError("full_scale_v and osr must be positive")
-    target_output_noise = (full_scale_v / math.sqrt(2.0)) / (
-        10.0 ** (snr_db / 20.0)
-    )
+    if full_scale_v <= 0 or osr <= 1:
+        raise ValueError("full_scale_v must be positive and osr must exceed one")
+    full_scale_sine_rms = full_scale_v / math.sqrt(2.0)
+    target_output_noise = full_scale_sine_rms / (10.0 ** (snr_db / 20.0))
+    no_average_noise = full_scale_sine_rms / (10.0 ** (no_average_snr_db / 20.0))
     sar_lsb = full_scale_v / float(1 << (ADS9324_SAR_BITS - 1))
-    quantization_after_average = sar_lsb / math.sqrt(12.0 * osr)
-    sample_noise_squared = (
-        target_output_noise ** 2 * osr - (sar_lsb ** 2 / 12.0)
+    single_conversion_quantization = sar_lsb / math.sqrt(12.0)
+
+    independent_total_squared = (
+        no_average_noise ** 2 - target_output_noise ** 2
+    ) / (1.0 - 1.0 / osr)
+    correlated_squared = target_output_noise ** 2 - independent_total_squared / osr
+    analog_white_squared = independent_total_squared - single_conversion_quantization ** 2
+    if min(correlated_squared, analog_white_squared) < 0:
+        raise ValueError("datasheet SNR points cannot be represented by this noise decomposition")
+
+    analog_white = math.sqrt(analog_white_squared)
+    correlated = math.sqrt(correlated_squared)
+    quantization_after_average = single_conversion_quantization / math.sqrt(osr)
+    modeled_average_noise = math.sqrt(
+        (analog_white_squared + single_conversion_quantization ** 2) / osr
+        + correlated_squared
     )
-    if sample_noise_squared <= 0:
-        raise ValueError("SNR target is below the modeled quantization floor")
-    sample_noise = math.sqrt(sample_noise_squared)
+    modeled_no_average_noise = math.sqrt(
+        analog_white_squared + single_conversion_quantization ** 2 + correlated_squared
+    )
     return {
         "target_output_noise_vrms": target_output_noise,
+        "target_no_average_noise_vrms": no_average_noise,
         "sar_lsb_v": sar_lsb,
         "quantization_noise_after_average_vrms": quantization_after_average,
-        "independent_analog_noise_per_conversion_vrms": sample_noise,
-        "ideal_total_after_average_vrms": math.sqrt(
-            quantization_after_average ** 2 + sample_noise ** 2 / osr
-        ),
+        "independent_analog_noise_per_conversion_vrms": analog_white,
+        "correlated_noise_per_block_vrms": correlated,
+        "modeled_no_average_noise_vrms": modeled_no_average_noise,
+        "modeled_total_after_average_vrms": modeled_average_noise,
     }
