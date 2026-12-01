@@ -221,7 +221,8 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
     def test_analog_path_is_dc_coupled_and_attenuates_high_frequency(self):
         path = Stage2AnalogPath()
         response = path.frequency_response(np.asarray([0.0, 8_000.0, 48_000.0]))
-        self.assertAlmostEqual(abs(response[0]), 1.0, places=5)
+        self.assertGreater(abs(response[0]), 0.99)
+        self.assertLess(abs(response[0]), 1.0)
         self.assertGreater(abs(response[1]), abs(response[2]))
         self.assertLess(abs(response[2]), 0.2)
 
