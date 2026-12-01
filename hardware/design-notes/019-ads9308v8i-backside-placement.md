@@ -187,3 +187,15 @@ An 8P8C/RJ45 connector is **not suitable for this direct interface**: eight cont
 ## 8. Evidence boundary
 
 The candidate KiCad board is a placement-only copy: no analog input nets are routed, no schematic parity is claimed, and no ERC/DRC/fabrication release is implied. The ADC input filters, local reference decoupling positions, and connector are engineering candidates. No physical fit, magnetic-coupling, noise, timing, or Teensy acquisition performance is claimed.
+
+
+## Sources and model provenance
+
+- [TI ADS9308V8I product page](https://www.ti.com/product/ADS9308V8I) and [advance-information datasheet](https://www.ti.com/lit/ds/symlink/ads9308v8i.pdf) — channel modes, current/voltage PGA ranges, SNR, power, timing, serial interface, RSK64 package drawing. Product is currently marked PREVIEW; confirm lifecycle/orderability and final datasheet with TI.
+- [TI ADS9324 product page](https://www.ti.com/product/ADS9324) and [datasheet](https://www.ti.com/lit/ds/symlink/ads9324.pdf) — 16-bit SAR and OSR32 alternative used in the project noise/cadence comparison.
+- [TI ADS131M08 product page](https://www.ti.com/product/ADS131M08) and [datasheet](https://www.ti.com/lit/ds/symlink/ads131m08.pdf) — protected Rev A baseline and existing input-noise reference.
+- [TI DRV5055 product page](https://www.ti.com/product/DRV5055) — Hall sensitivity, supply current, and output-noise reference.
+- [TI TPS7A20 product page](https://www.ti.com/product/TPS7A20) and [datasheet](https://www.ti.com/lit/ds/symlink/tps7a20.pdf) — local 1.8 V LDO pinout and operating limits.
+- [PJRC Teensy 4.0 pinout](https://www.pjrc.com/store/teensy40.html) — SPI0 pin mapping and candidate pin 23 FlexPWM4.1 CONVST output.
+
+The custom ADS9308V8I WRL is a simplified 8 × 8 × 1.0 mm package-envelope model based on TI's RSK64 mechanical outline, not a vendor STEP model. Standard KiCad 3D models are used for the SOT-23 Hall sensors/LDO, generic passives, and a generic 2×8 1.27 mm vertical header. The header model is not a selected mating part and must be replaced when the exact connector is chosen.
