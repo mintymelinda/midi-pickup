@@ -12,117 +12,123 @@ existing ADS131M08 acquisition path.
 
 ## Purpose
 
-The preceding RMS sweep showed that one-frame onset is fast enough for quiet
-low B but can open on a 1 ms transient, while two-frame confirmation rejects
-that transient at the cost of quiet-note latency. This study evaluates a
-second-stage note validator before MIDI note-on:
+The RMS sweep showed that one-frame activity can be fast but mistakes a
+short transient for a note. This study separates a fast provisional onset
+from later periodicity confirmation and pitch refinement:
 
 - harmonic-comb evidence in short windows;
 - candidate fundamental periodicity when enough cycles are present;
-- a channel-specific pitch range anchored at each open string;
-- comparison of early estimates with the existing 64 ms YIN estimate;
-- independent note-on and note-off event scoring.
+- open-string-anchored per-channel pitch plausibility;
+- comparison of provisional pitch with the existing 64 ms YIN reference;
+- independently measured provisional note-on, confirmed note-on, and note-off.
 
 ## Candidate analysis
 
-The study evaluates trailing windows of 8, 16, 24, 32, and 64 ms at the
-existing 32 kSPS sample rate and 8 ms hop. The validator searches each channel
-from its open-string frequency through a configurable 24-semitone span. The
-24-semitone span is a study bound only; it is not a claim about the final
-instrument's fret count or playable range.
+The study evaluates trailing windows of 8, 16, 24, 32, and 64 ms at 32 kSPS
+and an 8 ms hop. The search range for each channel starts at its open-string
+frequency and extends through a configurable 24-semitone study span. This is
+not a confirmed playable fret range.
 
-Harmonic evidence is a normalized weighted sum at integer multiples of each
-candidate fundamental. Periodicity is a normalized autocorrelation around the
-candidate period. The initial study accepts a candidate only when both the
-harmonic score (at least 0.008) and periodicity (at least 0.35) pass. A provisional 1.50 frame-to-frame RMS rise ratio prevents a decaying release tail from immediately reopening a candidate. Note-off uses an independent adaptive hysteresis threshold: the larger of a 0.004 RMS floor and 30% of the active note's peak RMS, followed by three below-threshold frames. These
-are experimental thresholds, not production settings.
+Harmonic evidence is a normalized weighted sum at integer multiples of a
+candidate fundamental. Periodicity is normalized autocorrelation around the
+candidate period. The experiment separates two outcomes:
 
-The periodicity metric is unavailable when a window contains fewer than 1.5
-signal-bearing candidate periods. The implementation estimates the start of
-the signal-bearing portion of a trailing window so pre-onset padding cannot
-count as additional cycles. This matters especially for low B: an 8 ms window
-cannot contain even one 61.7 Hz cycle (about 16.2 ms). Harmonic evidence may be
-available earlier, but the study does not silently treat that as a complete
-periodicity measurement.
+1. **Provisional candidate:** harmonic score at least 0.008, plus the RMS
+   candidate/rising-onset gate. This can be available before a full fundamental
+   period is observed.
+2. **Confirmed candidate:** harmonic score at least 0.008 and periodicity at
+   least 0.35. This requires at least 1.5 signal-bearing candidate periods.
+
+The provisional RMS rise ratio is 1.50 frame-to-frame. The analysis estimates
+the signal-bearing portion of a trailing window so pre-onset padding does not
+count as periodic cycles. Note-off is independent: its release threshold is
+the larger of a 0.004 RMS floor and 30% of the active note's peak RMS, followed
+by three below-threshold frames.
+
+These are experimental thresholds, not production settings. The report keeps
+harmonic-only and periodicity evidence counts separate so a fast provisional
+candidate is not misrepresented as a fully confirmed pitch.
+
+Low B is the limiting case: 61.7 Hz has a period of about 16.2 ms. An 8 ms
+window cannot contain even one complete cycle, so periodicity cannot validate
+a low-B fundamental at the initial note-on target. Harmonic structure may
+provide an earlier provisional estimate, but its pitch accuracy must be
+checked independently against the later 64 ms YIN result and synthetic truth.
 
 ## Crosstalk interpretation
 
-Two cases are intentionally distinguished:
+Two cases are distinguished:
 
-1. **Out-of-range leakage:** low B leaking into the E2 channel should be
-   rejected because 61.7 Hz is below the E2 channel's configured open-string
-   lower bound.
+1. **Out-of-range leakage:** low B leaking into E2 is below the E2 channel's
+   configured open-string lower bound. The channel-constrained estimator
+   should reject the leaked fundamental.
 2. **In-range leakage:** D3 at fret 5 is approximately G3 open. The same
-   frequency is valid on both channels, so pitch-range gating alone cannot
-   establish which string produced it. This is a known ambiguity, not a test
-   failure to hide. Resolving it may require independent channel onset,
-   amplitude-ratio, waveform-coherence, or other spatial evidence; those
-   discriminators are not selected or claimed here.
+   frequency is valid on both channels, so pitch-range gating cannot establish
+   which string produced it. In the synthetic fixture, 7.5% leakage is below
+   the activity gate's candidate threshold, but the pitch estimator itself
+   accepts the leaked 64 ms G3 segment as a valid periodic/harmonic candidate.
+   A quieter candidate threshold or stronger coupling can expose the ambiguity.
 
-The seven-string chord remains an important regression condition: adjacent
-channels must not be globally suppressed merely because another string is
-active.
+Resolving in-range leakage may require independent channel onset, amplitude
+ratio, waveform coherence, or other spatial evidence. Those discriminators
+are not selected or claimed here. The seven-string chord remains a regression
+condition: adjacent channels must not be globally suppressed merely because
+another string is active.
 
 ## Early estimate versus 64 ms YIN
 
-For each detected event, the report records:
+For each event the report records:
 
-- early candidate pitch, analysis-window length, harmonic score and periodicity;
-- early pitch error against the synthetic event frequency;
+- provisional harmonic-only pitch, window length, score and latency;
+- confirmed harmonic-plus-periodicity pitch and latency;
+- each pitch estimate's error against synthetic ground truth;
 - the first available 64 ms trailing-window YIN estimate at or after 64 ms
   from event onset;
-- the difference between the early candidate and that later YIN reference.
+- the difference between provisional/confirmed pitch and the later YIN value.
 
 The 64 ms YIN value is a comparator, not ground truth. Both estimates are
-scored independently against the known synthetic frequency. Note-event
-precision/recall is scored by channel and onset timing; pitch error is a
-separate metric, so a correctly detected event with a bad early pitch is not
-misreported as a missed onset. The comparison does not imply that the early
-estimate is as accurate as YIN or that YIN is physically calibrated.
+scored independently against the known synthetic frequency. Event detection
+is matched one-to-one by channel and onset time; pitch error is a separate
+metric. A timely note-on with an inaccurate pitch is therefore still counted
+as an onset, but fails the separate pitch-accuracy measure.
 
 ## Independent event metrics
 
-Note-on and note-off have separate state and event accounting:
-
-- Note-on is emitted only when a provisional RMS candidate passes harmonic
-  and periodicity validation.
-- Note-off uses its own peak-relative RMS threshold and release confirmation counter. The release threshold is the larger of a 0.004 RMS floor and 30% of the note's observed peak RMS.
-- Ground-truth events are matched one-to-one by channel and pitch within
-  50 cents; onset matching is restricted to the event's active interval.
-- Unmatched detections count as false positives; unmatched ground-truth events
-  count as false negatives.
-- Precision, recall, median latency and p95 latency are reported separately
-  for note-on and note-off.
-- Active-frame occupancy is retained as a diagnostic and is not substituted
-  for event precision or recall.
+- **Provisional note-on:** harmonic-only candidate event.
+- **Confirmed note-on:** harmonic plus periodicity candidate event.
+- **Note-off:** peak-relative RMS release state, independently measured.
+- Each event type reports true/false positives, false negatives, precision,
+  recall, median latency and p95 latency.
+- Event matching is one-to-one by channel and event interval. Pitch error is
+  reported separately; it is not silently folded into onset recall.
+- Active-frame occupancy and missed-active-frame rate remain separate
+  diagnostics, not substitutes for event precision/recall.
 
 ## Proposed acceptance targets
 
-These are engineering gates to evaluate, not claims that the current study
-passes:
+These are engineering gates, not claims that this experiment passes:
 
 | Metric | Proposed target |
 |---|---:|
-| Note-on precision | ≥99% |
-| Note-on recall | ≥99% |
-| Note-on p95 latency | ≤15 ms |
+| Provisional note-on precision | ≥99% |
+| Provisional note-on recall | ≥99% |
+| Provisional note-on p95 latency | ≤15 ms |
+| Confirmed pitch absolute error, p95 | ≤50 cents |
 | Note-off precision | ≥99% |
 | Note-off recall | ≥99% |
 | Note-off p95 latency | ≤50 ms |
 | Quiet-note missed-active frames | ≤2% |
-| False note-ons on isolated transient | 0 |
+| False provisional note-ons on isolated transient | 0 |
 
-The report aggregates event-level note-on and note-off true/false positives,
-false negatives, precision, recall, median latency and p95 latency across the
-fixtures. It also records per-channel missed/false active-frame rates and
-per-event early-pitch errors. A fixture with no ground-truth events and no
-predictions reports precision/recall as not applicable rather than a perfect
-score.
+The JSON report aggregates provisional note-on, confirmed note-on, note-off,
+and early-pitch comparison metrics. A fixture with no ground-truth events and
+no predictions reports precision/recall as not applicable rather than a
+perfect score.
 
-The report labels these targets as proposed. They must be assessed across the
-full seven-string corpus, including chords, re-articulation, quiet sustain,
-noise-only negatives, cross-string transitions and leakage. Passing the
-synthetic suite is necessary but not sufficient for physical acceptance.
+These targets must be assessed across all seven strings, chords,
+re-articulation, quiet sustain, noise-only negatives, cross-string transitions
+and both out-of-range and in-range leakage. Synthetic success is necessary
+but not sufficient for physical acceptance.
 
 ## Evidence limits
 
