@@ -22,6 +22,7 @@ from magnetic_temperature import (
     TemperatureResponse,
     evaluate_temperature_response,
 )
+from magnetic_temperature import build_temperature_compensation_sweep
 
 
 # TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
@@ -972,6 +973,8 @@ def run_stage2_study() -> dict:
             }
         )
 
+    temperature_compensation = build_temperature_compensation_sweep()
+
     field_sweep = []
     for name in ("A2", "A3", "A4"):
         variant = drv5055_variant(name)
@@ -1047,6 +1050,7 @@ def run_stage2_study() -> dict:
         "sample_rate_hz": 96_000,
         "sample_count_per_capture": 24_000,
         "sensor_variants": variant_results,
+        "temperature_compensation": temperature_compensation,
         "field_envelope_sweep": field_sweep,
         "spatial_response_proxy_sweep": spatial_sweep,
         "afe_frequency_response_db": {
@@ -1066,7 +1070,7 @@ def run_stage2_study() -> dict:
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
             "adc_noise": "87 dB typical ADS9324 single-ended, low-bandwidth, ±5 V SNR mapped to equivalent Gaussian input noise; no device-specific spectrum is claimed.",
             "afe": "The Stage 1 passive RC ladder is bilinear-transformed for sampled simulation; sensor and ADS9324 analog filters are first-order approximations.",
-            "temperature": "The 5 V quiescent bounds are at 25 °C. Temperature-drift limits are documented but a full thermal/magnet compensation model is not implemented.",
+            "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
         "limitations": [
             "The default spatial Gaussian is only a tunable crosstalk stress proxy; actual field maps require real magnet/string/sensor geometry, material properties and magnetostatic simulation or measurements.",
