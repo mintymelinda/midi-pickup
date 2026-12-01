@@ -304,6 +304,47 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         frequencies = np.asarray([8_000.0, 48_000.0])
         self.assertFalse(np.allclose(low.frequency_response(frequencies), high.frequency_response(frequencies)))
 
+    def test_ads9324_digitized_response_preserves_published_bandwidth_anchor(self):
+        path = Stage2AnalogPath()
+        frequencies = np.asarray([0.0, 1_000.0, 25_500.0, 500_000.0])
+        response_db = path.adc_low_bandwidth_magnitude_db(frequencies)
+        self.assertAlmostEqual(float(response_db[0]), 0.0, places=12)
+        self.assertAlmostEqual(float(response_db[2]), -3.0, places=12)
+        self.assertAlmostEqual(float(response_db[3]), -29.2, places=12)
+        dense = path.adc_low_bandwidth_magnitude_db(
+            np.geomspace(50.0, 500_000.0, 256)
+        )
+        self.assertTrue(np.all(np.diff(dense) <= 1e-12))
+        with self.assertRaises(ValueError):
+            path.adc_low_bandwidth_magnitude_db(np.asarray([-1.0]))
+        with self.assertRaises(ValueError):
+            path.adc_low_bandwidth_magnitude_db(np.asarray([500_001.0]))
+
+    def test_ads9324_channel_envelope_contains_the_typical_trace(self):
+        path = Stage2AnalogPath()
+        frequencies = np.asarray([1_000.0, 10_000.0, 25_500.0, 100_000.0])
+        typical = path.adc_low_bandwidth_magnitude_db(frequencies)
+        lower, upper = path.adc_low_bandwidth_channel_envelope_db(frequencies)
+        self.assertTrue(np.all(lower <= typical))
+        self.assertTrue(np.all(typical <= upper))
+        self.assertGreater(float(np.max(upper - lower)), 0.0)
+
+    def test_ads9324_bulk_delay_is_separate_from_digitized_magnitude(self):
+        path = Stage2AnalogPath()
+        frequency = np.asarray([25_500.0])
+        response = path.frequency_response(frequency)
+        d0, d1, d2, numerator = path.continuous_coefficients()
+        s = 1j * 2.0 * np.pi * frequency
+        passive = numerator / (d0 + d1 * s + d2 * s * s)
+        expected_adc = (
+            10.0 ** (-3.0 / 20.0)
+            * np.exp(
+                -1j * 2.0 * np.pi * frequency
+                * path.adc_low_bandwidth_phase_delay_s_typical
+            )
+        )
+        np.testing.assert_allclose(response / passive, expected_adc, rtol=1e-12, atol=1e-12)
+
 
 class Stage2CaptureTests(unittest.TestCase):
     def test_capture_is_deterministic_with_ten_adc_inputs(self):
@@ -533,6 +574,20 @@ class Stage2StudyTests(unittest.TestCase):
         )
         self.assertEqual(adc_snr["model_capture_sample_rate_hz"], 96_000)
         self.assertTrue(adc_snr["model_notes"])
+        adc_filter = report["ads9324_low_bandwidth_filter"]
+        self.assertIn("Figures 6-32/6-33", adc_filter["datasheet_reference"])
+        self.assertEqual(adc_filter["typical_minus_3db_frequency_hz"], 25_500.0)
+        self.assertAlmostEqual(adc_filter["typical_phase_delay_s"], 6.2e-6)
+        curve = adc_filter["magnitude_response"]
+        anchor_index = curve["frequency_hz"].index(25_500.0)
+        self.assertEqual(curve["typical_db"][anchor_index], -3.0)
+        self.assertEqual(len(curve["channel_overlay_approximate_min_db"]), 20)
+        self.assertEqual(len(curve["channel_overlay_approximate_max_db"]), 20)
+        self.assertEqual(
+            [item["sample_rate_hz"] for item in adc_filter["sample_rate_comparison"]],
+            [64_000, 96_000, 128_000],
+        )
+        self.assertTrue(adc_filter["model_notes"])
         self.assertTrue(report["limitations"])
         self.assertEqual(report["sensor_power_budget"]["status"],
                          "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget")
