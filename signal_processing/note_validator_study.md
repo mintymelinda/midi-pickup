@@ -25,9 +25,11 @@ from later periodicity confirmation and pitch refinement:
 ## Candidate analysis
 
 The study evaluates trailing windows of 8, 16, 24, 32, and 64 ms at 32 kSPS
-and an 8 ms hop. The search range for each channel starts at its open-string
-frequency and extends through a configurable 24-semitone study span. This is
-not a confirmed playable fret range.
+and an 8 ms hop. The estimator first searches the full instrument
+fundamental range (40–1000 Hz), then applies each channel's open-string-to-
+24-semitone study range to the unconstrained estimate. This avoids making the
+range check tautological by searching only inside the receiving channel's
+allowed pitches. The 24-semitone span is not a confirmed playable fret range.
 
 Harmonic evidence is a normalized weighted sum at integer multiples of a
 candidate fundamental. Periodicity is normalized autocorrelation around the
@@ -60,8 +62,11 @@ checked independently against the later 64 ms YIN result and synthetic truth.
 Two cases are distinguished:
 
 1. **Out-of-range leakage:** low B leaking into E2 is below the E2 channel's
-   configured open-string lower bound. The channel-constrained estimator
-   should reject the leaked fundamental.
+   configured open-string lower bound. The global fundamental estimate
+   should remain below the E2 channel's open-string lower bound, causing the
+   per-channel plausibility gate to reject the candidate. A clean E2 control
+   fixture verifies that the broader search still accepts a legitimate
+   in-range fundamental.
 2. **In-range leakage:** D3 at fret 5 is approximately G3 open. The same
    frequency is valid on both channels, so pitch-range gating cannot establish
    which string produced it. In the synthetic fixture, 7.5% leakage is below
