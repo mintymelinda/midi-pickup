@@ -175,7 +175,7 @@ References:
 - [TI ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08)
 - [TI DRV5055 datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf)
 
-**Conclusion:** move the conversion boundary toward the pickup, but preserve the nine-sensor strip as a separate mechanical board. A separate pickup-side acquisition board is the preferred concept. The two-ADC channel partition is the current candidate; the witness path and digital interconnect remain blocking design choices. Do not modify Rev A PCBs until those are resolved.
+**Superseded conclusion (2026-12-01):** this first-pass study's separate pickup-side acquisition board and dual-ADS131M08 recommendation are no longer the preferred direction. The user clarified that the TRRS witness jack should remain on the controller and that the acquisition electronics should use the back side of the existing sensor PCB. [Design Note 019](019-ads9308v8i-backside-placement.md) supersedes the physical partition, ADC, witness routing, and digital connector recommendations with a one-board ADS9308V8I placement study. Rev A production/accepted PCB files remain unchanged.
 
 
 Additional ADC candidates:
