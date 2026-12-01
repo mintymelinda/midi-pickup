@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Early per-string note validation against transient and crosstalk fixtures."""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+from pitch_benchmark import (
+    GROUP_DELAY_S,
+    SAMPLE_RATE,
+    STRINGS,
+    yin_fft,
+    _score_error_cents,
+)
+from temporal_benchmark import (
+    HOP_SIZE,
+    RELEASE_CONFIRM_FRAMES,
+    RELEASE_S,
+    SAMPLE_COUNT,
+    _ground_truth_at,
+    generate_sequence,
+    sequence_specs,
+)
+
+# A 24-semitone search span is an explicit study bound, not a confirmed fretboard
+# or mechanical limit. Keep it configurable until the target instrument is fixed.
+MAX_FRET_SEMITONES = 24.0
+CANDIDATE_RMS_THRESHOLD = 0.006
+RELEASE_RMS_THRESHOLD = 0.035
+HARMONIC_COUNT = 8
+WINDOW_MS = (8, 16, 24, 32, 64)
+PERIODICITY_MIN = 0.35
+HARMONIC_SCORE_MIN = 0.025
+
+
+def channel_pitch_range(channel: int, max_fret_semitones: float = MAX_FRET_SEMITONES) -> tuple[float, float]:
+    """Return the configured open-string-to-upper-fret search interval."""
+    if not 0 <= channel < len(STRINGS):
+        raise ValueError("channel must be in [0, 6]")
+    if max_fret_semitones <= 0:
+        raise ValueError("max_fret_semitones must be positive")
+    low = float(STRINGS[channel]["open_hz"])
+    return low, low * 2.0 ** (max_fret_semitones / 12.0)
+
+
+def estimate_harmonic_candidate(
+    samples: np.ndarray,
+    channel: int,
+    sample_rate: int = SAMPLE_RATE,
+    max_fret_semitones: float = MAX_FRET_SEMITONES,
+) -> dict:
+    """Estimate a channel-constrained f0 and independent harmonic/periodicity evidence."""
+    x = np.asarray(samples, dtype=np.float64)
+    x = x - np.mean(x) if x.size else x
+    if x.size < 128 or not np.all(np.isfinite(x)) or np.max(np.abs(x), initial=0.0) < 1e-8:
+        return {"estimate_hz": None, "harmonic_score": 0.0, "periodicity": None,
+                "in_range": False, "valid": False, "reason": "insufficient_signal"}
+    low_hz, high_hz = channel_pitch_range(channel, max_fret_semitones)
+    windowed = x * np.hanning(len(x))
+    nfft = max(8192, 1 << (len(x) * 4 - 1).bit_length())
+    magnitude = np.abs(np.fft.rfft(windowed, nfft))
+    frequencies = np.fft.rfftfreq(nfft, 1.0 / sample_rate)
+    total = float(np.sum(magnitude)) + 1e-12
+    candidates = np.arange(low_hz, high_hz + 0.5, 0.5)
+    best_hz = None
+    best_score = -1.0
+    for candidate in candidates:
+        score = 0.0
+        weights = 0.0
+        for harmonic in range(1, HARMONIC_COUNT + 1):
+            target = candidate * harmonic
+            if target >= sample_rate / 2:
+                break
+            value = float(np.interp(target, frequencies, magnitude))
+            weight = 1.0 / math.sqrt(harmonic)
+            score += value * weight
+            weights += weight
+        normalized = score / (weights * total)
+        if normalized > best_score:
+            best_score = normalized
+            best_hz = float(candidate)
+
+    periodicity = None
+    if best_hz is not None:
+        lag = sample_rate / best_hz
+        # Require at least 1.5 candidate periods; a shorter record cannot
+        # provide meaningful fundamental-period evidence for low strings.
+        if len(x) >= 1.5 * lag:
+            integer_lag = int(round(lag))
+            offsets = range(max(1, integer_lag - 1), min(len(x) - 2, integer_lag + 1) + 1)
+            centered = x - np.mean(x)
+            best_corr = -1.0
+            for offset in offsets:
+                left = centered[:-offset]
+                right = centered[offset:]
+                denominator = math.sqrt(float(np.dot(left, left) * np.dot(right, right))) + 1e-12
+                best_corr = max(best_corr, float(np.dot(left, right)) / denominator)
+            periodicity = max(0.0, best_corr)
+
+    valid_periodicity = periodicity is not None and periodicity >= PERIODICITY_MIN
+    valid_harmonics = best_score >= HARMONIC_SCORE_MIN
+    return {
+        "estimate_hz": best_hz,
+        "harmonic_score": float(best_score),
+        "periodicity": periodicity,
+        "in_range": best_hz is not None and low_hz <= best_hz <= high_hz,
+        "valid": bool(valid_periodicity and valid_harmonics),
+        "reason": "accepted" if valid_periodicity and valid_harmonics else (
+            "periodicity_unavailable_or_weak" if not valid_periodicity else "weak_harmonic_evidence"
+        ),
+        "range_hz": [low_hz, high_hz],
+    }
+
+
+def _make_ambiguous_crosstalk_fixture() -> tuple[np.ndarray, dict]:
+    """D3 fret 5 leaks into G3, where the leaked pitch is also in-range."""
+    spec = {
+        "id": "ambiguous_d3_to_g3_crosstalk",
+        "events": [{
+            "channel": 3, "start_s": 0.20, "end_s": 1.05, "fret": 5,
+            "label": "d3_fret5", "amplitude_scale": 1.0,
+            "f0_hz": STRINGS[3]["open_hz"] * 2.0 ** (5.0 / 12.0),
+        }],
+        "noise_rms": 0.002,
+        "crosstalk": 0.075,
+    }
+    return generate_sequence(spec)
+
+
+def _fixtures() -> list[tuple[np.ndarray, dict]]:
+    specs = sequence_specs()
+    selected = [
+        "single_low_b_onset_release",
+        "low_b_to_e2_transition",
+        "isolated_pick_transient",
+        "adjacent_channel_crosstalk",
+        "quiet_low_b_sustain",
+        "noise_only_negative_control",
+    ]
+    fixtures = []
+    for fixture_id in selected:
+        spec = next(item for item in specs if item["id"] == fixture_id)
+        fixtures.append(generate_sequence(spec))
+    fixtures.append(_make_ambiguous_crosstalk_fixture())
+    return fixtures
+
+
+def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
+    channel_rows = []
+    for channel in range(7):
+        events = metadata["events_by_channel"][channel]
+        active = False
+        below = 0
+        frames = []
+        for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
+            available = end / SAMPLE_RATE + GROUP_DELAY_S
+            start_candidate = max(0, end - int(SAMPLE_RATE * 0.064))
+            latest = samples[start_candidate:end, channel]
+            rms = float(np.sqrt(np.mean(np.square(latest[-HOP_SIZE:].astype(np.float64)))))
+            if rms < RELEASE_RMS_THRESHOLD:
+                below += 1
+            else:
+                below = 0
+            was_active = active
+            # Candidate validation is independent of the note-off state machine.
+            if not active and rms >= CANDIDATE_RMS_THRESHOLD:
+                active = False
+                for window_ms in WINDOW_MS:
+                    count = int(SAMPLE_RATE * window_ms / 1000.0)
+                    if end < count:
+                        continue
+                    segment = samples[end - count:end, channel]
+                    evidence = estimate_harmonic_candidate(segment, channel)
+                    frames.append({
+                        "available_time_s": available,
+                        "window_ms": window_ms,
+                        "rms": rms,
+                        "candidate": evidence,
+                        "truth": _ground_truth_at(events, available),
+                        "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
+                            if end >= 2048 else None,
+                    })
+                    if evidence["valid"]:
+                        active = True
+                        break
+            elif active:
+                frames.append({
+                    "available_time_s": available,
+                    "window_ms": None,
+                    "rms": rms,
+                    "candidate": None,
+                    "truth": _ground_truth_at(events, available),
+                    "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
+                        if end >= 2048 else None,
+                })
+                if below >= RELEASE_CONFIRM_FRAMES:
+                    active = False
+                    below = 0
+
+            if active and not was_active:
+                # Record the exact accepted validator evidence on the rising edge.
+                if not frames or frames[-1]["available_time_s"] != available:
+                    frames.append({
+                        "available_time_s": available, "window_ms": None, "rms": rms,
+                        "candidate": None, "truth": _ground_truth_at(events, available),
+                        "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
+                            if end >= 2048 else None,
+                    })
+
+        event_rows = []
+        ordered_events = sorted(events, key=lambda event: event["start_s"])
+        for index, event in enumerate(ordered_events):
+            next_start = ordered_events[index + 1]["start_s"] if index + 1 < len(ordered_events) else float("inf")
+            onset_row = next((
+                row for row in frames
+                if row["available_time_s"] >= event["start_s"]
+                and row["available_time_s"] < next_start
+                and row["candidate"] is not None
+                and row["candidate"]["valid"]
+            ), None)
+            event_rows.append({
+                "label": event["label"],
+                "onset_detected": onset_row is not None,
+                "onset_delay_ms": (
+                    (onset_row["available_time_s"] - event["start_s"]) * 1000.0
+                    if onset_row else None
+                ),
+                "early_window_ms": onset_row["window_ms"] if onset_row else None,
+                "early_pitch_hz": onset_row["candidate"]["estimate_hz"] if onset_row else None,
+                "early_pitch_error_cents": (
+                    _score_error_cents(onset_row["candidate"]["estimate_hz"], event["f0_hz"])
+                    if onset_row else None
+                ),
+                "yin64_hz_at_onset": onset_row["yin64_hz"] if onset_row else None,
+                "early_vs_yin64_cents": (
+                    _score_error_cents(onset_row["candidate"]["estimate_hz"], onset_row["yin64_hz"])
+                    if onset_row and onset_row["yin64_hz"] else None
+                ),
+            })
+
+        channel_rows.append({
+            "channel": channel,
+            "channel_name": STRINGS[channel]["name"],
+            "pitch_range_hz": list(channel_pitch_range(channel)),
+            "events": event_rows,
+            "accepted_candidates": sum(
+                1 for row in frames if row["candidate"] is not None and row["candidate"]["valid"]
+            ),
+            "rejected_candidates": sum(
+                1 for row in frames if row["candidate"] is not None and not row["candidate"]["valid"]
+            ),
+            "candidate_trace": frames,
+        })
+    return {"fixture_id": metadata["id"], "channels": channel_rows}
+
+
+def run_study(report_path: Path) -> dict:
+    rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
+    report = {
+        "status": "completed",
+        "evidence_class": "synthetic_note_validator_study",
+        "sample_rate_hz": SAMPLE_RATE,
+        "hop_samples": HOP_SIZE,
+        "hop_ms": HOP_SIZE / SAMPLE_RATE * 1000.0,
+        "adc_group_delay_us": GROUP_DELAY_S * 1e6,
+        "window_ms": list(WINDOW_MS),
+        "channel_pitch_range": {
+            "policy": "open string through configured 24-semitone study span",
+            "max_fret_semitones": MAX_FRET_SEMITONES,
+        },
+        "validator": {
+            "candidate_rms_threshold": CANDIDATE_RMS_THRESHOLD,
+            "periodicity_min": PERIODICITY_MIN,
+            "harmonic_score_min": HARMONIC_SCORE_MIN,
+            "note_off_rms_threshold": RELEASE_RMS_THRESHOLD,
+            "note_off_confirmation_frames": RELEASE_CONFIRM_FRAMES,
+        },
+        "fixtures": rows,
+        "limitations": [
+            "All signals are deterministic synthetic fixtures; no physical pickup recordings are used.",
+            "The 24-semitone channel range is a study bound, not a confirmed playable fret range.",
+            "The 1 ms 3 kHz transient is a controlled stressor, not a measured pick waveform.",
+            "Pitch plausibility rejects out-of-range leakage but cannot reject leakage whose pitch is also valid on the receiving string.",
+            "The 64 ms YIN estimate is a comparison reference, not ground truth; both estimates are separately scored against the synthetic event frequency.",
+            "Note-off uses a separate RMS state machine and is measured independently from candidate validation.",
+            "Host execution does not establish Teensy execution time or physical sensor/crosstalk behavior.",
+        ],
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, default=Path("artifacts/note-validator-study.json"))
+    args = parser.parse_args()
+    report = run_study(args.report)
+    summary = {
+        "status": report["status"],
+        "fixtures": len(report["fixtures"]),
+        "window_ms": report["window_ms"],
+        "report": str(args.report),
+    }
+    print(json.dumps(summary, indent=2))
