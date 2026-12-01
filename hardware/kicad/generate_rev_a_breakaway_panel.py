@@ -124,7 +124,6 @@ def transfer_controller_footprints(panel, controller):
         height = TO_MM(bbox.GetHeight())
         if width <= 0 or height <= 0:
             raise RuntimeError(f"Invalid footprint bounds for {ref}: {width} x {height}")
-        footprint._panel_pack = (width, height) if hasattr(footprint, "__dict__") else None
 
     retained = list(controller.GetFootprints())
     bounds = []
