@@ -517,6 +517,8 @@ class Stage2StudyTests(unittest.TestCase):
                 "input_level_dbfs": -0.1,
                 "input_frequency_hz": 1_000.0,
                 "datasheet_test_throughput_sps": 1_000_000,
+                "minimum_maximum_temperature_range_c": [-40.0, 125.0],
+                "typical_temperature_c": 25.0,
             },
         )
         self.assertAlmostEqual(
