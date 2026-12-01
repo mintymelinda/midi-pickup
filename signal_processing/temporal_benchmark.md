@@ -70,23 +70,67 @@ detecting the second note onset.
 
 No threshold or detector behavior is tuned in this diagnostic increment.
 
-## Initial CI baseline
+## Corrected CI baseline
 
-The first passing temporal run reports the following controlled synthetic
-results for the simple RMS gate (historical values from the pre-correction
-fixture set):
+The corrected deterministic ADS131M08 run reports:
 
-| Scenario | Onset delay | Release delay | Missed active frames | False active frames |
-|---|---:|---:|---:|---:|
-| Open low B | 12.05 ms | 60.05 ms | 1.33% | 6.25% |
-| Seven-string chord | 16.05 ms median | 54.05 ms median | 1.87% | 7.5–8.75% per channel |
-| Noise-only negative control | — | — | — | 0% |
+| Scenario / channel | Onset delay | Release delay | Missed active frames | False active frames | Note-on edges |
+|---|---:|---:|---:|---:|---:|
+| Single open low B | 12.05 ms | 60.05 ms | 1.33% | 6.25% | 1/1 |
+| Low B → E2, B1 channel | 16.05 ms | 52.05 ms | 3.45% | 4.65% | 1/1 |
+| Low B → E2, E2 channel | 16.05 ms | 60.05 ms | 3.17% | 5.65% | 1/1 |
+| Same-channel B1 re-articulation | 16.05 ms median | 56.05 ms median | 3.31% | 19.70% | 2/2 |
+| Seven-string chord | 16.05 ms median | 54.05–62.05 ms | 1.87% | 7.5–8.75% per channel | 1/1 per channel |
+| Noise-only negative control | — | — | — | 0% | 0 |
 
-The open-low-B YIN median absolute pitch error with the 64 ms window is
-22.81 cents in this run. This is notably worse than the first benchmark's
-128 ms window, and is a real latency/accuracy trade-off to investigate rather
-than something to hide. The historical 19.7% transition false-active result is invalidated by the
-fixture correction above. Re-run the corrected benchmark artifact before
-drawing conclusions about inter-string leakage or note transitions. These
-numbers are synthetic baselines from one deterministic fixture set, not
-production acceptance claims.
+These are deterministic synthetic results, not physical pickup measurements.
+The 19.70% same-channel re-articulation false-active frame rate is **not** a
+19.70% false-note-on rate: the gate produced two rising edges for the two
+scheduled notes and zero extra rising edges. The high frame rate is sustained
+active-state occupancy in the 100 ms inter-note gap. In the trace, the first
+note ends at 0.620 s, the gate falls at about 0.672 s, and the second note
+starts at 0.720 s. The detector therefore remains active for roughly 52 ms
+after the first note's nominal end, then re-opens for the second note.
+
+This separates two different problems:
+
+1. **Note-on detection:** the two-frame confirmation plus 8 ms hop produces
+   about 16.05 ms median delay in the transition fixtures. That is slightly
+   above the project's initial <15 ms note-on target. A 1-frame provisional
+   onset path may be worth testing, but must be guarded against noise and
+   adjacent-string leakage.
+2. **Note-off / release:** the synthetic 20 ms exponential signal envelope
+   remains above the 0.035 RMS threshold for roughly 36 ms after the event
+   boundary; the three-frame release confirmation adds further delay. Median
+   observed release delay is about 56 ms. This is the main cause of the
+   inter-note false-active occupancy in the re-articulation fixture.
+
+The next detector experiments should isolate these effects rather than simply
+lowering the global threshold:
+
+- Compare one-frame provisional onset with two-frame confirmed onset, measuring
+  false rising edges on noise-only, leakage, and chord fixtures.
+- Sweep release confirmation count and an adaptive/falling-envelope threshold
+  while holding the generated note envelope fixed. Record missed sustained
+  notes and note-off delay, not just false-active frame percentage.
+- Add amplitude-scaled quiet-note and decaying-note fixtures so a faster release
+  cannot pass by truncating real string sustain.
+- Use per-string pitch continuity/confidence to decide whether a falling RMS
+  trace is a note release, a quiet sustained fundamental, or a transient.
+- Keep note-event precision/recall, active-frame occupancy, and note-on/off
+  latency as separate metrics.
+
+The 64 ms pitch window is still not a 64 ms note-on detector. A fast provisional
+onset decision can be emitted independently, while a longer pitch estimate
+refines the note identity and pitch. That staged behavior needs its own causal
+benchmark before implementation.
+
+The open-low-B YIN median absolute pitch error with the 64 ms window remains
+22.81 cents in the historical baseline run; the longer 128 ms tracker result
+was more accurate but too slow for the initial latency budget. This is a
+separate pitch-estimation trade-off and should not be conflated with activity
+gate timing.
+
+All values above are synthetic baselines from the corrected deterministic
+fixtures. They are not production acceptance claims and do not establish
+Teensy execution timing or real pickup behavior.
