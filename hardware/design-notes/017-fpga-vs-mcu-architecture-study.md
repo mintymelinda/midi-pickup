@@ -499,7 +499,7 @@ CI now runs three paired paths over the same fixtures:
 - ADS9324 with 16-bit output data length.
 - ADS9324 with 24-bit output data length and fractional average bits retained.
 
-The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixture/candidate rows. Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, rounding ties, invalid partial blocks, and consistency of the calibrated noise budget.
+The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixture/candidate rows. Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, rounding ties, invalid partial blocks, and consistency of the calibrated noise budget. A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.78 dB at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the model implementation against its fitted targets; it is not an ADC measurement.
 
 ### Results from the passing ADS9324 comparison artifact
 
