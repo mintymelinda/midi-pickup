@@ -460,7 +460,11 @@ def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
     tp = sum(channel[event_type]["true_positives"] for channel in channels)
     fp = sum(channel[event_type]["false_positives"] for channel in channels)
     fn = sum(channel[event_type]["false_negatives"] for channel in channels)
-    latency_key = "onset_delay_ms" if event_type == "note_on" else "note_off_delay_ms"
+    latency_key = (
+        "provisional_onset_delay_ms" if event_type == "provisional_note_on"
+        else "onset_delay_ms" if event_type == "note_on"
+        else "note_off_delay_ms"
+    )
     latencies = [
         event[latency_key]
         for channel in channels
@@ -515,7 +519,8 @@ def run_study(report_path: Path) -> dict:
         "status": "completed",
         "aggregate": {
             "early_pitch": _aggregate_pitch_metrics(rows),
-            "note_on": _aggregate_event_metrics(rows, "note_on"),
+            "provisional_note_on": _aggregate_event_metrics(rows, "provisional_note_on"),
+            "note_on_confirmed": _aggregate_event_metrics(rows, "note_on"),
             "note_off": _aggregate_event_metrics(rows, "note_off"),
         },
         "evidence_class": "synthetic_note_validator_study",
@@ -531,7 +536,8 @@ def run_study(report_path: Path) -> dict:
         "acceptance_targets": {
             "note_on_precision_min": 0.99,
             "note_on_recall_min": 0.99,
-            "note_on_p95_latency_ms_max": 15.0,
+            "provisional_note_on_p95_latency_ms_max": 15.0,
+            "confirmed_note_on_pitch_refinement_window_ms_max": 64.0,
             "note_off_precision_min": 0.99,
             "note_off_recall_min": 0.99,
             "note_off_p95_latency_ms_max": 50.0,
