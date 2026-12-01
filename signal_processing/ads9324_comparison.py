@@ -246,7 +246,7 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
 
 def run(output: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
-    results = {"schema_version": 1, "evidence_class": "synthetic_comparative_model",
+    results = {"schema_version": 2, "evidence_class": "synthetic_comparative_model",
                "source_rate_hz": SOURCE_RATE, "paths": {}, "fixtures": [], "temporal": [],
                "model": {
                    "ADS131M08": {
@@ -275,7 +275,7 @@ def run(output: Path) -> dict:
                        "noise_assumption": "independent per-conversion Gaussian noise calibrated so ideal OSR32 averaging plus SAR quantization matches TI's typical 96.7 dB SNR point at ±5 V; not a guaranteed per-unit noise model",
                        "fractional_word_alignment_assumption": "24-bit result is scaled by 256/OSR relative to the 16-bit SAR code; for OSR32 this is sum(codes)*8. TI documents 16-/24-bit output and zero padding without oversampling, but this fractional alignment must be confirmed against EVM data or TI.",
                    },
-               }
+               }}
     pitch_specs = [
         {"id": "low_b_fundamental", "kind": "clean", "active_channels": [0], "frets": [0]*7},
         {"id": "low_b_upper_harmonics", "kind": "upper_harmonics", "active_channels": [0], "frets": [0]*7},
