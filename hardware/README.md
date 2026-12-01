@@ -2,6 +2,8 @@
 
 **Status:** First-pass schematic and PCB architecture. This is a design baseline, not a released schematic, routed PCB, or validated magnetic design.
 
+**Current implementation direction:** The separate controller and sensor-strip files below are legacy electrical/placement references. The active hardware CAD target is the [integrated Rev A master assembly roadmap](../docs/rev-a-integrated-master-assembly-roadmap.md): one integrated schematic project, one fully routed master PCB file, and two populated functional regions separated during assembly. Do not treat the current separate-board layouts as fabrication outputs.
+
 ## 1. Design objective
 
 Build one seven-string Hall pickup assembly with nine physical Hall sensors and a controller around:
