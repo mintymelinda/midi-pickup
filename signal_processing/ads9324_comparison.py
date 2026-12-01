@@ -55,15 +55,18 @@ ADS9324_BOXCAR_DELAY_S = (ADS9324_OSR - 1) / (2 * ADS9324_INPUT_RATE)
 ADS9324_ANALOG_PHASE_DELAY_S = 6.2e-6  # TI typical low-bandwidth analog-filter phase delay
 ADS9324_DELAY_S = ADS9324_BOXCAR_DELAY_S + ADS9324_ANALOG_PHASE_DELAY_S
 ADS131_NOISE_VRMS = 21.31e-6
-ADS9324_NOISE_BUDGET = block_average_noise_budget(ADS9324_RANGE_V, ADS9324_OSR, 96.7)
-ADS9324_NOISE_VRMS = ADS9324_NOISE_BUDGET["target_output_noise_vrms"]
-ADS9324_SAMPLE_NOISE_VRMS = ADS9324_NOISE_BUDGET["independent_analog_noise_per_conversion_vrms"]
-ADS9324_CORRELATED_NOISE_VRMS = ADS9324_NOISE_BUDGET["correlated_noise_per_block_vrms"]
+ADS9324_NOISE_BUDGETS = {
+    bits: block_average_noise_budget(
+        ADS9324_RANGE_V, ADS9324_OSR, 96.7, 87.5, table_output_bits=bits
+    )
+    for bits in (16, 24)
+}
 SIGNAL_PEAK_VOLTS = 1.2
 HOP_MS = 8.0
 
 
-def ads9324_path(raw: np.ndarray, seed: int, output_bits: int = 24) -> np.ndarray:
+def ads9324_path(raw: np.ndarray, seed: int, output_bits: int = 24,
+                 snr_table_output_bits: int = 24) -> np.ndarray:
     """Simulate 1 MSPS SAR codes followed by integer OSR32 block averaging.
 
     The source is band-limited to 32 kS/s. Rev A and the first-order 25.5 kHz
@@ -73,8 +76,11 @@ def ads9324_path(raw: np.ndarray, seed: int, output_bits: int = 24) -> np.ndarra
     Groups of 32 integer codes are accumulated and encoded as 16- or 24-bit
     output words.
     """
-    if output_bits not in (16, 24):
-        raise ValueError("ADS9324 output_bits must be 16 or 24")
+    if output_bits not in (16, 24) or snr_table_output_bits not in (16, 24):
+        raise ValueError("ADS9324 output_bits and snr_table_output_bits must be 16 or 24")
+    noise_budget = ADS9324_NOISE_BUDGETS[snr_table_output_bits]
+    sample_noise_vrms = noise_budget["independent_analog_noise_per_conversion_vrms"]
+    correlated_noise_vrms = noise_budget["correlated_noise_per_block_vrms"]
     count = len(raw)
     fft_count = 4 * count
     frequency = np.fft.rfftfreq(fft_count, d=1.0 / SOURCE_RATE)
@@ -94,9 +100,9 @@ def ads9324_path(raw: np.ndarray, seed: int, output_bits: int = 24) -> np.ndarra
     for channel in range(raw.shape[1]):
         source_volts = filtered[:, channel] * SIGNAL_PEAK_VOLTS
         conversions_v = np.interp(input_t, source_t, source_volts)
-        white_noise = rng.normal(0.0, ADS9324_SAMPLE_NOISE_VRMS, conversion_count)
+        white_noise = rng.normal(0.0, sample_noise_vrms, conversion_count)
         block_noise = rng.normal(
-            0.0, ADS9324_CORRELATED_NOISE_VRMS, conversion_count // ADS9324_OSR
+            0.0, correlated_noise_vrms, conversion_count // ADS9324_OSR
         )
         conversions_v += white_noise + np.repeat(block_noise, ADS9324_OSR)
         sar_codes = quantize_twos_complement(conversions_v, ADS9324_RANGE_V, ADS9324_SAR_BITS)
@@ -124,21 +130,24 @@ def _paths(raw: np.ndarray, seed: int) -> dict:
         "window": ADS9324_WINDOW, "temporal_window": ADS9324_TEMPORAL_WINDOW,
         "hop": 250,
     }
-    return {
+    paths = {
         "ADS131M08": {
             "samples": ads131_path(raw, seed), "rate": ADS131_RATE,
             "delay": ADS131_DELAY_S, "window": ADS131_WINDOW,
             "temporal_window": ADS131_TEMPORAL_WINDOW, "hop": 256,
         },
-        "ADS9324-16bit-output": {
-            "samples": ads9324_path(raw, seed + 1, output_bits=16),
-            **common_ads9324,
-        },
-        "ADS9324-24bit-output": {
-            "samples": ads9324_path(raw, seed + 1, output_bits=24),
-            **common_ads9324,
-        },
     }
+    for table_bits in (16, 24):
+        for output_bits in (16, 24):
+            candidate = f"ADS9324-{output_bits}bit-output-SNR{table_bits}bit-assumption"
+            paths[candidate] = {
+                "samples": ads9324_path(
+                    raw, seed + 1, output_bits=output_bits,
+                    snr_table_output_bits=table_bits,
+                ),
+                **common_ads9324,
+            }
+    return paths
 
 
 def _pitch_report(samples: np.ndarray, metadata: dict, rate: int, window: int) -> dict:
@@ -251,7 +260,7 @@ def _temporal_report(samples: np.ndarray, metadata: dict, rate: int,
 
 def run(output: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
-    results = {"schema_version": 2, "evidence_class": "synthetic_comparative_model",
+    results = {"schema_version": 3, "evidence_class": "synthetic_comparative_model",
                "source_rate_hz": SOURCE_RATE, "paths": {}, "fixtures": [], "temporal": [],
                "model": {
                    "ADS131M08": {
@@ -270,22 +279,24 @@ def run(output: Path) -> dict:
                        "modeled_total_signal_delay_us": ADS9324_DELAY_S * 1e6,
                        "datasheet_typical_no_average_snr_db_at_plus_minus_5v": 87.5,
                        "datasheet_typical_osr32_snr_db_at_plus_minus_5v": 96.7,
-                       "datasheet_snr_output_word_assumption": "24-bit output data length; TI Table 7-8 does not specify DOUT_LENGTH and this must be confirmed",
-                       "target_no_average_noise_vrms": ADS9324_NOISE_BUDGET["target_no_average_noise_vrms"],
-                       "target_output_noise_vrms_24bit_mode": ADS9324_NOISE_VRMS,
-                       "modeled_total_noise_vrms_16bit_mode": ADS9324_NOISE_BUDGET["modeled_16bit_output_noise_vrms"],
-                       "quantization_noise_vrms_16bit_output": ADS9324_NOISE_BUDGET["quantization_noise_16bit_output_vrms"],
-                       "modeled_independent_analog_noise_per_conversion_vrms": ADS9324_SAMPLE_NOISE_VRMS,
-                       "modeled_correlated_noise_per_32_sample_block_vrms": ADS9324_CORRELATED_NOISE_VRMS,
-                       "quantization_noise_after_ideal_osr32_vrms": ADS9324_NOISE_BUDGET["quantization_noise_after_average_vrms"],
+                       "datasheet_snr_output_word_assumption": "unknown; both 16-bit and 24-bit table-output interpretations are modeled",
+                       "noise_calibration_scenarios": {
+                           f"table_{bits}bit_output_assumption": {
+                               "table_output_bits_assumption": bits,
+                               "independent_analog_noise_per_conversion_vrms": ADS9324_NOISE_BUDGETS[bits]["independent_analog_noise_per_conversion_vrms"],
+                               "correlated_noise_per_block_vrms": ADS9324_NOISE_BUDGETS[bits]["correlated_noise_per_block_vrms"],
+                               "modeled_output_noise_by_bits_vrms": ADS9324_NOISE_BUDGETS[bits]["modeled_output_noise_by_bits_vrms"],
+                           }
+                           for bits in (16, 24)
+                       },
                        "output_modes": {
                            "16": "most-significant 16 bits of averaged fixed-point result; fractional average bits discarded",
                            "24": "signed 24-bit word; OSR32 average retains five fractional SAR-code bits",
                        },
                        "filter": "Rev A HP/LP + first-order 25.5 kHz LPF + integer 32-code block average",
-                       "noise_assumption": "independent per-conversion noise plus a fully correlated per-block residual, calibrated to TI's typical 87.5 dB OSR1 and 96.7 dB OSR32 SNR points at ±5 V assuming 24-bit output mode; TI does not state the output width for Table 7-8, so this requires confirmation. The fit is not guaranteed across devices.",
+                       "noise_assumption": "the SNR table does not specify DOUT_LENGTH; independent per-conversion noise plus a fully correlated per-block residual are fitted under both 16-bit and 24-bit output-width interpretations",
                        "fractional_word_alignment_assumption": "24-bit result is scaled by 256/OSR relative to the 16-bit SAR code; for OSR32 this is sum(codes)*8. TI documents 16-/24-bit output and zero padding without oversampling, but this fractional alignment must be confirmed against EVM data or TI.",
-                   },
+                   }
                }}
     pitch_specs = [
         {"id": "low_b_fundamental", "kind": "clean", "active_channels": [0], "frets": [0]*7},
@@ -314,9 +325,9 @@ def run(output: Path) -> dict:
         "All inputs are synthetic; there are no pickup recordings or physical sensor measurements.",
         "The shared source corpus is generated at 32 kS/s then interpolated onto the ADS9324 1 MSPS conversion grid; it cannot represent source content above the original 16 kHz Nyquist limit.",
         "ADS9324 analog LPF is approximated as a first-order 25.5 kHz pole; TI does not provide a public analog converter macromodel here.",
-        "ADS9324 noise uses TI's typical 87.5 dB OSR1 and 96.7 dB OSR32 SNR points at ±5 V to fit independent per-conversion noise plus a fully correlated per-block residual. The fit assumes the SNR table was measured with 24-bit output mode; TI does not state DOUT_LENGTH in Table 7-8. This is a compact fit, not a claim about silicon's internal noise mechanisms or a guaranteed per-device specification.",
+        "ADS9324 noise uses TI's typical 87.5 dB OSR1 and 96.7 dB OSR32 SNR points at ±5 V. Because Table 7-8 does not state DOUT_LENGTH, both 16-bit and 24-bit output-width assumptions are fitted and run as separate scenarios. The independent-plus-block-correlated noise decomposition is a compact fit, not a claim about silicon's internal noise mechanisms or a guaranteed per-device specification.",
         "The ADS9324 16-bit SAR quantizer is explicit. The 24-bit output mode preserves five fractional SAR-code bits for OSR32 in this model; exact fractional-word alignment is inferred from the documented 16-/24-bit interface and must be confirmed against EVM data or TI.",
-        "The 16-bit output-mode rounding and 24-bit output-mode fractional alignment are explicit model assumptions; the 24-bit SAR output word does not make the converter a 24-bit ADC.",
+        "The 16-bit output high-word extraction and 24-bit output fractional alignment are explicit model assumptions; the 24-bit data word does not make the converter a 24-bit SAR ADC.",
         "ADS131M08 uses the existing frequency-domain sinc^3 response, 21.31 uV RMS noise estimate, and explicit signed 24-bit output quantization.",
         "The same normalized source amplitude is mapped to a 1.2 V-peak signal; ADS9324 is evaluated in its ±5 V range to use TI's published OSR32 SNR table. Actual DRV5055A levels and range utilization are not measured.",
         "The ADS9324 1 MΩ input loading was studied separately in ngspice; source-loading effects are not folded into this waveform comparison.",
@@ -324,7 +335,7 @@ def run(output: Path) -> dict:
         "The RMS gate is unchanged baseline logic, not a production-tuned onset detector.",
         "Host execution time is not a Teensy measurement; ADC serial transport, firmware scheduling, and MIDI output are excluded.",
     ]
-    results["status"] = "passed" if len(results["fixtures"]) == 30 and len(results["temporal"]) == 15 else "failed"
+    results["status"] = "passed" if len(results["fixtures"]) == 50 and len(results["temporal"]) == 25 else "failed"
     (output / "ads9324-comparison.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     return results
 
