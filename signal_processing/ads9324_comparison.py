@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Paired ADS131M08 / ADS9324 seven-string synthetic signal-path benchmark.
 
-The common source fixtures are generated at 32 kS/s, then linearly interpolated
-to 1 MS/s for the ADS9324 candidate. This preserves the existing corpus' source
-bandwidth (it does not invent >16 kHz source content). ADS131M08 uses the
-project's existing Rev A + sinc^3 response model. ADS9324 uses the same Rev A
-HP/LP corners, a first-order 25.5 kHz internal LPF approximation, and 32-sample
-non-overlapping block averaging. Converter noise is added as independent
-output-referred Gaussian noise using the current datasheet-bounded estimates.
+ADS9324 inputs are quantized at 1 MSPS to signed 16-bit SAR codes, then
+processed in integer OSR32 blocks. Both 16-bit and 24-bit output words are
+compared. Because TI's OSR SNR table does not identify DOUT_LENGTH, the
+comparison crosses both output widths with both plausible table-width noise
+calibrations. The source corpus remains band-limited to 32 kS/s; interpolation
+to 1 MSPS does not invent content above its 16 kHz Nyquist limit.
 
 This is a comparative synthetic model, not a device macromodel or measurement.
 """
