@@ -18,6 +18,7 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055A2 sensor channels, ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
 - [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
+- [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
 ## Fast pull-request validation
 
