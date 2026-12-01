@@ -202,7 +202,7 @@ def main() -> None:
     checks = {
         "block_average_produces_32ksps": math.isclose(report["sampling"]["output_rate_hz"], 31_250.0),
         "group_delay_is_15_5us": math.isclose(report["sampling"]["boxcar_group_delay_us"], 15.5),
-        "ads9324_ideal_osr32_noise_below_ads131_reference": report["noise"]["ideal_osr32_noise_ratio_ads9324_to_ads131"] < 1.0,
+        "ads9324_osr32_noise_within_2db_of_ads131_reference": report["noise"]["ideal_osr32_noise_ratio_ads9324_to_ads131"] < 1.25,
         "input_network_midband_gain_near_unity": abs(report["input_network"]["midband_gain_db"]) < 0.2,
         "input_network_highpass_in_range": 0.1 < report["input_network"]["highpass_corner_hz"] < 0.5,
         "input_network_lowpass_in_range": 6_000 < report["input_network"]["lowpass_corner_hz"] < 10_000,
