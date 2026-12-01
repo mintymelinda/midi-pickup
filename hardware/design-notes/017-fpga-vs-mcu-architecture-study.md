@@ -348,24 +348,25 @@ Table 7-2 reports 16.8 effective-resolution bits for that setting. The
 24-bit output word therefore does not imply 24 noise-free bits at our chosen
 data rate.
 
-For the ADS9324, TI specifies 82 dB typical SNR in differential ±2.5 V,
+For the ADS9324, TI specifies 87 dB typical SNR in differential ±5 V,
 low-bandwidth mode at a near-full-scale 1 kHz input and maximum throughput.
-This corresponds to approximately 70.6 µV RMS equivalent input noise at
+This corresponds to approximately 99.7 µV RMS equivalent input noise at
 that range. The candidate operating point investigated here is 1 MSPS
 followed by 32-sample block averaging, giving 31.25 kSPS and 15.5 µs
 boxcar group delay. If the noise were independent and white, averaging 32
 samples would reduce the estimated converter noise to approximately
-12.5 µV RMS. For a common 1.2 V-peak comparison signal, this idealized
-estimate is about 4.7 dB lower noise than the ADS131M08 32 kSPS gain-1
-reference.
+17.6 µV RMS. For a common 1.2 V-peak comparison signal, this idealized
+estimate is about 1.7 dB lower noise than the ADS131M08 32 kSPS gain-1
+reference. At the ADS9324 ±2.5 V range, the same calculation gives
+24.8 µV RMS after averaging, slightly worse than the ADS131M08. The ±5 V and
+±6.25 V ranges are therefore the interesting candidate settings despite
+their wider input span.
 
 **This is an optimistic calculation, not a guaranteed ADS9324 OSR=32 noise
 specification.** TI does not publish a guaranteed OSR=32 SNR/noise figure in
 the datasheet. The calculation assumes uncorrelated white noise and does not
 prove that quantization, reference, PGA, or other correlated error terms
-average down by √32. The comparison also retains the ADS9324's wider ±2.5 V
-input range versus the ADS131M08's ±1.2 V gain-1 range; the common 1.2 V-peak
-signal assumption makes the input-range utilization difference explicit.
+average down by √32. The comparison retains the ADS9324's wider ±5 V input range versus the ADS131M08's ±1.2 V gain-1 range; the common 1.2 V-peak signal assumption makes the input-range utilization difference explicit. The runner also reports the ±2.5 V and ±6.25 V alternatives.
 
 ### Simulated input loading and filter model
 
