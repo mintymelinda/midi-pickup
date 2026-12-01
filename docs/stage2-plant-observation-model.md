@@ -176,11 +176,11 @@ The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate
 1. Nine DC-coupled DRV5055 Hall outputs at the selected 5 V supply.
 2. Per-channel first-order sensor bandwidth approximation, with channel-specific bandwidth and additional delay variation.
 3. Two-node passive RC ladder: 680 Ω, 680 Ω, 3.3 nF and 3.3 nF. The 100 Ω Hall source resistance remains an unsupported assumption.
-4. ADS9324 low-bandwidth input pole approximated at 25.5 kHz.
+4. ADS9324 input loading represented by the datasheet 0.8–1.2 MΩ resistance range (1.0 MΩ typical) and 10 pF typical AINP capacitance; the 10–30 ppm/°C input-resistance drift is projected separately. The low-bandwidth input filter remains a first-order approximation at 25.5 kHz typical.
 5. Equivalent 87 dB typical ADS9324 input-noise term, then 16-bit quantization over ±5 V.
-6. AIN10 sensor-supply monitor through the 10 kΩ / 10 kΩ divider loaded by the 1 MΩ ADC input.
+6. AIN10 sensor-supply monitor through the 10 kΩ / 10 kΩ divider loaded by the same temperature-adjusted ADS9324 input resistance used by the signal channels.
 
-The passive ladder is converted to a discrete biquad using the bilinear transform. This gives an internally consistent sampled model for Stage 2 studies, but it is not the same as running a component-level SPICE simulation. The sensor and ADC internal filters remain first-order approximations.
+The passive ladder is converted to a discrete biquad using the bilinear transform. The final RC node includes the ADS9324's typical 10 pF input capacitance in parallel with its input resistance. The study reports 0.8 MΩ, 1.0 MΩ and 1.2 MΩ input-resistance cases, and separately projects the datasheet's 10 ppm/°C typical / 30 ppm/°C maximum impedance drift from the 25 °C reference at −40 °C and 125 °C. The 0.8–1.2 MΩ resistance corners are not multiplied by the full thermal-drift extrema because doing so could double-count the resistance specification. This is still a lumped shunt-load approximation, not a component-level SPICE simulation. The DRV5055 and ADS9324 internal filters remain first-order approximations.
 
 The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
 
