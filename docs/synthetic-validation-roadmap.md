@@ -14,7 +14,7 @@ The project is resetting around a single objective: finish the electrical circui
 
 Open pull requests and unmerged branches are proposals, not part of `main`; they must never be required to understand the current baseline or next step. Roadmap status must distinguish merged implementation from proposed work. Completed means the implementation and its required validation are on `main`. Changes that alter project direction, architecture, scope, status, known risks, validation instructions or next steps must update the relevant repository documentation in the same change.
 
-- [x] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (pending approval)
+- [x] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (completed)
 
 ## Current decisions
 
@@ -107,6 +107,7 @@ Deliverables:
 - [x] Add a first-order DRV5055A magnet-temperature compensation model with independent sensor/magnet temperatures, TI typical NdFeB/ferrite coefficients, and the ±1% × VCC quiescent-drift corner. (completed)
 - [ ] Establish the actual magnetic bias and string-displacement-to-field calibration from the selected magnet/string geometry or physical field measurements.
 - [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (completed)
+- [ ] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (in progress)
 - [ ] Replace first-order sensor/ADC filter approximations with validated vendor transfer data or measurements, and expand resistor, reference and interference noise models.
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
