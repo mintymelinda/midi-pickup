@@ -658,6 +658,95 @@ def _per_string_normalization_sweep(rows: list[dict]) -> dict:
     }
 
 
+def _candidate_persistence_sweep(rows: list[dict], references: list[dict]) -> list[dict]:
+    """Compare 1/2/3 consecutive 8 ms harmonic-evidence hops on normalized traces."""
+    reference_by_channel = {
+        row["channel"]: max(row["reference_harmonic_score"], 1e-9)
+        for row in references
+    }
+    observations = []
+    hop_s = HOP_SIZE / SAMPLE_RATE
+    for fixture in rows:
+        for channel in fixture["channels"]:
+            channel_index = channel["channel"]
+            by_time = {}
+            for frame in channel["candidate_trace"]:
+                candidate = frame["candidate"]
+                if candidate is None or not candidate.get("in_range", False):
+                    continue
+                time_s = frame["available_time_s"]
+                normalized = candidate["harmonic_score"] / reference_by_channel[channel_index]
+                by_time[round(time_s, 6)] = max(by_time.get(round(time_s, 6), 0.0), normalized)
+            times = sorted(by_time)
+            for event in channel["events"]:
+                values = [
+                    by_time[time_s] for time_s in times
+                    if event["start_s"] <= time_s < event["end_s"]
+                ]
+                observations.append({
+                    "kind": "event", "fixture_id": fixture["fixture_id"],
+                    "channel": channel_index, "label": event["label"],
+                    "times_s": [
+                        time_s for time_s in times
+                        if event["start_s"] <= time_s < event["end_s"]
+                    ],
+                    "scores": values,
+                })
+            negative_times = [
+                time_s for time_s in times
+                if _ground_truth_at(channel["ground_truth_events"], time_s) is None
+            ] if "ground_truth_events" in channel else []
+            if negative_times:
+                observations.append({
+                    "kind": "negative", "fixture_id": fixture["fixture_id"],
+                    "channel": channel_index, "label": None,
+                    "times_s": negative_times,
+                    "scores": [by_time[time_s] for time_s in negative_times],
+                })
+
+    results = []
+    for threshold in (0.05, 0.10, 0.15, 0.20, 0.30):
+        for required_hops in (1, 2, 3):
+            event_hits = 0
+            negative_hits = 0
+            event_count = 0
+            negative_count = 0
+            for row in observations:
+                run = 0
+                hit = False
+                previous_time = None
+                for time_s, score in zip(row["times_s"], row["scores"]):
+                    if score >= threshold and (
+                        previous_time is None or abs(time_s - previous_time - hop_s) < 1e-5
+                    ):
+                        run += 1
+                    elif score >= threshold:
+                        run = 1
+                    else:
+                        run = 0
+                    if run >= required_hops:
+                        hit = True
+                        break
+                    previous_time = time_s
+                if row["kind"] == "event":
+                    event_count += 1
+                    event_hits += int(hit)
+                else:
+                    negative_count += 1
+                    negative_hits += int(hit)
+            results.append({
+                "normalized_harmonic_threshold": threshold,
+                "required_consecutive_hops": required_hops,
+                "event_recall": event_hits / event_count if event_count else None,
+                "event_true_positives": event_hits,
+                "event_count": event_count,
+                "negative_false_candidate_rate": negative_hits / negative_count if negative_count else None,
+                "negative_false_candidates": negative_hits,
+                "negative_observations": negative_count,
+            })
+    return results
+
+
 def _crosstalk_discriminator_sweep() -> list[dict]:
     """Stress amplitude/coherence leakage rule against quiet independent same-pitch notes."""
     rows = []
@@ -1069,6 +1158,9 @@ def run_study(report_path: Path) -> dict:
         "in_range_crosstalk_sweep": _evaluate_crosstalk_sweep(),
         "crosstalk_discriminator_sweep": _crosstalk_discriminator_sweep(),
         "per_string_harmonic_normalization": _per_string_normalization_sweep(rows),
+        "candidate_persistence_sweep": _candidate_persistence_sweep(
+            rows, _per_string_harmonic_reference()
+        ),
         "harmonic_threshold_sweep": _harmonic_threshold_sweep(rows),
         "limitations": [
             "All signals are deterministic synthetic fixtures; no physical pickup recordings are used.",
