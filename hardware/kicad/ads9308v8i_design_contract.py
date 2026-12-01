@@ -86,6 +86,16 @@ def spi_wire_time_s(clock_hz: float, include_status_budget: bool = True) -> floa
     return bits / clock_hz
 
 
+def sample_data_available_delay_s(clock_hz: float = 25_000_000, include_status_budget: bool = True) -> float:
+    """Ideal time from first CONVST edge until the complete SPI frame is in memory."""
+    return block_ready_delay_s() + spi_wire_time_s(clock_hz, include_status_budget)
+
+
+def sample_data_available_latency_from_group_center_s(clock_hz: float = 25_000_000, include_status_budget: bool = True) -> float:
+    """Ideal frame-availability latency relative to the averaged block's centre timestamp."""
+    return sample_data_available_delay_s(clock_hz, include_status_budget) - averaging_group_delay_s()
+
+
 def averaging_group_delay_s(convst_hz: float = CONVST_HZ, osr: int = OVERSAMPLING_RATIO) -> float:
     return (osr - 1) / (2.0 * convst_hz)
 
