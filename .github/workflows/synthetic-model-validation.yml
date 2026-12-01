@@ -1,0 +1,80 @@
+name: Synthetic model validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "signal_processing/**"
+      - "hardware/schematics/**"
+      - "docs/oscillator-state-estimation-research.md"
+      - "docs/synthetic-validation-roadmap.md"
+      - "signal_processing/requirements.txt"
+      - ".github/workflows/synthetic-model-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "signal_processing/**"
+      - "hardware/schematics/**"
+      - "docs/oscillator-state-estimation-research.md"
+      - "docs/synthetic-validation-roadmap.md"
+      - "signal_processing/requirements.txt"
+      - ".github/workflows/synthetic-model-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-model-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-model:
+    name: Deterministic oscillator and circuit-model checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: signal_processing/requirements.txt
+
+      - name: Install pinned numerical dependencies
+        run: python -m pip install -r signal_processing/requirements.txt
+
+      - name: Run fast synthetic-model tests
+        run: python -m unittest discover --start-directory signal_processing --pattern 'test_synthetic_model.py' --verbose
+
+      - name: Generate deterministic model characterization
+        run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
+
+      - name: Enforce model-report sanity checks
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("artifacts/oscillator-model-study.json").read_text())
+          assert report["status"] == "completed"
+          assert report["evidence_class"] == "synthetic_model_only"
+          assert report["sensor_array"]["physical_sensor_count"] == 9
+          assert report["sensor_array"]["string_sensor_count"] == 7
+          assert report["sensor_array"]["outer_reference_sensor_count"] == 2
+          assert report["hall_sensor_model"]["in_range_fraction"] == 1.0
+          assert report["adc_model"]["clipped_sample_count"] == 0
+          assert report["limitations"], "model limitations must remain explicit"
+          print("Synthetic model report sanity checks passed.")
+          PY
+
+      - name: Upload synthetic model report
+        uses: actions/upload-artifact@v4
+        with:
+          name: oscillator-and-circuit-model
+          path: artifacts/oscillator-model-study.json
+          if-no-files-found: error
+          retention-days: 30
