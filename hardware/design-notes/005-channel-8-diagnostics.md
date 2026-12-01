@@ -8,10 +8,10 @@
 
 ADS131M08 channel 8 (AIN7P/AIN7N) is reserved for one of two mutually exclusive sources:
 
-1. **Calibration:** a controller-generated, bounded differential stimulus used to exercise the complete channel-8 analog path and ADC conversion path.
-2. **Witness:** a detachable passive coil connected through a 3.5 mm TRRS interface. The coil is a diagnostic reference for environmental interference; it is not a pickup channel and must not be used for cancellation until coupling and leakage are measured.
+1. **Calibration:** a controller-generated, bounded differential stimulus used to exercise the complete channel-8 analog path and ADC conversion path. This is an optional engineering diagnostic, not the user's guitar-calibration workflow.
+2. **Witness:** a detachable passive coil connected through a 3.5 mm TRRS interface. Its intended product role is to help capture secondary sounds the guitar produces during normal playing, including pick sounds and tapping. It is a performance input, not merely an environmental-interference monitor. Its bandwidth, sensitivity, placement, coupling, and susceptibility to interference remain to be characterized; it must not be used for cancellation until coupling and leakage are measured.
 
-The seven string channels remain unchanged and independent. Channel 8 never enters the seven pitch trackers.
+The seven string channels remain unchanged and independent. The witness is a separate auxiliary signal and does not become an eighth string pitch channel.
 
 ## 2. Differential input and source selection
 
@@ -198,3 +198,11 @@ The runner emits every generated deck, raw transient, log, a machine-readable pa
 **Evidence boundary:** TMUX1136 charge injection is specified as −6 pC typical under the datasheet's stated 25°C test condition, not as a guaranteed maximum. The opposite-polarity differential case is a sensitivity scenario, not a claim about channel mismatch. ESD341 leakage is a constant-current stress rather than a nonlinear TVS model. Switch capacitances are lumped. The OPA2320 remains behavioral, not vendor-model correlated. Source/cable values are scenarios, not measured coil properties. The external 20 µs control non-overlap is retained from the previous study and is not the switch's internal BBM interval.
 
 These results estimate analog-network settling only. They do not establish an ADC discard count because the ADS131M08 sinc³ state, DRDY phase, SPI scheduling, and firmware source-generation boundary are not included. Bench measurement remains required before setting a fixed discard interval.
+
+
+
+## 7. Latest architecture direction (2026-11-30)
+
+The current Rev A CAD still multiplexes calibration, witness, and averaged outer-Hall ambient onto the existing ADS131M08 AIN7 through U4/U6. The preferred next-revision direction is to keep the existing ADS131M08 for seven strings plus the witness, and—if continuous independent outer-Hall acquisition is adopted—add a second ADS131M08 of the same exact part number and package as U1. The two outer Hall sensors would then be routed independently rather than averaged on the pickup strip. This avoids introducing an ADS131M02 as a unique BOM item.
+
+The witness should remain available during normal playing; calibration is retained as an optional diagnostic mode. The proposed second ADC, independent outer-sensor routing, clock/SPI/DRDY/SYNC design, connector/header changes, and firmware scheduling are not yet implemented or validated. See [Design Note 016](016-nine-sensor-ambient-reference.md) for the full decision record and required checks.
