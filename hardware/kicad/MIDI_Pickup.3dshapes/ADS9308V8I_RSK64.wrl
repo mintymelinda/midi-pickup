@@ -1,0 +1,23 @@
+#VRML V2.0 utf8
+WorldInfo { title "ADS9308V8I RSK64 8x8mm package envelope approximation from TI outline" }
+Shape {
+  appearance Appearance {
+    material Material {
+      diffuseColor 0.105 0.105 0.115
+      specularColor 0.08 0.08 0.08
+      shininess 0.28
+    }
+  }
+  geometry Box { size 0.008 0.008 0.001 }
+}
+Transform {
+  translation -0.0032 -0.0032 0.00051
+  children [
+    Shape {
+      appearance Appearance {
+        material Material { diffuseColor 0.88 0.88 0.88 }
+      }
+      geometry Sphere { radius 0.00022 }
+    }
+  ]
+}
