@@ -670,13 +670,16 @@ def _candidate_persistence_sweep(rows: list[dict], references: list[dict]) -> li
         for channel in fixture["channels"]:
             channel_index = channel["channel"]
             by_time = {}
+            truth_by_time = {}
             for frame in channel["candidate_trace"]:
                 candidate = frame["candidate"]
                 if candidate is None or not candidate.get("in_range", False):
                     continue
                 time_s = frame["available_time_s"]
                 normalized = candidate["harmonic_score"] / reference_by_channel[channel_index]
-                by_time[round(time_s, 6)] = max(by_time.get(round(time_s, 6), 0.0), normalized)
+                key_time = round(time_s, 6)
+                by_time[key_time] = max(by_time.get(key_time, 0.0), normalized)
+                truth_by_time[key_time] = frame["truth"]
             times = sorted(by_time)
             for event in channel["events"]:
                 values = [
@@ -693,9 +696,8 @@ def _candidate_persistence_sweep(rows: list[dict], references: list[dict]) -> li
                     "scores": values,
                 })
             negative_times = [
-                time_s for time_s in times
-                if _ground_truth_at(channel["ground_truth_events"], time_s) is None
-            ] if "ground_truth_events" in channel else []
+                time_s for time_s in times if truth_by_time[time_s] is None
+            ]
             if negative_times:
                 observations.append({
                     "kind": "negative", "fixture_id": fixture["fixture_id"],
