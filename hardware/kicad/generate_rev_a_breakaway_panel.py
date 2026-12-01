@@ -106,13 +106,27 @@ def net_code(board, name):
     return net.GetNetCode()
 
 
+def normalize_assembly_text(fp):
+    fab_layer = pcbnew.B_Fab if fp.GetLayer() == pcbnew.B_Cu else pcbnew.F_Fab
+    fp.Reference().SetLayer(fab_layer)
+    fp.Reference().SetTextSize(mm_point(0.8, 0.8))
+    fp.Reference().SetTextThickness(MM(0.12))
+    fp.Value().SetVisible(False)
+
+
 def transfer_sensor_footprints(panel, sensor):
     for name in sensor.GetNetsByName():
         net_code(panel, name)
     transferred = list(sensor.GetFootprints())
     for fp in transferred:
+        if fp.GetReference() in {"C110", "C111", "C112", "C113", "C114", "C115", "C116", "C117"}:
+            direction = -1 if TO_MM(fp.GetPosition().x) < 52.875 else 1
+            fp.Move(pcbnew.VECTOR2I(MM(direction * 0.9), 0))
         for pad in fp.Pads():
-            pad.SetNetCode(net_code(panel, pad.GetNetname()))
+            source_net = sensor.GetNetInfo(pad.GetNetCode())
+            name = source_net.GetNetname() if source_net else ""
+            pad.SetNetCode(net_code(panel, name))
+        normalize_assembly_text(fp)
         sensor.Remove(fp)
         panel.Add(fp)
     return len(transferred)
@@ -180,8 +194,10 @@ def transfer_controller_footprints(panel, controller):
         net_code(panel, name)
     for fp in retained:
         for pad in fp.Pads():
-            name = pad.GetNetname()
+            source_net = controller.GetNetInfo(pad.GetNetCode())
+            name = source_net.GetNetname() if source_net else ""
             pad.SetNetCode(net_code(panel, name))
+        normalize_assembly_text(fp)
         controller.Remove(fp)
         panel.Add(fp)
     return placements
