@@ -279,7 +279,7 @@ def run(output: Path) -> dict:
                        "modeled_correlated_noise_per_32_sample_block_vrms": ADS9324_CORRELATED_NOISE_VRMS,
                        "quantization_noise_after_ideal_osr32_vrms": ADS9324_NOISE_BUDGET["quantization_noise_after_average_vrms"],
                        "output_modes": {
-                           "16": "rounded 16-bit integer average; fractional average bits discarded",
+                           "16": "most-significant 16 bits of averaged fixed-point result; fractional average bits discarded",
                            "24": "signed 24-bit word; OSR32 average retains five fractional SAR-code bits",
                        },
                        "filter": "Rev A HP/LP + first-order 25.5 kHz LPF + integer 32-code block average",
