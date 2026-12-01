@@ -143,6 +143,20 @@ jobs:
           }
           assert len(ads_load["resistance_corner_sweep"]) == 3
           assert len(ads_load["temperature_drift_projection"]) == 4
+          ads_snr = stage2["ads9324_snr"]
+          assert ads_snr["snr_db"] == {"minimum": 85.5, "typical": 87.0}
+          assert ads_snr["test_conditions"] == {
+              "input_mode": "single-ended",
+              "filter_mode": "low-bandwidth",
+              "input_range_v_peak": 5.0,
+              "input_level_dbfs": -0.1,
+              "input_frequency_hz": 1000.0,
+              "datasheet_test_throughput_sps": 1_000_000,
+          }
+          assert abs(ads_snr["equivalent_input_noise_rms_v"]["minimum_snr_case"] - 185.5474569799517e-6) < 1e-12
+          assert abs(ads_snr["equivalent_input_noise_rms_v"]["typical_snr_case"] - 156.11872884755242e-6) < 1e-12
+          assert ads_snr["model_capture_sample_rate_hz"] == 96_000
+          assert ads_snr["model_notes"]
           assert Path("artifacts/stage2-plant-observation-review-package.zip").is_file()
           print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
