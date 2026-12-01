@@ -401,11 +401,43 @@ def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
     }
 
 
+def _aggregate_pitch_metrics(rows: list[dict]) -> dict:
+    events = [
+        event
+        for fixture in rows
+        for channel in fixture["channels"]
+        for event in channel["events"]
+        if event["onset_detected"]
+    ]
+    errors = [abs(event["early_pitch_error_cents"]) for event in events
+              if event["early_pitch_error_cents"] is not None]
+    reference_deltas = [abs(event["early_vs_yin64_cents"]) for event in events
+                        if event["early_vs_yin64_cents"] is not None]
+    windows = [event["early_window_ms"] for event in events
+               if event["early_window_ms"] is not None]
+    return {
+        "matched_note_events": len(events),
+        "pitch_errors_available": len(errors),
+        "median_absolute_error_cents": float(np.median(errors)) if errors else None,
+        "p95_absolute_error_cents": float(np.percentile(errors, 95)) if errors else None,
+        "within_50_cents_rate": (
+            sum(event["early_pitch_within_50_cents"] is True for event in events) / len(events)
+            if events else None
+        ),
+        "early_vs_yin64_comparisons": len(reference_deltas),
+        "median_absolute_difference_from_yin64_cents": (
+            float(np.median(reference_deltas)) if reference_deltas else None
+        ),
+        "median_analysis_window_ms": float(np.median(windows)) if windows else None,
+    }
+
+
 def run_study(report_path: Path) -> dict:
     rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
     report = {
         "status": "completed",
         "aggregate": {
+            "early_pitch": _aggregate_pitch_metrics(rows),
             "note_on": _aggregate_event_metrics(rows, "note_on"),
             "note_off": _aggregate_event_metrics(rows, "note_off"),
         },
