@@ -248,6 +248,18 @@ class StringScenario:
             attack = 1.0 - np.exp(-local_time / pluck.attack_time_s)
             decay = np.exp(-local_time / pluck.decay_time_s)
             envelope = np.where(active, attack * decay, 0.0)
+            # A mute damps every excitation already sounding at mute time.
+            # A later pluck is a new excitation and must not inherit an earlier
+            # mute envelope, otherwise re-articulation is incorrectly silenced.
+            for mute in self.mutes:
+                if mute.time_s <= pluck.onset_s:
+                    continue
+                after_mute = np.maximum(time - mute.time_s, 0.0)
+                envelope *= np.where(
+                    time >= mute.time_s,
+                    np.exp(-after_mute / mute.damping_time_s),
+                    1.0,
+                )
 
             position = pluck.pluck_position_fraction
             fundamental_shape = abs(math.sin(math.pi * position))
@@ -272,13 +284,6 @@ class StringScenario:
                     * np.sin(order * phase)
                 )
 
-        for mute in self.mutes:
-            after_mute = np.maximum(time - mute.time_s, 0.0)
-            signal *= np.where(
-                time >= mute.time_s,
-                np.exp(-after_mute / mute.damping_time_s),
-                1.0,
-            )
         return signal
 
 
