@@ -51,6 +51,8 @@ The current TI Rev C table gives these 25°C values:
 
 The family has 20 kHz typical sensing bandwidth, 10 µs typical propagation-delay metric, and 130 nT/√Hz typical input-referred noise density at 5 V. The magnetic-characteristics table describes the listed linear ranges as the minimum linear range at 25°C after accounting for maximum quiescent and sensitivity tolerances. The A versions compensate sensitivity drift of the magnet; the Z versions do not. Retain the A suffix for this magnetic-string application unless the temperature behaviour of the actual magnet system proves that compensation is unnecessary.
 
+**Supply-current discrepancy:** the June 2026 Rev C electrical-characteristics table lists 3 mA typical / 5 mA maximum at 5 V, but the same revision’s typical-current-vs-temperature graph is about 6.1 mA near room temperature and rises to roughly 6.5 mA at 120°C. These statements conflict. Do not use either number as a closed rail budget; ask TI to clarify and carry both interpretations in the model until resolved.
+
 ### Why A3 is worth promoting
 
 The earlier candidate used ±36 mT as a guarded field envelope. Against that envelope:
@@ -77,9 +79,9 @@ The important conclusion is not “A3 is always better.” It is that **A2’s h
 
 | Part/family | Datasheet facts relevant here | Audit outcome |
 |---|---|---|
-| Allegro A1308/A1309 | 20 kHz typical bandwidth; about 0.15 µT/√Hz input-referred noise density in the higher-sensitivity settings; 3 Ω typical DC output resistance; about 9 mA typical supply current | No clear improvement over DRV5055: noise is slightly higher, bandwidth is the same, and supply current is roughly 3×. The low output resistance is attractive but does not justify a switch by itself. |
+| Allegro A1308/A1309 | 20 kHz typical bandwidth; about 0.15 µT/√Hz input-referred noise density in the higher-sensitivity settings; 3 Ω typical DC output resistance; about 9 mA typical supply current | No clear improvement over DRV5055: noise is slightly higher and bandwidth is the same. Its low output resistance is attractive, but its 9 mA current is higher than either DRV5055 current interpretation; the DRV current discrepancy must be resolved before making an exact ratio comparison. |
 | Melexis MLX90251 | Programmable ratiometric linear Hall output; 2.6–210 mV/mT sensitivity range; programmable filtering and quiescent point; step response ranges from about 32 µs to 264 µs typical depending on gain setting | Useful for a highly customized, calibrated observation function, but the documented step response is slower than the DRV5055’s 10 µs propagation-delay metric. Programming and calibration complexity are not justified by the current DSP requirements. |
-| ABLIC S-5611A | 100/200/400 kHz selectable bandwidth; 1.25 µs typical response at 400 kHz; 0.09 µT/√Hz typical input-referred noise at 10 kHz; 1 Ω typical / 4 Ω max output resistance; 19 mA typical supply current | Best high-speed/noise benchmark to test in a lab model, **not a production recommendation**. At 19 mA each, nine sensors would draw about 171 mA typical versus about 27 mA for nine DRV5055 devices. ABLIC currently lists it as ACTIVE NRND (not recommended for new design). Its much wider bandwidth is not currently justified by the modeled harmonic band. |
+| ABLIC S-5611A | 100/200/400 kHz selectable bandwidth; 1.25 µs typical response at 400 kHz; 0.09 µT/√Hz typical input-referred noise at 10 kHz; 1 Ω typical / 4 Ω max output resistance; 19 mA typical supply current | Best high-speed/noise benchmark to test in a lab model, **not a production recommendation**. At 19 mA each, nine sensors would draw about 171 mA typical. For comparison, the two conflicting DRV5055 datasheet current figures imply 27 mA or roughly 55 mA for nine sensors, pending clarification. ABLIC currently lists it as ACTIVE NRND (not recommended for new design). Its much wider bandwidth is not currently justified by the modeled harmonic band. |
 | NVE AA-series analog GMR bridge | AA002-02: 0.15–1.05 mT linear field-magnitude range, 36 mV/V/mT typical bridge sensitivity, about 5 kΩ bridge resistance | Not a drop-in Hall replacement. Its much narrower operating-field range and bridge output would require a different bias/gain/noise architecture. Keep as a future research branch only if magnetic-field modelling shows a suitably low and controllable field at the sensing element. |
 
 **Hall recommendation:** retain DRV5055 as the technology; promote A3 beside A2 as the live suffix comparison. Do not promote S-5611A or the bridge GMR family into the candidate BOM.
@@ -158,6 +160,7 @@ This audit does not itself change the active BOM. The next engineering increment
 5. 96→32 kSPS digital-decimation transfer, alias-folding energy, phase/group delay and attack-preservation comparisons.
 6. An ablation test proving whether the two outer sensors and rail-monitor channel improve string-state estimation, source attribution or ambient-field rejection.
 7. A seven- and nine-channel acquisition comparison with simultaneous timing and actual serialized data-rate assumptions.
+8. A DRV5055 supply-current clarification and power-budget sweep that carries both the Rev C table value (3 mA typical / 5 mA max at 5 V) and the typical-characteristics curve (~6.1 mA near room temperature) until TI resolves the discrepancy.
 
 No part should become “selected” until these comparisons pass and the field envelope has traceable provenance.
 
