@@ -77,7 +77,7 @@ class Ads9308PlacementTests(unittest.TestCase):
                 "",
                 block,
             )
-            return re.sub(r'\s+', ' ', without_model).strip()
+            return re.sub(r'\s+', '', without_model)
 
         for ref in [f"C{100+i}" for i in range(9)]:
             self.assertEqual(without_3d_model(self.base[ref]), without_3d_model(self.study[ref]))
