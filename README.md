@@ -15,8 +15,9 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Synthetic circuit and oscillator validation roadmap](docs/synthetic-validation-roadmap.md) — authoritative work sequence, scope boundary, acceptance gates and CI policy.
 - [Oscillator-state estimation research](docs/oscillator-state-estimation-research.md) — literature findings, proposed state model and estimator comparison.
 - [Synthetic circuit contract](hardware/schematics/synthetic-circuit-contract.md) — logical circuit/signal contract with parameter provenance; no footprints or layout.
-- [Synthetic model implementation](signal_processing/synthetic_model.py) — deterministic string, sensor-array, analog-response and ideal ADC model.
-- [Oscillator model study](signal_processing/oscillator_model_study.py) — repeatable characterization report.
+- [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055A2 sensor channels, ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
+- [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
+- [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
 
 ## Fast pull-request validation
 
@@ -27,7 +28,8 @@ Run locally:
 ```sh
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover -s signal_processing -p 'test_synthetic_model.py' -v
-python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
+python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
+python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
 ```
 
 ## Historical designs
