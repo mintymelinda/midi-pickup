@@ -89,7 +89,9 @@ def estimate_harmonic_candidate(
         # signal-bearing sample so pre-onset padding cannot masquerade as cycles.
         envelope_window = max(16, int(sample_rate * 0.001))
         local_power = np.convolve(x * x, np.ones(envelope_window) / envelope_window, mode="same")
-        active_indices = np.flatnonzero(np.sqrt(local_power) >= CANDIDATE_RMS_THRESHOLD * 0.5)
+        local_rms = np.sqrt(local_power)
+        envelope_threshold = max(CANDIDATE_RMS_THRESHOLD * 0.5, float(np.max(local_rms)) * 0.20)
+        active_indices = np.flatnonzero(local_rms >= envelope_threshold)
         if active_indices.size:
             active_samples = len(x) - int(active_indices[0])
         else:
