@@ -218,3 +218,63 @@ diagnostic features only; no amplitude or coherence threshold is selected.
 The latest report contains a machine-evaluated acceptance verdict. Passing
 the workflow means the analysis and tests ran; it does not mean the proposed
 engineering acceptance targets passed.
+
+
+## Latest acceptance evaluation
+
+The latest CI-generated report (including the active-tail correction, expanded
+chord/re-articulation fixtures, threshold sweep, and independent same-pitch
+control) evaluates the proposed targets as **not met**:
+
+| Metric | Latest measurement | Target | Verdict |
+|---|---:|---:|---|
+| Provisional pitch within 50 cents | 100% (6/6) | 100% | Pass on matched events only |
+| Provisional note-on precision | 100% | ≥99% | Pass |
+| Provisional note-on recall | 40% (6/15) | ≥99% | Fail |
+| Provisional note-on p95 latency | 18.05 ms | ≤15 ms | Fail |
+| Confirmed pitch error p95 | 0 cents (6/6) | ≤50 cents | Pass on matched events only |
+| Confirmed note-on precision | 100% | ≥99% | Pass |
+| Confirmed note-on recall | 40% (6/15) | ≥99% | Fail |
+| Note-off precision | 100% | ≥99% | Pass |
+| Note-off recall | 40% (6/15) | ≥99% | Fail |
+| Note-off p95 latency | 47.05 ms | ≤50 ms | Pass on matched events only |
+| Quiet low-B missed-active frames | 2.19% | ≤2% | Fail |
+| False provisional note-ons on 1 ms transient | 0 | 0 | Pass |
+
+The pitch p95 values are conditional on the six events that were actually
+detected; they must not be interpreted as 100% instrument-wide pitch
+performance while nine of fifteen events are missed. The chord fixture detects
+only B1 (1/7); E2, A2, D3, G3, B3, and E4 are missed at the current harmonic
+threshold. The same-channel re-articulation fixture detects both notes.
+
+The active-tail correction resolves the original partial-window pitch bias:
+matched early pitch estimates are now within 50 cents, with zero-cent p95
+against the synthetic frequencies in this run. It does not solve the
+sensitivity problem. The 0.008 harmonic threshold is still too conservative
+for five of seven strings in the chord case.
+
+The harmonic threshold sweep demonstrates why simply lowering the threshold
+is unsafe. At 0.008, observed confirmed-candidate recall is 40% with no
+negative-channel candidates in the five sampled negative observations. At
+0.004, recall rises to 80%, but one of five negative-channel observations
+also produces a candidate (20%). These small deterministic counts are not a
+statistical performance guarantee.
+
+The in-range crosstalk sweep gives a strong synthetic separation signal:
+- Single-source 7.5% D3-to-G3 leakage produces a receiver/source RMS ratio of
+  7.51%, waveform correlation of 0.996, and a valid G3-range pitch candidate.
+- A simultaneous independent G3-open note at the same pitch produces a
+  receiver/source RMS ratio near 1.0 and correlation of 0.424 in the
+  deliberately phase-offset control.
+- The 5% single-source coupling case already passes the pitch estimator.
+
+This makes a combined amplitude-ratio/coherence discriminator a worthwhile
+next experiment. The control is deliberately idealized; real pickup coupling,
+sensor transfer functions, phase relationships, fret position, string
+dynamics, and simultaneous independent notes must be measured before choosing
+a discriminator or threshold.
+
+The JSON report now includes a machine-generated `acceptance_evaluation`
+object with per-target pass/fail results. CI success means the deterministic
+study ran and its tests passed; it does not mean the engineering targets
+passed.
