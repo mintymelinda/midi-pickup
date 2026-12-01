@@ -41,6 +41,8 @@ jobs:
               python3 generate_rev_a_breakaway_panel.py
               test -s rev-a.kicad_pcb
               test -s rev-a-breakaway-panel.json
+              cp rev-a.kicad_pcb /workspace/artifacts/kicad/
+              cp rev-a-breakaway-panel.json /workspace/artifacts/kicad/
               kicad-cli sch erc --format json --severity-all \
                 --output /workspace/artifacts/kicad/controller-erc.json \
                 rev-a-controller.kicad_sch
