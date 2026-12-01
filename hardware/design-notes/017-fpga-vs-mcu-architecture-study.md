@@ -404,6 +404,8 @@ signal-quality, timing, interface, power, and availability gates are closed.
 
 ## 11C. ADS9324 seven-string signal-corpus comparison
 
+**Status:** historical first-pass floating-point comparison; superseded for ADC quantization, block-average implementation, and noise assumptions by section 11D below. The pitch/temporal figures in this section describe the earlier model only.
+
 The candidate-specific paired model is implemented in signal_processing/ads9324_comparison.py. It reuses the deterministic raw seven-string pitch fixtures and causal temporal sequences, then sends the same source scenarios through the ADS131M08 and ADS9324 response models. CI generates 20 pitch fixture/candidate reports and 10 temporal fixture/candidate reports. The JSON artifact is ads9324-comparison.json in the ads9324-seven-string-comparison workflow artifact.
 
 ### Model configuration
