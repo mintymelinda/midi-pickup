@@ -84,15 +84,15 @@ Deliverables:
 
 - [x] Stateful harmonic oscillator generator with phase-continuous chunking, modal amplitudes/phases, damping, frequency ramps and vibrato. (completed)
 - [x] Nine-sensor / seven-string mixing baseline with explicit, configurable adjacent coupling. (completed)
-- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map. (pending approval)
-- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets. (pending approval)
-- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation. (pending approval)
-- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios. (pending approval)
+- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map. (completed)
+- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets. (completed)
+- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation. (completed)
+- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios. (completed)
 - [x] Parameterized analog high-pass/low-pass/gain approximation remains available as a simple plant model. (completed)
 - [x] Ideal signed ADC quantizer with range/clipping diagnostics. (completed)
 - [x] Add an ADS9324 16-channel single-ended ADC candidate model, sensor-rail monitor channel and data-rate accounting. (completed)
-- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations. (pending approval)
-- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports. (pending approval)
+- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations. (completed)
+- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports. (completed)
 - [ ] Replace the assumed 100 Ω Hall output resistance with sourced vendor data or measurement; the 0–300 Ω sweep is sensitivity analysis, not a sourced range.
 - [ ] Replace Gaussian spatial response and string-field amplitude assumptions with magnetostatic FEA or measured 9×7 field/sensitivity maps based on actual magnet, string, sensor orientation and air gap.
 - [ ] Replace assumed bandwidth, phase and noise variation ranges with measured or sourced device-to-device/temperature limits.
