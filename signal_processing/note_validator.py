@@ -682,18 +682,16 @@ def _candidate_persistence_sweep(rows: list[dict], references: list[dict]) -> li
                 truth_by_time[key_time] = frame["truth"]
             times = sorted(by_time)
             for event in channel["events"]:
-                values = [
-                    by_time[time_s] for time_s in times
-                    if event["start_s"] <= time_s < event["end_s"]
+                event_times = [
+                    time_s for time_s in times
+                    if truth_by_time[time_s] is not None
+                    and truth_by_time[time_s].get("label") == event["label"]
                 ]
                 observations.append({
                     "kind": "event", "fixture_id": fixture["fixture_id"],
                     "channel": channel_index, "label": event["label"],
-                    "times_s": [
-                        time_s for time_s in times
-                        if event["start_s"] <= time_s < event["end_s"]
-                    ],
-                    "scores": values,
+                    "times_s": event_times,
+                    "scores": [by_time[time_s] for time_s in event_times],
                 })
             negative_times = [
                 time_s for time_s in times if truth_by_time[time_s] is None
