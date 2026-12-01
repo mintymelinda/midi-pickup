@@ -523,6 +523,32 @@ ADS9324_SNR_TEST_FREQUENCY_HZ = 1_000.0
 ADS9324_MAX_THROUGHPUT_SPS = 1_000_000
 ADS9324_SNR_FULL_SCALE_PEAK_V = 5.0
 
+# Manual graph digitization of TI ADS9324 SBASB22 Rev Dec 2025 Figures 6-32
+# (±5 V range trace) and 6-33 (±5 V, 16-channel overlay). Values are rounded
+# to 0.1 dB; the published 25.5 kHz / -3 dB anchor is enforced exactly.
+# This is a typical-characteristics curve, not a min/max production limit.
+ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ = (
+    50.0, 100.0, 200.0, 500.0, 1_000.0, 2_000.0, 5_000.0, 10_000.0,
+    15_000.0, 20_000.0, 25_500.0, 30_000.0, 40_000.0, 50_000.0,
+    75_000.0, 100_000.0, 150_000.0, 200_000.0, 300_000.0, 500_000.0,
+)
+ADS9324_LOW_BW_RESPONSE_TYPICAL_DB = (
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.02, -0.10, -0.45, -1.30,
+    -3.0, -4.0, -6.3, -8.6, -13.4, -17.0, -21.8, -24.8, -27.4, -29.2,
+)
+# Approximate visual envelope digitized from the 16 overlapping channel traces
+# in Figure 6-33. It is a plot-read envelope, not a guaranteed part tolerance.
+ADS9324_LOW_BW_CHANNEL_ENVELOPE_MIN_DB = (
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.10, -0.20, -0.65, -1.55,
+    -3.3, -4.3, -6.7, -9.0, -13.8, -17.4, -22.2, -25.2, -27.8, -29.7,
+)
+ADS9324_LOW_BW_CHANNEL_ENVELOPE_MAX_DB = (
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00, -0.02, -0.25, -1.05,
+    -2.7, -3.7, -5.9, -8.2, -13.0, -16.6, -21.4, -24.4, -27.0, -28.7,
+)
+ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB = 0.5
+ADS9324_LOW_BW_PHASE_DELAY_TYPICAL_S = 6.2e-6
+
 
 @dataclass(frozen=True)
 class Stage2AnalogPath:
@@ -550,7 +576,11 @@ class Stage2AnalogPath:
     adc_input_resistance_drift_ppm_per_c: float = (
         ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C
     )
+    # 25.5 kHz is the published typical -3 dB anchor, not a one-pole cutoff.
     adc_low_bandwidth_hz_typical: float = 25_500.0
+    adc_low_bandwidth_phase_delay_s_typical: float = (
+        ADS9324_LOW_BW_PHASE_DELAY_TYPICAL_S
+    )
 
     def __post_init__(self) -> None:
         if min(self.r1_ohm, self.r2_ohm, self.c1_f, self.c2_f) <= 0:
@@ -580,8 +610,16 @@ class Stage2AnalogPath:
             <= ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C
         ):
             raise ValueError("ADS9324 input-resistance drift must be within 0–30 ppm/°C")
-        if self.adc_low_bandwidth_hz_typical <= 0:
-            raise ValueError("ADC low-bandwidth frequency must be positive")
+        if (
+            not math.isfinite(self.adc_low_bandwidth_hz_typical)
+            or self.adc_low_bandwidth_hz_typical <= 0
+        ):
+            raise ValueError("ADC low-bandwidth reference frequency must be positive")
+        if (
+            not math.isfinite(self.adc_low_bandwidth_phase_delay_s_typical)
+            or self.adc_low_bandwidth_phase_delay_s_typical < 0
+        ):
+            raise ValueError("ADC low-bandwidth phase delay must be finite and non-negative")
 
     @property
     def effective_adc_input_resistance_ohm(self) -> float:
@@ -633,15 +671,69 @@ class Stage2AnalogPath:
             a2 / a0,
         )
 
+    def adc_low_bandwidth_magnitude_db(
+        self, frequency_hz: np.ndarray | float
+    ) -> np.ndarray:
+        """Interpolate TI's digitized typical magnitude curve in log-frequency.
+
+        The table is bounded to 50 Hz–500 kHz. Values below 50 Hz use the
+        measured graph's near-DC 0 dB plateau; values above 500 kHz are rejected
+        rather than extrapolated beyond the published plot.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        if not np.all(np.isfinite(frequency)) or np.any(frequency < 0.0):
+            raise ValueError("frequency must contain finite non-negative values")
+        if np.any(frequency > ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]):
+            raise ValueError("frequency exceeds the digitized ADS9324 response range")
+        source_frequency = np.asarray(
+            ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ, dtype=np.float64
+        )
+        source_db = np.asarray(ADS9324_LOW_BW_RESPONSE_TYPICAL_DB, dtype=np.float64)
+        log_frequency = np.log10(np.maximum(frequency, source_frequency[0]))
+        return np.interp(log_frequency, np.log10(source_frequency), source_db)
+
+    def adc_low_bandwidth_channel_envelope_db(
+        self, frequency_hz: np.ndarray | float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return approximate Figure 6-33 channel-overlay min/max traces."""
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        if not np.all(np.isfinite(frequency)) or np.any(frequency < 0.0):
+            raise ValueError("frequency must contain finite non-negative values")
+        if np.any(frequency > ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]):
+            raise ValueError("frequency exceeds the digitized ADS9324 response range")
+        source_frequency = np.asarray(
+            ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ, dtype=np.float64
+        )
+        log_frequency = np.log10(np.maximum(frequency, source_frequency[0]))
+        log_source = np.log10(source_frequency)
+        lower = np.interp(
+            log_frequency, log_source,
+            np.asarray(ADS9324_LOW_BW_CHANNEL_ENVELOPE_MIN_DB, dtype=np.float64),
+        )
+        upper = np.interp(
+            log_frequency, log_source,
+            np.asarray(ADS9324_LOW_BW_CHANNEL_ENVELOPE_MAX_DB, dtype=np.float64),
+        )
+        return lower, upper
+
     def frequency_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
+        """Loaded passive path × digitized ADC magnitude × scalar bulk delay.
+
+        TI publishes magnitude samples as plots and a separate typical 6.2 µs
+        phase-delay value. No frequency-dependent phase curve is inferred.
+        """
         frequency = np.asarray(frequency_hz, dtype=np.float64)
         d0, d1, d2, numerator = self.continuous_coefficients()
         s = 1j * 2.0 * np.pi * frequency
         passive = numerator / (d0 + d1 * s + d2 * s * s)
-        adc = 1.0 / (
-            1.0 + 1j * frequency / self.adc_low_bandwidth_hz_typical
+        adc_magnitude = 10.0 ** (
+            self.adc_low_bandwidth_magnitude_db(frequency) / 20.0
         )
-        return passive * adc
+        adc_bulk_delay = np.exp(
+            -1j * 2.0 * np.pi * frequency
+            * self.adc_low_bandwidth_phase_delay_s_typical
+        )
+        return passive * adc_magnitude * adc_bulk_delay
 
 
 @dataclass(frozen=True)
@@ -688,6 +780,36 @@ def _one_pole_lowpass(
         previous = alpha * previous + (1.0 - alpha) * float(current)
         y[index] = previous
     return y
+
+
+def _apply_ads9324_low_bandwidth_magnitude(
+    samples: np.ndarray, sample_rate_hz: int, path: Stage2AnalogPath
+) -> np.ndarray:
+    """Apply the ADS9324 magnitude-only response to an offline capture block.
+
+    A zero-phase FFT magnitude operation is used because TI does not publish a
+    frequency-dependent phase curve in SBASB22. The separately specified
+    6.2 µs typical bulk delay is applied by the caller. Edge extension and
+    padding reduce circular-boundary contamination; this remains an offline
+    synthetic block operation, not a causal streaming filter implementation.
+    """
+    values = np.asarray(samples, dtype=np.float64)
+    if values.ndim != 1:
+        raise ValueError("ADS9324 block filter accepts a one-dimensional array")
+    if sample_rate_hz <= 0:
+        raise ValueError("sample rate must be positive")
+    if values.size == 0:
+        return values.copy()
+    padding = max(256, int(math.ceil(sample_rate_hz * 0.010)))
+    padded = np.pad(values, (padding, padding), mode="edge")
+    fft_count = 1 << (padded.size - 1).bit_length()
+    frequencies = np.fft.rfftfreq(fft_count, d=1.0 / sample_rate_hz)
+    magnitude = 10.0 ** (
+        path.adc_low_bandwidth_magnitude_db(frequencies) / 20.0
+    )
+    transformed = np.fft.rfft(padded, n=fft_count)
+    filtered = np.fft.irfft(transformed * magnitude, n=fft_count)
+    return filtered[padding:padding + values.size]
 
 
 def _apply_fractional_delay(
@@ -802,8 +924,11 @@ def simulate_stage2_capture(
     """Simulate seven strings through spatial Hall observations and the Stage 1 path.
 
     The AFE and ADC path uses the current Stage 1 candidates: 680 Ω/680 Ω and
-    3.3 nF/3.3 nF per sensor, 1 MΩ ADS9324 input, a 25.5 kHz first-order ADC
-    bandwidth approximation, single-ended ±5 V and 16-bit quantization.
+    3.3 nF/3.3 nF per sensor, 1 MΩ ADS9324 input, a digitized typical
+    low-bandwidth magnitude response plus the separate 6.2 µs typical bulk
+    phase delay, single-ended ±5 V and 16-bit quantization. The ADC magnitude
+    response is an offline zero-phase FFT block operation; it is not a causal
+    streaming implementation or a 96 kSPS datasheet characterization.
     The ten ADC values are nine Hall channels plus a 1:2 sensor-rail monitor.
     Reserved ADC channels 11–16 are not modeled as signal sources.
     """
@@ -915,11 +1040,13 @@ def simulate_stage2_capture(
     afe = np.empty_like(sensor_filtered)
     for channel in range(9):
         passive = _apply_biquad(sensor_filtered[channel], biquad)
-        afe[channel] = _one_pole_lowpass(
-            passive,
-            path.adc_low_bandwidth_hz_typical,
+        magnitude_filtered = _apply_ads9324_low_bandwidth_magnitude(
+            passive, sample_rate_hz, path
+        )
+        afe[channel] = _apply_fractional_delay(
+            magnitude_filtered,
+            path.adc_low_bandwidth_phase_delay_s_typical,
             sample_rate_hz,
-            initial_value=float(passive[0]),
         )
 
     # TI ADS9324 single-ended, low-bandwidth, ±5 V SNR test condition:
@@ -1140,6 +1267,38 @@ def run_stage2_study() -> dict:
             })
     frequencies = (1_000.0, 8_000.0, 12_000.0, 20_000.0, 48_000.0)
     transfer = path.frequency_response(np.asarray(frequencies))
+    low_bw_frequencies = np.asarray(
+        ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ, dtype=np.float64
+    )
+    low_bw_typical_db = path.adc_low_bandwidth_magnitude_db(low_bw_frequencies)
+    low_bw_channel_min_db, low_bw_channel_max_db = (
+        path.adc_low_bandwidth_channel_envelope_db(low_bw_frequencies)
+    )
+    adc_capture_rate_comparison = []
+    for capture_rate_hz in (64_000, 96_000, 128_000):
+        nyquist_hz = capture_rate_hz / 2.0
+        comparison_frequencies = tuple(
+            frequency for frequency in
+            (1_000.0, 8_000.0, 12_000.0, 20_000.0, 25_500.0, 30_000.0,
+             40_000.0, 48_000.0, 64_000.0)
+            if frequency <= nyquist_hz
+        )
+        adc_db = path.adc_low_bandwidth_magnitude_db(
+            np.asarray(comparison_frequencies, dtype=np.float64)
+        )
+        first_order_db = tuple(
+            -10.0 * math.log10(
+                1.0 + (frequency / path.adc_low_bandwidth_hz_typical) ** 2
+            )
+            for frequency in comparison_frequencies
+        )
+        adc_capture_rate_comparison.append({
+            "sample_rate_hz": capture_rate_hz,
+            "nyquist_hz": nyquist_hz,
+            "frequencies_hz_at_or_below_nyquist": list(comparison_frequencies),
+            "digitized_typical_magnitude_db": [float(value) for value in adc_db],
+            "legacy_first_order_comparison_db": list(first_order_db),
+        })
     source_impedance_sweep = []
     for source_resistance in (0.0, 50.0, 100.0, 150.0, 200.0, 300.0):
         trial = Stage2AnalogPath(source_resistance_ohm_assumption=source_resistance)
@@ -1197,7 +1356,35 @@ def run_stage2_study() -> dict:
                 "The AINP 10 pF typical capacitance is lumped to ground at the last passive-filter node.",
                 "The 0.8–1.2 MΩ limits are swept as input-resistance corners at the 25 °C reference point.",
                 "The 10 ppm/°C typical and 30 ppm/°C maximum input-impedance drift is projected separately from nominal 1 MΩ so the full resistance min/max and temperature drift are not blindly double-counted.",
-                "The ADS9324's internal 25.5 kHz low-bandwidth filter remains a first-order typical approximation.",
+                "The ADS9324 low-bandwidth response uses the manually digitized typical ±5 V magnitude curves from Figures 6-32/6-33; its 6.2 µs typical phase delay is applied separately as a scalar bulk delay.",
+            ],
+        },
+        "ads9324_low_bandwidth_filter": {
+            "datasheet_reference": "TI ADS9324 SBASB22 Rev Dec 2025, Section 5.5 and Figures 6-32/6-33, page 22",
+            "filter_mode": "low-bandwidth",
+            "input_range_v_peak": 5.0,
+            "typical_minus_3db_frequency_hz": path.adc_low_bandwidth_hz_typical,
+            "typical_phase_delay_s": path.adc_low_bandwidth_phase_delay_s_typical,
+            "magnitude_response": {
+                "frequency_hz": [float(value) for value in low_bw_frequencies],
+                "typical_db": [float(value) for value in low_bw_typical_db],
+                "channel_overlay_approximate_min_db": [
+                    float(value) for value in low_bw_channel_min_db
+                ],
+                "channel_overlay_approximate_max_db": [
+                    float(value) for value in low_bw_channel_max_db
+                ],
+                "digitization_method": "Manual graph-coordinate reading from the ±5 V trace in Figure 6-32 and channel overlay in Figure 6-33; values rounded to 0.1 dB; exact published 25.5 kHz / -3 dB anchor retained; interpolation is linear in dB versus log10(frequency).",
+                "digitization_uncertainty_db_estimate": ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB,
+                "channel_envelope_status": "approximate visual envelope of typical channel curves; not guaranteed min/max device limits",
+            },
+            "sample_rate_comparison": adc_capture_rate_comparison,
+            "model_notes": [
+                "The magnitude curve is a manually digitized typical reference from TI's 25 °C, maximum-throughput typical-characteristics plots; it is not a guaranteed production envelope.",
+                "The specified 6.2 µs typical phase delay is applied as one scalar bulk delay. No frequency-dependent phase or group-delay curve is inferred.",
+                "The magnitude response is applied as an offline zero-phase FFT block operation with edge padding, then the scalar bulk delay is applied separately; it is not a causal streaming-filter implementation.",
+                "The response is shown for 64, 96 and 128 kSPS only as a sample-rate/Nyquist comparison. TI's plot condition is maximum throughput; none of these capture rates is newly characterized by this model.",
+                "The legacy first-order 25.5 kHz pole is retained in the report only as a labelled comparison and is no longer used by the capture model.",
             ],
         },
         "ads9324_snr": {
@@ -1242,7 +1429,7 @@ def run_stage2_study() -> dict:
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
             "adc_noise": "ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical references (85.5/87 dB at -0.1 dBFS, 1 kHz) mapped to scalar Gaussian-equivalent input noise; the table's maximum-throughput condition is not a 96 kSPS characterization and no device-specific spectrum is claimed.",
-            "afe": "The Stage 1 passive RC ladder includes TI's 0.8–1.2 MΩ ADS9324 input-resistance bounds and 10 pF typical input capacitance; the ADS9324 10–30 ppm/°C input-impedance drift is projected separately. Sensor and ADC internal filters remain first-order approximations.",
+            "afe": "The Stage 1 passive RC ladder includes TI's 0.8–1.2 MΩ ADS9324 input-resistance bounds and 10 pF typical input capacitance; the ADS9324 10–30 ppm/°C input-impedance drift is projected separately. The DRV5055 sensing filter remains first-order; the ADS9324 low-bandwidth magnitude uses a manually digitized typical response and the separate scalar 6.2 µs phase delay.",
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
         "limitations": [
@@ -1254,7 +1441,7 @@ def run_stage2_study() -> dict:
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
             "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
             "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
-            "The ADS9324 is represented by its 16-bit ±5 V quantizer and scalar Gaussian-equivalent SNR scenarios (85.5 dB minimum / 87 dB typical at the datasheet's single-ended, low-bandwidth, ±5 V, -0.1 dBFS, 1 kHz test point). The datasheet table defaults to maximum throughput; reusing those values at 96 kSPS is a reference scenario, not a 96 kSPS characterization. No noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled.",
+            "The ADS9324 is represented by its 16-bit ±5 V quantizer, digitized typical low-bandwidth magnitude response, separate scalar 6.2 µs phase delay, and Gaussian-equivalent SNR scenarios. The response plots are typical at 25 °C and maximum throughput; the 64/96/128 kSPS comparisons are not throughput characterization. No frequency-dependent phase curve, causal ADC filter, noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled.",
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],
     }
