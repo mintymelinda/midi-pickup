@@ -169,7 +169,7 @@ No part should become “selected” until these comparisons pass and the field 
 - Texas Instruments, [DRV5055 Rev C datasheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf), revised June 2026. Variant sensitivity/range table, linearity, bandwidth, delay, noise and current.
 - Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), December 2025. Input ranges, source matching, analog filters, SNR, sampling modes and output interface.
 - Allegro MicroSystems, [A1308/A1309 datasheet](https://www.allegromicro.com/-/media/files/datasheets/a1308-9-datasheet.pdf), Rev 13. Bandwidth, input-referred noise, output resistance and supply current.
-- Melexis, [MLX90251 datasheet](https://media.melexis.com/-/media/files/documents/datasheets/mlx90251-datasheet-melexis.pdf), Rev 018, February 2026. Programmable sensitivity/filtering and step-response timing.
+- Melexis, [MLX90251 datasheet](https://media.melexis.com/-/media/files/documents/datasheets/mlx90251-datasheet-melexis.pdf?rev=636474731460000000), Rev 018, February 2026. Programmable sensitivity/filtering and step-response timing.
 - ABLIC, [S-5611A product and specification page](https://www.ablic.com/en/semicon/datasheets/sensor/linear-hall-effect-sensor-ic/s-5611a/). Response, noise, output resistance, current and current ACTIVE NRND status.
 - NVE, [AA/AB analog sensor family](https://www.nve.com/analogSensors). Bridge topology, sensitivity and field-range alternatives.
 - Texas Instruments, [ADS131M08 product page and datasheet](https://www.ti.com/product/ADS131M08). Eight-channel, 24-bit, 32 kSPS comparator.
