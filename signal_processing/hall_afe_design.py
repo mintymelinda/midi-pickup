@@ -111,7 +111,8 @@ class ADS9324Candidate:
     input_capacitance_f: float = 10e-12
     low_bandwidth_hz: float = 25_500.0
     low_bandwidth_phase_delay_s: float = 6.2e-6
-    snr_db_typical: float = 88.0
+    # TI ADS9324 single-ended, low-bandwidth, ±5 V performance table.
+    snr_db_typical: float = 87.0
     common_mode_limit_v: float = 2.5
     analog_supply_v: float = 5.0
     core_supply_v: float = 1.8
@@ -384,7 +385,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "sensitivity_v_per_mt_typical": design.sensor.sensitivity_v_per_mt,
             "sensitivity_min_v_per_mt": design.sensor.sensitivity_min_v_per_mt,
             "sensitivity_max_v_per_mt": design.sensor.sensitivity_max_v_per_mt,
-            "linear_field_range_mt_typical": design.sensor.linear_field_range_mt,
+            "linear_field_range_mt_minimum_at_25c": design.sensor.linear_field_range_mt,
             "design_field_limit_mt": design.sensor.design_field_limit_mt,
             "bandwidth_hz_typical": design.sensor.bandwidth_hz,
             "propagation_delay_s_typical": design.sensor.propagation_delay_s,
@@ -405,6 +406,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "low_bandwidth_filter_hz_typical": design.adc.low_bandwidth_hz,
             "low_bandwidth_phase_delay_s_typical": design.adc.low_bandwidth_phase_delay_s,
             "snr_db_typical": design.adc.snr_db_typical,
+            "snr_test_condition": "single-ended, low-bandwidth, ±5 V input range",
             "lsb_v": design.adc.lsb_v,
             "field_per_lsb_mt_nominal": design.field_per_lsb_mt,
             "noise_estimates_are_typical_not_guaranteed": True,

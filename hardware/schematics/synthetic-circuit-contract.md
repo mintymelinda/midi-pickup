@@ -56,7 +56,7 @@ The current investigation uses nine sensing positions with nominal 10.2 mm centr
 
 ### Hall sensor candidate
 
-The current candidate is nine identical DRV5055A2 linear Hall sensors operated from a regulated 5.0 V sensor rail. The 5 V A2 data is used because it gives 50 mV/mT typical sensitivity, ±42 mT nominal linear field range and a lower typical input-referred noise density than the 3.3 V operating condition.
+The current baseline is nine identical DRV5055-family linear Hall observations operated from a regulated 5.0 V sensor rail, with DRV5055A2 retained as the reference variant and DRV5055A3 promoted to an explicit comparison. A2 gives 50 mV/mT typical sensitivity and a ±42 mT minimum linear sensing range at 25°C; A3 gives 25 mV/mT typical sensitivity and a ±85 mT minimum range. A3 may provide more robust field headroom under the current ±36 mT design assumption. Neither suffix is released; see the [DSP-aligned parts audit](../../docs/dsp-aligned-parts-audit.md).
 
 The synthetic design target is deliberately guarded to ±36 mT until the actual magnetic bias and vibration envelope are identified. This is a design assumption, not a measurement of the physical instrument.
 
@@ -65,7 +65,7 @@ The synthetic design target is deliberately guarded to ±36 mT until the actual 
 | Sensor supply | 5.0 V ±1% | Design target; not a selected regulator |
 | Quiescent output at 5 V | 2.43–2.57 V | Datasheet min/max at 25°C |
 | Sensitivity | 50 mV/mT typical; 47.5–52.5 mV/mT | Datasheet typical and tolerance |
-| Linear field range | ±42 mT typical | Datasheet typical |
+| Linear field range | ±42 mT | Datasheet minimum linear sensing range at 25°C (per footnote) |
 | Design operating field | ±36 mT | Guarded design assumption |
 | Linear output swing | 0.2 V to VCC − 0.2 V | Datasheet characteristic |
 | Bandwidth | 20 kHz typical | Datasheet typical |
@@ -90,7 +90,7 @@ The first uniform-channel ADC candidate is TI ADS9324:
 - 1 MΩ analog input resistance.
 - Single-ended ±5 V range with ±2.5 V common-mode limit.
 - 25.5 kHz typical low-bandwidth analog input filter and 6.2 µs typical phase delay.
-- 88 dB typical SNR.
+- 87 dB typical SNR in single-ended low-bandwidth ±5 V mode.
 - 5 V and 1.8 V analog supplies, plus 3.3 V-compatible digital I/O.
 
 This is a **candidate**, not a final part selection. The ADS9308V8I remains a comparison alternative; its eight voltage-sense/eight current-sense input partition is less uniform for nine equivalent Hall voltage signals and TI currently marks it PREVIEW.
@@ -111,7 +111,7 @@ No string signals are averaged or summed before conversion. The outer reference 
 
 Each of the nine sensor channels uses the same logical two-pole passive filter:
 
-- DRV5055A2 OUT to ADC AINnP through two series resistors, 680 Ω each.
+- DRV5055A2 baseline (or A3 comparison) OUT to ADC AINnP through two series resistors, 680 Ω each.
 - 3.3 nF from the midpoint between the resistors to analog ground.
 - 3.3 nF from the ADC-side node to analog ground.
 - ADC AINnM held at analog ground through a 1.47 kΩ source-matching resistor.
