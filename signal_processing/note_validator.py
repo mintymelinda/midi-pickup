@@ -252,12 +252,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 and event["start_s"] <= detection["available_time_s"] < min(event["end_s"], next_start)
             ]
             matched_onset = None
-            for detection_index, detection in onset_candidates:
-                error = abs(_score_error_cents(detection["pitch_hz"], event["f0_hz"]))
-                if error <= 50.0:
-                    matched_onset = detection
-                    matched_onsets.add(detection_index)
-                    break
+            if onset_candidates:
+                detection_index, matched_onset = onset_candidates[0]
+                matched_onsets.add(detection_index)
             release_candidates = [
                 (detection_index, detection)
                 for detection_index, detection in enumerate(note_off_detections)
@@ -284,6 +281,10 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 "early_pitch_hz": matched_onset["pitch_hz"] if matched_onset else None,
                 "early_pitch_error_cents": (
                     _score_error_cents(matched_onset["pitch_hz"], event["f0_hz"])
+                    if matched_onset else None
+                ),
+                "early_pitch_within_50_cents": (
+                    abs(_score_error_cents(matched_onset["pitch_hz"], event["f0_hz"])) <= 50.0
                     if matched_onset else None
                 ),
                 "yin64_reference_hz": reference["yin64_hz"] if reference else None,
