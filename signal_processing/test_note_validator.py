@@ -42,6 +42,7 @@ class NoteValidatorTests(unittest.TestCase):
             segment = samples[start:start + count, 0]
             result = estimate_harmonic_candidate(segment, 0)
             self.assertFalse(result["valid"], msg=f"1 ms transient passed at {window_ms} ms")
+            self.assertFalse(result["harmonic_valid"], msg=f"transient harmonic score passed at {window_ms} ms")
 
     def test_low_b_leakage_is_outside_e2_channel_range(self):
         spec = next(item for item in sequence_specs() if item["id"] == "low_b_to_e2_transition")
@@ -65,6 +66,21 @@ class NoteValidatorTests(unittest.TestCase):
         segment = samples[start:start + int(0.064 * SAMPLE_RATE), 4]
         result = estimate_harmonic_candidate(segment, 4)
         self.assertTrue(result["in_range"])
+
+    def test_note_on_and_note_off_are_one_shot_for_a_single_string_event(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
+        samples, metadata = generate_sequence(spec)
+        channel = _evaluate_fixture(samples, metadata)["channels"][0]
+        self.assertEqual(len(channel["note_on_detections"]), 1)
+        self.assertEqual(len(channel["note_off_detections"]), 1)
+        self.assertEqual(channel["note_on"]["true_positives"], 1)
+        self.assertEqual(channel["note_off"]["true_positives"], 1)
+
+    def test_in_range_leakage_remains_a_false_note_candidate(self):
+        samples, metadata = _make_ambiguous_crosstalk_fixture()
+        report = _evaluate_fixture(samples, metadata)
+        g3 = report["channels"][4]
+        self.assertGreater(g3["note_on"]["false_positives"], 0)
 
     def test_report_separates_note_on_note_off_and_pitch_reference_metrics(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
