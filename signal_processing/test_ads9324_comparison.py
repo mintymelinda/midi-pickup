@@ -38,7 +38,7 @@ class ADS9324ComparisonTests(unittest.TestCase):
             })
             self.assertTrue((Path(directory) / "ads9324-comparison.json").exists())
             model = report["model"]["ADS9324"]
-            self.assertIn("not guaranteed", model["noise_assumption"])
+            self.assertIn("neither is guaranteed", model["noise_assumption"])
             self.assertEqual(model["sar_bits"], 16)
             self.assertEqual(model["output_modes"].keys(), {"16", "24"})
             self.assertIn("unknown", model["datasheet_snr_output_word_assumption"])
