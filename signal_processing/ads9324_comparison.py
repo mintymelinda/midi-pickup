@@ -267,7 +267,7 @@ def run(output: Path) -> dict:
                        "rate_hz": ADS9324_RATE,
                        "boxcar_delay_us": ADS9324_BOXCAR_DELAY_S * 1e6,
                        "analog_filter_phase_delay_us": ADS9324_ANALOG_PHASE_DELAY_S * 1e6,
-                       "modeled_total_group_delay_us": ADS9324_DELAY_S * 1e6,
+                       "modeled_total_signal_delay_us": ADS9324_DELAY_S * 1e6,
                        "datasheet_typical_no_average_snr_db_at_plus_minus_5v": 87.5,
                        "datasheet_typical_osr32_snr_db_at_plus_minus_5v": 96.7,
                        "datasheet_snr_output_word_assumption": "24-bit output data length; TI Table 7-8 does not specify DOUT_LENGTH and this must be confirmed",
