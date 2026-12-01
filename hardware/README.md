@@ -4,6 +4,8 @@
 
 **Current implementation direction:** The separate controller and sensor-strip files below are legacy electrical/placement references. The active hardware CAD target is the [integrated Rev A master assembly roadmap](../docs/rev-a-integrated-master-assembly-roadmap.md): one integrated schematic project, one fully routed master PCB file, and two populated functional regions separated during assembly. Do not treat the current separate-board layouts as fabrication outputs.
 
+**Stage 0 implementation artifacts:** [System/interface control](../docs/rev-a-master-interface-control.md) records the integrated signal and connector boundaries. [Pickup mechanical reference](mechanical/README.md) records manufacturer reference envelopes, the nine-sensor geometry, and the remaining target-cavity measurement gate. These are reference/design-control artifacts, not a placed or routed PCB.
+
 ## 1. Design objective
 
 Build one seven-string Hall pickup assembly with nine physical Hall sensors and a controller around:
