@@ -158,7 +158,7 @@ class HallMagnetTemperatureResponseTests(unittest.TestCase):
             5.0 * 0.01
             + 0.050
             * hot.channel_variations[0].sensitivity_scale
-            * (11.8 - 13.0)
+            * (1.12 * 11.8 - 13.0)
         )
         self.assertAlmostEqual(
             hot.hall_voltage_v[0, 0] - reference.hall_voltage_v[0, 0],
