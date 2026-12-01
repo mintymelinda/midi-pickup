@@ -189,7 +189,6 @@ def parse_smf(data: bytes) -> list[dict]:
 def encode_smf(notes: list[dict], *, ppq: int = PPQ) -> bytes:
     """Serialize note events as a format-0 SMF with a fixed 120 BPM tempo."""
     events = [(0, 0, b"\xff\x51\x03" + DEFAULT_TEMPO_US.to_bytes(3, "big"))]
-    order = 1
     for note in notes:
         channel = int(note["channel"])
         pitch = int(note["pitch"])
