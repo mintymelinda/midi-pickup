@@ -1,6 +1,7 @@
 # Synthetic Circuit and Oscillator Validation Roadmap
 
 **Status:** Active source-of-truth roadmap.  
+**Checklist status convention:** When a roadmap feature's tests pass on an open PR, mark its checked item **(pending approval)**. After that PR is merged, remove the pending-approval label and mark the item **(completed)**. An unchecked item remains unfinished; a checked item awaiting approval is implemented and test-passing but not yet merged.  
 **Scope:** Schematic-level circuit definition, deterministic synthetic signal modelling, numerical analysis, and SPICE/schematic validation only.  
 **Explicit exclusions:** footprints, package selection for layout, PCB outlines, placement, routing, panelization, mechanical assemblies, fabrication, and physical hardware implementation.
 
@@ -33,12 +34,12 @@ Do not describe synthetic/model results as bench validation. Do not claim “100
 
 **Goal:** Establish one current authority and stop accidental continuation of obsolete Rev A designs.
 
-- [x] Mark prior Rev A and alternative board designs obsolete, without deleting their historical artifacts.
-- [x] Retire old split controller/sensor-strip and integrated-master PCB layouts as active baselines.
-- [x] Disable automated PCB rendering.
-- [x] Keep historical schematics, SPICE decks and notes accessible for provenance only.
-- [x] Establish a PR-synchronised fast synthetic-model test workflow.
-- [x] Establish a parameterized nine-sensor / seven-string ground-truth model.
+- [x] Mark prior Rev A and alternative board designs obsolete, without deleting their historical artifacts. (completed)
+- [x] Retire old split controller/sensor-strip and integrated-master PCB layouts as active baselines. (completed)
+- [x] Disable automated PCB rendering. (completed)
+- [x] Keep historical schematics, SPICE decks and notes accessible for provenance only. (completed)
+- [x] Establish a PR-synchronised fast synthetic-model test workflow. (completed)
+- [x] Establish a parameterized nine-sensor / seven-string ground-truth model. (completed)
 
 **Exit:** README, archive register, schematics index and CI clearly identify the new synthetic-validation scope.
 
@@ -54,12 +55,12 @@ validation report and source manifest. The package does not release a part, sche
 PCB or physical implementation.
 
 Completed Stage 1 deliverables:
-- [x] Named signal map for nine Hall observations, the sensor-rail monitor, all sixteen ADC slots, and the ADC/controller control and data interfaces.
-- [x] Logical power/reference domains, sensor and ADC bypass requirements, internal-reference capacitor network, common return and supply-current caveats.
-- [x] ADS9324 single-ended input assignment, 16-channel read mode, 16-bit conversion result in 24-bit channel packets, four-lane D7:D4 framing, and serial timing budget.
-- [x] Startup, reset, sample synchronization, invalid-frame and sensor/ADC fault semantics.
-- [x] Machine-readable interface invariants, automated tests and one downloadable review package.
-- [x] Initial headroom/sample-rate/serial-rate budgets with assumptions and unresolved decisions clearly separated.
+- [x] Named signal map for nine Hall observations, the sensor-rail monitor, all sixteen ADC slots, and the ADC/controller control and data interfaces. (completed)
+- [x] Logical power/reference domains, sensor and ADC bypass requirements, internal-reference capacitor network, common return and supply-current caveats. (completed)
+- [x] ADS9324 single-ended input assignment, 16-channel read mode, 16-bit conversion result in 24-bit channel packets, four-lane D7:D4 framing, and serial timing budget. (completed)
+- [x] Startup, reset, sample synchronization, invalid-frame and sensor/ADC fault semantics. (completed)
+- [x] Machine-readable interface invariants, automated tests and one downloadable review package. (completed)
+- [x] Initial headroom/sample-rate/serial-rate budgets with assumptions and unresolved decisions clearly separated. (completed)
 
 Full noise, source-impedance, alias, transient/protection, supply-budget and controller throughput closure remains Stage 2/3/4 work; Stage 1 completion is a logical interface baseline, not electrical validation or part release.
 
@@ -82,17 +83,17 @@ Deliverables:
 
 **Goal:** Build deterministic inputs that represent physical strings and the nine sensor observations.
 
-- [x] Stateful harmonic oscillator generator with phase-continuous chunking, modal amplitudes/phases, damping, frequency ramps and vibrato.
-- [x] Nine-sensor / seven-string mixing baseline with explicit, configurable adjacent coupling.
-- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map.
-- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets.
-- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation.
-- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios.
-- [x] Parameterized analog high-pass/low-pass/gain approximation remains available as a simple plant model.
-- [x] Ideal signed ADC quantizer with range/clipping diagnostics.
-- [x] Add an ADS9324 16-channel single-ended ADC candidate model, sensor-rail monitor channel and data-rate accounting.
-- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations.
-- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports.
+- [x] Stateful harmonic oscillator generator with phase-continuous chunking, modal amplitudes/phases, damping, frequency ramps and vibrato. (completed)
+- [x] Nine-sensor / seven-string mixing baseline with explicit, configurable adjacent coupling. (completed)
+- [x] Add an independent 9×7 spatial response model with a tunable Gaussian overlap proxy and replaceable measured/FEA response-matrix input. The Gaussian remains a stress proxy, not a magnetic field map. (pending approval)
+- [x] Parameterized Hall transfer function with field linearity reporting and 5 V DRV5055A2/A3/A4 Rev C parameter sets. (pending approval)
+- [x] Add repeatable per-channel quiescent offset and sensitivity corners from datasheet min/max, plus explicitly assumed bandwidth, delay and noise stress variation. (pending approval)
+- [x] Add pluck-position modal spectrum, attack, per-mode decay, muting, re-articulation and optional sympathetic resonator scenarios. (pending approval)
+- [x] Parameterized analog high-pass/low-pass/gain approximation remains available as a simple plant model. (completed)
+- [x] Ideal signed ADC quantizer with range/clipping diagnostics. (completed)
+- [x] Add an ADS9324 16-channel single-ended ADC candidate model, sensor-rail monitor channel and data-rate accounting. (completed)
+- [x] Add a sampled-time Stage 1 two-pole passive input path and low-bandwidth ADC pole for 96 kSPS synthetic capture; retain explicit filter limitations. (pending approval)
+- [x] Add A2/A3/A4 field-envelope, spatial-response and Hall source-resistance sensitivity sweeps with reproducible reports. (pending approval)
 - [ ] Replace the assumed 100 Ω Hall output resistance with sourced vendor data or measurement; the 0–300 Ω sweep is sensitivity analysis, not a sourced range.
 - [ ] Replace Gaussian spatial response and string-field amplitude assumptions with magnetostatic FEA or measured 9×7 field/sensitivity maps based on actual magnet, string, sensor orientation and air gap.
 - [ ] Replace assumed bandwidth, phase and noise variation ranges with measured or sourced device-to-device/temperature limits.
@@ -100,7 +101,7 @@ Deliverables:
 - [ ] Replace first-order sensor/ADC filter approximations with validated vendor transfer data or measurements, and expand resistor, reference and interference noise models.
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
-**Stage 2 implementation status:** The string-event, channel-variation, spatial-proxy and A2/A3/A4 comparison models are implemented in [`stage2_model.py`](../signal_processing/stage2_model.py). The repeatable report and one-ZIP review package are generated by [`stage2_model_study.py`](../signal_processing/stage2_model_study.py) and [`build_stage2_review_package.py`](../signal_processing/build_stage2_review_package.py). This closes the initial model-construction increment, **not** the physical observability exit gate.
+**Stage 2 implementation status:** The string-event, channel-variation, spatial-proxy and A2/A3/A4 comparison models are implemented and tested in [`stage2_model.py`](../signal_processing/stage2_model.py), with the new deliverables marked **(pending approval)** until [PR #81](https://github.com/mintymelinda/midi-pickup/pull/81) is merged. The repeatable report and one-ZIP review package are generated by [`stage2_model_study.py`](../signal_processing/stage2_model_study.py) and [`build_stage2_review_package.py`](../signal_processing/build_stage2_review_package.py). This closes the initial model-construction increment, **not** the physical observability exit gate.
 
 **Exit:** Every implemented parameter is named, configurable, deterministic and labelled as datasheet, calculated or assumed. The Stage 2 exit gate remains open until the field map, source impedance, magnetic bias, field amplitude and channel/temperature variation assumptions have evidence from sourced data, FEA or measurements.
 
@@ -135,8 +136,8 @@ not a streaming EKF/PLL or a production note tracker. The study's input corpus s
 uses the historical ADS131M08/legacy front-end benchmark, not the current #78
 DRV5055A2/ADS9324 candidate; its results are not end-to-end circuit validation.
 
-- [x] Add offline multi-harmonic weighted-least-squares prototype and tests for weak observability, fundamental recovery, missing-fundamental ambiguity, noise-only input, and seven-string chord fits.
-- [x] Add deterministic 8–64 ms within-note fitting study with conditioning and ambiguity diagnostics.
+- [x] Add offline multi-harmonic weighted-least-squares prototype and tests for weak observability, fundamental recovery, missing-fundamental ambiguity, noise-only input, and seven-string chord fits. (completed)
+- [x] Add deterministic 8–64 ms within-note fitting study with conditioning and ambiguity diagnostics. (completed)
 - [ ] Retarget the DSP corpus to the active Hall AFE/ADS9324 candidate and compare 96 kSPS capture with 32 kSPS direct/decimated paths before using it for end-to-end acceptance.
 - [ ] Implement and compare streaming adaptive observer, EKF harmonic tracker, and PLL/resonator baseline with robust acquisition and phase continuity.
 
