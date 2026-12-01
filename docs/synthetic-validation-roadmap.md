@@ -171,6 +171,6 @@ Only after Stage 6 is reviewed and accepted may the project open a separate phys
 
 The fast `Synthetic model validation` workflow runs for each relevant pull-request update. It executes only the deterministic new model tests and a compact characterization report. Concurrency cancels superseded runs so an older iteration does not queue behind a newer commit.
 
-Long-running historical signal studies, CAD/PCB renders, mechanical outputs and old hardware checks are not part of this PR gate. They remain accessible only as manual or main-branch historical regression workflows where retained.
+Long-running historical signal studies are manual-only. Archived CAD/PCB-render, mechanical, ADC and firmware jobs are disabled. None is part of this PR gate.
 
 CI success means the declared tests and report generation ran successfully. It does not mean the engineering acceptance targets passed unless the report explicitly says each gate passed.
