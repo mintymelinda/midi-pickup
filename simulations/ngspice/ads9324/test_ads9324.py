@@ -21,11 +21,11 @@ class ADS9324ModelTests(unittest.TestCase):
     def test_group_delay_is_15_5_microseconds(self):
         self.assertAlmostEqual((BLOCK_AVERAGE_OSR - 1) / (2 * INPUT_RATE_HZ) * 1e6, 15.5)
 
-    def test_ideal_noise_bound_is_better_but_not_a_datasheet_guarantee(self):
+    def test_ideal_noise_bound_is_close_but_not_a_datasheet_guarantee(self):
         report = calculate()
         noise = report["noise"]
         self.assertGreater(noise["ads9324_osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
-        self.assertLess(noise["ideal_osr32_noise_ratio_ads131m08"], 1.25)
+        self.assertLess(noise["ideal_osr32_noise_ratio_ads9324_to_ads131"], 1.25)
         self.assertAlmostEqual(noise["ads9324_osr32_ideal_white_noise_average_vrms"], 24.82e-6, delta=0.1e-6)
         ranges = noise["range_sensitivity"]
         self.assertGreater(ranges[0]["osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
