@@ -245,11 +245,11 @@ boxcar group delay is 15.5 µs.
 
 ### What the first-order comparison says
 
-TI specifies 82 dB typical SNR for the ADS9324 differential ±2.5 V range in
+TI specifies 87 dB typical SNR for the ADS9324 differential ±2.5 V range in
 low-bandwidth mode at a near-full-scale 1 kHz input and maximum throughput.
-Converted to an equivalent input noise, this is approximately 70.6 µV RMS.
+Converted to an equivalent input noise, this is approximately 99.7 µV RMS.
 An *ideal uncorrelated-white-noise* 32-sample average would reduce that to
-approximately 12.5 µV RMS. The ADS131M08 datasheet specifies 21.31 µV RMS at
+approximately 17.6 µV RMS. The ADS131M08 datasheet specifies 21.31 µV RMS at
 gain 1, OSR 128 and 32 kSPS. Under that ideal averaging assumption, the
 ADS9324's estimated converter noise is lower by about 4.7 dB for the same
 1.2 V-peak comparison signal.
@@ -257,9 +257,7 @@ ADS9324's estimated converter noise is lower by about 4.7 dB for the same
 This is promising, not a pass result. TI does not publish a guaranteed
 ADS9324 OSR=32 noise figure in the datasheet. Real ADC noise is not guaranteed
 to average as independent white noise, and the ADS9324 input range is ±2.5 V
-rather than the ADS131M08's ±1.2 V gain-1 range. The comparison therefore
-uses a common 1.2 V-peak signal assumption and keeps the range/utilization
-difference explicit.
+rather than the ADS131M08's ±1.2 V gain-1 range. At the ±2.5 V range, the same ideal model estimates 24.8 µV RMS after averaging, slightly worse than the ADS131M08. The ±5 V and ±6.25 V ranges are therefore the interesting ADS9324 settings despite their wider input span. The comparison uses a common 1.2 V-peak signal assumption and keeps range utilization explicit.
 
 ### Filter and input network
 
