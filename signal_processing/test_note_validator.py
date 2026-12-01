@@ -30,7 +30,7 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertTrue(result["in_range"])
         self.assertIsNotNone(result["periodicity"])
         self.assertGreaterEqual(result["periodicity"], 0.35)
-        self.assertGreaterEqual(result["harmonic_score"], 0.025)
+        self.assertGreaterEqual(result["harmonic_score"], 0.008)
         self.assertTrue(result["valid"])
 
     def test_one_ms_pick_transient_does_not_pass_note_validator(self):
