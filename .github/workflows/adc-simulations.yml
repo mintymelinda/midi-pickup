@@ -1,0 +1,39 @@
+name: ADC analog and filter simulations
+
+on:
+  pull_request:
+    paths:
+      - "simulations/ngspice/**"
+      - ".github/workflows/adc-simulations.yml"
+  push:
+    branches: [main]
+    paths:
+      - "simulations/ngspice/**"
+      - ".github/workflows/adc-simulations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ngspice:
+    name: Run reproducible ADC and analog simulations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned simulation environment
+        run: docker build -t midi-pickup-ngspice -f simulations/ngspice/Dockerfile .
+      - name: Run analog, ADC, and filter simulations
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/workspace" -w /workspace \
+            midi-pickup-ngspice sh ./simulations/ngspice/run.sh
+      - name: Upload simulation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: adc-analog-simulation-results
+          path: |
+            artifacts/ngspice/
+            artifacts/ads131m08-digital-filter/
+          if-no-files-found: error
+          retention-days: 30
