@@ -349,6 +349,15 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 ], 95)) if any(row["note_off_delay_ms"] is not None for row in event_rows) else None,
             },
             "accepted_candidates": len(note_on_detections),
+            "harmonic_evidence_passes": sum(
+                1 for row in frames if row["candidate"] is not None and row["candidate"].get("harmonic_valid", False)
+            ),
+            "periodicity_evidence_passes": sum(
+                1 for row in frames if row["candidate"] is not None and row["candidate"].get("periodicity_valid", False)
+            ),
+            "joint_validator_passes": sum(
+                1 for row in frames if row["candidate"] is not None and row["candidate"]["valid"]
+            ),
             "rejected_candidates": sum(
                 1 for row in frames if row["candidate"] is not None and not row["candidate"]["valid"]
             ),
