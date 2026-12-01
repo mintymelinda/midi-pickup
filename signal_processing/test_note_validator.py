@@ -162,6 +162,22 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertTrue(all(row["reference_valid"] for row in references))
         self.assertTrue(all(row["reference_harmonic_score"] > 0.0 for row in references))
 
+    def test_candidate_persistence_sweep_compares_one_two_and_three_hops(self):
+        from note_validator import (
+            _candidate_persistence_sweep,
+            _evaluate_fixture,
+            _per_string_harmonic_reference,
+            _fixtures,
+        )
+        rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
+        sweep = _candidate_persistence_sweep(rows, _per_string_harmonic_reference())
+        self.assertEqual(len(sweep), 15)
+        self.assertEqual(
+            {row["required_consecutive_hops"] for row in sweep}, {1, 2, 3}
+        )
+        self.assertTrue(all("event_recall" in row for row in sweep))
+        self.assertTrue(all("negative_false_candidate_rate" in row for row in sweep))
+
     def test_crosstalk_discriminator_sweep_includes_quiet_independent_notes(self):
         from note_validator import _crosstalk_discriminator_sweep
         rows = _crosstalk_discriminator_sweep()
