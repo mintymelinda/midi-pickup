@@ -232,7 +232,7 @@ The next schematic revision will replace the currently grounded spare ADC channe
 
 ## 15. Controller selection update: Teensy 4.0
 
-The project has selected Teensy 4.0 as the controller module. The external ADS131M08, seven independent analog channels, eight-channel 32 kSPS acquisition target, USB-MIDI/MPE behavior, and signal-processing architecture are unchanged. The 4.0 retains the same i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM; its 2 MB flash is sufficient for the current firmware direction, and the design has no requirement for onboard Ethernet or a microSD socket.
+The protected Rev A controller CAD uses a Teensy 4.0 with an ADS131M08 and seven independent string channels. The current target architecture study (PR #72 / Design Note 019) evaluates replacing that controller-side ADC with one ADS9308V8I mounted on the underside of the existing sensor PCB. The future controller revision would retain the TRRS witness front end, ESD, source selection, VCM, and calibration driver, but remove the ADS131M08 and its seven-string analog conditioning. No Rev A controller or sensor-strip CAD has been modified by the study. The 4.0 retains the same i.MX RT1062 Cortex-M7 at 600 MHz and 1 MB RAM; its 2 MB flash is sufficient for the current firmware direction, and the design has no requirement for onboard Ethernet or a microSD socket.
 
 ### Rev B CAD-assigned ADC interface
 
