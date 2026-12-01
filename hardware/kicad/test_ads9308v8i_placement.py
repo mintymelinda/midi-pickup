@@ -11,6 +11,7 @@ from ads9308v8i_design_contract import (
     current_channel_count, current_sense_noise_vrms, frame_bits,
     hall_field_peak_mt, ldo_1v8_dissipation_mw, output_rate_hz,
     payload_bps, sensor_rail_current_ma, spi_occupancy, spi_wire_time_s,
+    conservative_frame_bits, conservative_frame_bps,
     voltage_channel_count, voltage_sense_noise_vrms,
 )
 
@@ -137,12 +138,16 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertEqual(32_000, OUTPUT_RATE_HZ)
         self.assertEqual(384, frame_bits())
         self.assertEqual(12_288_000, payload_bps())
+        self.assertEqual(512, conservative_frame_bits())
+        self.assertEqual(16_384_000, conservative_frame_bps())
         self.assertAlmostEqual(14.6484375e-6, averaging_group_delay_s(), places=12)
         self.assertAlmostEqual(30.546875e-6, block_ready_delay_s(), places=12)
-        self.assertAlmostEqual(0.768, spi_occupancy(16_000_000), places=6)
-        self.assertAlmostEqual(0.49152, spi_occupancy(25_000_000), places=6)
-        self.assertAlmostEqual(15.36e-6, spi_wire_time_s(25_000_000), places=12)
-        self.assertAlmostEqual(0.1536, spi_occupancy(80_000_000), places=6)
+        self.assertAlmostEqual(0.768, spi_occupancy(16_000_000, include_status_budget=False), places=6)
+        self.assertAlmostEqual(0.49152, spi_occupancy(25_000_000, include_status_budget=False), places=6)
+        self.assertAlmostEqual(1.024, spi_occupancy(16_000_000), places=6)
+        self.assertAlmostEqual(0.65536, spi_occupancy(25_000_000), places=6)
+        self.assertAlmostEqual(20.48e-6, spi_wire_time_s(25_000_000), places=12)
+        self.assertAlmostEqual(0.2048, spi_occupancy(80_000_000), places=6)
 
 
     def test_nine_sensor_filter_networks_are_placed_and_net_mapped(self):
