@@ -125,12 +125,20 @@ The synthetic transfer model gives:
 
 A 64 kSPS cadence has only about 14 dB combined attenuation at its 32 kHz Nyquist point and does not meet the present 20 dB synthetic alias-attenuation target. A 128 kSPS cadence improves the Nyquist guard further but increases raw data throughput. The 96 kSPS choice is a working compromise, not a hardware lock.
 
-At 96 kSPS and 16 bits:
-- Ten active channels (nine sensors + rail monitor): 15.36 Mbit/s raw.
-- All sixteen channels: 24.576 Mbit/s raw.
-- Four-lane serialization of all sixteen channels: 6.144 Mbit/s per lane raw.
+### ADC serial frame and controller data budget
 
-These rates exclude protocol framing, status words, and implementation overhead. They do not prove that any specific MCU pinout or firmware transport is complete.
+The ADS9324 output interface does not have a ten-channel mode. The supported channel modes are 2, 4, 8 and 16; this candidate uses all sixteen output channels so AIN1–AIN10 are available while AIN11–AIN16 remain reserved. TI specifies that a 16-bit conversion result is output MSB-first in a 24-bit serial packet when oversampling is disabled.
+
+At 96 kSPS, the selected four-lane D7:D4 candidate therefore requires:
+- 16 channels × 24 packet bits = 384 serialized bits per conversion.
+- 384 / 4 = 96 SCLK cycles per conversion frame.
+- 36.864 Mbit/s full-frame serial payload, or 9.216 Mbit/s of data on each of four lanes.
+- 9.216 MHz is the data-only SCLK lower bound. Conversion-ready timing, CS setup/hold, transfer scheduling and inter-frame margin require a faster actual SCLK. The ADS9324 SCLK maximum is 60 MHz.
+- At the device's 60 MHz SCLK maximum, the 96-clock data transfer itself takes 1.6 µs; this is a theoretical transfer-time floor, not a controller timing result.
+
+The earlier 15.36 Mbit/s (ten assigned 16-bit values) and 24.576 Mbit/s (sixteen 16-bit values) figures are conversion-information payload estimates only. They do not include the 24-bit channel packet framing and must not be used as the serial wire rate. Actual controller throughput remains unproven.
+
+The complete net-level interface, power domains, ADC reference network, reset, startup and fault semantics are in the [Stage 1 electrical interface contract](../../docs/stage1-electrical-interface-contract.md), with its machine-readable source in [stage1-electrical-interface.json](stage1-electrical-interface.json).
 
 ## 6. Noise and timing estimates
 
