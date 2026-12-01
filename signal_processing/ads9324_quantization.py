@@ -116,11 +116,16 @@ def block_average_noise_budget(full_scale_v: float = ADS9324_RANGE_V,
     modeled_no_average_noise = math.sqrt(
         analog_white_squared + single_conversion_quantization ** 2 + correlated_squared
     )
+    modeled_16bit_output_noise = math.sqrt(
+        modeled_average_noise ** 2 + single_conversion_quantization ** 2
+    )
     return {
         "target_output_noise_vrms": target_output_noise,
         "target_no_average_noise_vrms": no_average_noise,
         "sar_lsb_v": sar_lsb,
         "quantization_noise_after_average_vrms": quantization_after_average,
+        "quantization_noise_16bit_output_vrms": single_conversion_quantization,
+        "modeled_16bit_output_noise_vrms": modeled_16bit_output_noise,
         "independent_analog_noise_per_conversion_vrms": analog_white,
         "correlated_noise_per_block_vrms": correlated,
         "modeled_no_average_noise_vrms": modeled_no_average_noise,
