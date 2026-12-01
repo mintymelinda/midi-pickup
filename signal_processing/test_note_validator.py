@@ -60,15 +60,27 @@ class NoteValidatorTests(unittest.TestCase):
             self.assertFalse(result["valid"], msg=f"1 ms transient passed at {window_ms} ms")
             self.assertFalse(result["harmonic_valid"], msg=f"transient harmonic score passed at {window_ms} ms")
 
-    def test_low_b_leakage_is_outside_e2_channel_range(self):
+    def test_low_b_leakage_is_rejected_as_out_of_range_on_e2_channel(self):
         spec = next(item for item in sequence_specs() if item["id"] == "low_b_to_e2_transition")
         samples, _ = generate_sequence(spec)
         start = int(0.30 * SAMPLE_RATE)
         segment = samples[start:start + int(0.064 * SAMPLE_RATE), 1]
         result = estimate_harmonic_candidate(segment, 1)
         low, _ = channel_pitch_range(1)
-        self.assertGreaterEqual(result["range_hz"][0], low)
+        self.assertLess(result["estimate_hz"], low)
+        self.assertFalse(result["in_range"])
         self.assertFalse(result["valid"])
+        self.assertEqual(result["reason"], "outside_channel_pitch_range")
+
+    def test_clean_e2_is_accepted_by_global_pitch_then_channel_range_gate(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "low_b_to_e2_transition")
+        samples, _ = generate_sequence(spec)
+        start = int(0.90 * SAMPLE_RATE)
+        segment = samples[start:start + int(0.064 * SAMPLE_RATE), 1]
+        result = estimate_harmonic_candidate(segment, 1)
+        self.assertTrue(result["in_range"])
+        self.assertTrue(result["valid"])
+        self.assertAlmostEqual(result["estimate_hz"], STRINGS[1]["open_hz"], delta=1.0)
 
     def test_in_range_neighbor_leakage_is_not_claimed_solved_by_pitch_range(self):
         samples, metadata = _make_ambiguous_crosstalk_fixture()
