@@ -50,6 +50,12 @@ jobs:
               kicad-cli pcb drc --format json --severity-all --schematic-parity \
                 --output /workspace/artifacts/kicad/sensor-strip-drc.json \
                 rev-a-sensor-strip.kicad_pcb
+              # The ADS9308 board is currently a placement study with no paired
+              # schematic. Run standalone DRC now so its geometry, courtyard,
+              # clearance, and unconnected-item findings are visible in CI.
+              kicad-cli pcb drc --format json --severity-all \
+                --output /workspace/artifacts/kicad/ads9308-study-drc.json \
+                ads9308v8i-sensor-acquisition-study.kicad_pcb
               kicad-cli sch export netlist --format kicadxml \
                 --output /workspace/artifacts/kicad/controller-netlist.xml \
                 rev-a-controller.kicad_sch
@@ -59,6 +65,7 @@ jobs:
           test -s artifacts/kicad/sensor-strip-erc.json
           test -s artifacts/kicad/controller-drc.json
           test -s artifacts/kicad/sensor-strip-drc.json
+          test -s artifacts/kicad/ads9308-study-drc.json
           test -s artifacts/kicad/controller-netlist.xml
 
       - name: Run CAD architecture invariants
