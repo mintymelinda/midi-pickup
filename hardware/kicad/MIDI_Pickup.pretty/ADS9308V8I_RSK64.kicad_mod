@@ -86,4 +86,5 @@
  (pad "" smd roundrect (at 1.875 -0.625) (size 1.05 1.05) (layers "F.Paste") (roundrect_rratio 0.18))
  (pad "" smd roundrect (at 1.875 0.625) (size 1.05 1.05) (layers "F.Paste") (roundrect_rratio 0.18))
  (pad "" smd roundrect (at 1.875 1.875) (size 1.05 1.05) (layers "F.Paste") (roundrect_rratio 0.18))
+ (model "${KIPRJMOD}/MIDI_Pickup.3dshapes/ADS9308V8I_RSK64.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )
