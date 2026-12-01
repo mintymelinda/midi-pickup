@@ -481,8 +481,8 @@ The model now performs the following operations for ADS9324:
 2. Interpolate that source onto a 1 MSPS conversion-time grid. This supplies sample values for the SAR model but does not create physical source bandwidth above the original 16 kHz Nyquist limit.
 3. Convert each sample to a saturating signed 16-bit two's-complement SAR code using nearest-even rounding as an explicit quantizer tie convention.
 4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. Because Table 7-8 does not identify DOUT_LENGTH, both interpretations are modeled:
-   - If the SNR table used 16-bit output, the model predicts approximately 51.7 µV RMS for 16-bit output and 24.4 µV RMS for 24-bit output.
-   - If the SNR table used 24-bit output, the model predicts approximately 67.9 µV RMS for 16-bit output and 51.7 µV RMS for 24-bit output.
+   - If the SNR table used 16-bit output, the model predicts approximately 51.7 µV RMS for 16-bit output and 28.2 µV RMS for 24-bit output.
+   - If the SNR table used 24-bit output, the model predicts approximately 67.5 µV RMS for 16-bit output and 51.7 µV RMS for 24-bit output.
    These are fitted model scenarios, not measured noise values or claims about TI's internal noise mechanisms.
 5. Sum each non-overlapping group of 32 integer conversion codes and encode both supported data-length choices:
    - **16-bit output:** select the most-significant 16 bits of the averaged fixed-point result, discarding fractional-average bits. In the signed two's-complement model this is an arithmetic right shift, not nearest-integer rounding.
@@ -502,7 +502,7 @@ CI now runs three paired paths over the same fixtures:
 - ADS9324 with 16-bit output data length.
 - ADS9324 with 24-bit output data length and fractional average bits retained.
 
-The report contains 50 pitch fixture/candidate rows and 25 causal temporal fixture/candidate rows: ADS131M08 plus four ADS9324 combinations (16-/24-bit output crossed with the two possible SNR-table output-width assumptions). Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, signed high-word extraction, invalid partial blocks, and consistency of the calibrated noise budget. A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.48 dB (16-bit assumption) / 96.78 dB (24-bit assumption) at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the model implementation against its fitted targets; it is not an ADC measurement.
+The report contains 50 pitch fixture/candidate rows and 25 causal temporal fixture/candidate rows: ADS131M08 plus four ADS9324 combinations (16-/24-bit output crossed with the two possible SNR-table output-width assumptions). Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, signed high-word extraction, invalid partial blocks, and consistency of the calibrated noise budget. A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.48 dB (16-bit output assumption) / 96.78 dB (24-bit output assumption) at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the model implementation against its fitted targets; it is not an ADC measurement.
 
 ### Results from the passing ADS9324 comparison artifact
 
