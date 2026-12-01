@@ -318,3 +318,10 @@ Sources: [Fishman Fluence pickup dimensions](https://fishman.com/wp-content/uplo
 ## Nine-sensor ambient reference
 
 The agreed nine-sensor physical layout and three-source AIN7 implementation are specified in [Design Note 016](../design-notes/016-nine-sensor-ambient-reference.md). U_H2–U_H8 remain the seven independent string channels; U_H1/U_H9 are averaged through matched R100/R101 onto HALL_AMBIENT and strip connector pin 17. Controller U4 retains calibration/witness selection, while U6 adds ambient-versus-existing-path selection referenced to VCM_1V65. The new active-low selector uses Teensy 4.0 pin 14/A0 at J3.13. Calibration, TRRS witness, module detection, and ESD protection remain in place.
+
+
+## ADS9308V8I single-ADC backside placement study
+
+The separate [Design Note 019](../design-notes/019-ads9308v8i-backside-placement.md) and [ads9308v8i-sensor-acquisition-study.kicad_pcb](ads9308v8i-sensor-acquisition-study.kicad_pcb) are a placement-only alternative based on the existing Rev A sensor-strip geometry. Hall sensors and their bypass capacitors remain on the top side; an ADS9308V8I 64-pin VQFN, local 1.8 V LDO, ferrite bead, and ADC/reference bypass parts are placed on the underside. The 2×10 sensor header and R100/R101 ambient averaging resistors are removed only in this study copy; J2 is a compact 2×8, 1.27 mm-pitch controller interface carrying one-lane SPI, power, and the controller-side witness differential pair.
+
+The board file has no analog input routing and is explicitly not for fabrication. The Rev A sensor-strip and controller board files are not modified. The accompanying ads9308v8i_design_contract.py and test_ads9308v8i_placement.py preserve channel allocation, sample-rate/latency calculations, SPI frame occupancy, power estimates, connector pinout, and the exact 10.2 mm sensor geometry as executable invariants.
