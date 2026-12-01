@@ -353,6 +353,10 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 ),
                 "yin64_reference_hz": reference["yin64_hz"] if reference else None,
                 "yin64_reference_time_s": reference["available_time_s"] if reference else None,
+                "provisional_vs_yin64_cents": (
+                    _score_error_cents(matched_provisional["pitch_hz"], reference["yin64_hz"])
+                    if matched_provisional and reference else None
+                ),
                 "early_vs_yin64_cents": (
                     _score_error_cents(matched_onset["pitch_hz"], reference["yin64_hz"])
                     if matched_onset and reference else None
@@ -488,30 +492,59 @@ def _aggregate_pitch_metrics(rows: list[dict]) -> dict:
         for fixture in rows
         for channel in fixture["channels"]
         for event in channel["events"]
-        if event["onset_detected"]
     ]
-    errors = [abs(event["early_pitch_error_cents"]) for event in events
-              if event["early_pitch_error_cents"] is not None]
-    reference_deltas = [abs(event["early_vs_yin64_cents"]) for event in events
-                        if event["early_vs_yin64_cents"] is not None]
-    windows = [event["early_window_ms"] for event in events
-               if event["early_window_ms"] is not None]
+    provisional = [event for event in events if event["provisional_onset_detected"]]
+    confirmed = [event for event in events if event["onset_detected"]]
+    provisional_errors = [
+        abs(event["provisional_pitch_error_cents"])
+        for event in provisional if event["provisional_pitch_error_cents"] is not None
+    ]
+    provisional_yin = [
+        abs(event["provisional_vs_yin64_cents"])
+        for event in provisional if event["provisional_vs_yin64_cents"] is not None
+    ]
+    confirmed_errors = [
+        abs(event["early_pitch_error_cents"])
+        for event in confirmed if event["early_pitch_error_cents"] is not None
+    ]
+    confirmed_yin = [
+        abs(event["early_vs_yin64_cents"])
+        for event in confirmed if event["early_vs_yin64_cents"] is not None
+    ]
+    windows = [
+        event["provisional_window_ms"] for event in provisional
+        if event["provisional_window_ms"] is not None
+    ]
     return {
-        "matched_note_events": len(events),
-        "pitch_errors_available": len(errors),
-        "median_absolute_error_cents": float(np.median(errors)) if errors else None,
-        "p95_absolute_error_cents": float(np.percentile(errors, 95)) if errors else None,
-        "within_50_cents_rate": (
-            sum(event["early_pitch_within_50_cents"] is True for event in events) / len(events)
-            if events else None
+        "provisional_events": len(provisional),
+        "provisional_pitch_median_absolute_error_cents": (
+            float(np.median(provisional_errors)) if provisional_errors else None
         ),
-        "early_vs_yin64_comparisons": len(reference_deltas),
-        "median_absolute_difference_from_yin64_cents": (
-            float(np.median(reference_deltas)) if reference_deltas else None
+        "provisional_pitch_p95_absolute_error_cents": (
+            float(np.percentile(provisional_errors, 95)) if provisional_errors else None
         ),
-        "median_analysis_window_ms": float(np.median(windows)) if windows else None,
+        "provisional_pitch_within_50_cents_rate": (
+            sum(event["provisional_pitch_error_cents"] is not None
+                and abs(event["provisional_pitch_error_cents"]) <= 50.0
+                for event in provisional) / len(provisional) if provisional else None
+        ),
+        "provisional_vs_yin64_median_absolute_difference_cents": (
+            float(np.median(provisional_yin)) if provisional_yin else None
+        ),
+        "provisional_vs_yin64_comparisons": len(provisional_yin),
+        "confirmed_events": len(confirmed),
+        "confirmed_pitch_median_absolute_error_cents": (
+            float(np.median(confirmed_errors)) if confirmed_errors else None
+        ),
+        "confirmed_pitch_p95_absolute_error_cents": (
+            float(np.percentile(confirmed_errors, 95)) if confirmed_errors else None
+        ),
+        "confirmed_vs_yin64_median_absolute_difference_cents": (
+            float(np.median(confirmed_yin)) if confirmed_yin else None
+        ),
+        "confirmed_vs_yin64_comparisons": len(confirmed_yin),
+        "median_provisional_analysis_window_ms": float(np.median(windows)) if windows else None,
     }
-
 
 def run_study(report_path: Path) -> dict:
     rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
