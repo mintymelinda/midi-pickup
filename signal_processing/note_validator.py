@@ -559,6 +559,61 @@ def _evaluate_crosstalk_sweep() -> list[dict]:
             "estimated_pitch_hz": candidate.get("estimate_hz"),
             "pitch_in_receiving_channel_range": candidate.get("in_range", False),
         })
+    # Independent same-pitch control: add a real G3-open signal with a
+    # deliberately independent phase while the D3-fret-5 source also leaks
+    # into G3. This tests whether correlation alone separates coupling from
+    # a simultaneous legitimate note at the same pitch.
+    independent_spec = {
+        "id": "d3_to_g3_plus_independent_g3",
+        "events": [
+            {
+                "channel": source_channel, "start_s": 0.20, "end_s": 1.05,
+                "fret": 5, "label": "d3_fret5",
+                "f0_hz": STRINGS[source_channel]["open_hz"] * 2.0 ** (5.0 / 12.0),
+            },
+            {
+                "channel": receiving_channel, "start_s": 0.20, "end_s": 1.05,
+                "fret": 0, "label": "independent_g3_open",
+                "f0_hz": STRINGS[receiving_channel]["open_hz"],
+                "phase_offset_rad": 1.0471975512,
+            },
+        ],
+        "noise_rms": 0.002,
+        "crosstalk": 0.075,
+    }
+    samples, _ = generate_sequence(independent_spec)
+    start = int(0.40 * SAMPLE_RATE)
+    end = int(0.60 * SAMPLE_RATE)
+    source = samples[start:end, source_channel].astype(np.float64)
+    receiver = samples[start:end, receiving_channel].astype(np.float64)
+    source_rms = float(np.sqrt(np.mean(source * source)))
+    receiver_rms = float(np.sqrt(np.mean(receiver * receiver)))
+    correlation = float(np.corrcoef(source, receiver)[0, 1])
+    frame_rms = [
+        float(np.sqrt(np.mean(receiver[offset:offset + HOP_SIZE] ** 2)))
+        for offset in range(0, len(receiver) - HOP_SIZE + 1, HOP_SIZE)
+    ]
+    candidate = estimate_harmonic_candidate(
+        samples[int(0.45 * SAMPLE_RATE):int(0.45 * SAMPLE_RATE) + int(0.064 * SAMPLE_RATE), receiving_channel],
+        receiving_channel,
+    )
+    rows.append({
+        "case": "independent_same_pitch_note_control",
+        "coupling_fraction": 0.075,
+        "source_channel": source_channel,
+        "receiving_channel": receiving_channel,
+        "source_rms": source_rms,
+        "receiving_rms": receiver_rms,
+        "receiving_to_source_rms_ratio": receiver_rms / (source_rms + 1e-12),
+        "waveform_correlation": correlation,
+        "peak_8ms_receiving_rms": max(frame_rms, default=0.0),
+        "crosses_candidate_rms_gate": max(frame_rms, default=0.0) >= CANDIDATE_RMS_THRESHOLD,
+        "pitch_estimator_accepts_leak": bool(candidate.get("valid", False)),
+        "harmonic_score": candidate.get("harmonic_score"),
+        "periodicity": candidate.get("periodicity"),
+        "estimated_pitch_hz": candidate.get("estimate_hz"),
+        "pitch_in_receiving_channel_range": candidate.get("in_range", False),
+    })
     return rows
 
 
@@ -704,6 +759,49 @@ def _aggregate_pitch_metrics(rows: list[dict]) -> dict:
         "median_provisional_analysis_window_ms": float(np.median(windows)) if windows else None,
     }
 
+def _evaluate_acceptance(report: dict) -> dict:
+    aggregate = report["aggregate"]
+    quiet_fixture = next(row for row in report["fixtures"] if row["fixture_id"] == "quiet_low_b_sustain")
+    quiet_channel = quiet_fixture["channels"][0]
+    transient_fixture = next(row for row in report["fixtures"] if row["fixture_id"] == "isolated_pick_transient")
+    transient_false_ons = sum(
+        channel["provisional_note_on"]["false_positives"]
+        for channel in transient_fixture["channels"]
+    )
+    measurements = {
+        "provisional_note_on_precision": aggregate["provisional_note_on"]["precision"],
+        "provisional_note_on_recall": aggregate["provisional_note_on"]["recall"],
+        "provisional_note_on_p95_latency_ms": aggregate["provisional_note_on"]["p95_latency_ms"],
+        "confirmed_pitch_error_abs_p95_cents": aggregate["early_pitch"]["confirmed_pitch_p95_absolute_error_cents"],
+        "note_on_precision": aggregate["note_on_confirmed"]["precision"],
+        "note_on_recall": aggregate["note_on_confirmed"]["recall"],
+        "note_off_precision": aggregate["note_off"]["precision"],
+        "note_off_recall": aggregate["note_off"]["recall"],
+        "note_off_p95_latency_ms": aggregate["note_off"]["p95_latency_ms"],
+        "quiet_note_missed_active_frame_rate": quiet_channel["missed_active_frame_rate"],
+        "false_note_ons_on_isolated_transient": transient_false_ons,
+    }
+    targets = report["acceptance_targets"]
+    checks = {
+        "provisional_note_on_precision": measurements["provisional_note_on_precision"] is not None and measurements["provisional_note_on_precision"] >= targets["provisional_note_on_precision_min"],
+        "provisional_note_on_recall": measurements["provisional_note_on_recall"] is not None and measurements["provisional_note_on_recall"] >= targets["provisional_note_on_recall_min"],
+        "provisional_note_on_p95_latency": measurements["provisional_note_on_p95_latency_ms"] is not None and measurements["provisional_note_on_p95_latency_ms"] <= targets["provisional_note_on_p95_latency_ms_max"],
+        "confirmed_pitch_error_p95": measurements["confirmed_pitch_error_abs_p95_cents"] is not None and measurements["confirmed_pitch_error_abs_p95_cents"] <= targets["confirmed_pitch_error_abs_p95_cents_max"],
+        "note_on_precision": measurements["note_on_precision"] is not None and measurements["note_on_precision"] >= targets["note_off_precision_min"],
+        "note_on_recall": measurements["note_on_recall"] is not None and measurements["note_on_recall"] >= targets["note_off_recall_min"],
+        "note_off_precision": measurements["note_off_precision"] is not None and measurements["note_off_precision"] >= targets["note_off_precision_min"],
+        "note_off_recall": measurements["note_off_recall"] is not None and measurements["note_off_recall"] >= targets["note_off_recall_min"],
+        "note_off_p95_latency": measurements["note_off_p95_latency_ms"] is not None and measurements["note_off_p95_latency_ms"] <= targets["note_off_p95_latency_ms_max"],
+        "quiet_note_missed_active_frames": measurements["quiet_note_missed_active_frame_rate"] is not None and measurements["quiet_note_missed_active_frame_rate"] <= targets["quiet_note_missed_active_frame_rate_max"],
+        "isolated_transient_false_note_ons": measurements["false_note_ons_on_isolated_transient"] == targets["false_note_ons_on_isolated_transient"],
+    }
+    return {
+        "status": "passed" if all(checks.values()) else "not_met",
+        "checks": checks,
+        "measurements": measurements,
+    }
+
+
 def run_study(report_path: Path) -> dict:
     rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
     report = {
@@ -761,6 +859,7 @@ def run_study(report_path: Path) -> dict:
             "Host execution does not establish Teensy execution time or physical sensor/crosstalk behavior.",
         ],
     }
+    report["acceptance_evaluation"] = _evaluate_acceptance(report)
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
