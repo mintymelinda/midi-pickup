@@ -222,43 +222,107 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
 
         event_rows = []
         ordered_events = sorted(events, key=lambda event: event["start_s"])
+        matched_onsets = set()
+        matched_releases = set()
         for index, event in enumerate(ordered_events):
             next_start = ordered_events[index + 1]["start_s"] if index + 1 < len(ordered_events) else float("inf")
-            onset_row = next((
+            onset_candidates = [
+                (detection_index, detection)
+                for detection_index, detection in enumerate(note_on_detections)
+                if detection_index not in matched_onsets
+                and event["start_s"] <= detection["available_time_s"] < min(event["end_s"], next_start)
+            ]
+            matched_onset = None
+            for detection_index, detection in onset_candidates:
+                error = abs(_score_error_cents(detection["pitch_hz"], event["f0_hz"]))
+                if error <= 50.0:
+                    matched_onset = detection
+                    matched_onsets.add(detection_index)
+                    break
+            release_candidates = [
+                (detection_index, detection)
+                for detection_index, detection in enumerate(note_off_detections)
+                if detection_index not in matched_releases
+                and event["end_s"] <= detection["available_time_s"] < next_start
+            ]
+            matched_release = release_candidates[0] if release_candidates else None
+            if matched_release:
+                matched_releases.add(matched_release[0])
+            reference = next((
                 row for row in frames
-                if row["available_time_s"] >= event["start_s"]
+                if row["yin64_hz"] is not None
+                and row["available_time_s"] >= event["start_s"] + 0.064
                 and row["available_time_s"] < next_start
-                and row["candidate"] is not None
-                and row["candidate"]["valid"]
             ), None)
             event_rows.append({
                 "label": event["label"],
-                "onset_detected": onset_row is not None,
+                "onset_detected": matched_onset is not None,
                 "onset_delay_ms": (
-                    (onset_row["available_time_s"] - event["start_s"]) * 1000.0
-                    if onset_row else None
+                    (matched_onset["available_time_s"] - event["start_s"]) * 1000.0
+                    if matched_onset else None
                 ),
-                "early_window_ms": onset_row["window_ms"] if onset_row else None,
-                "early_pitch_hz": onset_row["candidate"]["estimate_hz"] if onset_row else None,
+                "early_window_ms": matched_onset["window_ms"] if matched_onset else None,
+                "early_pitch_hz": matched_onset["pitch_hz"] if matched_onset else None,
                 "early_pitch_error_cents": (
-                    _score_error_cents(onset_row["candidate"]["estimate_hz"], event["f0_hz"])
-                    if onset_row else None
+                    _score_error_cents(matched_onset["pitch_hz"], event["f0_hz"])
+                    if matched_onset else None
                 ),
-                "yin64_hz_at_onset": onset_row["yin64_hz"] if onset_row else None,
+                "yin64_reference_hz": reference["yin64_hz"] if reference else None,
+                "yin64_reference_time_s": reference["available_time_s"] if reference else None,
                 "early_vs_yin64_cents": (
-                    _score_error_cents(onset_row["candidate"]["estimate_hz"], onset_row["yin64_hz"])
-                    if onset_row and onset_row["yin64_hz"] else None
+                    _score_error_cents(matched_onset["pitch_hz"], reference["yin64_hz"])
+                    if matched_onset and reference else None
+                ),
+                "note_off_detected": matched_release is not None,
+                "note_off_delay_ms": (
+                    (matched_release[1]["available_time_s"] - event["end_s"]) * 1000.0
+                    if matched_release else None
                 ),
             })
-
+        true_positive_onsets = len(matched_onsets)
+        false_positive_onsets = len(note_on_detections) - true_positive_onsets
+        false_negative_onsets = len(ordered_events) - true_positive_onsets
+        true_positive_releases = len(matched_releases)
+        false_positive_releases = len(note_off_detections) - true_positive_releases
+        false_negative_releases = len(ordered_events) - true_positive_releases
         channel_rows.append({
             "channel": channel,
             "channel_name": STRINGS[channel]["name"],
             "pitch_range_hz": list(channel_pitch_range(channel)),
             "events": event_rows,
-            "accepted_candidates": sum(
-                1 for row in frames if row["candidate"] is not None and row["candidate"]["valid"]
-            ),
+            "note_on_detections": note_on_detections,
+            "note_off_detections": note_off_detections,
+            "note_on": {
+                "true_positives": true_positive_onsets,
+                "false_positives": false_positive_onsets,
+                "false_negatives": false_negative_onsets,
+                "precision": true_positive_onsets / (true_positive_onsets + false_positive_onsets)
+                    if true_positive_onsets + false_positive_onsets else 1.0,
+                "recall": true_positive_onsets / (true_positive_onsets + false_negative_onsets)
+                    if true_positive_onsets + false_negative_onsets else 1.0,
+                "median_latency_ms": float(np.median([
+                    row["onset_delay_ms"] for row in event_rows if row["onset_delay_ms"] is not None
+                ])) if any(row["onset_delay_ms"] is not None for row in event_rows) else None,
+                "p95_latency_ms": float(np.percentile([
+                    row["onset_delay_ms"] for row in event_rows if row["onset_delay_ms"] is not None
+                ], 95)) if any(row["onset_delay_ms"] is not None for row in event_rows) else None,
+            },
+            "note_off": {
+                "true_positives": true_positive_releases,
+                "false_positives": false_positive_releases,
+                "false_negatives": false_negative_releases,
+                "precision": true_positive_releases / (true_positive_releases + false_positive_releases)
+                    if true_positive_releases + false_positive_releases else 1.0,
+                "recall": true_positive_releases / (true_positive_releases + false_negative_releases)
+                    if true_positive_releases + false_negative_releases else 1.0,
+                "median_latency_ms": float(np.median([
+                    row["note_off_delay_ms"] for row in event_rows if row["note_off_delay_ms"] is not None
+                ])) if any(row["note_off_delay_ms"] is not None for row in event_rows) else None,
+                "p95_latency_ms": float(np.percentile([
+                    row["note_off_delay_ms"] for row in event_rows if row["note_off_delay_ms"] is not None
+                ], 95)) if any(row["note_off_delay_ms"] is not None for row in event_rows) else None,
+            },
+            "accepted_candidates": len(note_on_detections),
             "rejected_candidates": sum(
                 1 for row in frames if row["candidate"] is not None and not row["candidate"]["valid"]
             ),
