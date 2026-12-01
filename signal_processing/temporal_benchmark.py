@@ -227,16 +227,33 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
         active_frames = [row for row in frames if row["detected_active"]]
         onset_delays = []
         release_delays = []
-        for event in events:
-            # Score actual state transitions, not merely an already-high
-            # state observed after an event's scheduled onset. This exposes
-            # merged notes and missed re-articulations.
-            onset = next((row for row in frames if row["detected_rising_edge"] and row["available_time_s"] >= event["start_s"]), None)
-            release = next((row for row in frames if row["detected_falling_edge"] and row["available_time_s"] >= event["end_s"]), None)
+        ordered_events = sorted(events, key=lambda event: event["start_s"])
+        for event_index, event in enumerate(ordered_events):
+            # Match each event only inside its own onset interval. This prevents
+            # a later note's rising edge from falsely satisfying a missed
+            # earlier onset, and exposes notes merged by a continuously-open gate.
+            next_start = (
+                ordered_events[event_index + 1]["start_s"]
+                if event_index + 1 < len(ordered_events) else float("inf")
+            )
+            onset = next((
+                row for row in frames
+                if row["detected_rising_edge"]
+                and event["start_s"] <= row["available_time_s"] < next_start
+            ), None)
+            release = next((
+                row for row in frames
+                if row["detected_falling_edge"]
+                and event["end_s"] <= row["available_time_s"] < next_start
+            ), None)
             if onset:
                 onset_delays.append((onset["available_time_s"] - event["start_s"]) * 1000.0)
             if release:
                 release_delays.append((release["available_time_s"] - event["end_s"]) * 1000.0)
+        false_onset_edges = [
+            row for row in frames
+            if row["detected_rising_edge"] and not row["expected_active"]
+        ]
 
         tracker_summary = {}
         for name in ("yin_fft", "harmonic_summation"):
@@ -263,6 +280,8 @@ def benchmark_sequence(samples: np.ndarray, metadata: dict) -> dict:
             "false_active_frame_rate": false_positive_frames / len(false) if false else None,
             "detected_onset_events": len(onset_delays),
             "missed_onset_events": len(events) - len(onset_delays),
+            "false_onset_edges": len(false_onset_edges),
+            "false_onset_edge_times_s": [row["available_time_s"] for row in false_onset_edges],
             "onset_event_detection_rate": len(onset_delays) / len(events) if events else None,
             "detected_release_events": len(release_delays),
             "missed_release_events": len(events) - len(release_delays),
