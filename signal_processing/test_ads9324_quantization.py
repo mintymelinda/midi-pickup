@@ -6,6 +6,7 @@ import numpy as np
 from ads9324_quantization import (
     ADS9324_BLOCK_OSR,
     ADS9324_RANGE_V,
+    ADS9324_SAR_BITS,
     block_average_codes,
     block_average_noise_budget,
     decode_twos_complement,
@@ -44,6 +45,34 @@ class ADS9324QuantizationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             block_average_codes(np.zeros(31, dtype=np.int32))
 
+    def test_integer_path_reproduces_both_typical_snr_points(self):
+        budget = block_average_noise_budget()
+        count = 128_000
+        sample_rate = 1_000_000
+        t = np.arange(count, dtype=np.float64) / sample_rate
+        rng = np.random.default_rng(20261130)
+        white = rng.normal(0.0, budget['independent_analog_noise_per_conversion_vrms'], count)
+        correlated = rng.normal(0.0, budget['correlated_noise_per_block_vrms'], count // ADS9324_BLOCK_OSR)
+        input_v = ADS9324_RANGE_V * np.sin(2.0 * np.pi * 1_000.0 * t)
+        input_v += white + np.repeat(correlated, ADS9324_BLOCK_OSR)
+        sar_codes = quantize_twos_complement(input_v, ADS9324_RANGE_V, ADS9324_SAR_BITS)
+        unaveraged_v = decode_twos_complement(sar_codes, ADS9324_RANGE_V, ADS9324_SAR_BITS)
+        averaged_codes = block_average_codes(sar_codes, osr=ADS9324_BLOCK_OSR, output_bits=24)
+        averaged_v = decode_twos_complement(averaged_codes, ADS9324_RANGE_V, 24)
+
+        def measured_snr(values, times):
+            basis = np.column_stack((np.sin(2.0 * np.pi * 1_000.0 * times),
+                                     np.cos(2.0 * np.pi * 1_000.0 * times),
+                                     np.ones(len(times))))
+            coefficients = np.linalg.lstsq(basis, values, rcond=None)[0]
+            residual = values - basis @ coefficients
+            return 20.0 * np.log10((ADS9324_RANGE_V / np.sqrt(2.0)) / np.std(residual))
+
+        raw_snr = measured_snr(unaveraged_v, t)
+        averaged_times = (np.arange(len(averaged_v)) * ADS9324_BLOCK_OSR + 15.5) / sample_rate
+        averaged_snr = measured_snr(averaged_v, averaged_times)
+        self.assertAlmostEqual(raw_snr, 87.5, delta=0.3)
+        self.assertAlmostEqual(averaged_snr, 96.7, delta=0.3)
     def test_noise_budget_matches_datasheet_snr_target(self):
         budget = block_average_noise_budget()
         self.assertAlmostEqual(
