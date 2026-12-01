@@ -39,7 +39,7 @@ class NoteValidatorTests(unittest.TestCase):
         start = int(0.50 * SAMPLE_RATE)
         for window_ms in WINDOW_MS:
             count = int(SAMPLE_RATE * window_ms / 1000)
-            segment = samples[start + int(0.008 * SAMPLE_RATE):start + int(0.008 * SAMPLE_RATE) + count, 0]
+            segment = samples[start:start + count, 0]
             result = estimate_harmonic_candidate(segment, 0)
             self.assertFalse(result["valid"], msg=f"1 ms transient passed at {window_ms} ms")
 
