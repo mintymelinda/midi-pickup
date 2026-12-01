@@ -117,7 +117,9 @@ def normalize_assembly_text(fp):
 
 
 def transfer_sensor_footprints(panel, sensor):
-    for name in sensor.GetNetsByName():
+    sensor_nets = sensor.GetNetsByName()
+    sensor_net_names = {net.GetNetCode(): name for name, net in sensor_nets.items()}
+    for name in sensor_nets:
         net_code(panel, name)
     transferred = list(sensor.GetFootprints())
     for fp in transferred:
@@ -125,8 +127,7 @@ def transfer_sensor_footprints(panel, sensor):
             direction = -1 if TO_MM(fp.GetPosition().x) < 52.875 else 1
             fp.Move(pcbnew.VECTOR2I(MM(direction * 0.9), 0))
         for pad in fp.Pads():
-            source_net = sensor.GetNetInfo(pad.GetNetCode())
-            name = source_net.GetNetname() if source_net else ""
+            name = sensor_net_names.get(pad.GetNetCode(), "")
             pad.SetNetCode(net_code(panel, name))
         normalize_assembly_text(fp)
         sensor.Remove(fp)
@@ -136,6 +137,7 @@ def transfer_sensor_footprints(panel, sensor):
 
 def transfer_controller_footprints(panel, controller):
     source_nets = controller.GetNetsByName()
+    controller_net_names = {net.GetNetCode(): name for name, net in source_nets.items()}
     for footprint in list(controller.GetFootprints()):
         ref = footprint.GetReference()
         if ref in REMOVE_REFS:
@@ -196,8 +198,7 @@ def transfer_controller_footprints(panel, controller):
         net_code(panel, name)
     for fp in retained:
         for pad in fp.Pads():
-            source_net = controller.GetNetInfo(pad.GetNetCode())
-            name = source_net.GetNetname() if source_net else ""
+            name = controller_net_names.get(pad.GetNetCode(), "")
             pad.SetNetCode(net_code(panel, name))
         normalize_assembly_text(fp)
         controller.Remove(fp)
