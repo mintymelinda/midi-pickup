@@ -107,9 +107,38 @@ Deliverables:
 - [x] Add a first-order DRV5055A magnet-temperature compensation model with independent sensor/magnet temperatures, TI typical NdFeB/ferrite coefficients, and the ±1% × VCC quiescent-drift corner. (completed)
 - [ ] Establish the actual magnetic bias and string-displacement-to-field calibration from the selected magnet/string geometry or physical field measurements.
 - [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (completed)
-- [ ] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (in progress)
+- [ ] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (pending approval)
 - [ ] Replace first-order sensor/ADC filter approximations with validated vendor transfer data or measurements, and expand resistor, reference and interference noise models.
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
+
+### Stage 2 execution order
+
+The following order is authoritative. Do not start Stage 3 while any Stage 2 exit dependency remains open.
+
+1. **Review the merged ADS9324 SNR increment (PR #85; pending approval).**
+   - Independently verify the 85.5/87 dB values, the −0.1 dBFS correction, the 1 kHz condition, temperature applicability and maximum-throughput limitation against TI SBASB22 Section 5.5.
+   - Verify both selectable capture cases, generated report metadata, deterministic tests and the Stage 2 review-package contents.
+   - Acceptance: review findings are resolved; the exact merged implementation and reproducible validation are accepted; then mark this item completed. Do not mark it completed merely because PR #85 merged.
+
+2. **Replace the ADS9324 first-order low-bandwidth pole with a datasheet-response model.**
+   - Use TI SBASB22 Figures 6-32 and 6-33 for the typical low-bandwidth magnitude response at ±5 V, including the plotted channel comparison; preserve source figure, digitization method, units and uncertainty with the data.
+   - Include the specified 6.2 µs low-bandwidth phase delay as a separate documented quantity. Do not invent a frequency-dependent phase curve from the scalar delay.
+   - Validate the digitized response against the specified 25.5 kHz typical −3 dB point and compare its effect on the 64/96/128 kSPS capture paths.
+   - Acceptance: reproducible response data and interpolation, tests at the published anchor points, channel-envelope reporting, and clear typical-only / maximum-throughput limitations. Keep the existing first-order model only as a labelled comparison until the new model is validated.
+
+3. **Expand the analog noise model beyond scalar ADC SNR.**
+   - Add thermal noise for the two passive-filter resistors using explicit temperature and resistance assumptions, propagated through the loaded network.
+   - Add ADS9324 reference noise only where a sourced spectral or integrated specification supports it; otherwise retain it as an explicit unmodelled term rather than inventing a value.
+   - Separate sensor noise, resistor noise, ADC SNR-equivalent noise, quantization and interference in reports and tests.
+   - Acceptance: deterministic component-level noise accounting, documented bandwidth/integration limits, and a report that does not double-count noise terms.
+
+4. **Close or explicitly retain the Hall-source and physical-observation evidence gaps.**
+   - The DRV5055 Rev C datasheet does not specify a 100 Ω output resistance. Keep 100 Ω labelled as an assumption and the existing sweep as sensitivity analysis until TI provides a sourced value or a measurement is supplied.
+   - Replace the Gaussian 9×7 response proxy, assumed magnetic bias and mT string-motion inputs only when an actual geometry-based FEA export or measured response/calibration data is available.
+   - Replace the 0.90–1.10 bandwidth, 0–2 µs delay and 0.80–1.20 noise stress ranges only when sourced limits or measured channel/temperature data support the replacement.
+   - Acceptance: each assumption is either replaced with traceable evidence and regression tests or remains visibly open with its required evidence and impact. Do not silently convert an assumed range into a device specification.
+
+The ADS9324 filter response and resistor-noise increments are software/model work and remain within Stage 2. FEA, magnet/string calibration and bench measurements are external evidence inputs, not authorization to resume physical design or hardware implementation.
 
 **Exit:** Every implemented parameter is named, configurable, deterministic and labelled as datasheet, calculated or assumed. The Stage 2 exit gate remains open until the field map, source impedance, magnetic bias, field amplitude and channel/temperature variation assumptions have evidence from sourced data, FEA or measurements.
 
