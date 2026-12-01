@@ -23,6 +23,7 @@ docker run --rm \
   --workdir /workspace/hardware/kicad \
   kicad/kicad:9.0 -eu -c "
     kicad-cli version
+    python3 generate_rev_a_breakaway_panel.py
     kicad-cli pcb render \
       --output /workspace/$OUTPUT_DIR/controller-top.png \
       --width 2400 --height 1600 \
@@ -69,6 +70,17 @@ docker run --rm \
       --background opaque --floor --perspective \
       --rotate '-45,0,45' \
       ads9308v8i-sensor-acquisition-study.kicad_pcb
+
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/rev-a-breakaway-panel-top.png \
+      --width 2400 --height 1600 \
+      --side top --quality high --preset follow_pcb_editor \
+      --background opaque rev-a.kicad_pcb
+    kicad-cli pcb render \
+      --output /workspace/$OUTPUT_DIR/rev-a-breakaway-panel-bottom.png \
+      --width 2400 --height 1600 \
+      --side bottom --quality high --preset follow_pcb_editor \
+      --background opaque rev-a.kicad_pcb
   "
 
 test -s "$ROOT_DIR/$OUTPUT_DIR/controller-top.png"
@@ -78,4 +90,6 @@ test -s "$ROOT_DIR/$OUTPUT_DIR/sensor-strip-isometric.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-top.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-bottom.png"
 test -s "$ROOT_DIR/$OUTPUT_DIR/ads9308-study-bottom-isometric.png"
+test -s "$ROOT_DIR/$OUTPUT_DIR/rev-a-breakaway-panel-top.png"
+test -s "$ROOT_DIR/$OUTPUT_DIR/rev-a-breakaway-panel-bottom.png"
 printf 'KiCad controller, sensor-strip, and ADS9308 study renders written to %s\n' "$ROOT_DIR/$OUTPUT_DIR"
