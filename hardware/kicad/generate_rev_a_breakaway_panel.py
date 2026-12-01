@@ -106,6 +106,18 @@ def net_code(board, name):
     return net.GetNetCode()
 
 
+def transfer_sensor_footprints(panel, sensor):
+    for name in sensor.GetNetsByName():
+        net_code(panel, name)
+    transferred = list(sensor.GetFootprints())
+    for fp in transferred:
+        for pad in fp.Pads():
+            pad.SetNetCode(net_code(panel, pad.GetNetname()))
+        sensor.Remove(fp)
+        panel.Add(fp)
+    return len(transferred)
+
+
 def transfer_controller_footprints(panel, controller):
     source_nets = controller.GetNetsByName()
     for footprint in list(controller.GetFootprints()):
@@ -239,11 +251,12 @@ def add_panel_outline_and_tabs(panel):
 def main():
     if not SENSOR.exists() or not CONTROLLER.exists():
         raise FileNotFoundError("Expected sensor-study and Rev A controller PCB inputs beside this script")
-    panel = pcbnew.LoadBoard(str(SENSOR))
+    sensor = pcbnew.LoadBoard(str(SENSOR))
     controller = pcbnew.LoadBoard(str(CONTROLLER))
-
-    remove_edge_cuts(panel)
-    remove_edge_cuts(controller)
+    # Start from a clean board so the study's original rectangular Edge.Cuts
+    # outline is not carried through; all board contours below are explicit.
+    panel = pcbnew.BOARD()
+    bridge_footprints = transfer_sensor_footprints(panel, sensor)
     placements = transfer_controller_footprints(panel, controller)
     add_panel_outline_and_tabs(panel)
 
@@ -257,6 +270,7 @@ def main():
         "panel_mm": [PANEL_W, PANEL_H],
         "bridge_mm": [PANEL_W, BRIDGE_H],
         "controller_mm": [CTRL_X1 - CTRL_X0, CTRL_Y1 - CTRL_Y0],
+        "bridge_footprints": bridge_footprints,
         "controller_footprints": len(placements),
         "mousebite_holes": MOUSEBITE_COUNT * (len([16.0, 47.775, 79.55]) + 2 * 2 + 3),
         "mousebite_diameter_mm": MOUSEBITE_DIA,
