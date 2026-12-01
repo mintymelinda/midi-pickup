@@ -14,7 +14,7 @@ The project is resetting around a single objective: finish the electrical circui
 
 Open pull requests and unmerged branches are proposals, not part of `main`; they must never be required to understand the current baseline or next step. Roadmap status must distinguish merged implementation from proposed work. Completed means the implementation and its required validation are on `main`. Changes that alter project direction, architecture, scope, status, known risks, validation instructions or next steps must update the relevant repository documentation in the same change.
 
-- [ ] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (in progress)
+- [x] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (pending approval)
 
 ## Current decisions
 
