@@ -1,13 +1,13 @@
 # Hardware Development Roadmap
 
 **Status:** Active engineering plan  
-**Scope:** Nine-sensor native Hall Rev A architecture (seven string sensors plus two outer ambient-reference sensors), three-source differential AIN7 diagnostics, Teensy acquisition firmware, signal processing, a separately gated Cycfi Nu Multi 7 compatibility investigation, mechanical assembly, and manufacturing outputs.
+**Scope:** Protected nine-sensor Rev A Hall baseline plus a candidate single-ADS9308V8I, two-sided sensor-board acquisition architecture; Teensy acquisition firmware, signal processing, a separately gated Cycfi Nu Multi 7 compatibility investigation, mechanical assembly, and manufacturing outputs.
 
 This roadmap describes work that can be completed in the development environment before physical parts or a test guitar are available. Calculations, CAD checks, circuit simulations, and synthetic-signal tests are useful engineering evidence, but they are not substitutes for bench measurements or a final instrument fit check. Each result must be labelled by its evidence class.
 
 ## Engineering principles
 
-- Keep the seven string channels independent from sensor to ADC; do not sum them before conversion. The current Rev A CAD passively averages the two outer Hall sensors, but the latest architecture review prefers retaining their signals independently if a dedicated ambient ADC is added. Do not treat the current averaging network as an immutable requirement.
+- Keep all nine Hall outputs independent from sensor to ADC; do not average the two outer sensors before conversion. Rev A CAD still has R100/R101 averaging the outer pair, but the latest candidate study removes those resistors and digitizes both outer references independently on the same 16-channel ADC as the seven string sensors.
 - Keep guitar-specific sensor spacing, board outline, magnet geometry, and mounting details adjustable until the target instrument is measured.
 - Prefer reproducible, headless tools in CI. Pin tool versions or container digests when practical, and record tool versions in reports.
 - Make early CI informative rather than pretending an unrouted PCB can pass fabrication-grade DRC.
@@ -21,40 +21,46 @@ The native Hall Rev A design is the protected baseline for the Nu Multi 7 invest
 
 The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product/nu-multi-7/). The design goal is direct integration into a compact, self-contained controller, not a Nexus-style external breakout. See [design note 014](../hardware/design-notes/014-nu-multi-7-compatibility.md) for documented facts, unknowns, and staged acceptance gates.
 
-## Current baseline
+## Current hardware state and target architecture
 
-- **Nine physical Hall sensors:** U_H1/U_H9 are the left/right outer ambient-reference sensors; U_H2–U_H8 are the seven string sensors (high E through low B). The seven string outputs remain independent on ADS131M08 AIN0–AIN6.
-- **Ambient sensing — current CAD:** R100/R101 are matched 10 kΩ, 0.1% resistors from the two outer Hall outputs to HALL_AMBIENT, with nominal 5 kΩ Thevenin source resistance on sensor-strip J1 pin 17. **Latest preferred direction, not yet implemented:** remove the passive average and route HALL_AMB_L and HALL_AMB_R independently to a dedicated second ADS131M08, subject to connector/header, clock/synchronization, SPI/DRDY, power, and placement review.
-- **AIN7 and witness:** the current CAD multiplexes calibration, TRRS witness, and averaged Hall ambient onto AIN7 through U4/U6. The latest preferred direction is to keep the existing ADS131M08 for seven strings plus the witness on AIN7 (with calibration retained as an optional diagnostic mode), and move the two outer Hall references to a second, identical ADS131M08. The witness is intended to contribute during normal playing by sensing secondary guitar sounds (for example pick attack and tapping), not merely to serve as an environmental-interference diagnostic. This is an architecture direction, not yet a schematic/PCB implementation. See design notes 005 and 016.
-- **Controller PCB:** current Rev A Teensy 4.0/ADS131M08 controller placement includes the channel-8/UI circuitry and the U4/U6 ambient selection additions. It is unrouted and not fabrication-ready. The latest PR #57 CAD report retains 240 unconnected items; these are expected to remain under review while routing is incomplete.
-- **Sensor-strip PCB:** the nine-sensor placement study includes nine DRV5055A2 footprints, nine local bypass capacitors, R100/R101, and the 2×10 connector. The nine sensor centres use 10.2 mm pitch (81.6 mm first-to-ninth span); the middle seven string sensors span 61.2 mm. It is unrouted and not fabrication-ready. PR #57 reports 57 unconnected items and a connector footprint-library mismatch requiring follow-up review, not a reason to regress the accepted placement.
-- **Ambient simulation:** the dedicated ngspice study now passes its numerical checks. It covers 24 averaging/source-impedance corners, eight ambient AC cases, nine headroom cases and 12 selector transitions. It reports a 1.393–2.336 kHz ambient-path −3 dB corner, 0.181–0.902 ms analog settling, and a differential-headroom warning at the DRV5055 output endpoints. Physical Hall output / magnetic-field measurements and AIN7 bench validation remain open; see [Design Note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md).
-- **Nu Multi 7:** a separate compatibility investigation only. No Nu-specific electrical connections are authorized until the actual interface is verified. The Hall topology and benchmark remain protected regression references.
-- KiCad ERC/DRC and netlist/parity checks are automated review evidence, not proof of fabrication readiness. DRC remains report-only while the boards are unrouted.
+### Protected Rev A CAD baseline (unchanged)
+
+- **Sensor geometry:** nine DRV5055A2 Hall sensors on the 95.55 × 20 mm sensor strip; U_H1/U_H9 are the outer references, U_H2–U_H8 are the seven strings. Centres remain at 10.2 mm pitch (81.6 mm outer span; 61.2 mm string span). This geometry and all accepted top-side placements are protected.
+- **Current Rev A acquisition:** one ADS131M08 remains on the controller. AIN0–AIN6 carry seven independent strings; R100/R101 average the two outer sensors onto HALL_AMBIENT; AIN7 is selected among ambient, TRRS witness, and calibration through U4/U6.
+- **Current Rev A PCBs:** controller and sensor-strip placement studies remain unrouted and not fabrication-ready. The Rev A sensor board still has its 2×10 analog connector and R100/R101. No accepted Rev A board file has been modified by the ADS9308 study.
+- **Rev A ambient simulation:** the dedicated ngspice study passes its numerical checks (24 averaging/source-impedance corners, eight ambient AC cases, nine headroom cases, and 12 selector transitions). These are model results; physical Hall/magnetic-field and AIN7 bench validation remain open. See [Design Note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md).
+
+### Candidate single-ADC acquisition architecture (PR #72 / Design Note 019)
+
+- **Physical partition:** one two-sided sensor/acquisition PCB. Hall sensors and local bypass capacitors remain on top; one ADS9308V8I, a local 1.8 V LDO, filtered 5 V rail, and reference/supply bypassing are placed on the underside. No second pickup-side board is proposed.
+- **Channel allocation:** ADS9308V8I current-sense IS1–IS7 for the seven string sensors; voltage-sense VS1/VS2 for independent left/right outer Hall references; voltage-sense VS3 for the controller-conditioned witness differential pair. Six of sixteen channels remain spare.
+- **Controller migration:** this is a replacement, not an added ADC. The final controller revision would remove the current ADS131M08 and its seven-string analog input conditioning, while retaining the TRRS jack, ESD, source selection, VCM, and calibration driver. The protected Rev A controller CAD is not changed in PR #72.
+- **Hall input networks:** nine 1 µF AC-coupling / 1 MΩ AGND-bias / 1 kΩ matched series-leg / 10 nF C0G differential filter networks are placed and net-mapped in the study board's top-side lower band. Copper routing and schematic parity are not yet done.
+- **Sampling and transport:** 16-channel simultaneous mode, OSR16, 512 kHz CONVST gives 32 kSPS. One-lane SDOUT uses the existing Teensy SPI0 MISO. Raw data is 384 bits per frame; the default diagnostic-status field adds overhead. Until TI confirms its exact width, budget 512 clocks conservatively: 65.54% occupancy at 25 MHz. At 16 MHz the conservative frame exceeds the 31.25 µs period. Pin 23 is the candidate FlexPWM CONVST output; DRDY is active high.
+- **Interconnect:** study connector J2 is a 2×8, 1.27 mm-pitch interface for SDOUT/SCLK/SDI/CS/CONVST/DRDY/RESET, the witness pair, +5V_USB, +3V3_A, and five AGND contacts. RJ45/8P8C is rejected for this direct link because eight contacts cannot satisfy the complete signal/power/return budget.
+- **Evidence and risks:** the study board is placement/net-mapping only, unrouted, not for fabrication, and not schematic-parity checked. The ADS9308V8I is currently PREVIEW / ADVANCE INFORMATION. TI lifecycle/orderability, final status-word format, 3D pickup-cavity clearance, magnetic coupling, routed SI, noise, and Teensy DMA timing remain open. See [Design Note 019](../hardware/design-notes/019-ads9308v8i-backside-placement.md) and the [placement-study KiCad board](../hardware/kicad/ads9308v8i-sensor-acquisition-study.kicad_pcb).
+
+- **Nu Multi 7:** a separate compatibility investigation only. No Nu-specific electrical connections are authorized until the actual interface is verified. Preserve the Hall sensor geometry and benchmark as regression references.
+- KiCad ERC/DRC and netlist/parity checks are automated review evidence, not proof of fabrication readiness. DRC remains report-only while boards are unrouted.
 
 ## Agreed next-stage sequence
 
 The active execution order is:
 
-1. **Architecture documentation reconciliation — complete**. The README and roadmap now reflect the nine-sensor topology, two-sensor ambient averaging, three-source AIN7 path, and actual controller/sensor-strip CAD status. No PCB or schematic changes were made.
-2. **FPGA versus MCU architecture feasibility — desk study complete; decision deferred**. Design Note 017 records falsifiable hypotheses, calculated dual-ADC bus load, candidate architectures, a complete-system cost model, measurable acceptance criteria, and the gated experiment plan. The current Teensy 4.0 remains the baseline. No FPGA, dual-ADC, PCB, firmware, or pin-map change is authorized. The dual-ADC Teensy experiment is deferred until an appropriate, orderable hardware fixture exists; do not treat desk calculations as bench validation.
-3. **Ambient/AIN7 analog simulation** — extend the ngspice test coverage for the two-sensor averaging network, nominal 5 kΩ Thevenin source resistance, AIN7 common-mode/differential headroom, mux switching in both directions, and settling. Keep modeled assumptions distinct from datasheet limits and physical measurements.
-4. **Physical ADC acquisition validation — next hardware gate**. Use the Teensy 4.0 and ADS131M08 hardware to measure MCLK, SPI, DRDY, CRC, DMA timing, frame continuity, fault recovery, and calibrated signals at all ADC inputs, including ambient AIN7 headroom and settling. Host tests and target compilation are not physical validation.
-5. **Seven-string pitch-to-MIDI pipeline** — reconcile the 64 ms shortest passing synthetic analysis window with the initial <15 ms note-on target; implement causal onset/early pitch, refinement trackers, independent bend output, note lifecycle, MPE and USB MIDI. Preserve the existing Hall synthetic corpus and 64 ms benchmark as regression references.
+1. **Single-ADC architecture/placement study — PR #72 in review.** Preserve Rev A; review the ADS9308V8I placement, channel mapping, nine Hall input networks, witness path, connector pinout, and conservative SPI status-overhead budget. Do not merge or treat the part as selected until checks and datasheet questions are resolved.
+2. **ADC feasibility and supplier confirmation.** Confirm ADS9308V8I lifecycle/orderability and exact diagnostic-status frame format with TI. Compare ADS9308V8I noise/range and filter behavior against the existing ADS131M08 and ADS9324 models at the actual 32 kSPS signal bandwidth. Confirm the ±200 mV current range has adequate Hall headroom.
+3. **Mechanical and layout feasibility.** Add accurate 3D models for the VQFN, LDO, and exact mating connector; verify pickup cavity, magnet/polepiece, screw, and wire clearances. Review magnetic-field perturbation from backside copper and active devices. Decide whether the final one-board implementation needs a four-layer stack and route with a continuous AGND reference plane.
+4. **Schematic and controller migration.** Complete the nine Hall input filters, ADC supplies/reference, diagnostic/status configuration, and witness differential path. Design the matching controller 2×8 connector. Only then remove the controller-side ADS131M08 and its seven-string analog conditioning in a separately reviewed controller revision; retain the TRRS front end, ESD, source selection, VCM, and calibration driver.
+5. **Firmware and timing.** Implement the ADS9308 register initialization, OSR16/16-channel mode, one-lane SDOUT, status parsing, rising-edge DRDY, 512 kHz hardware CONVST, reset/fault handling, and DMA capture. Verify 25 MHz or a higher safe SPI clock with the conservative frame budget; host tests and target compilation are not physical validation.
+6. **Physical acquisition validation.** Measure CONVST/DRDY/SCLK/SDOUT timing, complete frame length, sample alignment, noise, headroom, dropped/late/duplicate frames, and fault recovery under full DSP/USB/UI load. Run powered/unpowered magnetic-coupling and noise A/B tests. Only then decide whether to release the new board design.
+7. **Seven-string pitch-to-MIDI pipeline.** Continue the causal onset/early pitch, refinement trackers, independent bend output, note lifecycle, MPE and USB MIDI work. Preserve the deterministic seven-string corpus and 64 ms benchmark as regression references.
+8. **Nu Multi compatibility, separately.** Complete the actual Nu Multi interface investigation before any Nu-specific electrical connections. Preserve the Hall electrical profile and benchmark as regression references.
 
-   **Current investigation gate:** correct and instrument the temporal detector corpus before tuning production behavior. Keep distinct fixtures for same-string re-articulation, cross-string transitions, adjacent-channel leakage, chords, and noise-only negatives. Score note-on/note-off edges and event-level misses separately from frame-level activity. Use the resulting traces to justify hysteresis, per-string state, pitch-confidence gating, and early-note/refinement policies; do not treat the old 19.7% transition result as valid because its fixture used channel 0 for both notes.
+**Historical Rev A/dual-ADS131M08 workstreams below remain useful provenance and test evidence. They are not the target architecture for the next PCB revision.** Reconcile their hardware-dependent tasks against Design Note 019 before executing them.
 
-   **Parameter-study increment:** sweep RMS thresholds, onset confirmation, and release confirmation against quiet sustained notes and isolated pick-transient stress fixtures. Treat one-frame activity as provisional only unless pitch/continuity evidence rejects transient and neighboring-string triggers. Do not select production values from synthetic sweeps alone; require recorded pickup data and instrument-specific characterization.
+## Superseded architecture review — dual ADS131M08 proposal (2026-11-30)
 
-   **Early note-validator increment:** compare 8/16/24/32/64 ms harmonic and periodicity evidence, apply open-string-anchored channel pitch bounds, and compare early estimates with the existing 64 ms YIN reference. Score note-on and note-off precision, recall, and latency independently. Explicitly retain the in-range adjacent-string leakage ambiguity (D3 fret 5 and G3 open are frequency-compatible); pitch bounds alone are not a universal crosstalk solution. Proposed acceptance targets are recorded in `signal_processing/note_validator_study.md` and remain unvalidated.
-6. **Nu Multi compatibility, separately** — complete the actual Nu Multi interface investigation before any Nu-specific electrical connections. Preserve the Hall electrical profile and benchmark as regression references.
-
-This order supersedes older parallel/overlapping execution suggestions below. Historical PR notes remain useful as provenance but must not override this current sequence.
-
-
-## Latest architecture review — common ADC parts and continuous witness role (2026-11-30)
-
-This section records the decisions and preferred direction from the latest design review. It supersedes earlier cost-led suggestions to add a smaller, different ADC, but it does **not** claim that the schematic or PCB has already been changed.
+**Historical proposal, superseded 2026-12-01 by Design Note 019.** This section records the prior dual-ADS131M08 option for provenance only; it is no longer the preferred target architecture. The current candidate is one ADS9308V8I on the underside of the existing sensor PCB, with the controller-side ADS131M08 retired in a future controller revision.
 
 ### Component-commonality decision
 
@@ -84,7 +90,7 @@ Until those checks are complete, the committed Rev A CAD remains the nine-sensor
 
 ## Workstreams and sequence
 
-### 0. Rev A nine-sensor Hall and three-source AIN7 architecture — captured
+### 0. Historical Rev A nine-sensor Hall and three-source AIN7 architecture — captured
 
 **Purpose:** Preserve the completed Rev A topology as the native Hall baseline before advancing validation. This workstream records the design state; it does not authorize further PCB changes during the documentation-reconciliation stage.
 
