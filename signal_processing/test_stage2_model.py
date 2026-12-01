@@ -207,6 +207,75 @@ class SpatialObservationTests(unittest.TestCase):
 
 
 class ChannelVariationAndAnalogPathTests(unittest.TestCase):
+    def test_ads9324_input_load_uses_datasheet_resistance_and_capacitance(self):
+        path = Stage2AnalogPath()
+        self.assertEqual(path.adc_input_resistance_ohm, 1_000_000.0)
+        self.assertEqual(path.adc_input_capacitance_f, 10e-12)
+        self.assertEqual(path.effective_adc_input_resistance_ohm, 1_000_000.0)
+
+    def test_ads9324_resistance_minimum_typical_and_maximum_are_supported(self):
+        for resistance in (800_000.0, 1_000_000.0, 1_200_000.0):
+            path = Stage2AnalogPath(adc_input_resistance_ohm=resistance)
+            self.assertEqual(path.adc_input_resistance_ohm, resistance)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_resistance_ohm=799_999.0)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_resistance_ohm=1_200_001.0)
+
+    def test_ads9324_input_capacitance_is_included_in_the_final_rc_node(self):
+        loaded = Stage2AnalogPath()
+        without_capacitance = Stage2AnalogPath(adc_input_capacitance_f=0.0)
+        loaded_coefficients = loaded.continuous_coefficients()
+        unladen_coefficients = without_capacitance.continuous_coefficients()
+        self.assertAlmostEqual(
+            loaded_coefficients[2],
+            loaded.c1_f * (loaded.c2_f + loaded.adc_input_capacitance_f),
+        )
+        self.assertNotEqual(loaded_coefficients[1], unladen_coefficients[1])
+        self.assertNotEqual(loaded_coefficients[2], unladen_coefficients[2])
+
+    def test_ads9324_input_impedance_changes_loaded_analog_frequency_response(self):
+        frequencies = np.asarray([8_000.0, 20_000.0, 48_000.0])
+        low = Stage2AnalogPath(adc_input_resistance_ohm=800_000.0)
+        typical = Stage2AnalogPath(adc_input_resistance_ohm=1_000_000.0)
+        high = Stage2AnalogPath(adc_input_resistance_ohm=1_200_000.0)
+        self.assertFalse(np.allclose(
+            low.frequency_response(frequencies),
+            typical.frequency_response(frequencies),
+            rtol=1e-10,
+            atol=1e-12,
+        ))
+        self.assertFalse(np.allclose(
+            typical.frequency_response(frequencies),
+            high.frequency_response(frequencies),
+            rtol=1e-10,
+            atol=1e-12,
+        ))
+
+    def test_ads9324_input_impedance_temperature_drift_is_applied_from_25c(self):
+        low = Stage2AnalogPath(
+            adc_input_temperature_c=-40.0,
+            adc_input_resistance_drift_ppm_per_c=30.0,
+        )
+        reference = Stage2AnalogPath()
+        high = Stage2AnalogPath(
+            adc_input_temperature_c=125.0,
+            adc_input_resistance_drift_ppm_per_c=30.0,
+        )
+        self.assertAlmostEqual(low.effective_adc_input_resistance_ohm, 998_050.0)
+        self.assertAlmostEqual(reference.effective_adc_input_resistance_ohm, 1_000_000.0)
+        self.assertAlmostEqual(high.effective_adc_input_resistance_ohm, 1_003_000.0)
+
+    def test_invalid_ads9324_input_load_temperature_and_drift_are_rejected(self):
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_temperature_c=-41.0)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_temperature_c=126.0)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_resistance_drift_ppm_per_c=30.01)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(adc_input_capacitance_f=-1e-12)
+
     def test_channel_variation_seed_is_reproducible_and_within_declared_bounds(self):
         variant = drv5055_variant("A3")
         first = generate_channel_variations(variant, seed=123)
@@ -350,6 +419,16 @@ class Stage2StudyTests(unittest.TestCase):
         )
         self.assertEqual(len(report["field_envelope_sweep"]), 30)
         self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
+        adc_load = report["ads9324_input_load"]
+        self.assertEqual(
+            adc_load["input_resistance_ohm"],
+            {"minimum": 800_000.0, "typical": 1_000_000.0, "maximum": 1_200_000.0},
+        )
+        self.assertEqual(adc_load["input_capacitance_f_typical"], 10e-12)
+        self.assertEqual(adc_load["input_resistance_drift_ppm_per_c"]["typical"], 10.0)
+        self.assertEqual(adc_load["input_resistance_drift_ppm_per_c"]["maximum"], 30.0)
+        self.assertEqual(len(adc_load["resistance_corner_sweep"]), 3)
+        self.assertEqual(len(adc_load["temperature_drift_projection"]), 4)
         self.assertTrue(report["limitations"])
         self.assertEqual(report["sensor_power_budget"]["status"],
                          "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget")
