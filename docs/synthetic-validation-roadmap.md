@@ -8,6 +8,10 @@ This roadmap supersedes all earlier Rev A, split-board, integrated-master, picku
 
 The project is resetting around a single objective: finish the electrical circuit and signal model to a defensible, reproducible **synthetic validation gate** before spending effort on physical footprints or PCB layout. A synthetic pass demonstrates that the stated models and assumptions are internally consistent; it does not prove real sensor performance or replace later bench validation.
 
+## Project governance
+
+- [ ] Define and enforce a permanent `main`-branch handoff-readiness standard in the project documentation. (in progress)
+
 ## Current decisions
 
 1. The product remains a seven-string polyphonic USB-MIDI pickup with independent per-string expression. Direct audio synthesis is not the product target.
@@ -98,7 +102,7 @@ Deliverables:
 - [ ] Replace assumed bandwidth, phase and noise variation ranges with measured or sourced device-to-device/temperature limits.
 - [x] Add a first-order DRV5055A magnet-temperature compensation model with independent sensor/magnet temperatures, TI typical NdFeB/ferrite coefficients, and the ±1% × VCC quiescent-drift corner. (completed)
 - [ ] Establish the actual magnetic bias and string-displacement-to-field calibration from the selected magnet/string geometry or physical field measurements.
-- [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (pending approval)
+- [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (completed)
 - [ ] Replace first-order sensor/ADC filter approximations with validated vendor transfer data or measurements, and expand resistor, reference and interference noise models.
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
