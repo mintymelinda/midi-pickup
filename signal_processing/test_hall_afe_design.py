@@ -118,6 +118,19 @@ class NoiseAndTransportTests(unittest.TestCase):
         self.assertEqual(design.full_adc_data_rate_bps, 24_576_000)
         self.assertEqual(design.full_adc_data_rate_bps / 4, 6_144_000)
 
+    def test_ads9324_wire_frame_uses_sixteen_24bit_packets_on_four_lanes(self):
+        design = HallAFEArchitecture()
+        self.assertEqual(design.adc_serial_frame_bits_per_conversion, 384)
+        self.assertEqual(design.adc_serial_sclk_cycles_per_conversion, 96)
+        self.assertEqual(design.adc_serial_wire_data_rate_bps, 36_864_000)
+        self.assertEqual(design.four_lane_sclk_data_only_lower_bound_hz, 9_216_000)
+        self.assertAlmostEqual(design.adc_serial_transfer_time_at_max_sclk_s, 1.6e-6)
+        report = run_hall_afe_study(design)
+        transport = report["sampling_and_transport"]
+        self.assertEqual(transport["serial_packet_bits_per_channel"], 24)
+        self.assertEqual(transport["data_lanes"], ["D7", "D6", "D5", "D4"])
+        self.assertTrue(transport["conversion_payload_rates_exclude_24bit_serial_packet_padding"])
+
     def test_report_labels_the_design_as_a_candidate_not_a_release(self):
         report = run_hall_afe_study()
         self.assertEqual(report["evidence_class"], "datasheet_calculation_and_synthetic_transfer_model")
