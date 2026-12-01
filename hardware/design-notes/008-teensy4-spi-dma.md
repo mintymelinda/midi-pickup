@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design note 008 — Teensy 4.0 SPI0 DMA frame transport
 
 **Status:** Register-level SPI0/DMA transport and the ADS131M08 register/startup sequence are implemented and compile-tested in the pinned Teensy 4.0 PlatformIO target. Startup verifies MODE/CLOCK readback, synchronizes the filters, discards four settling frames, then attaches DRDY capture. The ADC is configured for 32 kSPS in firmware; no physical ADC frame, signal-integrity, or overrun test has been performed.
