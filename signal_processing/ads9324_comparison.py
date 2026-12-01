@@ -280,7 +280,7 @@ def run(output: Path) -> dict:
                            "24": "signed 24-bit word; OSR32 average retains five fractional SAR-code bits",
                        },
                        "filter": "Rev A HP/LP + first-order 25.5 kHz LPF + integer 32-code block average",
-                       "noise_assumption": "independent per-conversion noise plus a fully correlated per-block residual, calibrated to TI's typical 87.5 dB OSR1 and 96.7 dB OSR32 SNR points at ±5 V; this is a compact fitted model, not a claim about internal noise mechanisms or a guaranteed per-unit specification",
+                       "noise_assumption": "independent per-conversion noise plus a fully correlated per-block residual, calibrated to TI's typical 87.5 dB OSR1 and 96.7 dB OSR32 SNR points at ±5 V; this is a compact fitted model, not a claim about internal noise mechanisms and not guaranteed across devices",
                        "fractional_word_alignment_assumption": "24-bit result is scaled by 256/OSR relative to the 16-bit SAR code; for OSR32 this is sum(codes)*8. TI documents 16-/24-bit output and zero padding without oversampling, but this fractional alignment must be confirmed against EVM data or TI.",
                    },
                }}
