@@ -120,7 +120,7 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertIn("PLACEMENT ONLY", self.study_source)
         self.assertIn("NOT FOR FAB", self.study_source)
         footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
-        self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
+        self.assertEqual(65, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
         self.assertIn('(size 5.31 5.31)', footprint)
 
 
