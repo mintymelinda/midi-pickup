@@ -25,6 +25,9 @@ class ADS9324ModelTests(unittest.TestCase):
         report = calculate()
         noise = report["noise"]
         self.assertLess(noise["ads9324_osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
+        self.assertAlmostEqual(noise["ads9324_osr32_ideal_white_noise_average_vrms"], 17.62e-6, delta=0.1e-6)
+        ranges = noise["range_sensitivity"]
+        self.assertGreater(ranges[0]["osr32_ideal_white_noise_average_vrms"], ADS131M08_NOISE_VRMS)
         self.assertTrue(any("independent white noise" in item for item in report["limitations"]))
 
 
