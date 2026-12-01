@@ -27,8 +27,10 @@ class ADS9324ComparisonTests(unittest.TestCase):
             report = run(Path(directory))
             self.assertEqual(report["status"], "passed")
             self.assertEqual(len(report["fixtures"]), 50)
-            self.assertEqual(len(report["temporal"]), 30)
+            self.assertEqual(len(report["temporal"]), 40)
             self.assertIn("same_channel_rearticulation", {row["fixture"] for row in report["temporal"]})
+            self.assertIn("quiet_low_b_sustain", {row["fixture"] for row in report["temporal"]})
+            self.assertIn("isolated_pick_transient", {row["fixture"] for row in report["temporal"]})
             self.assertIn("low_b_to_e2_transition", {row["fixture"] for row in report["temporal"]})
             self.assertTrue(all("detected_onset_events" in channel
                                 for row in report["temporal"] for channel in row["channels"]))

@@ -134,3 +134,17 @@ gate timing.
 All values above are synthetic baselines from the corrected deterministic
 fixtures. They are not production acceptance claims and do not establish
 Teensy execution timing or real pickup behavior.
+
+
+## Additional detector stress fixtures
+
+The temporal corpus now also includes a quiet low-B sustain (25% modeled note
+amplitude with additive noise unchanged) and an isolated 1 ms, 3 kHz damped
+sinusoid on one channel with no note ground truth. The latter is a controlled
+pick/click transient stressor, not a measured pickup or pick waveform.
+
+These two cases are consumed by the separate
+[transient gate parameter study](transient_gate_study.md), which sweeps RMS
+thresholds and onset/release confirmation counts. The standard temporal
+benchmark continues to report the baseline detector only; the sweep does not
+change those defaults.

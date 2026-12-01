@@ -31,6 +31,8 @@ jobs:
         run: python signal_processing/pitch_benchmark.py
       - name: Run causal note-tracking benchmark
         run: python signal_processing/temporal_benchmark.py
+      - name: Sweep transient gate parameters
+        run: python signal_processing/transient_gate_study.py
       - name: Upload synthetic corpus and benchmark report
         uses: actions/upload-artifact@v4
         with:
@@ -40,5 +42,6 @@ jobs:
             artifacts/pitch-benchmark.json
             artifacts/temporal-corpus/
             artifacts/temporal-benchmark.json
+            artifacts/transient-gate-study.json
           if-no-files-found: error
           retention-days: 30
