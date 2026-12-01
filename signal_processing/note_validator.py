@@ -150,6 +150,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         active = False
         below = 0
         frames = []
+        activity_rows = []
         note_on_detections = []
         note_off_detections = []
         for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
@@ -214,6 +215,10 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                         "yin64_hz": yin_fft(samples[max(0, end - 2048):end, channel])
                             if end >= 2048 else None,
                     })
+            activity_rows.append({
+                "expected_active": _ground_truth_at(events, available) is not None,
+                "detected_active": active,
+            })
 
         event_rows = []
         ordered_events = sorted(events, key=lambda event: event["start_s"])
@@ -292,9 +297,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 "false_positives": false_positive_onsets,
                 "false_negatives": false_negative_onsets,
                 "precision": true_positive_onsets / (true_positive_onsets + false_positive_onsets)
-                    if true_positive_onsets + false_positive_onsets else 1.0,
+                    if true_positive_onsets + false_positive_onsets else None,
                 "recall": true_positive_onsets / (true_positive_onsets + false_negative_onsets)
-                    if true_positive_onsets + false_negative_onsets else 1.0,
+                    if true_positive_onsets + false_negative_onsets else None,
                 "median_latency_ms": float(np.median([
                     row["onset_delay_ms"] for row in event_rows if row["onset_delay_ms"] is not None
                 ])) if any(row["onset_delay_ms"] is not None for row in event_rows) else None,
@@ -307,9 +312,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                 "false_positives": false_positive_releases,
                 "false_negatives": false_negative_releases,
                 "precision": true_positive_releases / (true_positive_releases + false_positive_releases)
-                    if true_positive_releases + false_positive_releases else 1.0,
+                    if true_positive_releases + false_positive_releases else None,
                 "recall": true_positive_releases / (true_positive_releases + false_negative_releases)
-                    if true_positive_releases + false_negative_releases else 1.0,
+                    if true_positive_releases + false_negative_releases else None,
                 "median_latency_ms": float(np.median([
                     row["note_off_delay_ms"] for row in event_rows if row["note_off_delay_ms"] is not None
                 ])) if any(row["note_off_delay_ms"] is not None for row in event_rows) else None,
@@ -321,15 +326,52 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             "rejected_candidates": sum(
                 1 for row in frames if row["candidate"] is not None and not row["candidate"]["valid"]
             ),
+            "missed_active_frame_rate": (
+                sum(row["expected_active"] and not row["detected_active"] for row in activity_rows)
+                / sum(row["expected_active"] for row in activity_rows)
+                if any(row["expected_active"] for row in activity_rows) else None
+            ),
+            "false_active_frame_rate": (
+                sum(not row["expected_active"] and row["detected_active"] for row in activity_rows)
+                / sum(not row["expected_active"] for row in activity_rows)
+                if any(not row["expected_active"] for row in activity_rows) else None
+            ),
             "candidate_trace": frames,
         })
     return {"fixture_id": metadata["id"], "channels": channel_rows}
+
+
+def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
+    channels = [channel for fixture in rows for channel in fixture["channels"]]
+    tp = sum(channel[event_type]["true_positives"] for channel in channels)
+    fp = sum(channel[event_type]["false_positives"] for channel in channels)
+    fn = sum(channel[event_type]["false_negatives"] for channel in channels)
+    latency_key = "onset_delay_ms" if event_type == "note_on" else "note_off_delay_ms"
+    latencies = [
+        event[latency_key]
+        for channel in channels
+        for event in channel["events"]
+        if event[latency_key] is not None
+    ]
+    return {
+        "true_positives": tp,
+        "false_positives": fp,
+        "false_negatives": fn,
+        "precision": tp / (tp + fp) if tp + fp else None,
+        "recall": tp / (tp + fn) if tp + fn else None,
+        "median_latency_ms": float(np.median(latencies)) if latencies else None,
+        "p95_latency_ms": float(np.percentile(latencies, 95)) if latencies else None,
+    }
 
 
 def run_study(report_path: Path) -> dict:
     rows = [_evaluate_fixture(samples, metadata) for samples, metadata in _fixtures()]
     report = {
         "status": "completed",
+        "aggregate": {
+            "note_on": _aggregate_event_metrics(rows, "note_on"),
+            "note_off": _aggregate_event_metrics(rows, "note_off"),
+        },
         "evidence_class": "synthetic_note_validator_study",
         "sample_rate_hz": SAMPLE_RATE,
         "hop_samples": HOP_SIZE,
