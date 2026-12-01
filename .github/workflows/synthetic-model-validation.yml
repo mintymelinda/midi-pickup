@@ -8,6 +8,9 @@ on:
       - "hardware/schematics/**"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
+      - "docs/stage1-electrical-interface-contract.md"
+      - "docs/stage1-review-package-index.md"
+      - "docs/dsp-aligned-parts-audit.md"
       - "signal_processing/requirements.txt"
       - ".github/workflows/synthetic-model-validation.yml"
   push:
