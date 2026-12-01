@@ -14,7 +14,8 @@ from ads9308v8i_design_contract import (
     conservative_frame_bits, conservative_frame_bps,
     ADS131M08_NOISE_VRMS, ADS9324_MATCHED_MODEL_NOISE_VRMS,
     ADS9308_CURRENT_NOISE_VRMS_AT_200MV, ADS9308_VOLTAGE_NOISE_VRMS_AT_2V5,
-    ADS9324_OUTPUT_RATE_HZ,
+    ADS9324_OUTPUT_RATE_HZ, sample_data_available_delay_s,
+    sample_data_available_latency_from_group_center_s,
     voltage_channel_count, voltage_sense_noise_vrms,
 )
 
@@ -164,6 +165,8 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertAlmostEqual(1.024, spi_occupancy(16_000_000), places=6)
         self.assertAlmostEqual(0.65536, spi_occupancy(25_000_000), places=6)
         self.assertAlmostEqual(20.48e-6, spi_wire_time_s(25_000_000), places=12)
+        self.assertAlmostEqual(51.026875e-6, sample_data_available_delay_s(), places=12)
+        self.assertAlmostEqual(36.3784375e-6, sample_data_available_latency_from_group_center_s(), places=12)
         self.assertAlmostEqual(0.2048, spi_occupancy(80_000_000), places=6)
 
 
