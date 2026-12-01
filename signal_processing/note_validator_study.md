@@ -25,11 +25,14 @@ from later periodicity confirmation and pitch refinement:
 ## Candidate analysis
 
 The study evaluates trailing windows of 8, 16, 24, 32, and 64 ms at 32 kSPS
-and an 8 ms hop. The estimator first searches the full instrument
-fundamental range (40–1000 Hz), then applies each channel's open-string-to-
-24-semitone study range to the unconstrained estimate. This avoids making the
-range check tautological by searching only inside the receiving channel's
-allowed pitches. The 24-semitone span is not a confirmed playable fret range.
+and an 8 ms hop. Early windows use the receiving channel's pitch range as a prior because they
+cannot yet distinguish a low fundamental from its upper harmonics. Once at
+least 1.5 signal-bearing cycles at the instrument's lowest supported pitch are
+available, the estimator searches the full 40–1000 Hz fundamental range and
+applies the channel's open-string-to-24-semitone study range to that
+unconstrained estimate. A 20-cent boundary tolerance allows small tuning and
+frequency-grid differences. The 24-semitone span is not a confirmed playable
+fret range.
 
 Harmonic evidence is a normalized weighted sum at integer multiples of a
 candidate fundamental. Periodicity is normalized autocorrelation around the
