@@ -1213,6 +1213,8 @@ def run_stage2_study() -> dict:
                 "input_level_dbfs": ADS9324_SNR_TEST_LEVEL_DBFS,
                 "input_frequency_hz": ADS9324_SNR_TEST_FREQUENCY_HZ,
                 "datasheet_test_throughput_sps": ADS9324_MAX_THROUGHPUT_SPS,
+                "minimum_maximum_temperature_range_c": list(ADS9324_OPERATING_TEMPERATURE_RANGE_C),
+                "typical_temperature_c": 25.0,
             },
             "equivalent_input_noise_rms_v": {
                 "minimum_snr_case": ads9324_snr_equivalent_noise_rms_v(
