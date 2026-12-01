@@ -329,17 +329,20 @@ onset, temporal evolution, calibrated channel coupling, and evidence that
 the receiving channel is not producing its own note. A single static ratio
 and correlation gate is unsafe.
 
-### Persistence
+### Candidate persistence
 
-Candidate persistence remains a separate follow-up decision. The present
-validator can revisit a provisional candidate on subsequent 8 ms hops, but
-the current confirmed decision is still based on one candidate evaluation.
-Before adding a persistence rule to the detector, the next report should
-compare one-frame evidence with 2- and 3-hop accumulated evidence on the
-same per-channel traces, measuring onset latency, event recall, transient
-false positives, and chord independence together. This increment records
-calibration and discriminator evidence first; it intentionally avoids
-changing note-on decisions before the new tradeoffs are measured.
+The report now compares one-, two-, and three-consecutive-hop evidence
+requirements at several per-string-normalized harmonic thresholds. It groups
+candidate evidence by 8 ms availability time and requires consecutive
+observations, rather than counting multiple analysis windows from one hop as
+independent confirmation. Event recall and negative-channel false-candidate
+rates are reported side by side.
+
+This is still a diagnostic sweep, not an adopted detector policy. The
+candidate trace is only populated when the RMS/onset logic invokes the pitch
+estimator, so it measures persistence conditional on candidate evaluation.
+A future implementation must also measure end-to-end note-on latency and
+recall, including candidate triggers that never reach the estimator.
 
 All new sweeps remain synthetic. The current note-on acceptance verdict is
 still **not met** until recall, latency, and quiet low-B missed-frame targets
