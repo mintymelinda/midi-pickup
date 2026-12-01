@@ -22,7 +22,8 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Stage 1 review package index](docs/stage1-review-package-index.md) — one-ZIP review handoff and open-decision checklist.
 - [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055 channels (A2 baseline, A3 comparison), ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
 - [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
-- [Stage 2 plant and Hall observation model](signal_processing/stage2_model.py) — pluck/decay/mute/sympathetic string events, nine-channel spatial response proxy, DRV5055A2/A3/A4 variants, channel variation and the Stage 1 AFE/ADC capture path, including ADS9324 input-load and SNR minimum/typical scenarios.
+- [Stage 2 plant and Hall observation model](signal_processing/stage2_model.py) — pluck/decay/mute/sympathetic string events, nine-channel spatial response proxy, DRV5055A2/A3/A4 variants, channel variation and the Stage 1 AFE/ADC capture path, including ADS9324 input-load, digitized low-bandwidth response and SNR minimum/typical scenarios.
+- [ADS9324 low-bandwidth response digitization record](docs/ads9324-low-bandwidth-response.md) — TI Figures 6-32/6-33 source points, channel-envelope estimate, uncertainty, separate 6.2 µs bulk delay and offline-filter limitations.
 - [Stage 2 model study](signal_processing/stage2_model_study.py) and [review package index](docs/stage2-review-package-index.md) — reproducible variant/field/spatial sweeps and one downloadable review ZIP.
 - [Magnet and Hall temperature response](signal_processing/magnetic_temperature.py) — TI-bounded DRV5055A sensitivity compensation, separate magnet-temperature coefficients and quiescent-drift corners.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
