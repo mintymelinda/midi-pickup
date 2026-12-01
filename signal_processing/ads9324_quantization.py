@@ -80,55 +80,75 @@ def decode_twos_complement(codes: np.ndarray, full_scale_v: float,
 def block_average_noise_budget(full_scale_v: float = ADS9324_RANGE_V,
                                osr: int = ADS9324_BLOCK_OSR,
                                snr_db: float = ADS9324_BLOCK_SNR_DB,
-                               no_average_snr_db: float = 87.5) -> dict:
-    """Fit white and block-correlated noise to TI's two typical SNR points.
+                               no_average_snr_db: float = 87.5,
+                               table_output_bits: int = 24) -> dict:
+    """Fit noise to TI's OSR1/OSR32 SNR points under one output-width assumption.
 
-    TI publishes 87.5 dB at OSR=1 and 96.7 dB at OSR=32 in the ±5 V range.
-    A pure-white model would improve by 15.05 dB at OSR32, unlike the 9.2 dB
-    improvement in the datasheet table. This model therefore decomposes the
-    measured total into independent per-conversion noise (including SAR
-    quantization) and a fully correlated per-block residual. The decomposition
-    is not a claim about TI's internal noise mechanisms; it is a compact model
-    that reproduces both typical SNR points.
+    Table 7-8 reports 87.5 dB at OSR=1 and 96.7 dB at OSR=32 in the ±5 V
+    range, but does not state DOUT_LENGTH. With no averaging, both output
+    widths carry the 16-bit SAR result and have the same quantization step.
+    At OSR32, 16-bit output discards fractional-average bits, while 24-bit
+    output is modeled as retaining five of them. The caller selects which
+    output width the datasheet SNR table is assumed to represent.
+
+    Independent per-conversion Gaussian noise plus a fully correlated
+    per-block residual are fitted to those two points. The decomposition is
+    a compact model, not a claim about TI's internal noise mechanisms.
     """
     if full_scale_v <= 0 or osr <= 1:
         raise ValueError("full_scale_v must be positive and osr must exceed one")
+    if table_output_bits not in (16, 24):
+        raise ValueError("table_output_bits must be 16 or 24")
+
     full_scale_sine_rms = full_scale_v / math.sqrt(2.0)
     target_output_noise = full_scale_sine_rms / (10.0 ** (snr_db / 20.0))
     no_average_noise = full_scale_sine_rms / (10.0 ** (no_average_snr_db / 20.0))
     sar_lsb = full_scale_v / float(1 << (ADS9324_SAR_BITS - 1))
     single_conversion_quantization = sar_lsb / math.sqrt(12.0)
+    quantization_24bit = single_conversion_quantization / math.sqrt(osr)
+    table_quantization = (
+        single_conversion_quantization if table_output_bits == 16
+        else quantization_24bit
+    )
 
-    independent_total_squared = (
-        no_average_noise ** 2 - target_output_noise ** 2
+    independent_analog_squared = (
+        no_average_noise ** 2 - single_conversion_quantization ** 2
+        - target_output_noise ** 2 + table_quantization ** 2
     ) / (1.0 - 1.0 / osr)
-    correlated_squared = target_output_noise ** 2 - independent_total_squared / osr
-    analog_white_squared = independent_total_squared - single_conversion_quantization ** 2
-    if min(correlated_squared, analog_white_squared) < 0:
+    correlated_squared = (
+        target_output_noise ** 2 - table_quantization ** 2
+        - independent_analog_squared / osr
+    )
+    if min(correlated_squared, independent_analog_squared) < 0:
         raise ValueError("datasheet SNR points cannot be represented by this noise decomposition")
 
-    analog_white = math.sqrt(analog_white_squared)
+    analog_white = math.sqrt(independent_analog_squared)
     correlated = math.sqrt(correlated_squared)
-    quantization_after_average = single_conversion_quantization / math.sqrt(osr)
-    modeled_average_noise = math.sqrt(
-        (analog_white_squared + single_conversion_quantization ** 2) / osr
-        + correlated_squared
-    )
     modeled_no_average_noise = math.sqrt(
-        analog_white_squared + single_conversion_quantization ** 2 + correlated_squared
+        analog_white ** 2 + correlated ** 2 + single_conversion_quantization ** 2
     )
-    modeled_16bit_output_noise = math.sqrt(
-        modeled_average_noise ** 2 + single_conversion_quantization ** 2
-    )
+    output_quantization = {
+        "16": single_conversion_quantization,
+        "24": quantization_24bit,
+    }
+    modeled_output_noise = {
+        bits: math.sqrt(
+            analog_white ** 2 / osr + correlated ** 2 + quantization ** 2
+        )
+        for bits, quantization in output_quantization.items()
+    }
     return {
+        "table_output_bits_assumption": table_output_bits,
         "target_output_noise_vrms": target_output_noise,
         "target_no_average_noise_vrms": no_average_noise,
         "sar_lsb_v": sar_lsb,
-        "quantization_noise_after_average_vrms": quantization_after_average,
+        "quantization_noise_after_average_vrms": quantization_24bit,
         "quantization_noise_16bit_output_vrms": single_conversion_quantization,
-        "modeled_16bit_output_noise_vrms": modeled_16bit_output_noise,
         "independent_analog_noise_per_conversion_vrms": analog_white,
         "correlated_noise_per_block_vrms": correlated,
         "modeled_no_average_noise_vrms": modeled_no_average_noise,
-        "modeled_total_after_average_vrms": modeled_average_noise,
+        "modeled_output_noise_by_bits_vrms": modeled_output_noise,
+        "modeled_16bit_output_noise_vrms": modeled_output_noise["16"],
+        "modeled_24bit_output_noise_vrms": modeled_output_noise["24"],
+        "modeled_total_after_average_vrms": modeled_output_noise[str(table_output_bits)],
     }
