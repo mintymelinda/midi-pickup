@@ -1,3 +1,7 @@
+> **OBSOLETE — HISTORICAL REFERENCE ONLY (2026-12-01).** This design note is retired and is not an active circuit, hardware, component-selection, firmware, PCB, or mechanical specification. Preserve it for provenance; any reused values or conclusions must be re-derived under [the current synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) and [logical circuit contract](../schematics/synthetic-circuit-contract.md). Physical design is deferred.
+
+---
+
 # Design note 007 — Teensy 4.0 ADC MCLK1 generation
 
 **Decision:** Generate the ADS131M08's nominal 8.192 MHz CLKIN from the Teensy 4.0 i.MX RT1062 SAI1 MCLK1 output on pin 23.
