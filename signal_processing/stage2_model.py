@@ -515,6 +515,13 @@ ADS9324_INPUT_RESISTANCE_DRIFT_TYP_PPM_PER_C = 10.0
 ADS9324_INPUT_RESISTANCE_DRIFT_MAX_PPM_PER_C = 30.0
 ADS9324_INPUT_REFERENCE_TEMPERATURE_C = 25.0
 ADS9324_OPERATING_TEMPERATURE_RANGE_C = (-40.0, 125.0)
+# TI ADS9324 SBASB22, Section 5.5, AC performance — single-ended inputs.
+ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB = 85.5
+ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB = 87.0
+ADS9324_SNR_TEST_LEVEL_DBFS = -0.1
+ADS9324_SNR_TEST_FREQUENCY_HZ = 1_000.0
+ADS9324_MAX_THROUGHPUT_SPS = 1_000_000
+ADS9324_SNR_FULL_SCALE_PEAK_V = 5.0
 
 
 @dataclass(frozen=True)
@@ -756,6 +763,23 @@ def _static_bias_array(static_bias_mt: np.ndarray | Sequence[float] | float) -> 
     return bias.copy()
 
 
+def ads9324_snr_equivalent_noise_rms_v(snr_db: float) -> float:
+    """Map the ADS9324 SNR test point to scalar Gaussian-equivalent input noise.
+
+    The TI single-ended SNR specification is measured with a -0.1 dBFS,
+    1 kHz sine in low-bandwidth mode. This conversion uses the 5 V peak
+    full-scale sine for the ±5 V range; it does not create a noise spectrum,
+    SINAD/distortion model, or 96 kSPS device characterization.
+    """
+    if not math.isfinite(snr_db) or snr_db <= 0:
+        raise ValueError("ADC SNR must be finite and positive")
+    full_scale_sine_rms_v = ADS9324_SNR_FULL_SCALE_PEAK_V / math.sqrt(2.0)
+    test_signal_rms_v = full_scale_sine_rms_v * (
+        10.0 ** (ADS9324_SNR_TEST_LEVEL_DBFS / 20.0)
+    )
+    return test_signal_rms_v / (10.0 ** (snr_db / 20.0))
+
+
 def simulate_stage2_capture(
     scenarios: Sequence[StringScenario],
     sample_rate_hz: int = 96_000,
@@ -771,7 +795,7 @@ def simulate_stage2_capture(
     thermal_scenario: MagnetThermalScenario | None = None,
     analog_path: Stage2AnalogPath | None = None,
     sensor_supply_v: float = 5.0,
-    adc_snr_db_typical: float = 87.0,
+    adc_snr_db: float = ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
     include_sensor_noise: bool = True,
     include_adc_noise: bool = True,
 ) -> Stage2CaptureResult:
@@ -789,7 +813,7 @@ def simulate_stage2_capture(
         raise ValueError("sample rate and sample count must be positive")
     if not 4.5 <= sensor_supply_v <= 5.5:
         raise ValueError("DRV5055 5 V operating range is 4.5 V to 5.5 V")
-    if not math.isfinite(adc_snr_db_typical) or adc_snr_db_typical <= 0:
+    if not math.isfinite(adc_snr_db) or adc_snr_db <= 0:
         raise ValueError("ADC SNR must be finite and positive")
 
     variant = (
@@ -898,13 +922,10 @@ def simulate_stage2_capture(
             initial_value=float(passive[0]),
         )
 
-    # TI ADS9324 typical 87 dB SNR in single-ended, low-bandwidth, ±5 V mode.
-    # The input-referred Gaussian term is a compact SNR-equivalent model, not a
-    # characterized noise spectrum or guaranteed per-device figure.
-    full_scale_sine_rms_v = 5.0 / math.sqrt(2.0)
-    adc_noise_rms_v = full_scale_sine_rms_v / (
-        10.0 ** (adc_snr_db_typical / 20.0)
-    )
+    # TI ADS9324 single-ended, low-bandwidth, ±5 V SNR test condition:
+    # -0.1 dBFS at 1 kHz. The caller can select the 85.5 dB minimum or 87 dB
+    # typical reference case. This remains scalar Gaussian-equivalent noise.
+    adc_noise_rms_v = ads9324_snr_equivalent_noise_rms_v(adc_snr_db)
     if include_adc_noise:
         afe += rng.normal(0.0, adc_noise_rms_v, afe.shape)
 
@@ -1179,6 +1200,35 @@ def run_stage2_study() -> dict:
                 "The ADS9324's internal 25.5 kHz low-bandwidth filter remains a first-order typical approximation.",
             ],
         },
+        "ads9324_snr": {
+            "datasheet_reference": "TI ADS9324 SBASB22 Rev Dec 2025, Section 5.5, AC performance — single-ended",
+            "snr_db": {
+                "minimum": ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB,
+                "typical": ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
+            },
+            "test_conditions": {
+                "input_mode": "single-ended",
+                "filter_mode": "low-bandwidth",
+                "input_range_v_peak": ADS9324_SNR_FULL_SCALE_PEAK_V,
+                "input_level_dbfs": ADS9324_SNR_TEST_LEVEL_DBFS,
+                "input_frequency_hz": ADS9324_SNR_TEST_FREQUENCY_HZ,
+                "datasheet_test_throughput_sps": ADS9324_MAX_THROUGHPUT_SPS,
+            },
+            "equivalent_input_noise_rms_v": {
+                "minimum_snr_case": ads9324_snr_equivalent_noise_rms_v(
+                    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB
+                ),
+                "typical_snr_case": ads9324_snr_equivalent_noise_rms_v(
+                    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+                ),
+            },
+            "model_capture_sample_rate_hz": 96_000,
+            "model_notes": [
+                "The -0.1 dBFS input level is included when converting SNR to equivalent RMS input noise.",
+                "The datasheet AC table uses maximum throughput unless otherwise noted; the 96 kSPS capture reuses these test-condition values as reference scenarios and does not claim 96 kSPS characterization.",
+                "The minimum and typical SNR values are mapped to scalar Gaussian-equivalent input noise. No spectral shape, distortion, crosstalk, or per-channel noise distribution is inferred.",
+            ],
+        },
         "sensor_power_budget": nine_sensor_current_budget,
         "assumption_register": {
             "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
@@ -1189,7 +1239,7 @@ def run_stage2_study() -> dict:
             "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
-            "adc_noise": "87 dB typical ADS9324 single-ended, low-bandwidth, ±5 V SNR mapped to equivalent Gaussian input noise; no device-specific spectrum is claimed.",
+            "adc_noise": "ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical references (85.5/87 dB at -0.1 dBFS, 1 kHz) mapped to scalar Gaussian-equivalent input noise; the table's maximum-throughput condition is not a 96 kSPS characterization and no device-specific spectrum is claimed.",
             "afe": "The Stage 1 passive RC ladder includes TI's 0.8–1.2 MΩ ADS9324 input-resistance bounds and 10 pF typical input capacitance; the ADS9324 10–30 ppm/°C input-impedance drift is projected separately. Sensor and ADC internal filters remain first-order approximations.",
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
@@ -1202,7 +1252,7 @@ def run_stage2_study() -> dict:
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
             "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
             "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
-            "The ADS9324 is represented by its 16-bit ±5 V quantizer and 87 dB typical SNR equivalent noise, not a SAR macromodel, conversion sequencer or 24-bit serial-interface timing simulation.",
+            "The ADS9324 is represented by its 16-bit ±5 V quantizer and scalar Gaussian-equivalent SNR scenarios (85.5 dB minimum / 87 dB typical at the datasheet's single-ended, low-bandwidth, ±5 V, -0.1 dBFS, 1 kHz test point). The datasheet table defaults to maximum throughput; reusing those values at 96 kSPS is a reference scenario, not a 96 kSPS characterization. No noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled.",
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],
     }
