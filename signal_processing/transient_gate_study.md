@@ -61,6 +61,47 @@ even though the nominal open-low-B fixture passes. The full sweep artifact is
 needed to determine which lower thresholds recover the quiet signal and what
 they cost on noise and transient negatives.
 
+## Parameter-sweep findings
+
+The completed 32-configuration CI sweep gives a clear trade-off:
+
+| Configuration (threshold / onset / release) | Quiet B1 missed frames | Quiet B1 onset | Quiet B1 release | Pick-transient false onset |
+|---|---:|---:|---:|---:|
+| Baseline 0.035 / 2 / 3 | 16.79% | 188.05 ms | 32.05 ms | 0 |
+| 0.025 / 2 / 1 | 1.46% | 20.05 ms | 16.05 ms | 0 |
+| 0.025 / 1 / 1 | 0.73% | 12.05 ms | 16.05 ms | 1 |
+| 0.050 / 2 / 1 | 100% | no onset | no release | 0 |
+
+For a full-amplitude single low-B event, 0.025 / 2 / 1 gives a 12.05 ms
+onset and 44.05 ms release. The quiet-note onset is slower (20.05 ms) because
+the weaker signal crosses the threshold later. The 0.050 threshold shortens
+the full-amplitude note's release to 28.05 ms, but completely rejects the
+quiet-note fixture.
+
+The important result is that **no tested plain-RMS configuration provides
+both a sub-15 ms quiet-note onset and zero isolated-transient false note-ons**.
+One-frame confirmation reaches 12.05 ms for quiet B1 but also opens on the
+1 ms pick transient. Two-frame confirmation rejects that transient, but the
+quiet-note onset is 20.05 ms. Lowering the threshold to 0.025 largely recovers
+quiet sustain; raising it to 0.050 makes quiet sustain disappear.
+
+The parameter sweep therefore supports a staged detector rather than a
+single tuned RMS gate:
+
+1. A one-frame onset may set an internal *candidate* state quickly.
+2. A note-on should wait for a second, independent discriminator such as
+   short-window periodicity, channel-specific pitch plausibility, or temporal
+   continuity. A transient-only candidate must be rejected without emitting
+   MIDI.
+3. Use a lower sustain threshold / separate release policy to retain quiet
+   fundamentals; do not use a high global threshold just to accelerate note-off.
+4. Keep pitch refinement asynchronous to the provisional onset so a longer
+   pitch window does not block activity detection.
+
+These are next-stage design hypotheses, not yet implemented production logic.
+The tests do not yet establish a real pick-transient distribution or a
+calibrated quiet-note amplitude range.
+
 ## Decision rules for interpreting results
 
 - A one-frame onset may be useful as an internal provisional activity signal,
