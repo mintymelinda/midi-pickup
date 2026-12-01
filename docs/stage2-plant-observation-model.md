@@ -1,0 +1,176 @@
+# Stage 2 — Synthetic Plant and Hall Observation Model
+
+**Status:** Stage 2 model baseline implemented; the physical observability exit criteria remain open.  
+**Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [machine-readable Stage 1 interface](../hardware/schematics/stage1-electrical-interface.json).  
+**Model implementation:** [`stage2_model.py`](../signal_processing/stage2_model.py).  
+**Reproducible study:** [`stage2_model_study.py`](../signal_processing/stage2_model_study.py).  
+**Scope:** Deterministic seven-string excitation, spatial Hall observation, sensor/channel variation, and candidate Stage 1 AFE/ADC sampling models.  
+**Excluded:** magnetostatic FEA, physical string/magnet measurements, component/vendor macromodels, PCB/CAD, firmware and bench validation.
+
+## 1. What this stage adds
+
+The previous plant model already generated seven ideal harmonic oscillators and mixed them into nine observations with a fixed nearest-neighbour leakage factor. Stage 2 replaces that single coupling matrix as the only spatial model with a configurable observation map, and adds string excitation and device/channel behaviour that can be varied independently.
+
+Implemented capabilities:
+
+- Seven independent string scenarios with pluck events, pluck-position-dependent modal amplitudes, attack, modal decay, mute and re-articulation.
+- Optional damped sympathetic resonances driven by one or more other strings.
+- Nine sensor positions using the 10.2 mm concept pitch, with a tunable spatial response matrix.
+- A Gaussian spatial-response proxy for controlled sensitivity studies, plus a direct 9×7 matrix input for future measured or FEA-derived maps.
+- DRV5055A2, A3 and A4 5 V parameter sets using TI Rev C values.
+- Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation.
+- Static magnetic bias and time-varying common or sensor-specific ambient field.
+- Sensor field-linearity and output-rail clipping diagnostics.
+- The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 low-bandwidth first-order approximation and 16-bit ±5 V quantizer.
+- Independent sensor-noise and ADC-noise controls with deterministic seeds.
+- A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
+
+The Stage 2 capture returns intermediate arrays, not just ADC codes: string motion, spatial matrix, magnetic field at each sensor, Hall output, filtered sensor output, AFE output, ten assigned ADC values, quantized codes and all clipping/range masks.
+
+## 2. String excitation model
+
+A pluck event is parameterized by:
+
+| Parameter | Meaning | Evidence class |
+|---|---|---|
+| Onset time | When the pluck begins in the capture | Scenario input |
+| Amplitude (mT) | Magnetic-field modulation used as the string-motion truth input | Uncalibrated scenario assumption |
+| Pluck position | Fraction of string length measured from one end | Scenario input |
+| Attack time | Exponential onset envelope time constant | Scenario assumption |
+| Decay time | Fundamental/modal decay time constant | Scenario assumption |
+| High-harmonic damping | Additional decay applied with harmonic order | Scenario assumption |
+
+For a point-plucked ideal flexible string, the displacement-mode coefficient is proportional to:
+
+[
+a_n(x) propto rac{sin(npi x/L)}{n^2}
+]
+
+The model normalizes this shape to the fundamental coefficient. This naturally creates harmonic nodes at pluck positions where particular modes have zero amplitude. The string phase is continuous across the capture; bends and vibrato are integrated into phase rather than applied as a separate phase offset.
+
+Attack uses (1-e^{-t/	au_a}), decay uses an exponential envelope, and higher modes receive additional damping. Multiple pluck events can be summed on one string to model re-articulation. A mute event adds a separate fast exponential damping envelope.
+
+The sympathetic-response option is a damped second-order resonator driven by one or more source-string signals. It is an explicit experiment for cross-string sympathetic energy, not a coupled mechanical string/soundboard solution.
+
+**Known omissions:** string stiffness and inharmonicity, bridge/nut losses, dispersion, body/soundboard coupling, pick compliance, string tension variation, fret contact, and measured attack/decay distributions.
+
+## 3. Nine-sensor spatial observation model
+
+The default conceptual positions are:
+
+- Nine Hall observations at (x = 0, 10.2, ldots, 81.6) mm.
+- Seven string centres aligned with observation positions 1–7 (the seven inner positions).
+- The two outside observations remain separate reference channels.
+- Each sensor's sensitivity axis is represented by an independent cosine factor.
+
+The default response proxy is:
+
+[
+M_{ij} =
+rac{
+expleft(-rac{(x_i-s_j)^2}{2sigma^2}ight)
+}{
+max_i expleft(-rac{(x_i-s_j)^2}{2sigma^2}ight)
+}
+]
+
+where (x_i) is a sensor position, (s_j) is a string position, and (sigma) is an explicit lateral-response-width assumption. The default sweep point is (sigma=0.45) times the 10.2 mm pitch. The study reports 0.25, 0.35, 0.45, 0.55 and 0.75 pitch fractions so the effect of stronger/weaker overlap is visible.
+
+This is a controllable spatial-crosstalk proxy, **not** a magnetic-field map. It does not solve the field from a magnetized string, permanent magnet, sensor die orientation, steel permeability or air gap. Outer reference sensors can receive some string-related field in the proxy; they must not be treated as perfectly isolated ambient-only channels.
+
+The API accepts a custom finite 9×7 matrix. That is the intended replacement point for measured calibration data or a field-solver export. A future map should retain sign, orientation, channel normalization, bias field and variation with string displacement—not only one scalar nearest-neighbour coupling coefficient.
+
+TI's [Linear Hall-Effect Sensor Array Design (SLYA051B)](https://www.ti.com/lit/an/slya051b/slya051b.pdf) demonstrates why array response depends on magnet dimensions, overlap, alignment and spacing. Its illustrative magnet/array geometry is not the MIDI pickup geometry and is not transferred into this model.
+
+## 4. DRV5055A2/A3/A4 variant data
+
+The active model uses TI DRV5055 Rev C, SBAS640C, revised June 2026. Values below are for 5 V and 25 °C unless noted.
+
+| Variant | Typical sensitivity | Sensitivity min–max | Minimum linear field range | Typical output noise |
+|---|---:|---:|---:|---:|
+| A2 | 50 mV/mT | 47.5–52.5 mV/mT | ±42 mT | 6 mVpp |
+| A3 | 25 mV/mT | 23.8–26.2 mV/mT | ±85 mT | 3 mVpp |
+| A4 | 12.5 mV/mT | 11.9–13.2 mV/mT | ±169 mT | 1.5 mVpp |
+
+Common modeled datasheet values:
+
+- Ratiometric output with approximately (V_{CC}/2) quiescent level.
+- 2.43–2.57 V quiescent output at 5 V and 25 °C.
+- 20 kHz typical sensing bandwidth.
+- 10 µs typical propagation-delay metric.
+- 130 nT/√Hz typical input-referred RMS noise density at 5 V.
+- 0.12 mTpp typical input-referred integrated noise using TI's (B_{ND}	imes6.6	imessqrt{20	ext{ kHz}}) expression.
+- Linear output range of 0.2 V to (V_{CC}-0.2) V.
+- Recommended 5 V supply operating range 4.5–5.5 V.
+- ±1 mA output continuous-current range.
+- A versions compensate magnet temperature drift; the Z versions do not.
+
+The A2/A3/A4 sensitivity and field ranges are datasheet values, not choices made by the model. A2 retains more voltage sensitivity; A3 provides substantially more field range for the current unverified ±36 mT envelope; A4 is a high-field fallback with lower voltage sensitivity. **No suffix is selected by Stage 2.**
+
+At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
+
+### Noise and conversion scale
+
+The ADS9324 candidate's 16-bit ±5 V input has an ideal 152.6 µV code width. The corresponding field-per-code at nominal sensitivity is about:
+
+- A2: 3.05 µT/code.
+- A3: 6.10 µT/code.
+- A4: 12.21 µT/code.
+
+TI's 130 nT/√Hz Hall noise density implies about 18.4 µT RMS when integrated over the datasheet's 20 kHz equivalent noise bandwidth, independent of suffix when referred to magnetic field. Lower-sensitivity variants have proportionally lower output-voltage noise but larger field-per-ADC-code. The ADS9324 87 dB typical SNR in the single-ended, low-bandwidth, ±5 V condition maps to about 158 µV RMS at the converter input when treated as a full-scale-sine SNR-equivalent noise term. These are model calculations, not a total measured noise floor; the passive filter and actual device noise spectrum still matter.
+
+The sensor noise generator uses a one-pole spectrum normalized to TI's integrated-noise expression. It does not claim to reproduce the physical DRV5055 noise spectral shape. ADS9324 noise is represented as equivalent Gaussian input noise using the Stage 1 SNR condition, not a converter macromodel.
+
+## 5. Per-channel variation model
+
+Each of nine channels can vary independently:
+
+| Quantity | Stress range | Provenance |
+|---|---:|---|
+| Quiescent fraction | 2.43–2.57 V at 5 V (0.486–0.514) | TI min/max at 25 °C |
+| Sensitivity | Variant-specific datasheet min/max | TI min/max at 5 V, 25 °C |
+| Bandwidth scale | 0.90–1.10 of 20 kHz typical | Assumed stress range |
+| Extra channel delay | 0–2 µs | Assumed stress range |
+| Noise-density scale | 0.80–1.20 | Assumed stress range |
+
+The generated variation set is deterministic for a given seed. Uniform sampling inside a min/max interval is a **corner-stress generator**, not a statistical manufacturing distribution, yield forecast or claim that the parameters are uniformly distributed.
+
+The datasheet also specifies quiescent voltage drift over temperature and magnet temperature compensation behaviour. Stage 2 records those values but does not yet implement a complete coupled magnet-temperature/sensor-temperature model. That needs a defined magnet material, thermal range and temperature coefficient before it can be meaningful.
+
+## 6. Stage 1 signal path in sampled time
+
+The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate path:
+
+1. Nine DC-coupled DRV5055 Hall outputs at the selected 5 V supply.
+2. Per-channel first-order sensor bandwidth approximation, with channel-specific bandwidth and additional delay variation.
+3. Two-node passive RC ladder: 680 Ω, 680 Ω, 3.3 nF and 3.3 nF. The 100 Ω Hall source resistance remains an unsupported assumption.
+4. ADS9324 low-bandwidth input pole approximated at 25.5 kHz.
+5. Equivalent 87 dB typical ADS9324 input-noise term, then 16-bit quantization over ±5 V.
+6. AIN10 sensor-supply monitor through the 10 kΩ / 10 kΩ divider loaded by the 1 MΩ ADC input.
+
+The passive ladder is converted to a discrete biquad using the bilinear transform. This gives an internally consistent sampled model for Stage 2 studies, but it is not the same as running a component-level SPICE simulation. The sensor and ADC internal filters remain first-order approximations.
+
+The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
+
+## 7. Important open electrical assumptions
+
+- The DRV5055A2/A3/A4 output resistance remains unknown. The Stage 1 nominal 100 Ω value is not a TI output-resistance specification. The generated study sweeps 0, 50, 100, 150, 200 and 300 Ω so the sensitivity of the RC path is explicit.
+- The 5 V operating-current table says 3 mA typical / 5 mA maximum per device, while the typical-current graph is approximately 6.1 mA near room temperature. For nine sensors those imply 27 mA table-typical, 45 mA table-maximum and 54.9 mA graph-typical. The regulator budget remains open pending TI clarification.
+- The current ±36 mT design envelope is not a measured magnetic field. Static magnet bias and dynamic string motion must be modeled separately once the magnetic circuit is known.
+- Per-channel sensitivity, offset, bandwidth, noise, orientation and phase mismatch are stress parameters. No production distribution is inferred.
+- Spatial response is not a physical field map. A measured or FEA-derived 9×7 map remains required before claiming isolation or ambient-reference performance.
+- String-motion amplitude in mT is not calibrated against displacement, pluck force or playing style.
+
+## 8. Reproduction and review
+
+Run the Stage 2 tests and generate the deterministic report:
+
+```sh
+python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
+python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
+python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
+```
+
+The CI job builds a single Stage 2 review ZIP. Its `README-FIRST.md` includes the review order, the assumptions register and the SHA-256 source manifest.
+
+**Stage 2 exit remains open** until an actual sensor/string magnetic-response map, sourced or measured Hall output impedance, defensible string field amplitudes and realistic channel/temperature variation limits replace the current proxies and assumptions.
