@@ -6,6 +6,7 @@ from pitch_benchmark import SAMPLE_RATE, STRINGS
 from temporal_benchmark import generate_sequence, sequence_specs
 from note_validator import (
     WINDOW_MS,
+    _score_error_cents,
     _evaluate_fixture,
     _make_ambiguous_crosstalk_fixture,
     channel_pitch_range,
@@ -20,6 +21,22 @@ class NoteValidatorTests(unittest.TestCase):
             self.assertAlmostEqual(low, string["open_hz"])
             self.assertGreater(high, low)
         self.assertLess(channel_pitch_range(0)[1], channel_pitch_range(1)[0] * 4)
+
+    def test_early_pitch_uses_signal_bearing_tail_not_pre_onset_padding(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
+        samples, _ = generate_sequence(spec)
+        # The 64 ms trailing frame ends 28 ms after onset and contains 36 ms
+        # of pre-onset silence. Its taper must not suppress the active tail.
+        start = int(0.144 * SAMPLE_RATE)
+        end = int(0.208 * SAMPLE_RATE)
+        result = estimate_harmonic_candidate(samples[start:end, 0], 0)
+        self.assertLessEqual(abs(_score_error_cents(result["estimate_hz"], STRINGS[0]["open_hz"])), 50.0)
+
+    def test_out_of_range_low_b_leakage_does_not_emit_e2_provisional_note_on(self):
+        spec = next(item for item in sequence_specs() if item["id"] == "low_b_to_e2_transition")
+        samples, metadata = generate_sequence(spec)
+        e2 = _evaluate_fixture(samples, metadata)["channels"][1]
+        self.assertEqual(e2["provisional_note_on"]["false_positives"], 0)
 
     def test_low_b_harmonic_only_candidate_is_early_and_pitch_plausible(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
