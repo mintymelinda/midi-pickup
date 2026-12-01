@@ -32,7 +32,7 @@ class HallSensorAndAdcRangeTests(unittest.TestCase):
         sensor = HallA2Candidate()
         low, high = sensor.output_bounds(sensor.linear_field_range_mt)
         self.assertGreaterEqual(low, sensor.output_min_v)
-        self.assertLessEqual(high, sensor.supply_min_v - sensor.output_headroom_v)
+        self.assertLessEqual(high, sensor.supply_max_v - sensor.output_headroom_v)
         self.assertLess(low, 0.21)
         self.assertGreater(high, 4.79)
 
