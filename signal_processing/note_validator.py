@@ -284,6 +284,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
         event_rows = []
         ordered_events = sorted(events, key=lambda event: event["start_s"])
         matched_onsets = set()
+        matched_provisionals = set()
         matched_releases = set()
         for index, event in enumerate(ordered_events):
             next_start = ordered_events[index + 1]["start_s"] if index + 1 < len(ordered_events) else float("inf")
@@ -297,6 +298,16 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             if onset_candidates:
                 detection_index, matched_onset = onset_candidates[0]
                 matched_onsets.add(detection_index)
+            provisional_candidates = [
+                (detection_index, detection)
+                for detection_index, detection in enumerate(provisional_note_on_detections)
+                if detection_index not in matched_provisionals
+                and event["start_s"] <= detection["available_time_s"] < min(event["end_s"], next_start)
+            ]
+            matched_provisional = None
+            if provisional_candidates:
+                provisional_index, matched_provisional = provisional_candidates[0]
+                matched_provisionals.add(provisional_index)
             release_candidates = [
                 (detection_index, detection)
                 for detection_index, detection in enumerate(note_off_detections)
@@ -314,6 +325,17 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             ), None)
             event_rows.append({
                 "label": event["label"],
+                "provisional_onset_detected": matched_provisional is not None,
+                "provisional_onset_delay_ms": (
+                    (matched_provisional["available_time_s"] - event["start_s"]) * 1000.0
+                    if matched_provisional else None
+                ),
+                "provisional_window_ms": matched_provisional["window_ms"] if matched_provisional else None,
+                "provisional_pitch_hz": matched_provisional["pitch_hz"] if matched_provisional else None,
+                "provisional_pitch_error_cents": (
+                    _score_error_cents(matched_provisional["pitch_hz"], event["f0_hz"])
+                    if matched_provisional else None
+                ),
                 "onset_detected": matched_onset is not None,
                 "onset_delay_ms": (
                     (matched_onset["available_time_s"] - event["start_s"]) * 1000.0
@@ -341,6 +363,9 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     if matched_release else None
                 ),
             })
+        true_positive_provisionals = len(matched_provisionals)
+        false_positive_provisionals = len(provisional_note_on_detections) - true_positive_provisionals
+        false_negative_provisionals = len(ordered_events) - true_positive_provisionals
         true_positive_onsets = len(matched_onsets)
         false_positive_onsets = len(note_on_detections) - true_positive_onsets
         false_negative_onsets = len(ordered_events) - true_positive_onsets
@@ -353,7 +378,25 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
             "pitch_range_hz": list(channel_pitch_range(channel)),
             "events": event_rows,
             "note_on_detections": note_on_detections,
+            "provisional_note_on_detections": provisional_note_on_detections,
             "note_off_detections": note_off_detections,
+            "provisional_note_on": {
+                "true_positives": true_positive_provisionals,
+                "false_positives": false_positive_provisionals,
+                "false_negatives": false_negative_provisionals,
+                "precision": true_positive_provisionals / (true_positive_provisionals + false_positive_provisionals)
+                    if true_positive_provisionals + false_positive_provisionals else None,
+                "recall": true_positive_provisionals / (true_positive_provisionals + false_negative_provisionals)
+                    if true_positive_provisionals + false_negative_provisionals else None,
+                "median_latency_ms": float(np.median([
+                    row["provisional_onset_delay_ms"] for row in event_rows
+                    if row["provisional_onset_delay_ms"] is not None
+                ])) if any(row["provisional_onset_delay_ms"] is not None for row in event_rows) else None,
+                "p95_latency_ms": float(np.percentile([
+                    row["provisional_onset_delay_ms"] for row in event_rows
+                    if row["provisional_onset_delay_ms"] is not None
+                ], 95)) if any(row["provisional_onset_delay_ms"] is not None for row in event_rows) else None,
+            },
             "note_on": {
                 "true_positives": true_positive_onsets,
                 "false_positives": false_positive_onsets,
