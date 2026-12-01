@@ -34,7 +34,7 @@ instrument's fret count or playable range.
 Harmonic evidence is a normalized weighted sum at integer multiples of each
 candidate fundamental. Periodicity is a normalized autocorrelation around the
 candidate period. The initial study accepts a candidate only when both the
-harmonic score (at least 0.025) and periodicity (at least 0.35) pass. These
+harmonic score (at least 0.008) and periodicity (at least 0.35) pass. These
 are experimental thresholds, not production settings.
 
 The periodicity metric is unavailable when a window contains fewer than 1.5
