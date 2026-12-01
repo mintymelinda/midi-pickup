@@ -444,3 +444,19 @@ The passing refined comparison artifact reports 50 pitch and 25 temporal fixture
 Causal activity metrics are identical across all four ADS9324 scenarios and ADS131M08: open low B missed/false frames 1.33%/6.25%; low B-to-E2 transition false-active rate 19.70%; chord missed/false frames 1.87%/7.86%; adjacent-channel crosstalk missed/false frames 1.87%/7.50%; noise-only false-active rate 0%. ADS9324 onset/release decisions are about 0.025 ms earlier after including its modeled 21.7 µs analog-plus-boxcar delay; this is not a material latency gain compared with the shared 8 ms analysis hop.
 
 The ADS9324 noise fit brackets both interpretations of the datasheet's 87.5 dB OSR1 and 96.7 dB OSR32 SNR values at ±5 V because Table 7-8 does not state DOUT_LENGTH. If the table used 16-bit output, modeled noise is about 51.7 µV RMS (16-bit) and 28.2 µV RMS (24-bit); if it used 24-bit output, modeled noise is about 67.5 µV RMS (16-bit) and 51.7 µV RMS (24-bit). These are fitted model scenarios, not physical measurements.
+
+
+## Pickup-side ADC architecture review — 2026-12-01
+
+The architecture study has been revised around the user's mechanical and electrical constraints: **one two-sided sensor/acquisition PCB**, with Hall sensors on the top and low-profile acquisition electronics evaluated on the underside. The TRRS witness jack, ESD, source selection, and calibration driver remain on the controller. See [Design Note 018](../hardware/design-notes/018-pickup-side-adc-architecture.md).
+
+**Protected geometry:** retain the 95.55 × 20 mm sensor PCB, nine Hall sensors, exact 10.2 mm pitch, mounting holes, and existing top-side sensor placements. Backside component placement is a study only; clearances, Hall-field coupling, current-loop coupling, thermal behavior, and solder access must be checked. No second pickup-side board is currently proposed.
+
+**ADC direction:** investigate one 16-channel simultaneous-sampling ADC to reduce SPI pressure. The ADS131M08 is an eight-channel part, not a 16-channel variant. TI's ADS9308V8I is a promising 16-channel, 24-bit, 125 kSPS candidate, but has eight voltage-sense plus eight current-sense inputs and is currently marked PREVIEW. Compare its channel suitability, noise/effective resolution, input range, digital filtering, SPI lane/frame format, package, power, and orderability against the 16-bit ADS9324 and existing ADS131M08 baseline. Sixteen 24-bit channels at 32 kSPS represent 12.288 Mbit/s raw payload before status/CRC/framing—the same raw sample payload as two eight-channel 24-bit ADCs. The single-device advantage is reduced duplicated frame overhead and the option of multi-lane output, not fewer sample bits.
+
+**Witness path:** the TRRS jack stays on the controller. The design must either return a conditioned differential analog witness pair to the pickup-side ADC or retain a separate controller-side witness conversion path. Do not move the jack to the pickup assembly or silently drop witness functionality.
+
+**Digital connection:** evaluate a compact keyed board-to-board connector first; 8P8C/RJ45 is a candidate cable interface only after all four pairs, signal direction, differential transceivers (if used), power, returns, ESD, and termination are specified. RJ45 does not itself make SPI differential or noise-immune.
+
+**No CAD change is included.** The next gate is underside placement feasibility, ADC comparison and TI availability confirmation, witness-path definition, and complete connector/power/SI budget. Preserve the existing controller and sensor PCB placements until the new schematic and physical validation are ready.
+
