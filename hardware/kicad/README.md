@@ -79,6 +79,17 @@ The channel-8 circuit is captured in the controller schematic and checked by `ch
 - CAP has 220 nF to the common ground plane.
 - 8.192 MHz CLKIN is the current clock candidate; 32 kSPS/channel remains the target.
 
+
+### Latest architecture review (2026-11-30) — not yet implemented in CAD
+
+The current schematic/PCB still contains one ADS131M08, with AIN0–AIN6 assigned to the seven strings and AIN7 selected between calibration, the TRRS witness, and the averaged outer-Hall ambient signal. The sensor-strip PCB still has R100/R101 averaging U_H1/U_H9 onto HALL_AMBIENT/J1.17.
+
+The preferred next-revision direction is to avoid a second ADC model: if dedicated continuous outer-Hall acquisition is added, use a second ADS131M08 matching U1's exact part number and package, even if several channels are unused. Keep U1 AIN7 available for the witness during normal playing, with calibration retained as an optional engineering diagnostic. Route HALL_AMB_L and HALL_AMB_R independently to the second ADC rather than averaging them on the pickup strip.
+
+The witness coil is intended to capture secondary guitar sounds such as pick sounds and tapping during normal playing. It is distinct from the outer Hall ambient sensors and the electrical calibration stimulus. Its performance remains uncharacterized.
+
+This is an architecture preference, not a CAD change. Before implementation, verify dual-ADC clock/SPI/CS/DRDY/RESET/SYNC behavior and deterministic sample alignment; audit the 2×10 pickup connector pin budget, controller mating connector and Teensy header/GPIO resources; and recalculate power, reference, decoupling, board area, routing, firmware, and BOM. Shared MCLK alone does not establish phase alignment. The committed CAD described above remains the current electrical implementation until a reviewed schematic/PCB increment is made.
+
 ### Teensy 4.0 module interface
 
 Two 1×14 socket rows are placed at 15.24 mm spacing, matching the PJRC-recommended two 14-pin header strips. J2 is the bottom row and J3 is the top row. The selected ADC interface uses only the accessible through-hole pins; no underside-pad contacts are required.
