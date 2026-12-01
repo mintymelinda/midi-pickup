@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+from ads9308v8i_design_contract import (
+    ADC_CHANNELS, ADC_PLACEMENT_MM, CONNECTOR_PINOUT, CONVST_HZ,
+    HEADER_PLACEMENT_MM, OUTPUT_RATE_HZ, SENSOR_CENTRES_MM, SENSOR_PITCH_MM,
+    SENSOR_BOARD_MM, averaging_group_delay_s, block_ready_delay_s,
+    current_channel_count, current_sense_noise_vrms, frame_bits,
+    hall_field_peak_mt, ldo_1v8_dissipation_mw, output_rate_hz,
+    payload_bps, sensor_rail_current_ma, spi_occupancy, spi_wire_time_s,
+    voltage_channel_count, voltage_sense_noise_vrms,
+)
+
+ROOT = Path(__file__).parent
+STUDY = ROOT / "ads9308v8i-sensor-acquisition-study.kicad_pcb"
+BASE = ROOT / "rev-a-sensor-strip.kicad_pcb"
+
+
+def footprint_blocks(source: str) -> dict[str, str]:
+    blocks: dict[str, str] = {}
+    for match in re.finditer(r'\(footprint "[^"]+"', source):
+        start = match.start()
+        depth = 0
+        quoted = False
+        for index in range(start, len(source)):
+            char = source[index]
+            if char == '"' and (index == 0 or source[index - 1] != "\\"):
+                quoted = not quoted
+                continue
+            if quoted:
+                continue
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    block = source[start:index + 1]
+                    ref = re.search(r'\(property "Reference" "([^"]+)"', block)
+                    if ref:
+                        blocks[ref.group(1)] = block
+                    break
+    return blocks
+
+
+def placement(block: str) -> tuple[float, float, str]:
+    match = re.search(r'\(layer "([^"]+)"\)[\s\S]*?\(at ([0-9.]+) ([0-9.]+) ([0-9.]+)\)', block)
+    if not match:
+        raise AssertionError("footprint has no layer/placement")
+    return float(match.group(2)), float(match.group(3)), match.group(1)
+
+
+class Ads9308PlacementTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.study_source = STUDY.read_text(encoding="utf-8")
+        cls.base_source = BASE.read_text(encoding="utf-8")
+        cls.study = footprint_blocks(cls.study_source)
+        cls.base = footprint_blocks(cls.base_source)
+
+    def test_sensor_geometry_and_top_side_placements_are_unchanged(self):
+        self.assertIn('(gr_rect (start 0 0) (end 95.55 20)', self.study_source)
+        self.assertIn("10.2mm PITCH FIXED", self.study_source)
+        for index, x in enumerate(SENSOR_CENTRES_MM, start=1):
+            block = self.study[f"U_H{index}"]
+            self.assertIn('(layer "F.Cu")', block)
+            self.assertRegex(block, rf'\(at {x:.3f} 5\.5 0\)')
+        for ref in [f"C{100+i}" for i in range(9)]:
+            self.assertEqual(self.base[ref], self.study[ref])
+        for ref in [f"U_H{i}" for i in range(1, 10)]:
+            self.assertEqual(self.base[ref], self.study[ref])
+        self.assertIn('(at 3.025 10 0)', self.study["MH1"])
+        self.assertIn('(at 92.525 10 0)', self.study["MH2"])
+
+    def test_old_analog_average_and_sensor_header_are_removed_only_in_study_copy(self):
+        self.assertNotIn("J1", self.study)
+        self.assertNotIn("R100", self.study)
+        self.assertNotIn("R101", self.study)
+        self.assertIn("J1", self.base)
+        self.assertIn("R100", self.base)
+        self.assertIn("R101", self.base)
+        self.assertIn("HALL_AMB_L", self.study["U_H1"])
+        self.assertIn("HALL_AMB_R", self.study["U_H9"])
+
+    def test_adc_and_support_parts_are_on_backside_clear_of_hall_die_row(self):
+        self.assertIn("ADS9308V8I", self.study["U10"])
+        self.assertIn('(layer "B.Cu")', self.study["U10"])
+        self.assertIn('(at 52.875 14.5 0)', self.study["U10"])
+        pads = re.findall(r'\(pad "([^"]+)"', self.study["U10"])
+        self.assertEqual(65, len([p for p in pads if p.isdigit()]))
+        for ref in ["U11", "FB1", *[f"C{i}" for i in range(110, 121)]]:
+            x, y, layer = placement(self.study[ref])
+            self.assertEqual("B.Cu", layer, ref)
+            self.assertGreaterEqual(y, 10.0, ref)
+        for ref in ["U10", "U11", "FB1", *[f"C{i}" for i in range(110, 121)]]:
+            _, y, _ = placement(self.study[ref])
+            self.assertGreater(y, 8.0, ref)
+
+    def test_compact_connector_replaces_2x10_sensor_header(self):
+        x, y, layer = placement(self.study["J2"])
+        self.assertEqual((80.0, 15.5, "F.Cu"), (x, y, layer))
+        self.assertIn("2x8 1.27mm", self.study["J2"])
+        self.assertEqual(16, len(re.findall(r'\(pad "[0-9]+" thru_hole', self.study["J2"])))
+        self.assertEqual(16, len(CONNECTOR_PINOUT))
+        self.assertEqual("ADC_SDOUT", CONNECTOR_PINOUT[4])
+        self.assertEqual("WITNESS_P", CONNECTOR_PINOUT[13])
+        self.assertEqual("WITNESS_N", CONNECTOR_PINOUT[14])
+
+    def test_study_is_placement_only_and_not_a_fabrication_release(self):
+        self.assertNotIn("(segment ", self.study_source)
+        self.assertNotIn("(via ", self.study_source)
+        self.assertIn("PLACEMENT ONLY", self.study_source)
+        self.assertIn("NOT FOR FAB", self.study_source)
+
+    def test_single_adc_channel_partition_and_headroom(self):
+        self.assertEqual(7, current_channel_count())
+        self.assertEqual(3, voltage_channel_count())
+        self.assertEqual(6, 16 - len(ADC_CHANNELS))
+        self.assertAlmostEqual(6.6666667, hall_field_peak_mt(200), places=5)
+        self.assertAlmostEqual(4.25e-6, current_sense_noise_vrms(200), delta=0.1e-6)
+        self.assertAlmostEqual(44.5e-6, voltage_sense_noise_vrms(2.5), delta=1e-6)
+
+    def test_conversion_rate_latency_and_spi_margin(self):
+        self.assertEqual(512_000, CONVST_HZ)
+        self.assertEqual(32_000, output_rate_hz())
+        self.assertEqual(32_000, OUTPUT_RATE_HZ)
+        self.assertEqual(384, frame_bits())
+        self.assertEqual(12_288_000, payload_bps())
+        self.assertAlmostEqual(14.6484375e-6, averaging_group_delay_s(), places=12)
+        self.assertAlmostEqual(30.546875e-6, block_ready_delay_s(), places=12)
+        self.assertAlmostEqual(0.768, spi_occupancy(16_000_000), places=6)
+        self.assertAlmostEqual(0.49152, spi_occupancy(25_000_000), places=6)
+        self.assertAlmostEqual(15.36e-6, spi_wire_time_s(25_000_000), places=12)
+        self.assertAlmostEqual(0.1536, spi_occupancy(80_000_000), places=6)
+
+    def test_supply_budget_and_fixed_sensor_geometry(self):
+        self.assertEqual(42.0, sensor_rail_current_ma())
+        self.assertAlmostEqual(102.4, ldo_1v8_dissipation_mw(), places=3)
+        self.assertEqual((95.55, 20.0), SENSOR_BOARD_MM)
+        self.assertEqual(10.2, SENSOR_PITCH_MM)
+        self.assertEqual(9, len(SENSOR_CENTRES_MM))
+        self.assertEqual((52.875, 14.5), ADC_PLACEMENT_MM)
+        self.assertEqual((80.0, 15.5), HEADER_PLACEMENT_MM)
+
+
+if __name__ == "__main__":
+    unittest.main()
