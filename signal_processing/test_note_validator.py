@@ -118,6 +118,21 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertTrue(result["in_range"])
         self.assertTrue(result["valid"])
 
+    def test_report_includes_seven_string_chord_and_rearticulation_fixtures(self):
+        fixture_ids = {samples_metadata["id"] for _, samples_metadata in [
+            generate_sequence(next(item for item in sequence_specs() if item["id"] == fixture_id))
+            for fixture_id in ("seven_string_chord", "same_channel_rearticulation")
+        ]}
+        self.assertEqual(fixture_ids, {"seven_string_chord", "same_channel_rearticulation"})
+
+    def test_in_range_crosstalk_sweep_reports_amplitude_and_coherence(self):
+        from note_validator import _evaluate_crosstalk_sweep
+        rows = _evaluate_crosstalk_sweep()
+        self.assertEqual(len(rows), 7)
+        self.assertTrue(all("receiving_to_source_rms_ratio" in row for row in rows))
+        self.assertTrue(all("waveform_correlation" in row for row in rows))
+        self.assertTrue(all("crosses_candidate_rms_gate" in row for row in rows))
+
     def test_report_separates_note_on_note_off_and_pitch_reference_metrics(self):
         spec = next(item for item in sequence_specs() if item["id"] == "single_low_b_onset_release")
         samples, metadata = generate_sequence(spec)
