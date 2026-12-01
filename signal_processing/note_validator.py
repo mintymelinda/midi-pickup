@@ -65,23 +65,18 @@ def estimate_harmonic_candidate(
     frequencies = np.fft.rfftfreq(nfft, 1.0 / sample_rate)
     total = float(np.sum(magnitude)) + 1e-12
     candidates = np.arange(low_hz, high_hz + 0.5, 0.5)
-    best_hz = None
-    best_score = -1.0
-    for candidate in candidates:
-        score = 0.0
-        weights = 0.0
-        for harmonic in range(1, HARMONIC_COUNT + 1):
-            target = candidate * harmonic
-            if target >= sample_rate / 2:
-                break
-            value = float(np.interp(target, frequencies, magnitude))
-            weight = 1.0 / math.sqrt(harmonic)
-            score += value * weight
-            weights += weight
-        normalized = score / (weights * total)
-        if normalized > best_score:
-            best_score = normalized
-            best_hz = float(candidate)
+    scores = np.zeros_like(candidates)
+    weights = 0.0
+    for harmonic in range(1, HARMONIC_COUNT + 1):
+        target = candidates * harmonic
+        valid = target < sample_rate / 2
+        weight = 1.0 / math.sqrt(harmonic)
+        scores[valid] += np.interp(target[valid], frequencies, magnitude) * weight
+        weights += weight
+    normalized_scores = scores / (weights * total)
+    best_index = int(np.argmax(normalized_scores))
+    best_score = float(normalized_scores[best_index])
+    best_hz = float(candidates[best_index])
 
     periodicity = None
     if best_hz is not None:
