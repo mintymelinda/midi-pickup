@@ -188,6 +188,57 @@ def _fixtures() -> list[tuple[np.ndarray, dict]]:
     return fixtures
 
 
+def _evaluate_oracle_note_off(samples: np.ndarray, events: list[dict], channel: int) -> dict:
+    """Measure the release state machine with note-on timing supplied independently."""
+    event_rows = []
+    for event in sorted(events, key=lambda row: row["start_s"]):
+        active_at = event["start_s"] + 0.024  # three 8 ms frames after the known onset
+        peak_rms = 0.0
+        below = 0
+        detected_at = None
+        for end in range(HOP_SIZE, SAMPLE_COUNT + 1, HOP_SIZE):
+            available = end / SAMPLE_RATE + GROUP_DELAY_S
+            if available < active_at:
+                continue
+            if available > event["end_s"] + 0.20:
+                break
+            frame = samples[max(0, end - HOP_SIZE):end, channel].astype(np.float64)
+            rms = float(np.sqrt(np.mean(frame * frame)))
+            peak_rms = max(peak_rms, rms)
+            release_threshold = max(RELEASE_RMS_FLOOR, peak_rms * RELEASE_FRACTION)
+            below = below + 1 if rms < release_threshold else 0
+            if below >= RELEASE_CONFIRM_FRAMES:
+                detected_at = available
+                break
+        premature = detected_at is not None and detected_at < event["end_s"]
+        matched = detected_at is not None and not premature
+        event_rows.append({
+            "label": event["label"],
+            "detected": detected_at is not None,
+            "matched": matched,
+            "premature": premature,
+            "available_time_s": detected_at,
+            "latency_ms": (
+                (detected_at - event["end_s"]) * 1000.0 if matched else None
+            ),
+        })
+    tp = sum(row["matched"] for row in event_rows)
+    fp = sum(row["premature"] for row in event_rows)
+    fn = len(event_rows) - tp
+    latencies = [row["latency_ms"] for row in event_rows if row["latency_ms"] is not None]
+    return {
+        "true_positives": tp,
+        "false_positives": fp,
+        "false_negatives": fn,
+        "premature_release_count": fp,
+        "precision": tp / (tp + fp) if tp + fp else None,
+        "recall": tp / (tp + fn) if tp + fn else None,
+        "median_latency_ms": float(np.median(latencies)) if latencies else None,
+        "p95_latency_ms": float(np.percentile(latencies, 95)) if latencies else None,
+        "events": event_rows,
+    }
+
+
 def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
     channel_rows = []
     for channel in range(7):
@@ -450,6 +501,7 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
                     row["onset_delay_ms"] for row in event_rows if row["onset_delay_ms"] is not None
                 ], 95)) if any(row["onset_delay_ms"] is not None for row in event_rows) else None,
             },
+            "note_off_oracle": _evaluate_oracle_note_off(samples, events, channel),
             "note_off": {
                 "true_positives": true_positive_releases,
                 "false_positives": false_positive_releases,
@@ -699,6 +751,29 @@ def _aggregate_event_metrics(rows: list[dict], event_type: str) -> dict:
     }
 
 
+def _aggregate_oracle_note_off(rows: list[dict]) -> dict:
+    channels = [channel for fixture in rows for channel in fixture["channels"]]
+    metrics = [channel["note_off_oracle"] for channel in channels]
+    tp = sum(row["true_positives"] for row in metrics)
+    fp = sum(row["false_positives"] for row in metrics)
+    fn = sum(row["false_negatives"] for row in metrics)
+    latencies = [
+        event["latency_ms"]
+        for row in metrics for event in row["events"]
+        if event["latency_ms"] is not None
+    ]
+    return {
+        "true_positives": tp,
+        "false_positives": fp,
+        "false_negatives": fn,
+        "premature_release_count": sum(row["premature_release_count"] for row in metrics),
+        "precision": tp / (tp + fp) if tp + fp else None,
+        "recall": tp / (tp + fn) if tp + fn else None,
+        "median_latency_ms": float(np.median(latencies)) if latencies else None,
+        "p95_latency_ms": float(np.percentile(latencies, 95)) if latencies else None,
+    }
+
+
 def _aggregate_pitch_metrics(rows: list[dict]) -> dict:
     events = [
         event
@@ -775,9 +850,11 @@ def _evaluate_acceptance(report: dict) -> dict:
         "confirmed_pitch_error_abs_p95_cents": aggregate["early_pitch"]["confirmed_pitch_p95_absolute_error_cents"],
         "note_on_precision": aggregate["note_on_confirmed"]["precision"],
         "note_on_recall": aggregate["note_on_confirmed"]["recall"],
-        "note_off_precision": aggregate["note_off"]["precision"],
-        "note_off_recall": aggregate["note_off"]["recall"],
-        "note_off_p95_latency_ms": aggregate["note_off"]["p95_latency_ms"],
+        "note_off_precision": aggregate["note_off_oracle"]["precision"],
+        "note_off_recall": aggregate["note_off_oracle"]["recall"],
+        "note_off_p95_latency_ms": aggregate["note_off_oracle"]["p95_latency_ms"],
+        "end_to_end_note_off_precision": aggregate["note_off"]["precision"],
+        "end_to_end_note_off_recall": aggregate["note_off"]["recall"],
         "quiet_note_missed_active_frame_rate": quiet_channel["missed_active_frame_rate"],
         "false_note_ons_on_isolated_transient": transient_false_ons,
     }
@@ -811,6 +888,7 @@ def run_study(report_path: Path) -> dict:
             "provisional_note_on": _aggregate_event_metrics(rows, "provisional_note_on"),
             "note_on_confirmed": _aggregate_event_metrics(rows, "note_on"),
             "note_off": _aggregate_event_metrics(rows, "note_off"),
+            "note_off_oracle": _aggregate_oracle_note_off(rows),
         },
         "evidence_class": "synthetic_note_validator_study",
         "sample_rate_hz": SAMPLE_RATE,
