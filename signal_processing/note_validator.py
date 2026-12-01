@@ -561,6 +561,146 @@ def _evaluate_fixture(samples: np.ndarray, metadata: dict) -> dict:
     return {"fixture_id": metadata["id"], "channels": channel_rows}
 
 
+def _per_string_harmonic_reference() -> list[dict]:
+    """Measure each string's clean isolated harmonic score as a normalization reference."""
+    references = []
+    for channel, string in enumerate(STRINGS):
+        spec = {
+            "id": f"harmonic_reference_string_{channel}",
+            "events": [{
+                "channel": channel, "start_s": 0.20, "end_s": 1.05,
+                "fret": 0, "label": f"string_{channel}_open",
+                "f0_hz": float(string["open_hz"]),
+            }],
+            "noise_rms": 0.002,
+            "crosstalk": 0.0,
+        }
+        samples, _ = generate_sequence(spec)
+        start = int(0.45 * SAMPLE_RATE)
+        segment = samples[start:start + int(0.064 * SAMPLE_RATE), channel]
+        evidence = estimate_harmonic_candidate(segment, channel)
+        references.append({
+            "channel": channel,
+            "open_hz": float(string["open_hz"]),
+            "reference_harmonic_score": evidence["harmonic_score"],
+            "reference_pitch_hz": evidence["estimate_hz"],
+            "reference_valid": evidence["valid"],
+        })
+    return references
+
+
+def _per_string_normalization_sweep(rows: list[dict]) -> dict:
+    """Compare absolute and solo-reference-normalized harmonic evidence gates."""
+    references = _per_string_harmonic_reference()
+    reference_by_channel = {
+        row["channel"]: max(row["reference_harmonic_score"], 1e-9)
+        for row in references
+    }
+    observations = []
+    for fixture in rows:
+        for channel in fixture["channels"]:
+            trace = [
+                frame for frame in channel["candidate_trace"]
+                if frame["candidate"] is not None
+                and frame["candidate"].get("periodicity_valid", False)
+                and frame["candidate"].get("in_range", False)
+            ]
+            for event in channel["events"]:
+                scores = [
+                    frame["candidate"]["harmonic_score"] / reference_by_channel[channel]
+                    for frame in trace
+                    if frame["truth"] is not None
+                    and frame["truth"].get("label") == event["label"]
+                ]
+                observations.append({
+                    "kind": "event", "channel": channel["channel"],
+                    "fixture_id": fixture["fixture_id"], "label": event["label"],
+                    "max_raw_score": max(
+                        (frame["candidate"]["harmonic_score"] for frame in trace
+                         if frame["truth"] is not None and frame["truth"].get("label") == event["label"]),
+                        default=0.0,
+                    ),
+                    "max_normalized_score": max(scores, default=0.0),
+                })
+            negative = [
+                frame for frame in trace if frame["truth"] is None
+            ]
+            if negative:
+                observations.append({
+                    "kind": "negative", "channel": channel["channel"],
+                    "fixture_id": fixture["fixture_id"], "label": None,
+                    "max_raw_score": max(frame["candidate"]["harmonic_score"] for frame in negative),
+                    "max_normalized_score": max(
+                        frame["candidate"]["harmonic_score"] / reference_by_channel[channel]
+                        for frame in negative
+                    ),
+                })
+    sweeps = []
+    positives = [row for row in observations if row["kind"] == "event"]
+    negatives = [row for row in observations if row["kind"] == "negative"]
+    for threshold in (0.05, 0.075, 0.10, 0.15, 0.20, 0.30, 0.40):
+        tp = sum(row["max_normalized_score"] >= threshold for row in positives)
+        fp = sum(row["max_normalized_score"] >= threshold for row in negatives)
+        sweeps.append({
+            "normalized_threshold": threshold,
+            "event_recall": tp / len(positives) if positives else None,
+            "event_true_positives": tp,
+            "event_count": len(positives),
+            "negative_false_candidate_rate": fp / len(negatives) if negatives else None,
+            "negative_false_candidates": fp,
+            "negative_observations": len(negatives),
+        })
+    return {
+        "reference_profile": references,
+        "normalization_policy": "observed harmonic score divided by same-channel isolated open-string reference score",
+        "observations": observations,
+        "threshold_sweep": sweeps,
+    }
+
+
+def _crosstalk_discriminator_sweep() -> list[dict]:
+    """Stress amplitude/coherence leakage rule against quiet independent same-pitch notes."""
+    rows = []
+    source_channel, receiving_channel = 3, 4
+    coupling = 0.075
+    for independent_scale in (0.0, 0.05, 0.10, 0.20, 0.35, 0.50, 1.0):
+        for phase_offset in (0.0, 0.5235987756, 1.0471975512, 1.5707963268, 2.0943951024):
+            events = [{
+                "channel": source_channel, "start_s": 0.20, "end_s": 1.05,
+                "fret": 5, "label": "d3_fret5",
+                "f0_hz": STRINGS[source_channel]["open_hz"] * 2.0 ** (5.0 / 12.0),
+            }]
+            if independent_scale > 0.0:
+                events.append({
+                    "channel": receiving_channel, "start_s": 0.20, "end_s": 1.05,
+                    "fret": 0, "label": "independent_g3_open",
+                    "f0_hz": STRINGS[receiving_channel]["open_hz"],
+                    "phase_offset_rad": phase_offset,
+                    "amplitude_scale": independent_scale,
+                })
+            spec = {
+                "id": f"crosstalk_classifier_{int(independent_scale * 100):03d}_{int(phase_offset * 1000):04d}",
+                "events": events, "noise_rms": 0.002, "crosstalk": coupling,
+            }
+            samples, _ = generate_sequence(spec)
+            start, end = int(0.40 * SAMPLE_RATE), int(0.60 * SAMPLE_RATE)
+            source = samples[start:end, source_channel].astype(np.float64)
+            receiver = samples[start:end, receiving_channel].astype(np.float64)
+            source_rms = float(np.sqrt(np.mean(source * source)))
+            receiver_rms = float(np.sqrt(np.mean(receiver * receiver)))
+            ratio = receiver_rms / (source_rms + 1e-12)
+            correlation = float(np.corrcoef(source, receiver)[0, 1])
+            rows.append({
+                "independent_note_amplitude_scale": independent_scale,
+                "independent_note_phase_offset_rad": phase_offset if independent_scale else None,
+                "receiving_to_source_rms_ratio": ratio,
+                "waveform_correlation": correlation,
+                "would_reject_as_leak_at_ratio_15pct_corr_95pct": ratio <= 0.15 and correlation >= 0.95,
+                "ground_truth_independent_note_present": independent_scale > 0.0,
+            })
+    return rows
+
+
 def _evaluate_crosstalk_sweep() -> list[dict]:
     """Measure amplitude ratio and waveform coherence for in-range adjacent leakage."""
     rows = []
@@ -927,6 +1067,8 @@ def run_study(report_path: Path) -> dict:
         },
         "fixtures": rows,
         "in_range_crosstalk_sweep": _evaluate_crosstalk_sweep(),
+        "crosstalk_discriminator_sweep": _crosstalk_discriminator_sweep(),
+        "per_string_harmonic_normalization": _per_string_normalization_sweep(rows),
         "harmonic_threshold_sweep": _harmonic_threshold_sweep(rows),
         "limitations": [
             "All signals are deterministic synthetic fixtures; no physical pickup recordings are used.",
