@@ -1,0 +1,360 @@
+import math
+import unittest
+
+import numpy as np
+
+from stage2_model import (
+    DRV5055Variant,
+    HallChannelVariation,
+    MuteEvent,
+    PluckEvent,
+    SpatialHallArrayModel,
+    Stage2AnalogPath,
+    StringScenario,
+    SympatheticResonance,
+    build_reference_string_scenarios,
+    drv5055_variant,
+    generate_channel_variations,
+    render_string_array,
+    run_stage2_study,
+    simulate_stage2_capture,
+)
+
+
+FREQUENCIES = (61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628)
+
+
+def silent_scenario(frequency_hz: float) -> StringScenario:
+    return StringScenario(
+        frequency_hz=frequency_hz,
+        harmonic_count=1,
+        plucks=(PluckEvent(amplitude_mt=0.0),),
+    )
+
+
+class DRV5055VariantTests(unittest.TestCase):
+    def test_a2_a3_a4_use_rev_c_5v_25c_sensitivity_and_linear_ranges(self):
+        a2 = drv5055_variant("A2")
+        a3 = drv5055_variant("A3")
+        a4 = drv5055_variant("A4")
+        self.assertEqual(a2.sensitivity_v_per_mt, 0.050)
+        self.assertEqual(a3.sensitivity_v_per_mt, 0.025)
+        self.assertEqual(a4.sensitivity_v_per_mt, 0.0125)
+        self.assertEqual(a2.linear_field_range_mt_minimum_at_25c, 42.0)
+        self.assertEqual(a3.linear_field_range_mt_minimum_at_25c, 85.0)
+        self.assertEqual(a4.linear_field_range_mt_minimum_at_25c, 169.0)
+        self.assertAlmostEqual(a2.sensitivity_tolerance_fraction_min, -0.05)
+        self.assertAlmostEqual(a2.sensitivity_tolerance_fraction_max, 0.05)
+
+    def test_variants_share_field_noise_density_but_have_distinct_output_noise(self):
+        variants = [drv5055_variant(name) for name in ("A2", "A3", "A4")]
+        self.assertEqual(
+            len({variant.input_noise_density_mt_sqrt_hz_typical for variant in variants}),
+            1,
+        )
+        self.assertAlmostEqual(variants[0].hall_noise_rms_mt_from_20khz_density * 6.6, 0.12, places=2)
+        self.assertEqual(
+            [variant.output_noise_pp_mv_typical for variant in variants],
+            [6.0, 3.0, 1.5],
+        )
+
+    def test_field_envelope_headroom_is_variant_specific(self):
+        self.assertEqual(drv5055_variant("A2").linear_field_range_mt_minimum_at_25c - 36.0, 6.0)
+        self.assertEqual(drv5055_variant("A3").linear_field_range_mt_minimum_at_25c - 36.0, 49.0)
+        self.assertEqual(drv5055_variant("A4").linear_field_range_mt_minimum_at_25c - 36.0, 133.0)
+
+    def test_unknown_variant_is_rejected(self):
+        with self.assertRaises(ValueError):
+            drv5055_variant("A8")
+
+
+class StringExcitationTests(unittest.TestCase):
+    def test_pluck_position_controls_ideal_string_harmonic_nodes(self):
+        sample_rate = 48_000
+        sample_count = sample_rate
+        midpoint = StringScenario(
+            frequency_hz=110.0,
+            harmonic_count=8,
+            plucks=(PluckEvent(
+                onset_s=0.0,
+                amplitude_mt=1.0,
+                pluck_position_fraction=0.5,
+                attack_time_s=0.0001,
+                decay_time_s=10.0,
+            ),),
+        ).render(sample_rate, sample_count)
+        spectrum = np.abs(np.fft.rfft(midpoint))
+        frequencies = np.fft.rfftfreq(sample_count, 1.0 / sample_rate)
+        second_bin = int(round(220.0 * sample_count / sample_rate))
+        third_bin = int(round(330.0 * sample_count / sample_rate))
+        self.assertLess(spectrum[second_bin], spectrum[third_bin] * 0.005)
+        self.assertGreater(spectrum[third_bin], 0.0)
+
+    def test_attack_and_decay_are_applied_to_pluck_envelope(self):
+        sample_rate = 48_000
+        scenario = StringScenario(
+            frequency_hz=110.0,
+            harmonic_count=1,
+            plucks=(PluckEvent(
+                onset_s=0.01,
+                amplitude_mt=1.0,
+                attack_time_s=0.004,
+                decay_time_s=0.25,
+            ),),
+        )
+        signal = scenario.render(sample_rate, sample_rate)
+        def rms(start_s, end_s):
+            segment = signal[int(start_s * sample_rate):int(end_s * sample_rate)]
+            return float(np.sqrt(np.mean(segment**2)))
+        self.assertGreater(rms(0.014, 0.024), rms(0.010, 0.012))
+        self.assertGreater(rms(0.03, 0.05), rms(0.70, 0.72))
+
+    def test_mute_event_damps_a_sustained_string(self):
+        sample_rate = 48_000
+        common = dict(
+            frequency_hz=110.0,
+            harmonic_count=1,
+            plucks=(PluckEvent(
+                onset_s=0.0,
+                amplitude_mt=1.0,
+                attack_time_s=0.0001,
+                decay_time_s=5.0,
+            ),),
+        )
+        sustained = StringScenario(**common).render(sample_rate, sample_rate)
+        muted = StringScenario(**common, mutes=(MuteEvent(0.2, 0.005),)).render(sample_rate, sample_rate)
+        start, end = int(0.30 * sample_rate), int(0.31 * sample_rate)
+        sustained_rms = float(np.sqrt(np.mean(sustained[start:end] ** 2)))
+        muted_rms = float(np.sqrt(np.mean(muted[start:end] ** 2)))
+        self.assertLess(muted_rms, sustained_rms * 1e-6)
+
+    def test_rearticulation_can_follow_a_mute(self):
+        sample_rate = 48_000
+        scenario = StringScenario(
+            frequency_hz=110.0,
+            harmonic_count=1,
+            plucks=(
+                PluckEvent(0.0, 1.0, 0.25, 0.0001, 4.0),
+                PluckEvent(0.25, 0.5, 0.20, 0.0001, 0.5),
+            ),
+            mutes=(MuteEvent(0.15, 0.005),),
+        )
+        with_rearticulation = scenario.render(sample_rate, sample_rate)
+        no_second_pluck = StringScenario(
+            frequency_hz=110.0,
+            harmonic_count=1,
+            plucks=(PluckEvent(0.0, 1.0, 0.25, 0.0001, 4.0),),
+            mutes=(MuteEvent(0.15, 0.005),),
+        ).render(sample_rate, sample_rate)
+        start, end = int(0.26 * sample_rate), int(0.28 * sample_rate)
+        new_rms = float(np.sqrt(np.mean(with_rearticulation[start:end] ** 2)))
+        old_rms = float(np.sqrt(np.mean(no_second_pluck[start:end] ** 2)))
+        self.assertGreater(new_rms, old_rms * 20.0)
+
+    def test_sympathetic_resonance_is_a_separate_damped_mode(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        scenarios[1] = StringScenario(
+            frequency_hz=82.407,
+            harmonic_count=3,
+            plucks=(PluckEvent(0.0, 0.5, 0.22, 0.001, 0.5),),
+        )
+        without = render_string_array(scenarios, 48_000, 24_000)
+        with_mode = render_string_array(
+            scenarios,
+            48_000,
+            24_000,
+            sympathetic_resonances=(
+                SympatheticResonance(0, (1,), 123.47, coupling=0.1, decay_time_s=0.2),
+            ),
+        )
+        self.assertTrue(np.all(without[0] == 0.0))
+        self.assertGreater(float(np.sqrt(np.mean(with_mode[0] ** 2))), 0.0)
+        self.assertTrue(np.all(with_mode[1] == without[1]))
+
+    def test_invalid_pluck_and_sympathetic_parameters_are_rejected(self):
+        with self.assertRaises(ValueError):
+            PluckEvent(pluck_position_fraction=0.0)
+        with self.assertRaises(ValueError):
+            SympatheticResonance(0, (0,), 110.0)
+
+
+class SpatialObservationTests(unittest.TestCase):
+    def test_default_spatial_map_is_nine_by_seven_and_uses_10_2mm_pitch(self):
+        spatial = SpatialHallArrayModel()
+        matrix = spatial.sensitivity_matrix()
+        self.assertEqual(matrix.shape, (9, 7))
+        self.assertAlmostEqual(spatial.sensor_x_mm[1], 10.2)
+        self.assertAlmostEqual(spatial.string_x_mm[0], 10.2)
+        np.testing.assert_allclose(np.diag(matrix[1:8, :]), np.ones(7))
+
+    def test_spatial_cross_channel_response_is_a_controllable_proxy(self):
+        narrow = SpatialHallArrayModel(gaussian_sigma_pitch_fraction=0.25).sensitivity_matrix()
+        wide = SpatialHallArrayModel(gaussian_sigma_pitch_fraction=0.75).sensitivity_matrix()
+        self.assertGreater(wide[2, 0], narrow[2, 0])
+        expected = math.exp(-0.5 / (0.45**2))
+        default = SpatialHallArrayModel().sensitivity_matrix()
+        self.assertAlmostEqual(default[2, 0], expected, places=10)
+
+    def test_measured_or_fea_response_matrix_can_replace_the_proxy(self):
+        source = np.zeros((9, 7))
+        source[1:8, :] = np.eye(7)
+        spatial = SpatialHallArrayModel(response_matrix=tuple(map(tuple, source)))
+        np.testing.assert_array_equal(spatial.sensitivity_matrix(), source)
+
+    def test_bad_spatial_matrix_is_rejected(self):
+        with self.assertRaises(ValueError):
+            SpatialHallArrayModel(response_matrix=((1.0, 2.0),))
+
+
+class ChannelVariationAndAnalogPathTests(unittest.TestCase):
+    def test_channel_variation_seed_is_reproducible_and_within_declared_bounds(self):
+        variant = drv5055_variant("A3")
+        first = generate_channel_variations(variant, seed=123)
+        second = generate_channel_variations(variant, seed=123)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 9)
+        self.assertTrue(all(variant.quiescent_ratio_min_at_25c <= item.quiescent_fraction <= variant.quiescent_ratio_max_at_25c for item in first))
+        self.assertTrue(all(variant.sensitivity_min_v_per_mt / variant.sensitivity_v_per_mt <= item.sensitivity_scale <= variant.sensitivity_max_v_per_mt / variant.sensitivity_v_per_mt for item in first))
+        self.assertTrue(all(0.90 <= item.bandwidth_scale <= 1.10 for item in first))
+        self.assertTrue(all(0.0 <= item.extra_delay_s <= 2.0e-6 for item in first))
+
+    def test_analog_path_is_dc_coupled_and_attenuates_high_frequency(self):
+        path = Stage2AnalogPath()
+        response = path.frequency_response(np.asarray([0.0, 8_000.0, 48_000.0]))
+        self.assertGreater(abs(response[0]), 0.99)
+        self.assertLess(abs(response[0]), 1.0)
+        self.assertGreater(abs(response[1]), abs(response[2]))
+        self.assertLess(abs(response[2]), 0.25)
+
+    def test_source_impedance_changes_the_passive_transfer(self):
+        low = Stage2AnalogPath(source_resistance_ohm_assumption=0.0)
+        high = Stage2AnalogPath(source_resistance_ohm_assumption=300.0)
+        frequencies = np.asarray([8_000.0, 48_000.0])
+        self.assertFalse(np.allclose(low.frequency_response(frequencies), high.frequency_response(frequencies)))
+
+
+class Stage2CaptureTests(unittest.TestCase):
+    def test_capture_is_deterministic_with_ten_adc_inputs(self):
+        scenarios = build_reference_string_scenarios()
+        kwargs = dict(
+            sample_rate_hz=96_000,
+            sample_count=2_048,
+            sensor_variant="A3",
+            random_seed=42,
+            variation_seed=77,
+        )
+        first = simulate_stage2_capture(scenarios, **kwargs)
+        second = simulate_stage2_capture(scenarios, **kwargs)
+        self.assertEqual(first.adc_codes.shape, (10, 2_048))
+        self.assertEqual(first.string_motion_mt.shape, (7, 2_048))
+        self.assertEqual(first.magnetic_field_mt.shape, (9, 2_048))
+        np.testing.assert_array_equal(first.adc_codes, second.adc_codes)
+        self.assertTrue(np.all(first.hall_in_linear_range))
+        self.assertFalse(np.any(first.hall_output_rail_clipped))
+        self.assertFalse(np.any(first.adc_clipped))
+
+    def test_sensor_and_adc_noise_seeds_change_samples_but_not_truth(self):
+        scenarios = build_reference_string_scenarios()
+        first = simulate_stage2_capture(scenarios, sample_count=1_024, random_seed=1)
+        second = simulate_stage2_capture(scenarios, sample_count=1_024, random_seed=2)
+        np.testing.assert_array_equal(first.string_motion_mt, second.string_motion_mt)
+        np.testing.assert_array_equal(first.magnetic_field_mt, second.magnetic_field_mt)
+        self.assertFalse(np.array_equal(first.adc_codes, second.adc_codes))
+
+    def test_variant_sensitivity_changes_voltage_not_field_ground_truth(self):
+        scenarios = build_reference_string_scenarios()
+        a2 = simulate_stage2_capture(
+            scenarios, sample_count=1_024, sensor_variant="A2",
+            include_sensor_noise=False, include_adc_noise=False,
+        )
+        a3 = simulate_stage2_capture(
+            scenarios, sample_count=1_024, sensor_variant="A3",
+            include_sensor_noise=False, include_adc_noise=False,
+        )
+        np.testing.assert_array_equal(a2.magnetic_field_mt, a3.magnetic_field_mt)
+        self.assertGreater(
+            float(np.ptp(a2.hall_voltage_v)),
+            float(np.ptp(a3.hall_voltage_v)),
+        )
+
+    def test_static_magnetic_bias_is_added_before_sensor_transfer(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        capture = simulate_stage2_capture(
+            scenarios,
+            sample_count=128,
+            static_bias_mt=np.full(9, 10.0),
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        np.testing.assert_allclose(capture.magnetic_field_mt, 10.0)
+        self.assertTrue(np.all(capture.hall_in_linear_range))
+
+    def test_out_of_range_field_is_flagged_and_sensor_output_is_clamped(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        capture = simulate_stage2_capture(
+            scenarios,
+            sample_count=128,
+            sensor_variant="A2",
+            static_bias_mt=50.0,
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        self.assertFalse(np.any(capture.hall_in_linear_range))
+        self.assertTrue(np.all(capture.hall_output_rail_clipped))
+        self.assertTrue(np.all(capture.hall_voltage_v <= 4.8))
+
+    def test_manual_channel_variation_can_inject_phase_and_offset_mismatch(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        variations = tuple(
+            HallChannelVariation(quiescent_fraction=0.5 + index * 0.001,
+                                 sensitivity_scale=1.0,
+                                 bandwidth_scale=1.0,
+                                 extra_delay_s=index * 1e-6,
+                                 noise_density_scale=1.0)
+            for index in range(9)
+        )
+        capture = simulate_stage2_capture(
+            scenarios,
+            sample_count=128,
+            channel_variations=variations,
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        q = capture.sensor_filtered_voltage_v[:, 0]
+        self.assertGreater(float(np.ptp(q)), 0.0)
+
+    def test_invalid_ambient_shape_is_rejected(self):
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                build_reference_string_scenarios(),
+                sample_count=128,
+                ambient_field_mt=np.zeros(17),
+            )
+
+    def test_capture_rejects_a_non_nine_channel_variation_set(self):
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                build_reference_string_scenarios(),
+                sample_count=128,
+                channel_variations=(HallChannelVariation(),) * 8,
+            )
+
+
+class Stage2StudyTests(unittest.TestCase):
+    def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
+        report = run_stage2_study()
+        self.assertEqual(report["status"], "completed")
+        self.assertEqual(
+            [item["variant"] for item in report["sensor_variants"]],
+            ["A2", "A3", "A4"],
+        )
+        self.assertEqual(len(report["field_envelope_sweep"]), 30)
+        self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
+        self.assertTrue(report["limitations"])
+        self.assertEqual(report["sensor_power_budget"]["status"],
+                         "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget")
+        self.assertTrue(all(item["adc_clip_count"] == 0 for item in report["sensor_variants"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

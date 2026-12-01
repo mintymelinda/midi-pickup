@@ -1,0 +1,1064 @@
+"""Stage 2 deterministic guitar-string and nine-channel Hall observation model.
+
+The model is deliberately parameterized and evidence-labelled. It contains an
+idealized plucked-string source, a tunable spatial response proxy, DRV5055 A2/A3/A4
+datasheet parameter sets, per-channel stress variations, and a sampled model of
+the Stage 1 Hall/RC/ADS9324 signal path.
+
+It is not a magnetostatic field solver, vendor macromodel, SPICE replacement,
+bench measurement, or embedded implementation.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Sequence
+
+import numpy as np
+
+from hall_afe_design import PassiveChannelFilter
+
+
+# TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
+# minimum linear magnetic sensing ranges identified by the datasheet footnote.
+_DRV5055_VARIANTS = {
+    "A2": {
+        "sensitivity_v_per_mt": 0.050,
+        "sensitivity_min_v_per_mt": 0.0475,
+        "sensitivity_max_v_per_mt": 0.0525,
+        "linear_field_range_mt_minimum_at_25c": 42.0,
+        "output_noise_pp_mv_typical": 6.0,
+    },
+    "A3": {
+        "sensitivity_v_per_mt": 0.025,
+        "sensitivity_min_v_per_mt": 0.0238,
+        "sensitivity_max_v_per_mt": 0.0262,
+        "linear_field_range_mt_minimum_at_25c": 85.0,
+        "output_noise_pp_mv_typical": 3.0,
+    },
+    "A4": {
+        "sensitivity_v_per_mt": 0.0125,
+        "sensitivity_min_v_per_mt": 0.0119,
+        "sensitivity_max_v_per_mt": 0.0132,
+        "linear_field_range_mt_minimum_at_25c": 169.0,
+        "output_noise_pp_mv_typical": 1.5,
+    },
+}
+
+
+@dataclass(frozen=True)
+class DRV5055Variant:
+    """Datasheet-bounded model parameters for one 5 V DRV5055 A variant."""
+
+    name: str
+    sensitivity_v_per_mt: float
+    sensitivity_min_v_per_mt: float
+    sensitivity_max_v_per_mt: float
+    linear_field_range_mt_minimum_at_25c: float
+    output_noise_pp_mv_typical: float
+    supply_nominal_v: float = 5.0
+    quiescent_min_v_at_5v_25c: float = 2.43
+    quiescent_typical_v_at_5v: float = 2.50
+    quiescent_max_v_at_5v_25c: float = 2.57
+    bandwidth_hz_typical: float = 20_000.0
+    propagation_delay_s_typical: float = 10e-6
+    input_noise_density_mt_sqrt_hz_typical: float = 0.000130
+    integrated_input_noise_pp_mt_typical: float = 0.12
+    output_min_v: float = 0.2
+    output_headroom_v: float = 0.2
+    supply_current_typical_ma_table: float = 3.0
+    supply_current_maximum_ma_table: float = 5.0
+    supply_current_typical_ma_graph_near_25c: float = 6.1
+
+    def __post_init__(self) -> None:
+        if self.name not in _DRV5055_VARIANTS:
+            raise ValueError("DRV5055 variant must be A2, A3 or A4")
+        positive = (
+            self.sensitivity_v_per_mt,
+            self.sensitivity_min_v_per_mt,
+            self.sensitivity_max_v_per_mt,
+            self.linear_field_range_mt_minimum_at_25c,
+            self.bandwidth_hz_typical,
+            self.input_noise_density_mt_sqrt_hz_typical,
+            self.integrated_input_noise_pp_mt_typical,
+            self.supply_nominal_v,
+        )
+        if any(not math.isfinite(value) or value <= 0 for value in positive):
+            raise ValueError("DRV5055 parameters must be finite and positive")
+        if not (
+            self.sensitivity_min_v_per_mt
+            <= self.sensitivity_v_per_mt
+            <= self.sensitivity_max_v_per_mt
+        ):
+            raise ValueError("typical sensitivity must be inside its min/max bounds")
+
+    @property
+    def sensitivity_tolerance_fraction_min(self) -> float:
+        return self.sensitivity_min_v_per_mt / self.sensitivity_v_per_mt - 1.0
+
+    @property
+    def sensitivity_tolerance_fraction_max(self) -> float:
+        return self.sensitivity_max_v_per_mt / self.sensitivity_v_per_mt - 1.0
+
+    @property
+    def quiescent_ratio_min_at_25c(self) -> float:
+        return self.quiescent_min_v_at_5v_25c / self.supply_nominal_v
+
+    @property
+    def quiescent_ratio_max_at_25c(self) -> float:
+        return self.quiescent_max_v_at_5v_25c / self.supply_nominal_v
+
+    @property
+    def hall_noise_rms_mt_from_20khz_density(self) -> float:
+        """RMS implied by TI's 130 nT/√Hz × √20 kHz expression."""
+        return (
+            self.input_noise_density_mt_sqrt_hz_typical * math.sqrt(20_000.0)
+        )
+
+    def output_bounds_for_field(self, field_limit_mt: float) -> tuple[float, float]:
+        if not math.isfinite(field_limit_mt) or field_limit_mt < 0:
+            raise ValueError("field_limit_mt must be finite and non-negative")
+        low = (
+            self.quiescent_min_v_at_5v_25c
+            - self.sensitivity_max_v_per_mt * field_limit_mt
+        )
+        high = (
+            self.quiescent_max_v_at_5v_25c
+            + self.sensitivity_max_v_per_mt * field_limit_mt
+        )
+        return low, high
+
+
+def drv5055_variant(name: str = "A2") -> DRV5055Variant:
+    """Return a DRV5055A2/A3/A4 model with TI Rev C 5 V, 25 °C parameters."""
+    key = name.upper()
+    if key not in _DRV5055_VARIANTS:
+        raise ValueError("variant must be A2, A3 or A4")
+    return DRV5055Variant(name=key, **_DRV5055_VARIANTS[key])
+
+
+@dataclass(frozen=True)
+class PluckEvent:
+    """One idealized pluck excitation applied to a physical string.
+
+    For an ideal flexible string displaced by a point pluck, the modal
+    displacement coefficient is proportional to sin(n*pi*x/L)/n². The
+    normalized coefficient below uses that shape. Attack and decay constants
+    are scenario inputs, not measurements of a particular guitar.
+    """
+
+    onset_s: float = 0.010
+    amplitude_mt: float = 0.45
+    pluck_position_fraction: float = 0.23
+    attack_time_s: float = 0.001
+    decay_time_s: float = 0.65
+    high_harmonic_damping: float = 0.035
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.onset_s) or self.onset_s < 0:
+            raise ValueError("pluck onset must be finite and non-negative")
+        if not math.isfinite(self.amplitude_mt) or self.amplitude_mt < 0:
+            raise ValueError("pluck amplitude must be finite and non-negative")
+        if not 0.0 < self.pluck_position_fraction < 1.0:
+            raise ValueError("pluck position must be strictly inside the string")
+        if not math.isfinite(self.attack_time_s) or self.attack_time_s <= 0:
+            raise ValueError("attack_time_s must be finite and positive")
+        if not math.isfinite(self.decay_time_s) or self.decay_time_s <= 0:
+            raise ValueError("decay_time_s must be finite and positive")
+        if (
+            not math.isfinite(self.high_harmonic_damping)
+            or self.high_harmonic_damping < 0
+        ):
+            raise ValueError("high_harmonic_damping must be finite and non-negative")
+
+
+@dataclass(frozen=True)
+class MuteEvent:
+    """A physical mute/release event represented by an exponential damping ramp."""
+
+    time_s: float
+    damping_time_s: float = 0.008
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.time_s) or self.time_s < 0:
+            raise ValueError("mute time must be finite and non-negative")
+        if not math.isfinite(self.damping_time_s) or self.damping_time_s <= 0:
+            raise ValueError("mute damping time must be finite and positive")
+
+
+@dataclass(frozen=True)
+class StringScenario:
+    """One physical string's pitch trajectory and pluck/mute event sequence."""
+
+    frequency_hz: float
+    phase_rad: float = 0.0
+    frequency_rate_hz_s: float = 0.0
+    vibrato_depth_hz: float = 0.0
+    vibrato_rate_hz: float = 0.0
+    vibrato_phase_rad: float = 0.0
+    harmonic_count: int = 8
+    plucks: tuple[PluckEvent, ...] = (PluckEvent(),)
+    mutes: tuple[MuteEvent, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.frequency_hz) or self.frequency_hz <= 0:
+            raise ValueError("string frequency must be finite and positive")
+        if not math.isfinite(self.phase_rad):
+            raise ValueError("string phase must be finite")
+        if not math.isfinite(self.frequency_rate_hz_s):
+            raise ValueError("frequency rate must be finite")
+        if not math.isfinite(self.vibrato_depth_hz) or self.vibrato_depth_hz < 0:
+            raise ValueError("vibrato depth must be finite and non-negative")
+        if not math.isfinite(self.vibrato_rate_hz) or self.vibrato_rate_hz < 0:
+            raise ValueError("vibrato rate must be finite and non-negative")
+        if not math.isfinite(self.vibrato_phase_rad):
+            raise ValueError("vibrato phase must be finite")
+        if not isinstance(self.harmonic_count, int) or self.harmonic_count < 1:
+            raise ValueError("harmonic_count must be a positive integer")
+        if not self.plucks and not self.mutes:
+            raise ValueError("a string scenario must define a pluck or mute event")
+
+    def phase_at(self, time_s: np.ndarray) -> np.ndarray:
+        time = np.asarray(time_s, dtype=np.float64)
+        cycles = (
+            self.frequency_hz * time
+            + 0.5 * self.frequency_rate_hz_s * time**2
+        )
+        if self.vibrato_depth_hz > 0 and self.vibrato_rate_hz > 0:
+            omega = 2.0 * np.pi * self.vibrato_rate_hz
+            cycles += self.vibrato_depth_hz * (
+                np.cos(self.vibrato_phase_rad)
+                - np.cos(omega * time + self.vibrato_phase_rad)
+            ) / omega
+        return self.phase_rad + 2.0 * np.pi * cycles
+
+    def render(self, sample_rate_hz: int, sample_count: int) -> np.ndarray:
+        if sample_rate_hz <= 0 or sample_count < 1:
+            raise ValueError("sample rate and sample count must be positive")
+        time = np.arange(sample_count, dtype=np.float64) / sample_rate_hz
+        phase = self.phase_at(time)
+        signal = np.zeros(sample_count, dtype=np.float64)
+
+        for pluck in self.plucks:
+            elapsed = time - pluck.onset_s
+            active = elapsed >= 0.0
+            if not np.any(active) or pluck.amplitude_mt == 0.0:
+                continue
+            local_time = np.maximum(elapsed, 0.0)
+            attack = 1.0 - np.exp(-local_time / pluck.attack_time_s)
+            decay = np.exp(-local_time / pluck.decay_time_s)
+            envelope = np.where(active, attack * decay, 0.0)
+            # A mute damps every excitation already sounding at mute time.
+            # A later pluck is a new excitation and must not inherit an earlier
+            # mute envelope, otherwise re-articulation is incorrectly silenced.
+            for mute in self.mutes:
+                if mute.time_s <= pluck.onset_s:
+                    continue
+                after_mute = np.maximum(time - mute.time_s, 0.0)
+                envelope *= np.where(
+                    time >= mute.time_s,
+                    np.exp(-after_mute / mute.damping_time_s),
+                    1.0,
+                )
+
+            position = pluck.pluck_position_fraction
+            fundamental_shape = abs(math.sin(math.pi * position))
+            for order in range(1, self.harmonic_count + 1):
+                modal_shape = (
+                    math.sin(math.pi * order * position)
+                    / (order * order * fundamental_shape)
+                )
+                if abs(modal_shape) < 1e-14:
+                    continue
+                mode_decay = np.exp(
+                    -local_time
+                    * pluck.high_harmonic_damping
+                    * max(order - 1, 0) ** 2
+                    / pluck.decay_time_s
+                )
+                signal += (
+                    pluck.amplitude_mt
+                    * modal_shape
+                    * envelope
+                    * mode_decay
+                    * np.sin(order * phase)
+                )
+
+        return signal
+
+
+@dataclass(frozen=True)
+class SympatheticResonance:
+    """A lightly coupled damped mode excited by one or more other strings.
+
+    This is a simplified resonator experiment, not a coupled mechanical string
+    or soundboard finite-element model.
+    """
+
+    target_string_index: int
+    source_string_indices: tuple[int, ...]
+    resonance_frequency_hz: float
+    coupling: float = 0.025
+    decay_time_s: float = 0.30
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.target_string_index < 7:
+            raise ValueError("target_string_index must be in [0, 6]")
+        if (
+            not self.source_string_indices
+            or any(index < 0 or index >= 7 for index in self.source_string_indices)
+        ):
+            raise ValueError("source_string_indices must contain valid string indices")
+        if self.target_string_index in self.source_string_indices:
+            raise ValueError("a sympathetic mode cannot excite itself")
+        if (
+            not math.isfinite(self.resonance_frequency_hz)
+            or self.resonance_frequency_hz <= 0
+        ):
+            raise ValueError("resonance frequency must be finite and positive")
+        if not math.isfinite(self.coupling) or self.coupling < 0:
+            raise ValueError("sympathetic coupling must be finite and non-negative")
+        if not math.isfinite(self.decay_time_s) or self.decay_time_s <= 0:
+            raise ValueError("sympathetic decay time must be finite and positive")
+
+
+def render_string_array(
+    scenarios: Sequence[StringScenario],
+    sample_rate_hz: int,
+    sample_count: int,
+    *,
+    sympathetic_resonances: Sequence[SympatheticResonance] = (),
+) -> np.ndarray:
+    """Render seven strings plus optional sympathetic resonator components."""
+    if len(scenarios) != 7:
+        raise ValueError("exactly seven string scenarios are required")
+    if sample_rate_hz <= 0 or sample_count < 1:
+        raise ValueError("sample rate and sample count must be positive")
+    rendered = np.vstack(
+        [scenario.render(sample_rate_hz, sample_count) for scenario in scenarios]
+    )
+    for resonance in sympathetic_resonances:
+        if resonance.resonance_frequency_hz >= sample_rate_hz / 2:
+            raise ValueError("sympathetic resonance must be below Nyquist")
+        source = np.sum(rendered[list(resonance.source_string_indices)], axis=0)
+        radius = math.exp(-1.0 / (resonance.decay_time_s * sample_rate_hz))
+        omega = 2.0 * math.pi * resonance.resonance_frequency_hz / sample_rate_hz
+        cosine_term = 2.0 * radius * math.cos(omega)
+        radius_squared = radius * radius
+        numerator = (1.0 - radius) ** 2
+        response = np.zeros(sample_count, dtype=np.float64)
+        y1 = 0.0
+        y2 = 0.0
+        for index, value in enumerate(source):
+            current = (
+                cosine_term * y1
+                - radius_squared * y2
+                + numerator * float(value)
+            )
+            response[index] = current
+            y2, y1 = y1, current
+        rendered[resonance.target_string_index] += resonance.coupling * response
+    return rendered
+
+
+@dataclass(frozen=True)
+class SpatialHallArrayModel:
+    """Nine observation positions and a tunable spatial sensitivity proxy.
+
+    The default Gaussian kernel is an intentionally simple crosstalk stress
+    model. It is not a magnetic-field solution. A measured or FEA-derived 9x7
+    response matrix can replace it later without changing the capture API.
+    """
+
+    pitch_mm: float = 10.2
+    gaussian_sigma_pitch_fraction: float = 0.45
+    sensor_positions_mm: tuple[float, ...] | None = None
+    string_positions_mm: tuple[float, ...] | None = None
+    sensor_axis_cosines: tuple[float, ...] = (1.0,) * 9
+    response_matrix: tuple[tuple[float, ...], ...] | None = None
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.pitch_mm) or self.pitch_mm <= 0:
+            raise ValueError("pitch_mm must be finite and positive")
+        if (
+            not math.isfinite(self.gaussian_sigma_pitch_fraction)
+            or self.gaussian_sigma_pitch_fraction <= 0
+        ):
+            raise ValueError("Gaussian width must be finite and positive")
+        if len(self.sensor_axis_cosines) != 9 or any(
+            not math.isfinite(value) or abs(value) > 1.0
+            for value in self.sensor_axis_cosines
+        ):
+            raise ValueError("sensor_axis_cosines must contain nine values in [-1, 1]")
+        if self.sensor_positions_mm is not None and len(self.sensor_positions_mm) != 9:
+            raise ValueError("sensor_positions_mm must contain nine positions")
+        if self.string_positions_mm is not None and len(self.string_positions_mm) != 7:
+            raise ValueError("string_positions_mm must contain seven positions")
+        if self.response_matrix is not None:
+            matrix = np.asarray(self.response_matrix, dtype=np.float64)
+            if matrix.shape != (9, 7) or not np.all(np.isfinite(matrix)):
+                raise ValueError("response_matrix must be a finite 9x7 matrix")
+
+    @property
+    def sensor_x_mm(self) -> np.ndarray:
+        if self.sensor_positions_mm is not None:
+            return np.asarray(self.sensor_positions_mm, dtype=np.float64)
+        return np.arange(9, dtype=np.float64) * self.pitch_mm
+
+    @property
+    def string_x_mm(self) -> np.ndarray:
+        if self.string_positions_mm is not None:
+            return np.asarray(self.string_positions_mm, dtype=np.float64)
+        return np.arange(1, 8, dtype=np.float64) * self.pitch_mm
+
+    def sensitivity_matrix(self) -> np.ndarray:
+        """Return sensors × strings spatial observation coefficients."""
+        if self.response_matrix is not None:
+            matrix = np.asarray(self.response_matrix, dtype=np.float64).copy()
+        else:
+            sigma_mm = self.gaussian_sigma_pitch_fraction * self.pitch_mm
+            distance = self.sensor_x_mm[:, None] - self.string_x_mm[None, :]
+            matrix = np.exp(-0.5 * (distance / sigma_mm) ** 2)
+            column_peaks = np.max(np.abs(matrix), axis=0)
+            matrix = matrix / np.where(column_peaks > 0, column_peaks, 1.0)
+        return matrix * np.asarray(self.sensor_axis_cosines)[:, None]
+
+
+@dataclass(frozen=True)
+class HallChannelVariation:
+    """One channel's deterministic stress values around a common sensor variant."""
+
+    quiescent_fraction: float = 0.5
+    sensitivity_scale: float = 1.0
+    bandwidth_scale: float = 1.0
+    extra_delay_s: float = 0.0
+    noise_density_scale: float = 1.0
+
+    def __post_init__(self) -> None:
+        values = (
+            self.quiescent_fraction,
+            self.sensitivity_scale,
+            self.bandwidth_scale,
+            self.extra_delay_s,
+            self.noise_density_scale,
+        )
+        if any(not math.isfinite(value) for value in values):
+            raise ValueError("channel variation values must be finite")
+        if not 0.0 < self.quiescent_fraction < 1.0:
+            raise ValueError("quiescent fraction must be between zero and one")
+        if self.sensitivity_scale <= 0 or self.bandwidth_scale <= 0:
+            raise ValueError("sensitivity and bandwidth scale must be positive")
+        if self.extra_delay_s < 0 or self.noise_density_scale < 0:
+            raise ValueError("delay and noise scale must be non-negative")
+
+
+def generate_channel_variations(
+    variant: DRV5055Variant,
+    *,
+    channel_count: int = 9,
+    seed: int = 0x5055,
+    bandwidth_scale_bounds: tuple[float, float] = (0.90, 1.10),
+    extra_delay_s_bounds: tuple[float, float] = (0.0, 2.0e-6),
+    noise_scale_bounds: tuple[float, float] = (0.80, 1.20),
+) -> tuple[HallChannelVariation, ...]:
+    """Create reproducible corner-stress values; this is not a yield sampler.
+
+    Quiescent and sensitivity bounds are datasheet-derived at 5 V and 25 °C.
+    Bandwidth, channel delay spread, and channel noise multipliers are explicit
+    engineering stress assumptions until device-to-device data are available.
+    """
+    if channel_count < 1:
+        raise ValueError("channel_count must be positive")
+    for lower, upper, name in (
+        (*bandwidth_scale_bounds, "bandwidth"),
+        (*extra_delay_s_bounds, "delay"),
+        (*noise_scale_bounds, "noise"),
+    ):
+        if (
+            not math.isfinite(lower)
+            or not math.isfinite(upper)
+            or lower < 0
+            or upper < lower
+            or (name != "delay" and lower <= 0)
+        ):
+            raise ValueError(f"invalid {name} variation bounds")
+
+    rng = np.random.default_rng(seed)
+    q_min = variant.quiescent_ratio_min_at_25c
+    q_max = variant.quiescent_ratio_max_at_25c
+    s_min = variant.sensitivity_min_v_per_mt / variant.sensitivity_v_per_mt
+    s_max = variant.sensitivity_max_v_per_mt / variant.sensitivity_v_per_mt
+    return tuple(
+        HallChannelVariation(
+            quiescent_fraction=float(rng.uniform(q_min, q_max)),
+            sensitivity_scale=float(rng.uniform(s_min, s_max)),
+            bandwidth_scale=float(rng.uniform(*bandwidth_scale_bounds)),
+            extra_delay_s=float(rng.uniform(*extra_delay_s_bounds)),
+            noise_density_scale=float(rng.uniform(*noise_scale_bounds)),
+        )
+        for _ in range(channel_count)
+    )
+
+
+@dataclass(frozen=True)
+class Stage2AnalogPath:
+    """Stage 1 two-pole RC ladder plus ADS9324 low-bandwidth pole.
+
+    The two-node passive transfer is the same analytical ladder used by the
+    Stage 1 Hall AFE model. A bilinear transform provides a sampled-time
+    implementation for synthetic captures; this is not SPICE or a converter
+    macromodel.
+    """
+
+    r1_ohm: float = 680.0
+    r2_ohm: float = 680.0
+    c1_f: float = 3.3e-9
+    c2_f: float = 3.3e-9
+    source_resistance_ohm_assumption: float = 100.0
+    adc_input_resistance_ohm: float = 1_000_000.0
+    adc_low_bandwidth_hz_typical: float = 25_500.0
+
+    def __post_init__(self) -> None:
+        if min(self.r1_ohm, self.r2_ohm, self.c1_f, self.c2_f) <= 0:
+            raise ValueError("RC values must be positive")
+        if self.source_resistance_ohm_assumption < 0:
+            raise ValueError("source resistance cannot be negative")
+        if self.adc_input_resistance_ohm <= 0 or self.adc_low_bandwidth_hz_typical <= 0:
+            raise ValueError("ADC load and bandwidth must be positive")
+
+    def continuous_coefficients(self) -> tuple[float, float, float, float]:
+        """Return D0,D1,D2,K for H(s)=K/(D0+D1*s+D2*s²)."""
+        r1 = self.source_resistance_ohm_assumption + self.r1_ohm
+        r2 = self.r2_ohm
+        c1 = self.c1_f
+        c2 = self.c2_f
+        g1 = 1.0 / r1
+        g2 = 1.0 / r2
+        gl = 1.0 / self.adc_input_resistance_ohm
+        d0 = g1 * g2 + g1 * gl + g2 * gl
+        d1 = (g1 + g2) * c2 + c1 * (g2 + gl)
+        d2 = c1 * c2
+        return d0, d1, d2, g1 * g2
+
+    def discrete_biquad(self, sample_rate_hz: int) -> tuple[float, ...]:
+        if sample_rate_hz <= 0:
+            raise ValueError("sample rate must be positive")
+        d0, d1, d2, numerator = self.continuous_coefficients()
+        twice_fs = 2.0 * sample_rate_hz
+        four_fs_squared = twice_fs * twice_fs
+        a0 = d0 + twice_fs * d1 + four_fs_squared * d2
+        a1 = 2.0 * d0 - 2.0 * four_fs_squared * d2
+        a2 = d0 - twice_fs * d1 + four_fs_squared * d2
+        b0 = numerator
+        b1 = 2.0 * numerator
+        b2 = numerator
+        return (
+            b0 / a0,
+            b1 / a0,
+            b2 / a0,
+            a1 / a0,
+            a2 / a0,
+        )
+
+    def frequency_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        d0, d1, d2, numerator = self.continuous_coefficients()
+        s = 1j * 2.0 * np.pi * frequency
+        passive = numerator / (d0 + d1 * s + d2 * s * s)
+        adc = 1.0 / (
+            1.0 + 1j * frequency / self.adc_low_bandwidth_hz_typical
+        )
+        return passive * adc
+
+
+@dataclass(frozen=True)
+class Stage2CaptureResult:
+    """All intermediate arrays from one deterministic Stage 2 capture."""
+
+    string_motion_mt: np.ndarray
+    spatial_sensitivity_matrix: np.ndarray
+    magnetic_field_mt: np.ndarray
+    hall_voltage_v: np.ndarray
+    sensor_filtered_voltage_v: np.ndarray
+    afe_voltage_v: np.ndarray
+    adc_input_voltage_v: np.ndarray
+    adc_codes: np.ndarray
+    adc_reconstructed_voltage_v: np.ndarray
+    hall_in_linear_range: np.ndarray
+    hall_output_rail_clipped: np.ndarray
+    adc_clipped: np.ndarray
+    channel_variations: tuple[HallChannelVariation, ...]
+    sensor_variant: str
+    sample_rate_hz: int
+    sensor_channel_names: tuple[str, ...]
+
+
+def _one_pole_lowpass(
+    samples: np.ndarray,
+    cutoff_hz: float,
+    sample_rate_hz: int,
+    *,
+    initial_value: float | None = None,
+) -> np.ndarray:
+    if cutoff_hz <= 0 or sample_rate_hz <= 0 or cutoff_hz >= sample_rate_hz / 2:
+        raise ValueError("low-pass cutoff must be positive and below Nyquist")
+    x = np.asarray(samples, dtype=np.float64)
+    if x.ndim != 1:
+        raise ValueError("one-pole filter accepts a one-dimensional array")
+    alpha = math.exp(-2.0 * math.pi * cutoff_hz / sample_rate_hz)
+    y = np.empty_like(x)
+    if x.size == 0:
+        return y
+    previous = float(x[0] if initial_value is None else initial_value)
+    for index, current in enumerate(x):
+        previous = alpha * previous + (1.0 - alpha) * float(current)
+        y[index] = previous
+    return y
+
+
+def _apply_fractional_delay(
+    samples: np.ndarray, delay_s: float, sample_rate_hz: int
+) -> np.ndarray:
+    if delay_s <= 0:
+        return np.asarray(samples, dtype=np.float64).copy()
+    x = np.asarray(samples, dtype=np.float64)
+    time = np.arange(x.size, dtype=np.float64) / sample_rate_hz
+    return np.interp(time - delay_s, time, x, left=float(x[0]), right=float(x[-1]))
+
+
+def _apply_biquad(
+    samples: np.ndarray, coefficients: tuple[float, ...]
+) -> np.ndarray:
+    x = np.asarray(samples, dtype=np.float64)
+    b0, b1, b2, a1, a2 = coefficients
+    y = np.empty_like(x)
+    if x.size == 0:
+        return y
+    dc_gain = (b0 + b1 + b2) / (1.0 + a1 + a2)
+    x1 = x2 = float(x[0])
+    y1 = y2 = float(x[0]) * dc_gain
+    for index, current in enumerate(x):
+        output = (
+            b0 * float(current)
+            + b1 * x1
+            + b2 * x2
+            - a1 * y1
+            - a2 * y2
+        )
+        y[index] = output
+        x2, x1 = x1, float(current)
+        y2, y1 = y1, output
+    return y
+
+
+def _quantize_ads9324(
+    voltage: np.ndarray, *, full_scale_v: float = 5.0, resolution_bits: int = 16
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    values = np.asarray(voltage, dtype=np.float64)
+    scale = 1 << (resolution_bits - 1)
+    clipped = np.abs(values) >= full_scale_v
+    unbounded = np.rint(values / full_scale_v * scale)
+    codes = np.clip(unbounded, -scale, scale - 1).astype(np.int64)
+    reconstructed = codes.astype(np.float64) * full_scale_v / scale
+    return codes, reconstructed, clipped
+
+
+def _ambient_array(
+    ambient_field_mt: np.ndarray | float, sample_count: int
+) -> np.ndarray:
+    ambient = np.asarray(ambient_field_mt, dtype=np.float64)
+    if ambient.ndim == 0:
+        return np.full((9, sample_count), float(ambient), dtype=np.float64)
+    if ambient.shape == (sample_count,):
+        return np.broadcast_to(ambient[None, :], (9, sample_count)).copy()
+    if ambient.shape == (9,):
+        return np.broadcast_to(ambient[:, None], (9, sample_count)).copy()
+    if ambient.shape == (9, sample_count):
+        return ambient.copy()
+    raise ValueError(
+        "ambient_field_mt must be scalar, [samples], [9 sensors], or [9, samples]"
+    )
+
+
+def _static_bias_array(static_bias_mt: np.ndarray | Sequence[float] | float) -> np.ndarray:
+    bias = np.asarray(static_bias_mt, dtype=np.float64)
+    if bias.ndim == 0:
+        return np.full(9, float(bias), dtype=np.float64)
+    if bias.shape != (9,):
+        raise ValueError("static_bias_mt must be scalar or contain nine sensor values")
+    return bias.copy()
+
+
+def simulate_stage2_capture(
+    scenarios: Sequence[StringScenario],
+    sample_rate_hz: int = 96_000,
+    sample_count: int = 24_000,
+    *,
+    sensor_variant: str | DRV5055Variant = "A2",
+    spatial_model: SpatialHallArrayModel | None = None,
+    channel_variations: Sequence[HallChannelVariation] | None = None,
+    variation_seed: int = 0x5055,
+    random_seed: int = 1,
+    static_bias_mt: np.ndarray | Sequence[float] | float = 0.0,
+    ambient_field_mt: np.ndarray | float = 0.0,
+    analog_path: Stage2AnalogPath | None = None,
+    sensor_supply_v: float = 5.0,
+    adc_snr_db_typical: float = 87.0,
+    include_sensor_noise: bool = True,
+    include_adc_noise: bool = True,
+) -> Stage2CaptureResult:
+    """Simulate seven strings through spatial Hall observations and the Stage 1 path.
+
+    The AFE and ADC path uses the current Stage 1 candidates: 680 Ω/680 Ω and
+    3.3 nF/3.3 nF per sensor, 1 MΩ ADS9324 input, a 25.5 kHz first-order ADC
+    bandwidth approximation, single-ended ±5 V and 16-bit quantization.
+    The ten ADC values are nine Hall channels plus a 1:2 sensor-rail monitor.
+    Reserved ADC channels 11–16 are not modeled as signal sources.
+    """
+    if len(scenarios) != 7:
+        raise ValueError("exactly seven string scenarios are required")
+    if sample_rate_hz <= 0 or sample_count < 1:
+        raise ValueError("sample rate and sample count must be positive")
+    if not 4.5 <= sensor_supply_v <= 5.5:
+        raise ValueError("DRV5055 5 V operating range is 4.5 V to 5.5 V")
+    if not math.isfinite(adc_snr_db_typical) or adc_snr_db_typical <= 0:
+        raise ValueError("ADC SNR must be finite and positive")
+
+    variant = (
+        sensor_variant
+        if isinstance(sensor_variant, DRV5055Variant)
+        else drv5055_variant(sensor_variant)
+    )
+    spatial = spatial_model or SpatialHallArrayModel()
+    path = analog_path or Stage2AnalogPath()
+    variations = (
+        tuple(channel_variations)
+        if channel_variations is not None
+        else generate_channel_variations(variant, seed=variation_seed)
+    )
+    if len(variations) != 9:
+        raise ValueError("exactly nine Hall channel variations are required")
+
+    rng = np.random.default_rng(random_seed)
+    strings = render_string_array(scenarios, sample_rate_hz, sample_count)
+    spatial_matrix = spatial.sensitivity_matrix()
+    fields = spatial_matrix @ strings
+    fields += _static_bias_array(static_bias_mt)[:, None]
+    fields += _ambient_array(ambient_field_mt, sample_count)
+
+    q = np.asarray([item.quiescent_fraction for item in variations])
+    sensitivity = (
+        variant.sensitivity_v_per_mt
+        * np.asarray([item.sensitivity_scale for item in variations])
+    )
+    bandwidth = (
+        variant.bandwidth_hz_typical
+        * np.asarray([item.bandwidth_scale for item in variations])
+    )
+    delay = np.asarray([item.extra_delay_s for item in variations])
+    noise_scale = np.asarray([item.noise_density_scale for item in variations])
+
+    hall_unclipped = (
+        q[:, None] * sensor_supply_v + sensitivity[:, None] * fields
+    )
+    hall_in_linear_range = (
+        np.abs(fields) <= variant.linear_field_range_mt_minimum_at_25c
+    )
+    output_min = variant.output_min_v
+    output_max = sensor_supply_v - variant.output_headroom_v
+    hall_output_rail_clipped = (hall_unclipped < output_min) | (
+        hall_unclipped > output_max
+    )
+    hall_voltage = np.clip(hall_unclipped, output_min, output_max)
+
+    sensor_filtered = np.empty_like(hall_voltage)
+    for channel, variation in enumerate(variations):
+        dc = q[channel] * sensor_supply_v
+        ac = hall_voltage[channel] - dc
+        filtered_ac = _one_pole_lowpass(
+            ac, float(bandwidth[channel]), sample_rate_hz, initial_value=float(ac[0])
+        )
+        delayed_ac = _apply_fractional_delay(
+            filtered_ac, float(delay[channel]), sample_rate_hz
+        )
+        sensor_filtered[channel] = dc + delayed_ac
+
+        if include_sensor_noise:
+            # TI defines the 5 V integrated noise using BND × 6.6 × √20 kHz.
+            # Generate a 20 kHz-equivalent-noise-bandwidth sequence with the
+            # same one-pole spectral shape and normalize its RMS to that value.
+            density = (
+                variant.input_noise_density_mt_sqrt_hz_typical
+                * noise_scale[channel]
+            )
+            alpha = math.exp(
+                -2.0 * math.pi * bandwidth[channel] / sample_rate_hz
+            )
+            discrete_enbw = (
+                sample_rate_hz / 2.0 * (1.0 - alpha) / (1.0 + alpha)
+            )
+            raw_sigma_mt = density * math.sqrt(sample_rate_hz / 2.0)
+            raw_noise = rng.normal(0.0, raw_sigma_mt, sample_count)
+            shaped_noise = _one_pole_lowpass(
+                raw_noise,
+                float(bandwidth[channel]),
+                sample_rate_hz,
+                initial_value=0.0,
+            )
+            shaped_noise *= math.sqrt(20_000.0 / discrete_enbw)
+            sensor_filtered[channel] += sensitivity[channel] * shaped_noise
+
+    biquad = path.discrete_biquad(sample_rate_hz)
+    afe = np.empty_like(sensor_filtered)
+    for channel in range(9):
+        passive = _apply_biquad(sensor_filtered[channel], biquad)
+        afe[channel] = _one_pole_lowpass(
+            passive,
+            path.adc_low_bandwidth_hz_typical,
+            sample_rate_hz,
+            initial_value=float(passive[0]),
+        )
+
+    # TI ADS9324 typical 87 dB SNR in single-ended, low-bandwidth, ±5 V mode.
+    # The input-referred Gaussian term is a compact SNR-equivalent model, not a
+    # characterized noise spectrum or guaranteed per-device figure.
+    full_scale_sine_rms_v = 5.0 / math.sqrt(2.0)
+    adc_noise_rms_v = full_scale_sine_rms_v / (
+        10.0 ** (adc_snr_db_typical / 20.0)
+    )
+    if include_adc_noise:
+        afe += rng.normal(0.0, adc_noise_rms_v, afe.shape)
+
+    # AIN10 monitors V5_SENSOR through the Stage 1 10k/10k divider loaded by 1M.
+    divider_bottom_loaded = 1.0 / (1.0 / 10_000.0 + 1.0 / 1_000_000.0)
+    monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
+    monitor = np.full(
+        (1, sample_count), sensor_supply_v * monitor_ratio, dtype=np.float64
+    )
+    if include_adc_noise:
+        monitor += rng.normal(0.0, adc_noise_rms_v, monitor.shape)
+
+    adc_input = np.vstack((afe, monitor))
+    codes, reconstructed, adc_clipped = _quantize_ads9324(adc_input)
+    return Stage2CaptureResult(
+        string_motion_mt=strings,
+        spatial_sensitivity_matrix=spatial_matrix,
+        magnetic_field_mt=fields,
+        hall_voltage_v=hall_voltage,
+        sensor_filtered_voltage_v=sensor_filtered,
+        afe_voltage_v=afe,
+        adc_input_voltage_v=adc_input,
+        adc_codes=codes,
+        adc_reconstructed_voltage_v=reconstructed,
+        hall_in_linear_range=hall_in_linear_range,
+        hall_output_rail_clipped=hall_output_rail_clipped,
+        adc_clipped=adc_clipped,
+        channel_variations=variations,
+        sensor_variant=variant.name,
+        sample_rate_hz=sample_rate_hz,
+        sensor_channel_names=tuple(
+            [f"STRING_{index}" for index in range(1, 8)]
+            + ["OUTER_REFERENCE_LEFT", "OUTER_REFERENCE_RIGHT"]
+        ),
+    )
+
+
+def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
+    """Return a repeatable seven-string chord fixture for Stage 2 studies."""
+    frequencies = (61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628)
+    positions = (0.18, 0.22, 0.25, 0.30, 0.16, 0.20, 0.28)
+    amplitudes = (0.42, 0.38, 0.35, 0.33, 0.30, 0.28, 0.25)
+    scenarios: list[StringScenario] = []
+    for index, frequency in enumerate(frequencies):
+        plucks: tuple[PluckEvent, ...] = (
+            PluckEvent(
+                onset_s=0.010 + index * 0.0007,
+                amplitude_mt=amplitudes[index],
+                pluck_position_fraction=positions[index],
+                attack_time_s=0.0008 + index * 0.0001,
+                decay_time_s=0.65 - index * 0.025,
+                high_harmonic_damping=0.035,
+            ),
+        )
+        mutes = (MuteEvent(time_s=0.22, damping_time_s=0.010),) if index == 0 else ()
+        scenarios.append(
+            StringScenario(
+                frequency_hz=frequency,
+                phase_rad=index * 0.17,
+                frequency_rate_hz_s=0.0,
+                harmonic_count=8,
+                plucks=plucks,
+                mutes=mutes,
+            )
+        )
+    return tuple(scenarios)
+
+
+def run_stage2_study() -> dict:
+    """Generate variant, field-envelope, spatial-kernel and capture diagnostics."""
+    design_field_candidates = (18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
+    variant_results = []
+    scenarios = build_reference_string_scenarios()
+    for name in ("A2", "A3", "A4"):
+        variant = drv5055_variant(name)
+        capture = simulate_stage2_capture(
+            scenarios,
+            sensor_variant=variant,
+            sample_rate_hz=96_000,
+            sample_count=24_000,
+            random_seed=20261201,
+            variation_seed=0x5055,
+            static_bias_mt=(0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0, 0.0, 0.0),
+            ambient_field_mt=0.10,
+        )
+        q_step_v = 10.0 / 65_536.0
+        noise_rms_mt = variant.hall_noise_rms_mt_from_20khz_density
+        variant_results.append(
+            {
+                "variant": name,
+                "sensitivity_v_per_mt_typical": variant.sensitivity_v_per_mt,
+                "sensitivity_min_v_per_mt": variant.sensitivity_min_v_per_mt,
+                "sensitivity_max_v_per_mt": variant.sensitivity_max_v_per_mt,
+                "linear_field_range_mt_minimum_at_25c": variant.linear_field_range_mt_minimum_at_25c,
+                "linear_margin_at_plus_minus_36mt": variant.linear_field_range_mt_minimum_at_25c - 36.0,
+                "ideal_ads9324_lsb_v": q_step_v,
+                "ideal_field_per_code_ut": q_step_v / variant.sensitivity_v_per_mt * 1000.0,
+                "hall_noise_density_nt_sqrt_hz_typical": variant.input_noise_density_mt_sqrt_hz_typical * 1e6,
+                "hall_noise_rms_ut_from_20khz_density": noise_rms_mt * 1000.0,
+                "hall_noise_pp_mt_typical": variant.integrated_input_noise_pp_mt_typical,
+                "hall_output_noise_pp_mv_typical": variant.output_noise_pp_mv_typical,
+                "simulated_field_min_mt": float(np.min(capture.magnetic_field_mt)),
+                "simulated_field_max_mt": float(np.max(capture.magnetic_field_mt)),
+                "hall_linear_fraction": float(np.mean(capture.hall_in_linear_range)),
+                "hall_output_rail_clip_count": int(np.count_nonzero(capture.hall_output_rail_clipped)),
+                "adc_clip_count": int(np.count_nonzero(capture.adc_clipped)),
+                "adc_codes_shape": list(capture.adc_codes.shape),
+                "channel_variation_envelope": {
+                    "quiescent_fraction_min": min(v.quiescent_fraction for v in capture.channel_variations),
+                    "quiescent_fraction_max": max(v.quiescent_fraction for v in capture.channel_variations),
+                    "sensitivity_scale_min": min(v.sensitivity_scale for v in capture.channel_variations),
+                    "sensitivity_scale_max": max(v.sensitivity_scale for v in capture.channel_variations),
+                    "bandwidth_hz_min": min(
+                        variant.bandwidth_hz_typical * v.bandwidth_scale
+                        for v in capture.channel_variations
+                    ),
+                    "bandwidth_hz_max": max(
+                        variant.bandwidth_hz_typical * v.bandwidth_scale
+                        for v in capture.channel_variations
+                    ),
+                    "extra_delay_us_max": max(v.extra_delay_s for v in capture.channel_variations) * 1e6,
+                    "noise_scale_min": min(v.noise_density_scale for v in capture.channel_variations),
+                    "noise_scale_max": max(v.noise_density_scale for v in capture.channel_variations),
+                },
+            }
+        )
+
+    field_sweep = []
+    for name in ("A2", "A3", "A4"):
+        variant = drv5055_variant(name)
+        for field_limit in design_field_candidates:
+            output_min, output_max = variant.output_bounds_for_field(field_limit)
+            field_sweep.append(
+                {
+                    "variant": name,
+                    "field_envelope_mt": field_limit,
+                    "sensor_linear_range_margin_mt": variant.linear_field_range_mt_minimum_at_25c - field_limit,
+                    "within_sensor_linear_range": field_limit <= variant.linear_field_range_mt_minimum_at_25c,
+                    "output_min_v_corner": output_min,
+                    "output_max_v_corner": output_max,
+                    "within_sensor_output_rails": (
+                        output_min >= variant.output_min_v
+                        and output_max <= variant.supply_nominal_v - variant.output_headroom_v
+                    ),
+                }
+            )
+
+    spatial_sweep = []
+    for sigma_fraction in (0.25, 0.35, 0.45, 0.55, 0.75):
+        spatial = SpatialHallArrayModel(gaussian_sigma_pitch_fraction=sigma_fraction)
+        matrix = spatial.sensitivity_matrix()
+        adjacent = [
+            float(matrix[string_index + 1, string_index + offset])
+            for string_index in range(7)
+            for offset in (-1, 1)
+            if 0 <= string_index + offset < 7
+        ]
+        spatial_sweep.append(
+            {
+                "sigma_pitch_fraction": sigma_fraction,
+                "nearest_adjacent_response_fraction_min": min(adjacent),
+                "nearest_adjacent_response_fraction_max": max(adjacent),
+                "outer_reference_response_fraction_left": float(matrix[0, 0]),
+                "outer_reference_response_fraction_right": float(matrix[8, 6]),
+                "matrix_9_sensors_by_7_strings": matrix.tolist(),
+            }
+        )
+
+    default_variant = drv5055_variant("A2")
+    path = Stage2AnalogPath()
+    frequencies = (1_000.0, 8_000.0, 12_000.0, 20_000.0, 48_000.0)
+    transfer = path.frequency_response(np.asarray(frequencies))
+    source_impedance_sweep = []
+    for source_resistance in (0.0, 50.0, 100.0, 150.0, 200.0, 300.0):
+        trial = Stage2AnalogPath(source_resistance_ohm_assumption=source_resistance)
+        response = trial.frequency_response(np.asarray(frequencies))
+        source_impedance_sweep.append(
+            {
+                "hall_source_resistance_ohm_assumed": source_resistance,
+                "magnitude_db_by_frequency": {
+                    str(int(frequency)): float(20.0 * math.log10(abs(value)))
+                    for frequency, value in zip(frequencies, response)
+                },
+            }
+        )
+
+    nine_sensor_current_budget = {
+        "datasheet_table_typical_ma_per_sensor": 3.0,
+        "datasheet_table_maximum_ma_per_sensor": 5.0,
+        "typical_characteristics_graph_ma_per_sensor_near_25c": 6.1,
+        "nine_sensor_table_typical_ma": 27.0,
+        "nine_sensor_table_maximum_ma": 45.0,
+        "nine_sensor_graph_typical_ma_near_25c": 54.9,
+        "status": "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget",
+    }
+    return {
+        "status": "completed",
+        "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
+        "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, Stage 1 passive AFE and ADS9324 quantizer",
+        "sample_rate_hz": 96_000,
+        "sample_count_per_capture": 24_000,
+        "sensor_variants": variant_results,
+        "field_envelope_sweep": field_sweep,
+        "spatial_response_proxy_sweep": spatial_sweep,
+        "afe_frequency_response_db": {
+            str(int(frequency)): float(20.0 * math.log10(abs(value)))
+            for frequency, value in zip(frequencies, transfer)
+        },
+        "hall_source_impedance_sweep": source_impedance_sweep,
+        "sensor_power_budget": nine_sensor_current_budget,
+        "assumption_register": {
+            "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
+            "spatial_kernel": "Gaussian lateral response proxy with adjustable sigma; not a magnetostatic solution or measured sensor-to-string sensitivity map.",
+            "string_motion_amplitude_mt": "Pluck amplitudes are synthetic stress inputs in mT, not calibrated displacement-to-field measurements.",
+            "channel_bandwidth_scale": "±10% deterministic stress range; no part-to-part bandwidth distribution was found.",
+            "channel_extra_delay_us": "0–2 µs deterministic stress range; not a published per-device tolerance.",
+            "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
+            "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
+            "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
+            "adc_noise": "87 dB typical ADS9324 single-ended, low-bandwidth, ±5 V SNR mapped to equivalent Gaussian input noise; no device-specific spectrum is claimed.",
+            "afe": "The Stage 1 passive RC ladder is bilinear-transformed for sampled simulation; sensor and ADS9324 analog filters are first-order approximations.",
+            "temperature": "The 5 V quiescent bounds are at 25 °C. Temperature-drift limits are documented but a full thermal/magnet compensation model is not implemented.",
+        },
+        "limitations": [
+            "The default spatial Gaussian is only a tunable crosstalk stress proxy; actual field maps require real magnet/string/sensor geometry, material properties and magnetostatic simulation or measurements.",
+            "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, not a physical calibration.",
+            "The pluck-position harmonic shape follows an ideal point-pluck string displacement series and omits stiffness inharmonicity, bridge/nut boundary loss, body coupling and pick mechanics.",
+            "Attack, modal decay, muting and sympathetic resonator constants are synthetic scenarios, not measured string envelopes.",
+            "Per-channel bandwidth, extra phase delay and noise multipliers are stress assumptions rather than datasheet min/max distributions.",
+            "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
+            "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
+            "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
+            "The ADS9324 is represented by its 16-bit ±5 V quantizer and 87 dB typical SNR equivalent noise, not a SAR macromodel, conversion sequencer or 24-bit serial-interface timing simulation.",
+            "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
+        ],
+    }

@@ -56,6 +56,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_design.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage1_electrical_contract.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_harmonic_state_model.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -68,6 +69,9 @@ jobs:
 
       - name: Build single Stage 1 electrical interface review package
         run: python signal_processing/build_stage1_review_package.py --output artifacts/stage1-electrical-interface-review-package.zip
+
+      - name: Build single Stage 2 plant and Hall observation review package
+        run: python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 
       - name: Enforce model-report sanity checks
         run: |
@@ -111,7 +115,18 @@ jobs:
           assert stage1["hall_afe_candidate"]["design_status"] == "candidate_topology_not_released"
           assert all(stage1["hall_afe_candidate"]["acceptance_checks"].values())
           assert Path("artifacts/stage1-electrical-interface-review-package.zip").is_file()
-          print("Synthetic oscillator, Hall AFE, Stage 1 contract and review package checks passed.")
+          stage2 = json.loads(Path("artifacts/stage2-plant-observation-study.json").read_text())
+          assert stage2["status"] == "completed"
+          assert stage2["evidence_class"] == "datasheet_bounded_and_synthetic_stage2_model"
+          assert [item["variant"] for item in stage2["sensor_variants"]] == ["A2", "A3", "A4"]
+          assert len(stage2["field_envelope_sweep"]) == 30
+          assert len(stage2["spatial_response_proxy_sweep"]) == 5
+          assert all(item["adc_clip_count"] == 0 for item in stage2["sensor_variants"])
+          assert all(item["hall_linear_fraction"] == 1.0 for item in stage2["sensor_variants"])
+          assert stage2["sensor_power_budget"]["status"].startswith("unresolved")
+          assert stage2["limitations"], "Stage 2 assumptions must remain explicit"
+          assert Path("artifacts/stage2-plant-observation-review-package.zip").is_file()
+          print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
 
       - name: Upload synthetic model report
@@ -130,5 +145,13 @@ jobs:
         with:
           name: stage1-electrical-interface-review-package
           path: artifacts/stage1-electrical-interface-review-package.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 2 plant and Hall observation review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage2-plant-observation-review-package
+          path: artifacts/stage2-plant-observation-review-package.zip
           if-no-files-found: error
           retention-days: 30

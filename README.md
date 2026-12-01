@@ -19,13 +19,15 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Stage 1 review package index](docs/stage1-review-package-index.md) — one-ZIP review handoff and open-decision checklist.
 - [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055 channels (A2 baseline, A3 comparison), ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
 - [Synthetic string model](signal_processing/synthetic_model.py) — deterministic string, sensor-array and ideal ADC ground-truth model.
+- [Stage 2 plant and Hall observation model](signal_processing/stage2_model.py) — pluck/decay/mute/sympathetic string events, nine-channel spatial response proxy, DRV5055A2/A3/A4 variants, channel variation and the Stage 1 AFE/ADC capture path.
+- [Stage 2 model study](signal_processing/stage2_model_study.py) and [review package index](docs/stage2-review-package-index.md) — reproducible variant/field/spatial sweeps and one downloadable review ZIP.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Hall AFE, Stage 1 electrical-interface and offline harmonic-state model tests. It uploads characterization reports plus one `stage1-electrical-interface-review-package.zip` containing the Stage 1 docs, machine-readable contract, validation report and source manifest. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not an ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model plus the offline harmonic-state regression. It uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
 
 Run locally:
 
@@ -36,6 +38,9 @@ python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
 python -m unittest discover -s signal_processing -p 'test_stage1_electrical_contract.py' -v
 python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
 python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
+python -m unittest discover -s signal_processing -p 'test_stage2_model.py' -v
+python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
+python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
 python signal_processing/build_stage1_review_package.py --output artifacts/stage1-electrical-interface-review-package.zip
 ```
