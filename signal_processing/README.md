@@ -106,3 +106,12 @@ confirmation settings against the corrected temporal fixtures, including quiet
 sustain and isolated pick-transient stress cases. See
 [transient gate parameter study](transient_gate_study.md). The sweep is
 diagnostic only; it does not change production detector defaults.
+
+
+## Early note validator study
+
+The companion `note_validator.py` compares short-window harmonic and
+periodicity evidence, per-string pitch plausibility, and early pitch estimates
+against the 64 ms YIN reference. It reports separate note-on/note-off
+precision, recall and latency. See [early note validator study](note_validator_study.md).
+This is diagnostic synthetic work, not production firmware.
