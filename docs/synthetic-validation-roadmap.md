@@ -104,6 +104,18 @@ Required analyses:
 
 **Goal:** Identify and track each string's state without relying on a fixed 64 ms pitch window as the primary mechanism.
 
+**Prototype status:** An offline weighted-least-squares harmonic-state fit is implemented in
+[`harmonic_state_model.py`](../signal_processing/harmonic_state_model.py), with deterministic
+tests and a 30-row short-window research study. It is a finite-window reference fit,
+not a streaming EKF/PLL or a production note tracker. The study's input corpus still
+uses the historical ADS131M08/legacy front-end benchmark, not the current #78
+DRV5055A2/ADS9324 candidate; its results are not end-to-end circuit validation.
+
+- [x] Add offline multi-harmonic weighted-least-squares prototype and tests for weak observability, fundamental recovery, missing-fundamental ambiguity, noise-only input, and seven-string chord fits.
+- [x] Add deterministic 8–64 ms within-note fitting study with conditioning and ambiguity diagnostics.
+- [ ] Retarget the DSP corpus to the active Hall AFE/ADS9324 candidate and compare 96 kSPS capture with 32 kSPS direct/decimated paths before using it for end-to-end acceptance.
+- [ ] Implement and compare streaming adaptive observer, EKF harmonic tracker, and PLL/resonator baseline with robust acquisition and phase continuity.
+
 Implement and compare:
 1. Adaptive multi-harmonic oscillator observer.
 2. EKF harmonic tracker estimating phase, frequency, mode amplitudes/phases and noise.
