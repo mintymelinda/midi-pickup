@@ -467,11 +467,11 @@ TI's ADS9324 datasheet (SBASB22, December 2025) specifies:
 
 - A 16-bit simultaneous SAR conversion at up to 1 MSPS per channel.
 - A block-average filter with OSR=32 and a maximum output rate of 31.25 kSPS.
-- Typical SNR of 87.5 dB without averaging and 96.7 dB at OSR=32 in the ±5 V range (Table 7-8). The table does not state the selected DOUT_LENGTH; the noise fit below assumes the 24-bit output mode and leaves this as a datasheet/EVM confirmation item.
+- Typical SNR of 87.5 dB without averaging and 96.7 dB at OSR=32 in the ±5 V range (Table 7-8). The table does not state the selected DOUT_LENGTH; both 16-bit and 24-bit interpretations are modeled as separate noise-calibration scenarios.
 - A selectable 16-bit or 24-bit ADC data output length (GEN_CFG3.DOUT_LENGTH). With oversampling disabled, the 16-bit conversion result occupies the most-significant 16 bits of the 24-bit data packet and the low eight bits are zero.
 - A typical 6.2 µs phase delay for the low-bandwidth analog input filter.
 
-References: [ADS9324 datasheet, digital filter and SNR table](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=35), [data interface and output length](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=42), and [GEN_CFG3 register](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=55).
+References: [ADS9324 datasheet, digital filter](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=35), [SNR vs OSR table](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=36), [low-bandwidth phase delay](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=7), and [data interface and output length](https://www.ti.com/lit/ds/symlink/ads9324.pdf#page=42).
 
 ### Refined model
 
@@ -480,7 +480,10 @@ The model now performs the following operations for ADS9324:
 1. Apply the existing Rev A high-pass / external low-pass network and the first-order 25.5 kHz internal analog LPF approximation to the shared 32 kS/s band-limited source.
 2. Interpolate that source onto a 1 MSPS conversion-time grid. This supplies sample values for the SAR model but does not create physical source bandwidth above the original 16 kHz Nyquist limit.
 3. Convert each sample to a saturating signed 16-bit two's-complement SAR code using nearest-even rounding as an explicit quantizer tie convention.
-4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. This is a compact fitted decomposition, not a claim about TI's internal noise mechanisms or a guaranteed device-noise model. Because Table 7-8 does not identify DOUT_LENGTH, the fit assumes the 24-bit output mode. In 16-bit output mode, the model discards the fractional average bits and adds the final 16-bit output quantization; its calculated noise standard deviation is approximately 67.9 µV RMS versus 51.7 µV RMS for 24-bit output. This difference is a model calculation, not a measured result.
+4. Add two stochastic noise components: independent per-conversion Gaussian noise and a per-block correlated Gaussian residual held constant across each 32-conversion group. Their levels are fitted to both published typical SNR points at ±5 V: 87.5 dB without averaging and 96.7 dB at OSR32. A pure-white model would predict a 15.05 dB improvement, while TI's table shows 9.2 dB; the correlated residual prevents the model from claiming the full ideal square-root-of-32 improvement. Because Table 7-8 does not identify DOUT_LENGTH, both interpretations are modeled:
+   - If the SNR table used 16-bit output, the model predicts approximately 51.7 µV RMS for 16-bit output and 24.4 µV RMS for 24-bit output.
+   - If the SNR table used 24-bit output, the model predicts approximately 67.9 µV RMS for 16-bit output and 51.7 µV RMS for 24-bit output.
+   These are fitted model scenarios, not measured noise values or claims about TI's internal noise mechanisms.
 5. Sum each non-overlapping group of 32 integer conversion codes and encode both supported data-length choices:
    - **16-bit output:** select the most-significant 16 bits of the averaged fixed-point result, discarding fractional-average bits. In the signed two's-complement model this is an arithmetic right shift, not nearest-integer rounding.
    - **24-bit output:** preserve the five fractional SAR-code bits available from a 32-sample average. The model scales the 32-code sum by eight (sum(codes) × 8) into the signed 24-bit word. This yields a 21-bit effective averaged code representation, not a 24-bit SAR converter.
@@ -499,7 +502,7 @@ CI now runs three paired paths over the same fixtures:
 - ADS9324 with 16-bit output data length.
 - ADS9324 with 24-bit output data length and fractional average bits retained.
 
-The report contains 30 pitch fixture/candidate rows and 15 causal temporal fixture/candidate rows. Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, signed high-word extraction, invalid partial blocks, and consistency of the calibrated noise budget. A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.78 dB at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the model implementation against its fitted targets; it is not an ADC measurement.
+The report contains 50 pitch fixture/candidate rows and 25 causal temporal fixture/candidate rows: ADS131M08 plus four ADS9324 combinations (16-/24-bit output crossed with the two possible SNR-table output-width assumptions). Unit tests cover signed-code saturation, output scaling, fractional-code retention, 16-bit fractional loss, signed high-word extraction, invalid partial blocks, and consistency of the calibrated noise budget. A deterministic 128,000-sample 1 kHz full-scale simulation through the integer quantizer and OSR32 accumulator reproduces 87.53 dB at OSR1 and 96.48 dB (16-bit assumption) / 96.78 dB (24-bit assumption) at OSR32, within 0.3 dB of the two TI typical SNR points. This verifies the model implementation against its fitted targets; it is not an ADC measurement.
 
 ### Results from the passing ADS9324 comparison artifact
 
@@ -529,7 +532,7 @@ The modeled ADS9324 decisions are about 0.025 ms earlier than ADS131M08 after ac
 
 ### Evidence boundary
 
-This remains a synthetic comparative model. The ADS9324 noise model is fitted to TI's typical OSR1 and OSR32 SNR table points at ±5 V, assuming the table's measurement used 24-bit output mode; TI does not specify DOUT_LENGTH in Table 7-8. It does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The current synthetic input is 1.2 V peak, only 24% of the ±5 V range; the ±2.5 V range may use the available range better, but the same OSR32 SNR table is not published for that range. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
+This remains a synthetic comparative model. The ADS9324 noise model is fitted to TI's typical OSR1 and OSR32 SNR table points at ±5 V under both possible DOUT_LENGTH interpretations because TI does not specify the output width in Table 7-8. It does not prove the same noise on an arbitrary device, temperature, channel, input amplitude, source impedance, or PCB. The current synthetic input is 1.2 V peak, only 24% of the ±5 V range; the ±2.5 V range may use the available range better, but the same OSR32 SNR table is not published for that range. The comparison uses the ±5 V range because that is the published OSR32 SNR table condition, while the synthetic sensor waveform is scaled to a 1.2 V peak. Actual DRV5055A levels and the resulting range utilization remain unmeasured.
 
 The source fixtures remain band-limited at 32 kS/s, and the internal analog filter remains first-order approximated. The ADS9324's 1 MΩ input loading is studied separately in the ngspice network model and is not folded into this waveform comparison. No ADS9324 EVM capture, physical conversion, Teensy serial transport, DMA timing, or target CPU measurement is claimed.
 
