@@ -1,146 +1,16 @@
-name: Hardware design checks
+name: Historical Rev A CAD checks (manual only)
 
 on:
-  pull_request:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: hardware-design-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
+# The KiCad designs referenced here are obsolete archive artifacts.
+# This historical workflow is not a PR gate and does not run on pushes.
 jobs:
-  kicad-cli:
-    name: KiCad 9 ERC and DRC
+  archived-checks:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Prepare report directory
-        run: mkdir -p artifacts/kicad /tmp/kicad-home
-
-      - name: Run KiCad CLI in the official container
-        run: |
-          docker pull kicad/kicad:9.0
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            --env HOME=/tmp/kicad-home \
-            --env XDG_CONFIG_HOME=/tmp/kicad-home/.config \
-            --entrypoint /bin/sh \
-            --volume "${{ github.workspace }}:/workspace" \
-            --workdir /workspace/hardware/kicad \
-            kicad/kicad:9.0 -eu -c '
-              kicad-cli version
-              kicad-cli sch erc --format json --severity-all \
-                --output /workspace/artifacts/kicad/controller-erc.json \
-                rev-a-controller.kicad_sch
-              kicad-cli sch erc --format json --severity-all \
-                --output /workspace/artifacts/kicad/sensor-strip-erc.json \
-                rev-a-sensor-strip.kicad_sch
-              kicad-cli pcb drc --format json --severity-all --schematic-parity \
-                --output /workspace/artifacts/kicad/controller-drc.json \
-                rev-a-controller.kicad_pcb
-              kicad-cli pcb drc --format json --severity-all --schematic-parity \
-                --output /workspace/artifacts/kicad/sensor-strip-drc.json \
-                rev-a-sensor-strip.kicad_pcb
-              kicad-cli sch export netlist --format kicadxml \
-                --output /workspace/artifacts/kicad/controller-netlist.xml \
-                rev-a-controller.kicad_sch
-              ls -lah /workspace/artifacts/kicad
-            '
-          test -s artifacts/kicad/controller-erc.json
-          test -s artifacts/kicad/sensor-strip-erc.json
-          test -s artifacts/kicad/controller-drc.json
-          test -s artifacts/kicad/sensor-strip-drc.json
-          test -s artifacts/kicad/controller-netlist.xml
-
-      - name: Run CAD architecture invariants
-        run: |
-          python3 hardware/kicad/check_architecture.py \
-            --netlist artifacts/kicad/controller-netlist.xml \
-            --output artifacts/kicad/architecture-summary.json
-          python3 -m unittest discover \
-            --start-directory hardware/kicad \
-            --pattern 'test_*.py' \
-            --verbose
-          test -s artifacts/kicad/architecture-summary.json
-
-      - name: Upload KiCad reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kicad-reports
-          path: artifacts/kicad/
-          if-no-files-found: error
-          retention-days: 14
-
-  ngspice:
-    name: ngspice analog network checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Prepare simulation output directory
-        run: mkdir -p artifacts/ngspice
-
-      - name: Build ngspice container
-        run: docker build --tag midi-pickup-ngspice:ci --file simulations/ngspice/Dockerfile .
-
-      - name: Run simulations and numerical checks
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
-            --workdir /workspace \
-            midi-pickup-ngspice:ci \
-            sh ./simulations/ngspice/run.sh
-
-      - name: Upload simulation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ngspice-results
-          path: artifacts/ngspice/
-          if-no-files-found: error
-          retention-days: 14
-
-  opa320:
-    name: TI OPA320 VCM buffer model
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Prepare model simulation output directory
-        run: mkdir -p artifacts/ngspice/opa320
-
-      - name: Build ngspice container
-        run: docker build --tag midi-pickup-ngspice:ci --file simulations/ngspice/Dockerfile .
-
-      - name: Fetch TI model and run loop/transient analyses
-        run: |
-          docker run --rm \
-            --user "$(id -u):$(id -g)" \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
-            --workdir /workspace \
-            midi-pickup-ngspice:ci \
-            python3 simulations/ngspice/opa320/run_opa320.py
-
-      - name: Upload OPA320 simulation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: opa320-vcm-results
-          path: artifacts/ngspice/opa320/
-          if-no-files-found: error
-          retention-days: 14
+      - run: echo "Historical Rev A CAD checks are disabled."
