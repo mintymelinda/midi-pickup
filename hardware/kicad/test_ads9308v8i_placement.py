@@ -111,10 +111,7 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertRegex(self.study["J2"], r'\(pad "13" thru_hole[\s\S]*?\(net 23 "/WITNESS_P"\)')
         self.assertRegex(self.study["U10"], r'\(pad "38" smd[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
         self.assertRegex(self.study["U10"], r'\(pad "13" smd[\s\S]*?\(net 23 "/WITNESS_P"\)')
-        self.assertRegex(self.study["J2"], r'\(pad "4" thru_hole[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
-        self.assertRegex(self.study["J2"], r'\(pad "13" thru_hole[\s\S]*?\(net 23 "/WITNESS_P"\)')
-        self.assertRegex(self.study["U10"], r'\(pad "38" smd[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
-        self.assertRegex(self.study["U10"], r'\(pad "13" smd[\s\S]*?\(net 23 "/WITNESS_P"\)')
+
 
     def test_study_is_placement_only_and_not_a_fabrication_release(self):
         self.assertNotIn("(segment ", self.study_source)
@@ -124,9 +121,7 @@ class Ads9308PlacementTests(unittest.TestCase):
         footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
         self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
         self.assertIn('(size 5.31 5.31)', footprint)
-        footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
-        self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
-        self.assertIn('(size 5.31 5.31)', footprint)
+
 
     def test_single_adc_channel_partition_and_headroom(self):
         self.assertEqual(7, current_channel_count())
@@ -170,6 +165,16 @@ class Ads9308PlacementTests(unittest.TestCase):
             *[f"C{140+i}" for i in range(9)]
         ]
         self.assertEqual(45, sum(ref in self.study for ref in refs))
+        sensor_nets = [
+            (10, "HALL_AMB_L"), (3, "HALL_HE"), (4, "HALL_B"),
+            (5, "HALL_G"), (6, "HALL_D"), (7, "HALL_A"),
+            (8, "HALL_LE"), (9, "HALL_LB"), (11, "HALL_AMB_R")
+        ]
+        for i, (sensor_id, sensor_name) in enumerate(sensor_nets):
+            self.assertRegex(self.study[f"C{130+i}"], rf'\(pad "1" smd[\s\S]*?\(net {sensor_id} "/{sensor_name}"\)')
+            self.assertRegex(self.study[f"C{130+i}"], rf'\(pad "2" smd[\s\S]*?\(net {28+i*3} "/{sensor_name}_AC"\)')
+            self.assertRegex(self.study[f"R{130+i}"], rf'\(pad "2" smd[\s\S]*?\(net 2 "/AGND"\)')
+
         for pin, net in [(58, "HALL_HE_ADC_P"), (57, "HALL_HE_ADC_N"),
                          (9, "HALL_AMB_L_ADC_P"), (10, "HALL_AMB_L_ADC_N"),
                          (11, "HALL_AMB_R_ADC_P"), (12, "HALL_AMB_R_ADC_N")]:
