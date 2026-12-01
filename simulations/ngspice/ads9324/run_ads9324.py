@@ -21,8 +21,13 @@ NETLIST_DIR = OUT / "netlists"
 SAMPLE_RATE_HZ = 31_250.0
 INPUT_RATE_HZ = 1_000_000.0
 BLOCK_AVERAGE_OSR = 32
-ADS9324_RANGE_PEAK_V = 2.5
-ADS9324_SNR_DB = 82.0  # differential, +/-2.5 V, low-bandwidth, 1 kHz, -0.1 dBFS
+ADS9324_RANGE_PEAK_V = 5.0
+ADS9324_SNR_DB = 87.0  # differential, +/-5 V, low-bandwidth, 1 kHz, -0.1 dBFS
+ADS9324_RANGE_ALTERNATIVES = [
+    {"range_peak_v": 2.5, "snr_db": 82.0},
+    {"range_peak_v": 5.0, "snr_db": 87.0},
+    {"range_peak_v": 6.25, "snr_db": 87.0},
+]
 ADS131M08_NOISE_VRMS = 21.31e-6  # gain 1, OSR 128, 32 kSPS, TI SBAS950B Table 7-1
 COMPARISON_SIGNAL_PEAK_V = 1.2  # ADS131M08 gain-1 differential full-scale reference
 ANALOG_HP_HZ = 0.6337
@@ -115,15 +120,29 @@ def calculate() -> dict:
     # RMS input noise at the +/-2.5 V range, then show the ideal OSR=32 white
     # noise averaging bound. The device's actual OSR-dependent SNR is not
     # specified as a guaranteed value by the datasheet.
-    sine_rms_at_fullscale = ADS9324_RANGE_PEAK_V / math.sqrt(2.0)
-    ads9324_noise_unaveraged = sine_rms_at_fullscale / (10.0 ** (ADS9324_SNR_DB / 20.0))
-    ads9324_noise_ideal_average = ads9324_noise_unaveraged / math.sqrt(BLOCK_AVERAGE_OSR)
+    range_results = []
+    for candidate_range in ADS9324_RANGE_ALTERNATIVES:
+        sine_rms_at_fullscale = candidate_range["range_peak_v"] / math.sqrt(2.0)
+        unaveraged = sine_rms_at_fullscale / (10.0 ** (candidate_range["snr_db"] / 20.0))
+        averaged = unaveraged / math.sqrt(BLOCK_AVERAGE_OSR)
+        same_signal_snr = 20.0 * math.log10(
+            (COMPARISON_SIGNAL_PEAK_V / math.sqrt(2.0)) / averaged
+        )
+        range_results.append({
+            "differential_range_peak_v": candidate_range["range_peak_v"],
+            "datasheet_snr_db": candidate_range["snr_db"],
+            "unaveraged_equivalent_noise_vrms": unaveraged,
+            "osr32_ideal_white_noise_average_vrms": averaged,
+            "snr_at_comparison_signal_db_ideal_osr32": same_signal_snr,
+            "noise_ratio_to_ads131m08": averaged / ADS131M08_NOISE_VRMS,
+        })
+    selected = next(item for item in range_results if item["differential_range_peak_v"] == ADS9324_RANGE_PEAK_V)
+    ads9324_noise_unaveraged = selected["unaveraged_equivalent_noise_vrms"]
+    ads9324_noise_ideal_average = selected["osr32_ideal_white_noise_average_vrms"]
     ads131_snr_at_same_signal_peak = 20.0 * math.log10(
         (COMPARISON_SIGNAL_PEAK_V / math.sqrt(2.0)) / ADS131M08_NOISE_VRMS
     )
-    ads9324_snr_at_same_signal_peak = 20.0 * math.log10(
-        (COMPARISON_SIGNAL_PEAK_V / math.sqrt(2.0)) / ads9324_noise_ideal_average
-    )
+    ads9324_snr_at_same_signal_peak = selected["snr_at_comparison_signal_db_ideal_osr32"]
     group_delay_s = (BLOCK_AVERAGE_OSR - 1) / (2.0 * INPUT_RATE_HZ)
     output_rate = INPUT_RATE_HZ / BLOCK_AVERAGE_OSR
     response = []
@@ -159,6 +178,7 @@ def calculate() -> dict:
             "comparison_signal_peak_v": COMPARISON_SIGNAL_PEAK_V,
             "ads131m08_snr_at_comparison_signal_db": ads131_snr_at_same_signal_peak,
             "ads9324_snr_at_comparison_signal_ideal_osr32_db": ads9324_snr_at_same_signal_peak,
+            "range_sensitivity": range_results,
             "ideal_osr32_noise_ratio_ads9324_to_ads131": ads9324_noise_ideal_average / ADS131M08_NOISE_VRMS,
             "ideal_osr32_snr_advantage_db": ads9324_snr_at_same_signal_peak - ads131_snr_at_same_signal_peak,
         },
