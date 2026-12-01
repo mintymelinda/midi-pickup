@@ -11,7 +11,7 @@ from ads9308v8i_design_contract import (
     current_channel_count, current_sense_noise_vrms, frame_bits,
     hall_field_peak_mt, ldo_1v8_dissipation_mw, output_rate_hz,
     payload_bps, sensor_rail_current_ma, spi_occupancy, spi_wire_time_s,
-    conservative_frame_bits, conservative_frame_bps,
+    conservative_frame_bits, conservative_frame_bps, dual_ads131m08_occupancy,
     ADS131M08_NOISE_VRMS, ADS9324_MATCHED_MODEL_NOISE_VRMS,
     ADS9308_CURRENT_NOISE_VRMS_AT_200MV, ADS9308_VOLTAGE_NOISE_VRMS_AT_2V5,
     ADS9324_OUTPUT_RATE_HZ, sample_data_available_delay_s,
@@ -164,9 +164,15 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertAlmostEqual(0.49152, spi_occupancy(25_000_000, include_status_budget=False), places=6)
         self.assertAlmostEqual(1.024, spi_occupancy(16_000_000), places=6)
         self.assertAlmostEqual(0.65536, spi_occupancy(25_000_000), places=6)
+        self.assertAlmostEqual(0.4096, spi_occupancy(40_000_000), places=6)
         self.assertAlmostEqual(20.48e-6, spi_wire_time_s(25_000_000), places=12)
-        self.assertAlmostEqual(51.026875e-6, sample_data_available_delay_s(), places=12)
-        self.assertAlmostEqual(36.3784375e-6, sample_data_available_latency_from_group_center_s(), places=12)
+        self.assertAlmostEqual(12.8e-6, spi_wire_time_s(40_000_000), places=12)
+        self.assertAlmostEqual(0.96, dual_ads131m08_occupancy(16_000_000), places=6)
+        self.assertAlmostEqual(0.6144, dual_ads131m08_occupancy(25_000_000), places=6)
+        self.assertAlmostEqual(43.346875e-6, sample_data_available_delay_s(), places=12)
+        self.assertAlmostEqual(28.6984375e-6, sample_data_available_latency_from_group_center_s(), places=12)
+        self.assertAlmostEqual(51.026875e-6, sample_data_available_delay_s(25_000_000), places=12)
+        self.assertAlmostEqual(36.3784375e-6, sample_data_available_latency_from_group_center_s(25_000_000), places=12)
         self.assertAlmostEqual(0.2048, spi_occupancy(80_000_000), places=6)
 
 
