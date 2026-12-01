@@ -107,12 +107,19 @@ class Ads9308PlacementTests(unittest.TestCase):
         self.assertEqual("ADC_SDOUT", CONNECTOR_PINOUT[4])
         self.assertEqual("WITNESS_P", CONNECTOR_PINOUT[13])
         self.assertEqual("WITNESS_N", CONNECTOR_PINOUT[14])
+        self.assertRegex(self.study["J2"], r'\(pad "4" thru_hole[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
+        self.assertRegex(self.study["J2"], r'\(pad "13" thru_hole[\s\S]*?\(net 23 "/WITNESS_P"\)')
+        self.assertRegex(self.study["U10"], r'\(pad "38" smd[\s\S]*?\(net 16 "/ADC_SDOUT"\)')
+        self.assertRegex(self.study["U10"], r'\(pad "13" smd[\s\S]*?\(net 23 "/WITNESS_P"\)')
 
     def test_study_is_placement_only_and_not_a_fabrication_release(self):
         self.assertNotIn("(segment ", self.study_source)
         self.assertNotIn("(via ", self.study_source)
         self.assertIn("PLACEMENT ONLY", self.study_source)
         self.assertIn("NOT FOR FAB", self.study_source)
+        footprint = (ROOT / "MIDI_Pickup.pretty" / "ADS9308V8I_RSK64.kicad_mod").read_text(encoding="utf-8")
+        self.assertEqual(64, len(re.findall(r'\(pad "[0-9]+" smd', footprint)))
+        self.assertIn('(size 5.31 5.31)', footprint)
 
     def test_single_adc_channel_partition_and_headroom(self):
         self.assertEqual(7, current_channel_count())
