@@ -7,7 +7,7 @@
 
 ## 1. Executive result
 
-A single ADS9308V8I can plausibly replace the two-ADS131M08 pickup-side acquisition proposal while keeping the pickup as **one two-sided PCB**:
+A single ADS9308V8I can plausibly replace the current controller-side ADS131M08 and the two-ADS131M08 pickup-side proposal while keeping the pickup as **one two-sided PCB**. This is a migration, not an additional ADC: the final controller revision removes the existing ADS131M08 and its seven-string analog input conditioning, while retaining the TRRS witness jack, ESD, source selection, VCM, and calibration driver. The controller Rev A CAD is not modified in this study.
 
 - Preserve the current 95.55 × 20 mm outline, nine DRV5055A2 Hall sensors, nine local bypass capacitors, 10.2 mm pitch, and mounting holes.
 - Put the ADS9308V8I and its local supply/reference components on the underside, below the sensor row.
@@ -90,7 +90,7 @@ TI's current-sense SNR figures at OSR=16 and 62.5 kSPS imply approximately 2.4�
 
 The two ambient channels use the voltage-sense inputs. In ±2.5 V low-bandwidth mode, TI specifies 92 dB SNR at OSR=16 / 62.5 kSPS, corresponding to about 44.5 µV RMS input-referred noise. That is higher than the current-sense PGA noise but still small relative to the Hall sensor's millivolt-scale output noise. Confirm ambient-reference performance in the synthetic and physical crosstalk/noise studies.
 
-The witness channel uses voltage-sense VS3. Keep the TRRS jack and its ESD/source-selection/calibration circuit on the controller. Transport the existing conditioned differential witness pair to J2 pins 13/14; the ADS9308 differential voltage input supports ±12.5 V common mode and ±2.5 V differential range. Preserve a nearby AGND return and verify cable-induced common-mode/noise effects.
+The witness channel uses voltage-sense VS3. Keep the TRRS jack and its ESD/source-selection/calibration circuit on the controller. In the final controller migration, remove the current ADS131M08 and its seven-string analog input conditioning; keep the witness front end, VCM, and calibration driver. Transport the existing conditioned differential witness pair to J2 pins 13/14; the ADS9308 differential voltage input supports ±12.5 V common mode and ±2.5 V differential range. Preserve a nearby AGND return and verify cable-induced common-mode/noise effects. The Rev A controller board remains unchanged in this study.
 
 ## 4. Sample timing and SPI budget
 
@@ -112,9 +112,11 @@ TI's switching-characteristics expression for OSR≥8 gives:
 t_{CONV}=(16-1)\times(1/512\,kHz)+1.25\,\mu s=30.547\,\mu s
 \]
 
-The raw data frame is 16 × 24 = 384 SCLKs, or 12.288 Mbit/s at 32 kSPS. This is the same raw sample payload as two 8-channel 24-bit ADCs; the benefit is one conversion epoch, one chip-select transaction, one DRDY source, and the option of multi-lane output if required.
+The raw sample payload is 16 × 24 = 384 bits, or 12.288 Mbit/s at 32 kSPS. This is the same raw sample payload as two 8-channel 24-bit ADCs; the benefit is one conversion epoch, one chip-select transaction, one DRDY source, and the option of multi-lane output if required.
 
-Use the **one-lane SDOUT** interface first (SDOUT pin 38, not the D[7:0] multi-lane pins). It maps directly to the existing Teensy SPI0 MISO pin. At the existing 16 MHz SPI clock, ideal frame time is 24.0 µs and bus occupancy 76.8%, leaving 7.25 µs in the 31.25 µs sample period. At 25 MHz, frame time is 15.36 µs and occupancy 49.15%, leaving 15.89 µs. TI permits up to 80 MHz SCLK; 25 MHz is a conservative target to validate on the Teensy 4.0 and the actual PCB. Do not select the final clock until SPI setup/gap, DMA service, pin-13 LED loading, and signal integrity are measured.
+**Important frame-overhead qualification:** GEN_CFG3.EN_DIAG_FLAG resets to 1 and enables diagnostic status bits after the ADC conversion data. The available advance-datasheet text confirms the appended status field but does not make its complete serial length sufficiently explicit for a frozen timing budget. Until TI confirms the exact count/order, budget a conservative additional eight status bits per channel (128 bits total), for 512 SCLKs per frame. The 384-bit figure is raw conversion data only, not a guaranteed complete transaction length. At 25 MHz the conservative 512-clock frame takes 20.48 µs, 65.54% of the 31.25 µs period, leaving 10.77 µs. At 16 MHz it takes 32 µs and cannot complete inside one output period. Thus **25 MHz is the minimum initial target**, not merely an optional speed improvement; validate the actual status format and DMA/SPI timing before selecting the production clock.
+
+Use the **one-lane SDOUT** interface first (SDOUT pin 38, not the D[7:0] multi-lane pins). It maps directly to the existing Teensy SPI0 MISO pin. TI permits up to 80 MHz SCLK. Do not select the final clock until SPI setup/gap, DMA service, pin-13 LED loading, and signal integrity are measured.
 
 The Teensy pin map can remain compact:
 
@@ -167,7 +169,7 @@ An 8P8C/RJ45 connector is **not suitable for this direct interface**: eight cont
 - Route analog Hall input paths on a quiet reference plane, keep ADC reference/supply bypass loops short, and keep digital output/clock traces away from Hall output paths. Prefer a four-layer stack with a continuous AGND reference plane; do not split ground arbitrarily.
 - Add the nine AC-coupling/bias/filter networks to the schematic and place them near the ADC inputs after channel mapping and input range are confirmed.
 - Confirm the witness differential pair survives the controller-to-pickup link with adequate common-mode/noise margin.
-- Verify ADC register initialization, OSR16 filter configuration, 16-channel simultaneity, 24-bit SDOUT framing, CRC/error reporting, and reset behavior against the final TI datasheet.
+- Verify ADC register initialization, OSR16 filter configuration, 16-channel simultaneity, 24-bit SDOUT framing, exact EN_DIAG_FLAG status-word length/order, CRC/error reporting, and reset behavior against the final TI datasheet.
 - Scope CONVST, DRDY, SCLK, and SDOUT; measure sample epoch, frame completion margin, dropped/duplicated frames, and DMA jitter under full DSP/USB/UI load.
 - Validate input noise and full-scale headroom at all supply/temperature corners. The ±200 mV current range is an initial safety setting, not a frozen gain choice.
 - Confirm TI's ADS9308V8I lifecycle/orderability and final datasheet status before a production schematic is approved.
