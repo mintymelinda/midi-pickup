@@ -109,7 +109,7 @@ Deliverables:
 - [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (completed)
 - [ ] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (pending approval)
 - [ ] Replace the DRV5055 first-order sensor-filter approximation with sourced vendor transfer data or measurements; expand resistor, reference and interference noise models. (pending)
-- [ ] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (in progress)
+- [ ] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (pending approval; implemented and deterministic tests pass in PR #87)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -121,7 +121,7 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Verify both selectable capture cases, generated report metadata, deterministic tests and the Stage 2 review-package contents.
    - Acceptance: review findings are resolved; the exact merged implementation and reproducible validation are accepted; then mark this item completed. Do not mark it completed merely because PR #85 merged.
 
-2. **Replace the ADS9324 first-order low-bandwidth pole with a datasheet-response model (in progress).**
+2. **Replace the ADS9324 first-order low-bandwidth pole with a datasheet-response model (pending approval; PR #87).**
    - Use TI SBASB22 Figures 6-32 and 6-33 for the typical low-bandwidth magnitude response at ±5 V, including the plotted channel comparison; preserve source figure, digitization method, units and uncertainty with the data.
    - Include the specified 6.2 µs low-bandwidth phase delay as a separate documented quantity. Do not invent a frequency-dependent phase curve from the scalar delay.
    - Validate the digitized response against the specified 25.5 kHz typical −3 dB point and compare its effect on the 64/96/128 kSPS capture paths.
