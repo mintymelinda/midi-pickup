@@ -607,7 +607,7 @@ def _per_string_normalization_sweep(rows: list[dict]) -> dict:
             ]
             for event in channel["events"]:
                 scores = [
-                    frame["candidate"]["harmonic_score"] / reference_by_channel[channel]
+                    frame["candidate"]["harmonic_score"] / reference_by_channel[channel["channel"]]
                     for frame in trace
                     if frame["truth"] is not None
                     and frame["truth"].get("label") == event["label"]
