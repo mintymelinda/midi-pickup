@@ -46,14 +46,20 @@ class ADS9324QuantizationTests(unittest.TestCase):
     def test_noise_budget_matches_datasheet_snr_target(self):
         budget = block_average_noise_budget()
         self.assertAlmostEqual(
-            budget["ideal_total_after_average_vrms"],
+            budget["modeled_total_after_average_vrms"],
             budget["target_output_noise_vrms"],
+            places=12,
+        )
+        self.assertAlmostEqual(
+            budget["modeled_no_average_noise_vrms"],
+            budget["target_no_average_noise_vrms"],
             places=12,
         )
         self.assertGreater(
             budget["independent_analog_noise_per_conversion_vrms"],
             budget["quantization_noise_after_average_vrms"],
         )
+        self.assertGreater(budget["correlated_noise_per_block_vrms"], 0.0)
 
 
 if __name__ == "__main__":
