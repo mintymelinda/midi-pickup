@@ -67,6 +67,7 @@ class NoteValidatorTests(unittest.TestCase):
         segment = samples[start:start + int(0.064 * SAMPLE_RATE), 1]
         result = estimate_harmonic_candidate(segment, 1)
         low, _ = channel_pitch_range(1)
+        self.assertTrue(result["range_check_available"])
         self.assertLess(result["estimate_hz"], low)
         self.assertFalse(result["in_range"])
         self.assertFalse(result["valid"])
@@ -78,6 +79,7 @@ class NoteValidatorTests(unittest.TestCase):
         start = int(0.90 * SAMPLE_RATE)
         segment = samples[start:start + int(0.064 * SAMPLE_RATE), 1]
         result = estimate_harmonic_candidate(segment, 1)
+        self.assertTrue(result["range_check_available"])
         self.assertTrue(result["in_range"])
         self.assertTrue(result["valid"])
         self.assertAlmostEqual(result["estimate_hz"], STRINGS[1]["open_hz"], delta=1.0)
