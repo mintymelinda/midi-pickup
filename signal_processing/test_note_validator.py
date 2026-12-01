@@ -122,6 +122,9 @@ class NoteValidatorTests(unittest.TestCase):
         self.assertEqual(len(channel["note_off_detections"]), 1)
         self.assertEqual(channel["note_on"]["true_positives"], 1)
         self.assertEqual(channel["note_off"]["true_positives"], 1)
+        self.assertEqual(channel["note_off_oracle"]["true_positives"], 1)
+        self.assertEqual(channel["note_off_oracle"]["premature_release_count"], 0)
+        self.assertLessEqual(channel["note_off_oracle"]["p95_latency_ms"], 50.0)
 
     def test_in_range_leakage_is_pitch_plausible_and_cannot_be_range_rejected(self):
         samples, metadata = _make_ambiguous_crosstalk_fixture()
