@@ -7,7 +7,7 @@ This roadmap describes work that can be completed in the development environment
 
 ## Engineering principles
 
-- Keep the seven string channels independent from sensor to ADC; do not sum them before conversion. The two outer ambient-reference sensors are the explicit exception: combine them only through the matched R100/R101 passive averaging network for the AIN7 ambient diagnostic source.
+- Keep the seven string channels independent from sensor to ADC; do not sum them before conversion. The current Rev A CAD passively averages the two outer Hall sensors, but the latest architecture review prefers retaining their signals independently if a dedicated ambient ADC is added. Do not treat the current averaging network as an immutable requirement.
 - Keep guitar-specific sensor spacing, board outline, magnet geometry, and mounting details adjustable until the target instrument is measured.
 - Prefer reproducible, headless tools in CI. Pin tool versions or container digests when practical, and record tool versions in reports.
 - Make early CI informative rather than pretending an unrouted PCB can pass fabrication-grade DRC.
@@ -24,8 +24,8 @@ The compatibility target is the Cycfi [Nu Multi 7](https://www.cycfi.com/product
 ## Current baseline
 
 - **Nine physical Hall sensors:** U_H1/U_H9 are the left/right outer ambient-reference sensors; U_H2–U_H8 are the seven string sensors (high E through low B). The seven string outputs remain independent on ADS131M08 AIN0–AIN6.
-- **Ambient averaging:** R100/R101 are matched 10 kΩ, 0.1% resistors from the two outer Hall outputs to HALL_AMBIENT. Their nominal parallel/Thevenin source resistance is 5 kΩ. HALL_AMBIENT is carried on sensor-strip connector J1 pin 17.
-- **Three-source AIN7:** AIN7 remains a differential auxiliary channel with calibration (OPA2320), external TRRS witness, and ambient (HALL_AMBIENT relative to buffered VCM_1V65) selections. U4 selects calibration/witness; U6 adds ambient selection. AUX_SOURCE_SEL and active-low AUX_AMBIENT_SEL default high through pull-ups, selecting the calibration-safe path during reset. See [design note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md).
+- **Ambient sensing — current CAD:** R100/R101 are matched 10 kΩ, 0.1% resistors from the two outer Hall outputs to HALL_AMBIENT, with nominal 5 kΩ Thevenin source resistance on sensor-strip J1 pin 17. **Latest preferred direction, not yet implemented:** remove the passive average and route HALL_AMB_L and HALL_AMB_R independently to a dedicated second ADS131M08, subject to connector/header, clock/synchronization, SPI/DRDY, power, and placement review.
+- **AIN7 and witness:** the current CAD multiplexes calibration, TRRS witness, and averaged Hall ambient onto AIN7 through U4/U6. The latest preferred direction is to keep the existing ADS131M08 for seven strings plus the witness on AIN7 (with calibration retained as an optional diagnostic mode), and move the two outer Hall references to a second, identical ADS131M08. The witness is intended to contribute during normal playing by sensing secondary guitar sounds (for example pick attack and tapping), not merely to serve as an environmental-interference diagnostic. This is an architecture direction, not yet a schematic/PCB implementation. See design notes 005 and 016.
 - **Controller PCB:** current Rev A Teensy 4.0/ADS131M08 controller placement includes the channel-8/UI circuitry and the U4/U6 ambient selection additions. It is unrouted and not fabrication-ready. The latest PR #57 CAD report retains 240 unconnected items; these are expected to remain under review while routing is incomplete.
 - **Sensor-strip PCB:** the nine-sensor placement study includes nine DRV5055A2 footprints, nine local bypass capacitors, R100/R101, and the 2×10 connector. The nine sensor centres use 10.2 mm pitch (81.6 mm first-to-ninth span); the middle seven string sensors span 61.2 mm. It is unrouted and not fabrication-ready. PR #57 reports 57 unconnected items and a connector footprint-library mismatch requiring follow-up review, not a reason to regress the accepted placement.
 - **Ambient simulation:** the dedicated ngspice study now passes its numerical checks. It covers 24 averaging/source-impedance corners, eight ambient AC cases, nine headroom cases and 12 selector transitions. It reports a 1.393–2.336 kHz ambient-path −3 dB corner, 0.181–0.902 ms analog settling, and a differential-headroom warning at the DRV5055 output endpoints. Physical Hall output / magnetic-field measurements and AIN7 bench validation remain open; see [Design Note 016](../hardware/design-notes/016-nine-sensor-ambient-reference.md).
@@ -43,6 +43,37 @@ The active execution order is:
 5. **Nu Multi compatibility, separately** — complete the actual Nu Multi interface investigation before any Nu-specific electrical connections. Preserve the Hall electrical profile and benchmark as regression references.
 
 This order supersedes older parallel/overlapping execution suggestions below. Historical PR notes remain useful as provenance but must not override this current sequence.
+
+
+## Latest architecture review — common ADC parts and continuous witness role (2026-11-30)
+
+This section records the decisions and preferred direction from the latest design review. It supersedes earlier cost-led suggestions to add a smaller, different ADC, but it does **not** claim that the schematic or PCB has already been changed.
+
+### Component-commonality decision
+
+- Prefer fewer unique BOM line items and repeated, familiar packages over minimizing the unit price of an individual IC.
+- Do **not** introduce an ADS131M02 solely to save cost for the two outer Hall sensors.
+- If a dedicated ambient converter is adopted, the preferred candidate is a second **ADS131M08 in the same exact orderable part/package** as the existing U1. The extra channels may remain unused; that is acceptable if it materially simplifies sourcing, assembly, spares, and design maintenance.
+- This is a preferred architecture direction, not yet a fully approved electrical implementation. Confirm exact MPN/package, availability, power/reference requirements, PCB area, and total BOM impact before changing CAD.
+
+### Preferred signal partition to evaluate
+
+- Existing ADS131M08 U1: AIN0–AIN6 remain the seven independent string channels; AIN7 is reserved for the external witness coil during normal operation, with the existing calibration stimulus retained as an optional engineering diagnostic.
+- Additional identical ADS131M08: acquire HALL_AMB_L and HALL_AMB_R as two independent outer Hall channels. Do not average them together on the pickup strip if this topology is adopted.
+- Keep all nine physical DRV5055A2 sensors and the accepted 10.2 mm string pitch / 81.6 mm outer span unchanged.
+- The witness coil is a performance input intended to capture secondary guitar sounds such as pick sounds and tapping. It is distinct from the outer Hall ambient references and from the controller's electrical calibration stimulus. Its useful bandwidth, sensitivity, placement, coupling, and susceptibility to interference still require characterization; do not assume cancellation or a specific acoustic response before measurement.
+
+### Required engineering checks before schematic/PCB changes
+
+1. Verify whether both ADS131M08 devices can share the intended master clock and SPI bus while retaining correct independent chip-select, DRDY, reset/sync, configuration, and fault handling.
+2. Establish whether simultaneous sampling and deterministic phase alignment are supported by the exact clock/SYNC arrangement; do not assume shared MCLK alone guarantees phase alignment.
+3. Quantify the two ADCs' filter/group delay and synchronization behavior, and how firmware aligns ambient samples with the seven string channels and witness data.
+4. Rework the pickup-strip 2×10 connector pin allocation to carry both outer sensor outputs independently, preserving adequate power and ground returns. Audit the mating controller connector, header count, pin count, pinout, and physical connector availability as one interface.
+5. Audit controller Teensy headers and spare GPIO/CS/DRDY/reset resources; do not silently repurpose committed Teensy pins or change the ADC SPI/DRDY/RESET/MCLK assignments.
+6. Recalculate analog supply current, decoupling, reference strategy, routing/return paths, board area, and BOM.
+7. Update netlist invariants, firmware acquisition model/tests, simulation, and manufacturing documentation together with any approved CAD revision.
+
+Until those checks are complete, the committed Rev A CAD remains the nine-sensor / averaged-ambient / three-source-AIN7 implementation described in Design Note 016. No PCB regression or implicit architecture migration is authorized by this documentation update.
 
 ## Workstreams and sequence
 
