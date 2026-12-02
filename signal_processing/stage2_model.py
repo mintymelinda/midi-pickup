@@ -1739,6 +1739,8 @@ def run_stage2_study() -> dict:
             variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
             static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
             ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+            spatial_model=reference_spatial_model,
+            analog_path=reference_analog_path,
         )
         q_step_v = 10.0 / 65_536.0
         noise_rms_mt = variant.hall_noise_rms_mt_from_20khz_density
@@ -1814,6 +1816,8 @@ def run_stage2_study() -> dict:
                 variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                spatial_model=reference_spatial_model,
+                analog_path=reference_analog_path,
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=sensitivity_error,
                 quiescent_ratiometry_error_fraction=quiescent_error,
@@ -1875,6 +1879,8 @@ def run_stage2_study() -> dict:
                 variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=42.0 * field_polarity,
                 ambient_field_mt=0.0,
+                spatial_model=reference_spatial_model,
+                analog_path=reference_analog_path,
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=-0.025,
                 quiescent_ratiometry_error_fraction=-DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
@@ -1926,6 +1932,7 @@ def run_stage2_study() -> dict:
                 variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                spatial_model=reference_spatial_model,
                 sensor_supply_v=sensor_supply_v,
                 analog_path=monitor_path,
                 include_sensor_noise=False,
@@ -2014,12 +2021,11 @@ def run_stage2_study() -> dict:
             sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
             sample_count=compensation_sample_count,
             sensor_variant="A2",
+            spatial_model=reference_spatial_model,
             channel_variations=calibration_variations,
             static_bias_mt=0.0,
             ambient_field_mt=0.0,
             sensor_supply_v=5.0,
-            random_seed=STAGE2_CALIBRATION_RANDOM_SEED,
-            variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
             analog_path=compensation_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
@@ -2063,6 +2069,7 @@ def run_stage2_study() -> dict:
                 actual_capture = simulate_stage2_capture(
                     calibration_scenarios,
                     sensor_variant="A2",
+                    spatial_model=reference_spatial_model,
                     sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                     sample_count=compensation_sample_count,
                     random_seed=STAGE2_RANDOM_SEED,
@@ -2184,6 +2191,8 @@ def run_stage2_study() -> dict:
             variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
             static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
             ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+            spatial_model=reference_spatial_model,
+            analog_path=reference_analog_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
             include_adc_noise=False,
@@ -2525,8 +2534,9 @@ def run_stage2_study() -> dict:
             "ratiometric_calibration": {
                 "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 "sample_count": STAGE2_CALIBRATION_SAMPLE_COUNT,
-                "random_seed": STAGE2_CALIBRATION_RANDOM_SEED,
-                "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "random_seed": None,
+                "channel_variation_seed": None,
+                "channel_variation_source": "explicit nine-channel calibration_variations tuple; no RNG used",
                 "reference_supply_v": 5.0,
                 "field_points_mt": [0.0, 10.0],
                 "settled_slice_start": STAGE2_CALIBRATION_SAMPLE_COUNT // 2,
@@ -2535,8 +2545,9 @@ def run_stage2_study() -> dict:
             },
             "random_seed_semantics": (
                 "random_seed controls injected stochastic noise; channel_variation_seed "
-                "controls deterministic per-channel corner generation; the reference "
-                "oscillator fixture itself is deterministic and does not use an RNG"
+                "controls generated per-channel corner stress. Calibration supplies an "
+                "explicit nine-channel variation tuple and disables noise, so neither seed "
+                "is consumed for that fixture. The reference oscillator fixture is deterministic."
             ),
         },
         "magnetic_bias_reference": {
