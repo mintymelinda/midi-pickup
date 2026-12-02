@@ -140,7 +140,7 @@ def _summarize(case: dict[str, Any]) -> dict[str, Any]:
         "monitor_return_mismatch_fraction": monitor["return_mismatch_fraction"],
         "max_abs_hall_dc_error_v": max(abs(item["adc_error_v"]) for item in channels),
         "ain10_dc_error_v": monitor["error_v"],
-        "loaded_filter_gain_8khz_db": case["ac_comparison"]["comparison_points"][2]["analytical_magnitude_dbv"],
+        "composite_ads9324_input_to_midi_8khz_magnitude_dbv": case["ac_comparison"]["comparison_points"][2]["composite_ads9324_input_to_midi_magnitude_dbv"],
         "channel1_ac_magnitude_error_db": case["ac_comparison"]["max_abs_magnitude_error_db"],
         "channel1_ac_phase_error_deg": case["ac_comparison"]["max_abs_phase_error_deg"],
         "channel1_transient_error_fraction": case["transient_comparison"]["relative_amplitude_error_fraction"],
