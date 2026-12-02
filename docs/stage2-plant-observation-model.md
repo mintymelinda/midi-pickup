@@ -461,3 +461,23 @@ inactive in the current reference fixture.
 This register makes input provenance auditable; it does not turn assumed
 parameters into measured values, provide component qualification, or prove
 physical pickup performance.
+
+
+## 14. Capture clipping disposition
+
+The Stage 2 report includes a clipping disposition audit built from every
+reported Hall-output, signal ADC and sensor-rail monitor ADC clipping counter.
+Report generation fails if a counter appears in an unclassified capture path,
+if a required clipping counter is missing, or if any zero-clipping capture
+group develops clipping.
+
+The nominal A2/A3/A4 captures, 19 supply-ratiometry cases, nine AIN10 monitor
+cases, three string-amplitude cases, 57 ratiometric compensation cases and six
+0/10 mT calibration captures are required to remain unclipped. The four ±42 mT
+headroom stresses are intentionally overdriven: Hall output clipping is
+expected in all four, and ADC clipping is expected only in the +42 mT / 5.5 V
+case because the ADS9324 model retains its fixed ±5 V input range.
+
+This policy separates expected stress evidence from unexplained clipping. It
+does not excuse clipping in nominal or musical-amplitude captures and does not
+claim the real sensor or ADC behaves exactly like the simplified rail models.
