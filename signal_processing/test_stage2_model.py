@@ -988,6 +988,29 @@ class Stage2StudyTests(unittest.TestCase):
         )
         self.assertIn("not a min/max", supply["quiescent_ratiometry_error_status"])
         self.assertEqual(len(supply["cases"]), 19)
+        field_stress = supply["field_headroom_stress_cases"]
+        self.assertEqual(len(field_stress), 4)
+        stress_by_case = {
+            (case["sensor_supply_v"], case["field_polarity"]): case
+            for case in field_stress
+        }
+        self.assertEqual(set(stress_by_case), {
+            (4.5, -1), (4.5, 1), (5.5, -1), (5.5, 1)
+        })
+        for case in field_stress:
+            self.assertGreater(case["hall_output_rail_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, 1)]["adc_clip_count"], 0)
+        self.assertGreater(stress_by_case[(5.5, 1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(5.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(
+            stress_by_case[(4.5, 1)]["quiescent_fraction_corner"],
+            drv5055_variant("A2").quiescent_ratio_max_at_25c,
+        )
+        self.assertEqual(
+            stress_by_case[(4.5, -1)]["quiescent_fraction_corner"],
+            drv5055_variant("A2").quiescent_ratio_min_at_25c,
+        )
         supply_cases = supply["cases"]
         self.assertEqual(
             {value: sum(case["sensor_supply_v"] == value for case in supply_cases)
