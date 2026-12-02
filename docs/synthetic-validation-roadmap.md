@@ -102,7 +102,7 @@ Deliverables:
 - [x] Source-specific R1/R2 Johnson-noise and bounded alias analysis; six-point Hall-source-resistance sensitivity and independent resistor matching corners. The 100 Ω Hall-source value remains an assumption, not a TI specification.
 - [x] Effective capture settings, reference fixture, resolved spatial matrix, channel variations, random/noise seeds, thermal settings and ADC SNR are serialized from the objects actually used by captures.
 - [x] Machine-checked provenance for all Stage 2 input dataclass fields, public constants and public function defaults, with units, evidence class, source and limitation.
-- [x] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals outside the reviewed mathematical/unit-conversion allowlist.
+- [x] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals that differ from the exact reviewed per-function inventory; a regression proves that a model input cannot pass merely because its value appears in a formula.
 - [x] Fail-closed disposition for every Hall-output, signal-ADC and monitor-ADC clipping counter; only the declared headroom-overdrive cases may clip.
 - [x] Two same-runtime report generations are byte-identical for the final local source tree.
 - [ ] Rebuild the review archive from this exact branch revision; its extracted test suites and every manifest size/SHA-256 digest must pass.
