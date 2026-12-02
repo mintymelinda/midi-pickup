@@ -529,3 +529,43 @@ inputs by evidence type and explain units, source and limitation. The inventory
 does not yet assert every scalar in algorithm bodies is a model input; the
 remaining numeric-boundary audit separates model inputs from mathematical
 coefficients, fixed transform values and implementation/index mechanics.
+
+
+## 17. Fixed architecture and numerical-boundary constants
+
+The remaining literal audit identified several values that do affect study
+configuration or boundary validation and were still written inline. They are
+now named and included in the provenance register:
+
+- Seven strings, nine Hall observations, two outer references and ten active
+  ADC channels (nine sensor observations plus the AIN10 monitor).
+- The synthetic ratiometric calibration field points (0 and 10 mT) and its 5 V
+  reference supply.
+- The 6–10 mT working reference range, 15 mT higher reference stress and
+  separate 36 mT conservative sensor-headroom stress.
+- The modal-shape numerical suppression epsilon and the Nyquist floating-point
+  comparison tolerance.
+- Celsius absolute zero, used only for the Celsius-to-Kelvin conversion in
+  resistor thermal-noise calculations.
+
+The string and sensor architecture constants are now used in the core string
+count checks, spatial matrix dimensions and channel iteration. Calibration
+field points and supply are reused by the actual capture calls and report
+metadata, rather than having a separate literal in each location. The 36 mT
+conservative stress remains distinct from the 42 mT headroom-derived stress.
+
+These are a combination of product/model assumptions, datasheet reference
+conditions, reference-based stress settings, numerical guards and a unit
+conversion. They are not all physical sensor parameters; the evidence class
+and limitation fields preserve those differences.
+
+
+## 18. Explicit logical channel architecture
+
+The Stage 2 report now exposes a top-level `channel_architecture` record:
+seven independent string sources, nine Hall observations (seven string
+positions plus two outer references), and ten active single-ended ADC channels
+(nine Hall channels plus the AIN10 V5_SENSOR rail monitor). The observation
+count is calculated from the string and outer-reference counts. These are
+logical signal/channel assignments only; they do not release a physical ADC
+part, package or wiring implementation.

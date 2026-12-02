@@ -64,6 +64,28 @@ STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM = 10_000.0
 STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM = 10_000.0
 STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM = 4_990.0
 
+# Fixed Stage 2 observation architecture.
+STAGE2_STRING_COUNT = 7
+STAGE2_OUTER_REFERENCE_SENSOR_COUNT = 2
+STAGE2_SENSOR_OBSERVATION_COUNT = (
+    STAGE2_STRING_COUNT + STAGE2_OUTER_REFERENCE_SENSOR_COUNT
+)
+STAGE2_ACTIVE_ADC_CHANNEL_COUNT = (
+    STAGE2_SENSOR_OBSERVATION_COUNT + 1
+)  # nine Hall observations plus the AIN10 sensor-rail monitor
+
+# Synthetic calibration and reference-based magnetic envelope.
+STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT = (0.0, 10.0)
+STAGE2_CALIBRATION_REFERENCE_SUPPLY_V = 5.0
+STAGE2_MAGNETIC_FIELD_WORKING_REFERENCE_RANGE_MT = (6.0, 10.0)
+STAGE2_MAGNETIC_FIELD_HIGHER_REFERENCE_STRESS_MT = 15.0
+STAGE2_CONSERVATIVE_SENSOR_HEADROOM_STRESS_MT = 36.0
+
+# Numerical guard tolerances and exact unit conversion, not sensor parameters.
+STAGE2_MODAL_SHAPE_ZERO_EPSILON = 1.0e-14
+STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ = 1.0e-9
+CELSIUS_ABSOLUTE_ZERO_C = -273.15
+
 _DRV5055_VARIANTS = {
     "A2": {
         "sensitivity_v_per_mt": 0.050,
@@ -312,7 +334,7 @@ class StringScenario:
                     math.sin(math.pi * order * position)
                     / (order * order * fundamental_shape)
                 )
-                if abs(modal_shape) < 1e-14:
+                if abs(modal_shape) < STAGE2_MODAL_SHAPE_ZERO_EPSILON:
                     continue
                 mode_decay = np.exp(
                     -local_time
@@ -346,11 +368,11 @@ class SympatheticResonance:
     decay_time_s: float = 0.30
 
     def __post_init__(self) -> None:
-        if not 0 <= self.target_string_index < 7:
+        if not 0 <= self.target_string_index < STAGE2_STRING_COUNT:
             raise ValueError("target_string_index must be in [0, 6]")
         if (
             not self.source_string_indices
-            or any(index < 0 or index >= 7 for index in self.source_string_indices)
+            or any(index < 0 or index >= STAGE2_STRING_COUNT for index in self.source_string_indices)
         ):
             raise ValueError("source_string_indices must contain valid string indices")
         if self.target_string_index in self.source_string_indices:
@@ -374,7 +396,7 @@ def render_string_array(
     sympathetic_resonances: Sequence[SympatheticResonance] = (),
 ) -> np.ndarray:
     """Render seven strings plus optional sympathetic resonator components."""
-    if len(scenarios) != 7:
+    if len(scenarios) != STAGE2_STRING_COUNT:
         raise ValueError("exactly seven string scenarios are required")
     if sample_rate_hz <= 0 or sample_count < 1:
         raise ValueError("sample rate and sample count must be positive")
@@ -418,7 +440,7 @@ class SpatialHallArrayModel:
     gaussian_sigma_pitch_fraction: float = 0.45
     sensor_positions_mm: tuple[float, ...] | None = None
     string_positions_mm: tuple[float, ...] | None = None
-    sensor_axis_cosines: tuple[float, ...] = (1.0,) * 9
+    sensor_axis_cosines: tuple[float, ...] = (1.0,) * STAGE2_SENSOR_OBSERVATION_COUNT
     response_matrix: tuple[tuple[float, ...], ...] | None = None
 
     def __post_init__(self) -> None:
@@ -429,31 +451,31 @@ class SpatialHallArrayModel:
             or self.gaussian_sigma_pitch_fraction <= 0
         ):
             raise ValueError("Gaussian width must be finite and positive")
-        if len(self.sensor_axis_cosines) != 9 or any(
+        if len(self.sensor_axis_cosines) != STAGE2_SENSOR_OBSERVATION_COUNT or any(
             not math.isfinite(value) or abs(value) > 1.0
             for value in self.sensor_axis_cosines
         ):
             raise ValueError("sensor_axis_cosines must contain nine values in [-1, 1]")
-        if self.sensor_positions_mm is not None and len(self.sensor_positions_mm) != 9:
+        if self.sensor_positions_mm is not None and len(self.sensor_positions_mm) != STAGE2_SENSOR_OBSERVATION_COUNT:
             raise ValueError("sensor_positions_mm must contain nine positions")
-        if self.string_positions_mm is not None and len(self.string_positions_mm) != 7:
+        if self.string_positions_mm is not None and len(self.string_positions_mm) != STAGE2_STRING_COUNT:
             raise ValueError("string_positions_mm must contain seven positions")
         if self.response_matrix is not None:
             matrix = np.asarray(self.response_matrix, dtype=np.float64)
-            if matrix.shape != (9, 7) or not np.all(np.isfinite(matrix)):
+            if matrix.shape != (STAGE2_SENSOR_OBSERVATION_COUNT, STAGE2_STRING_COUNT) or not np.all(np.isfinite(matrix)):
                 raise ValueError("response_matrix must be a finite 9x7 matrix")
 
     @property
     def sensor_x_mm(self) -> np.ndarray:
         if self.sensor_positions_mm is not None:
             return np.asarray(self.sensor_positions_mm, dtype=np.float64)
-        return np.arange(9, dtype=np.float64) * self.pitch_mm
+        return np.arange(STAGE2_SENSOR_OBSERVATION_COUNT, dtype=np.float64) * self.pitch_mm
 
     @property
     def string_x_mm(self) -> np.ndarray:
         if self.string_positions_mm is not None:
             return np.asarray(self.string_positions_mm, dtype=np.float64)
-        return np.arange(1, 8, dtype=np.float64) * self.pitch_mm
+        return np.arange(1, STAGE2_STRING_COUNT + 1, dtype=np.float64) * self.pitch_mm
 
     def sensitivity_matrix(self) -> np.ndarray:
         """Return sensors × strings spatial observation coefficients."""
@@ -499,7 +521,7 @@ class HallChannelVariation:
 def generate_channel_variations(
     variant: DRV5055Variant,
     *,
-    channel_count: int = 9,
+    channel_count: int = STAGE2_SENSOR_OBSERVATION_COUNT,
     seed: int = 0x5055,
     bandwidth_scale_bounds: tuple[float, float] = (0.90, 1.10),
     extra_delay_s_bounds: tuple[float, float] = (0.0, 2.0e-6),
@@ -668,7 +690,7 @@ class Stage2AnalogPath:
             raise ValueError("ADC low-bandwidth phase delay must be finite and non-negative")
         if (
             not math.isfinite(self.passive_resistor_temperature_c)
-            or self.passive_resistor_temperature_c <= -273.15
+            or self.passive_resistor_temperature_c <= CELSIUS_ABSOLUTE_ZERO_C
         ):
             raise ValueError("passive resistor temperature must be above absolute zero")
 
@@ -860,7 +882,7 @@ class Stage2AnalogPath:
         )
         if nyquist_hz > maximum_analog_frequency_hz:
             raise ValueError("sample-rate Nyquist exceeds the digitized ADS9324 response range")
-        if np.any(frequency > nyquist_hz + 1e-9):
+        if np.any(frequency > nyquist_hz + STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ):
             raise ValueError("baseband frequencies must not exceed Nyquist")
 
         alias_r1_power = np.zeros_like(frequency)
@@ -957,7 +979,7 @@ def passive_resistor_noise_budget(
     if nyquist_hz > maximum_analog_frequency_hz:
         raise ValueError("sample-rate Nyquist exceeds the digitized ADC response range")
 
-    temperature_k = analog_path.passive_resistor_temperature_c + 273.15
+    temperature_k = analog_path.passive_resistor_temperature_c - CELSIUS_ABSOLUTE_ZERO_C
     frequencies = np.linspace(0.0, nyquist_hz, integration_points)
     h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(
         frequencies, response_sensitivity=response_sensitivity
@@ -1314,7 +1336,7 @@ def simulate_stage2_capture(
     The ten ADC values are nine Hall channels plus a 1:2 sensor-rail monitor.
     Reserved ADC channels 11–16 are not modeled as signal sources.
     """
-    if len(scenarios) != 7:
+    if len(scenarios) != STAGE2_STRING_COUNT:
         raise ValueError("exactly seven string scenarios are required")
     if sample_rate_hz <= 0 or sample_count < 1:
         raise ValueError("sample rate and sample count must be positive")
@@ -1357,7 +1379,7 @@ def simulate_stage2_capture(
         if channel_variations is not None
         else generate_channel_variations(variant, seed=variation_seed)
     )
-    if len(variations) != 9:
+    if len(variations) != STAGE2_SENSOR_OBSERVATION_COUNT:
         raise ValueError("exactly nine Hall channel variations are required")
 
     rng = np.random.default_rng(random_seed)
@@ -1460,7 +1482,7 @@ def simulate_stage2_capture(
 
     biquad = path.discrete_biquad(sample_rate_hz)
     afe = np.empty_like(sensor_filtered)
-    for channel in range(9):
+    for channel in range(STAGE2_SENSOR_OBSERVATION_COUNT):
         passive = _apply_biquad(sensor_filtered[channel], biquad)
         magnitude_filtered = _apply_ads9324_low_bandwidth_magnitude(
             passive, sample_rate_hz, path
@@ -1490,14 +1512,14 @@ def simulate_stage2_capture(
         )
         sampled_r1_magnitude = np.sqrt(np.abs(h_r1) ** 2 + alias_r1_power)
         sampled_r2_magnitude = np.sqrt(np.abs(h_r2) ** 2 + alias_r2_power)
-        temperature_k = path.passive_resistor_temperature_c + 273.15
+        temperature_k = path.passive_resistor_temperature_c - CELSIUS_ABSOLUTE_ZERO_C
         r1_psd = (
             4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r1_ohm
         )
         r2_psd = (
             4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r2_ohm
         )
-        for channel in range(9):
+        for channel in range(STAGE2_SENSOR_OBSERVATION_COUNT):
             passive_r1_noise[channel] = _generate_filtered_thermal_noise(
                 r1_psd, sampled_r1_magnitude, sample_rate_hz, sample_count, rng
             )
@@ -1716,7 +1738,7 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
             "r2_nominal_ohm": nominal_hall_path.r2_ohm,
             "r_match_nominal_ohm": STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM,
             "hall_source_resistance_analysis_points_ohm": list(hall_source_points_ohm),
-            "nominal_source_resistance_required_for_exact_match_ohm": 110.0,
+            "nominal_source_resistance_required_for_exact_match_ohm": (STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM - nominal_hall_path.r1_ohm - nominal_hall_path.r2_ohm),
             "case_count": len(hall_cases),
             "cases_per_source_resistance": 27,
             "nominal_mismatch_at_100_ohm_source_ohm": hall_by_source_resistance[2]["nominal_mismatch_ohm"],
@@ -1947,7 +1969,7 @@ def run_stage2_study() -> dict:
             adc_snr_db=reference_adc_snr_db,
             analog_path=reference_analog_path,
         )
-        q_step_v = 10.0 / 65_536.0
+        q_step_v = (2.0 * ADS9324_QUANTIZER_FULL_SCALE_PEAK_V) / (1 << ADS9324_QUANTIZER_RESOLUTION_BITS)
         noise_rms_mt = variant.hall_noise_rms_mt_from_20khz_density
         variant_results.append(
             {
@@ -1956,7 +1978,7 @@ def run_stage2_study() -> dict:
                 "sensitivity_min_v_per_mt": variant.sensitivity_min_v_per_mt,
                 "sensitivity_max_v_per_mt": variant.sensitivity_max_v_per_mt,
                 "linear_field_range_mt_minimum_at_25c": variant.linear_field_range_mt_minimum_at_25c,
-                "linear_margin_at_plus_minus_36mt": variant.linear_field_range_mt_minimum_at_25c - 36.0,
+                "linear_margin_at_plus_minus_36mt": variant.linear_field_range_mt_minimum_at_25c - STAGE2_CONSERVATIVE_SENSOR_HEADROOM_STRESS_MT,
                 "ideal_ads9324_lsb_v": q_step_v,
                 "ideal_field_per_code_ut": q_step_v / variant.sensitivity_v_per_mt * 1000.0,
                 "hall_noise_density_nt_sqrt_hz_typical": variant.input_noise_density_mt_sqrt_hz_typical * 1e6,
@@ -2090,7 +2112,7 @@ def run_stage2_study() -> dict:
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=-0.025,
                 quiescent_ratiometry_error_fraction=-DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
-                channel_variations=(worst_variation,) * 9,
+                channel_variations=(worst_variation,) * STAGE2_SENSOR_OBSERVATION_COUNT,
                 include_sensor_noise=False,
                 include_resistor_noise=False,
                 include_adc_noise=False,
@@ -2233,9 +2255,9 @@ def run_stage2_study() -> dict:
             thermal_scenario=reference_thermal_scenario,
             adc_snr_db=reference_adc_snr_db,
             channel_variations=calibration_variations,
-            static_bias_mt=0.0,
+            static_bias_mt=STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[0],
             ambient_field_mt=0.0,
-            sensor_supply_v=5.0,
+            sensor_supply_v=STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             analog_path=compensation_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
@@ -2243,16 +2265,16 @@ def run_stage2_study() -> dict:
         )
         zero_calibration_capture = simulate_stage2_capture(**calibration_common)
         ten_mt_calibration_capture = simulate_stage2_capture(
-            **{**calibration_common, "static_bias_mt": 10.0}
+            **{**calibration_common, "static_bias_mt": STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[1]}
         )
         for field_label, field_mt, calibration_capture in (
-            ("zero", 0.0, zero_calibration_capture),
-            ("ten_mt", 10.0, ten_mt_calibration_capture),
+            ("zero", STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[0], zero_calibration_capture),
+            ("ten_mt", STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[1], ten_mt_calibration_capture),
         ):
             calibration_capture_clipping_cases.append({
                 "calibration_capture": field_label,
                 "field_mt": field_mt,
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
                 "hall_output_rail_clip_count": int(
                     np.count_nonzero(calibration_capture.hall_output_rail_clipped)
@@ -2269,7 +2291,7 @@ def run_stage2_study() -> dict:
         )
         calibration_sensitivity_v_per_mt = (
             calibration_ten_mt_v - calibration_zero_v
-        ) / 10.0
+         ) / (STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[1] - STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[0])
         if np.any(calibration_sensitivity_v_per_mt <= 0.0):
             raise AssertionError("per-channel 5 V calibration must produce positive sensitivity")
         for sensor_supply_v in STAGE2_SUPPLY_CORNER_VALUES_V:
@@ -2463,9 +2485,9 @@ def run_stage2_study() -> dict:
         matrix = spatial.sensitivity_matrix()
         adjacent = [
             float(matrix[string_index + 1, string_index + offset])
-            for string_index in range(7)
+            for string_index in range(STAGE2_STRING_COUNT)
             for offset in (-1, 1)
-            if 0 <= string_index + offset < 7
+            if 0 <= string_index + offset < STAGE2_STRING_COUNT
         ]
         spatial_sweep.append(
             {
@@ -2473,7 +2495,7 @@ def run_stage2_study() -> dict:
                 "nearest_adjacent_response_fraction_min": min(adjacent),
                 "nearest_adjacent_response_fraction_max": max(adjacent),
                 "outer_reference_response_fraction_left": float(matrix[0, 0]),
-                "outer_reference_response_fraction_right": float(matrix[8, 6]),
+                "outer_reference_response_fraction_right": float(matrix[STAGE2_SENSOR_OBSERVATION_COUNT - 1, STAGE2_STRING_COUNT - 1]),
                 "matrix_9_sensors_by_7_strings": matrix.tolist(),
             }
         )
@@ -2729,6 +2751,13 @@ def run_stage2_study() -> dict:
     report = {
         "status": "completed",
         "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
+        "channel_architecture": {
+            "string_count": STAGE2_STRING_COUNT,
+            "hall_observation_count": STAGE2_SENSOR_OBSERVATION_COUNT,
+            "outer_reference_observation_count": STAGE2_OUTER_REFERENCE_SENSOR_COUNT,
+            "active_adc_channel_count": STAGE2_ACTIVE_ADC_CHANNEL_COUNT,
+            "active_adc_channel_definition": "nine independent Hall observations plus the AIN10 V5_SENSOR rail monitor",
+        },
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
         "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
         "sample_count_per_capture": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
@@ -2761,7 +2790,7 @@ def run_stage2_study() -> dict:
                 "duration_s": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT / STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 "random_seed": STAGE2_RANDOM_SEED,
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "noise_enabled": {"hall_sensor": True, "passive_resistors": True, "adc": True},
@@ -2859,7 +2888,7 @@ def run_stage2_study() -> dict:
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
                 "field_amplitude_scales": list(STAGE2_STRING_AMPLITUDE_STRESS_SCALES),
                 "sensor_variant": "A2",
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "analog_path_parameters": asdict(reference_analog_path),
@@ -2876,12 +2905,12 @@ def run_stage2_study() -> dict:
                 "random_seed": None,
                 "channel_variation_seed": None,
                 "channel_variation_source": "explicit nine-channel calibration_variations tuple; no RNG used",
-                "reference_supply_v": 5.0,
-                "field_points_mt": [0.0, 10.0],
+                "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
+                "field_points_mt": list(STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT),
                 "settled_slice_start": STAGE2_CALIBRATION_SAMPLE_COUNT // 2,
                 "settled_slice_end": STAGE2_CALIBRATION_SAMPLE_COUNT,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
-                "calibration_variation_count": 9,
+                "calibration_variation_count": STAGE2_SENSOR_OBSERVATION_COUNT,
                 "calibration_capture_clipping_cases": calibration_capture_clipping_cases,
                 "calibration_channel_variations": [
                     asdict(item) for item in calibration_variations
@@ -2931,13 +2960,13 @@ def run_stage2_study() -> dict:
                 "highest_observed_in_sample": 150.0,
             },
             "converted_field_mt": {
-                "observed_typical_range": [6.0, 10.0],
+                "observed_typical_range": list(STAGE2_MAGNETIC_FIELD_WORKING_REFERENCE_RANGE_MT),
                 "highest_observed_in_sample": 15.0,
             },
             "working_nominal_bias_mt": 8.0,
-            "working_bias_range_mt": [6.0, 10.0],
-            "higher_reference_stress_mt": 15.0,
-            "conservative_design_field_stress_mt": 36.0,
+            "working_bias_range_mt": list(STAGE2_MAGNETIC_FIELD_WORKING_REFERENCE_RANGE_MT),
+            "higher_reference_stress_mt": STAGE2_MAGNETIC_FIELD_HIGHER_REFERENCE_STRESS_MT,
+            "conservative_design_field_stress_mt": STAGE2_CONSERVATIVE_SENSOR_HEADROOM_STRESS_MT,
             "capture_nominal_bias_mt": 8.0,
             "capture_ambient_field_mt": 0.10,
             "limitations": [
@@ -2999,12 +3028,12 @@ def run_stage2_study() -> dict:
         "differential_source_impedance_matching": differential_source_matching,
         "ain10_ratiometric_field_compensation": {
             "status": "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
-            "reference_supply_v": 5.0,
+            "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             "calibration_method": "per-channel simulated zero-field and 10 mT field-equivalent captures at 5 V; calibration fixture only, not a specified physical calibration procedure",
             "calibration_channel_quiescent_fraction_corners": q_calibration_corners.tolist(),
             "calibration_channel_sensitivity_scale_corners": sensitivity_calibration_corners.tolist(),
             "calibration_sample_count": compensation_sample_count,
-            "calibration_field_points_mt": [0.0, 10.0],
+            "calibration_field_points_mt": list(STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT),
             "settled_samples_used": int(compensation_sample_count - settled_slice.start),
             "sensor_supply_cases_v": list(STAGE2_SUPPLY_CORNER_VALUES_V),
             "adc_input_resistance_cases_ohm": [
@@ -3031,7 +3060,7 @@ def run_stage2_study() -> dict:
         "drv5055_supply_ratiometry": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Sections 5.6 and 6.3.4, Equations 3 and 4",
             "recommended_supply_range_v": [DRV5055_SUPPLY_MIN_V, DRV5055_SUPPLY_MAX_V],
-            "reference_supply_v": 5.0,
+            "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             "sensitivity_ratiometry_error_fraction_min_typ_max": [-0.025, 0.0, 0.025],
             "quiescent_ratiometry_error_fraction_typical_stress": [-0.002, 0.0, 0.002],
             "quiescent_ratiometry_error_status": "±0.2% typical only; not a min/max production limit",

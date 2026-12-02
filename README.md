@@ -60,3 +60,6 @@ python signal_processing/build_stage1_review_package.py --output artifacts/stage
 All previous Rev A controller/sensor-strip layouts, integrated-master plans, pickup-side ADC alternatives, FPGA/MCU architecture studies, mechanical reference models and legacy schematic drafts are obsolete as active designs. Their files remain in the repository for provenance and research only. See [the historical design register](hardware/design-notes/README.md).
 
 **Important:** synthetic-model success is not bench validation. Physical sensor response, magnet geometry, actual component noise, device stability, ADC performance, mechanical fit and real-instrument behaviour remain unproven until later physical validation is authorized.
+
+
+**Current Stage 2 review stack:** PR #110 is stacked on #109 and promotes remaining fixed architecture counts, calibration field points, reference field stresses, numerical guard tolerances and the Celsius/Kelvin conversion to named, provenance-labelled constants; it also exposes the 7/9/2/10 logical channel allocation in the generated report. PRs #103–#110 remain unmerged proposals until reviewed and merged in order; Stage 2 exit remains open and Stage 3 is blocked.

@@ -180,7 +180,7 @@ jobs:
           assert provenance["status"] == "complete"
           assert provenance["record_count"] == len(provenance["parameter_records"])
           assert provenance["dataclass_field_count"] > 65
-          assert provenance["module_constant_count"] > 50
+          assert provenance["module_constant_count"] > 65
           assert provenance["callable_default_parameter_count"] > 25
           assert (
               provenance["dataclass_field_count"]
@@ -205,6 +205,19 @@ jobs:
           assert "stage2_model.generate_channel_variations.bandwidth_scale_bounds" in parameter_ids
           assert "stage2_model.STAGE2_HEADROOM_FIELD_LIMIT_MT" in parameter_ids
           assert "stage2_model.STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM" in parameter_ids
+          assert "stage2_model.STAGE2_STRING_COUNT" in parameter_ids
+          assert "stage2_model.STAGE2_SENSOR_OBSERVATION_COUNT" in parameter_ids
+          assert "stage2_model.STAGE2_ACTIVE_ADC_CHANNEL_COUNT" in parameter_ids
+          assert "stage2_model.STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT" in parameter_ids
+          assert "stage2_model.STAGE2_MODAL_SHAPE_ZERO_EPSILON" in parameter_ids
+          assert "stage2_model.STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ" in parameter_ids
+          assert "stage2_model.CELSIUS_ABSOLUTE_ZERO_C" in parameter_ids
+          architecture = stage2["channel_architecture"]
+          assert architecture["string_count"] == 7
+          assert architecture["hall_observation_count"] == 9
+          assert architecture["outer_reference_observation_count"] == 2
+          assert architecture["active_adc_channel_count"] == 10
+          assert architecture["active_adc_channel_definition"] == "nine independent Hall observations plus the AIN10 V5_SENSOR rail monitor"
           fixture = stage2["reference_string_fixture"]
           assert fixture["status"] == "declared_synthetic_fixture_not_measured_instrument_distribution"
           assert fixture["string_count"] == 7

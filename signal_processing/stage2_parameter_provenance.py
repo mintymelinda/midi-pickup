@@ -171,6 +171,18 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; resistor tolerance and temperature drift are not closed."),
     "STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; loading by ADS9324 input resistance is modeled separately."),
     "STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 differential AINnM return candidate", "4.99 kΩ schematic candidate; resistor tolerance is represented only by the declared sweep."),
+    "STAGE2_STRING_COUNT": _meta("assumed", "strings", "Seven-string MIDI pickup product definition", "Fixed logical model architecture; it is not derived from a physical instrument measurement."),
+    "STAGE2_SENSOR_OBSERVATION_COUNT": _meta("calculated", "Hall observations", "Derived from seven string observations plus two outer reference observations", "Nine is the logical observation total; no physical sensor assembly is released."),
+    "STAGE2_OUTER_REFERENCE_SENSOR_COUNT": _meta("assumed", "reference observations", "Stage 2 nine-position sensor-array architecture", "Two outer references are a logical observation requirement, not a physical sensor selection."),
+    "STAGE2_ACTIVE_ADC_CHANNEL_COUNT": _meta("calculated", "ADC channels", "Nine Hall observations plus one AIN10 sensor-rail monitor", "Logical single-ended channel allocation; ADS9324 remains a candidate, not a released component."),
+    "STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT": _meta("assumed", "mT vector", "Synthetic two-point channel calibration fixture", "0/10 mT field-equivalent points are test stimuli, not a specified physical calibration procedure."),
+    "STAGE2_CALIBRATION_REFERENCE_SUPPLY_V": _meta("datasheet-derived", "V", "TI DRV5055 Rev C nominal 5 V characterization/reference condition", "Synthetic calibration uses the 5 V reference; actual sensor supply calibration and regulation are not physically tested."),
+    "STAGE2_MAGNETIC_FIELD_WORKING_REFERENCE_RANGE_MT": _meta("assumed", "mT range", "Published commercial-pickup magnetic-field measurements used as a practical reference scale", "6–10 mT is provisional reference context, not a measured field range for this pickup."),
+    "STAGE2_MAGNETIC_FIELD_HIGHER_REFERENCE_STRESS_MT": _meta("assumed", "mT", "Highest field reported in the small external commercial-pickup sample", "15 mT is a higher-reference stress, not a universal maximum or a product measurement."),
+    "STAGE2_CONSERVATIVE_SENSOR_HEADROOM_STRESS_MT": _meta("assumed", "mT", "Declared bipolar sensor headroom reference stress", "36 mT is a conservative legacy stress reference, distinct from the 42 mT linear-range-based headroom stress."),
+    "STAGE2_MODAL_SHAPE_ZERO_EPSILON": _meta("assumed", "dimensionless", "Declared numerical guard in ideal point-pluck modal synthesis", "Suppresses numerically negligible mode coefficients; it is a numerical implementation threshold, not a physical cutoff."),
+    "STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ": _meta("assumed", "Hz", "Declared floating-point comparison tolerance for baseband Nyquist validation", "Only compensates floating-point boundary noise; it does not widen the physical Nyquist band."),
+    "CELSIUS_ABSOLUTE_ZERO_C": _meta("calculated", "°C", "Exact Celsius/Kelvin temperature-scale conversion", "Unit conversion constant; it is not a sensor thermal parameter."),
 }
 
 TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
