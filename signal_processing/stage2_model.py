@@ -1765,6 +1765,7 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
         raise ValueError("Stage 2 headroom clipping audit found an unexpected supply/field case set")
 
     expected_nonzero_paths: dict[str, str] = {}
+    expected_zero_paths: dict[str, str] = {}
     intentional_cases = []
     for index, case in enumerate(headroom):
         hall_path = (
@@ -1772,13 +1773,17 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
             f"{index}.hall_output_rail_clip_count"
         )
         expected_nonzero_paths[hall_path] = "intentional Hall-output rail clipping in the ±42 mT headroom stress"
+        adc_path = (
+            f"drv5055_supply_ratiometry.field_headroom_stress_cases."
+            f"{index}.adc_clip_count"
+        )
         if float(case["sensor_supply_v"]) == 5.5 and int(case["field_polarity"]) == 1:
-            adc_path = (
-                f"drv5055_supply_ratiometry.field_headroom_stress_cases."
-                f"{index}.adc_clip_count"
-            )
             expected_nonzero_paths[adc_path] = (
                 "intentional ADS9324 ±5 V input-range clipping in the +42 mT, 5.5 V headroom stress"
+            )
+        else:
+            expected_zero_paths[adc_path] = (
+                "ADS9324 input must remain unclipped in this headroom corner; only +42 mT at 5.5 V reaches the ADC rails"
             )
         intentional_cases.append({
             "sensor_supply_v": float(case["sensor_supply_v"]),
@@ -1798,7 +1803,9 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
         "capture_configuration.ratiometric_calibration.calibration_capture_clipping_cases.",
     )
     observed_paths = {item["path"] for item in counters}
-    missing_expected = sorted(set(expected_nonzero_paths) - observed_paths)
+    missing_expected = sorted(
+        (set(expected_nonzero_paths) | set(expected_zero_paths)) - observed_paths
+    )
     if missing_expected:
         raise ValueError("Expected Stage 2 clipping counters are missing: " + ", ".join(missing_expected))
 
@@ -1812,6 +1819,11 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
             reason = expected_nonzero_paths[path]
             if count <= 0:
                 unexplained.append(f"{path}:expected_nonzero_but_zero")
+        elif path in expected_zero_paths:
+            disposition = "must_be_zero"
+            reason = expected_zero_paths[path]
+            if count != 0:
+                unexplained.append(f"{path}:unexpected_nonzero={count}")
         elif path.startswith(zero_clip_prefixes):
             disposition = "must_be_zero"
             reason = "Nominal, calibration, supply, monitor and amplitude captures are required to remain inside modeled limits."
