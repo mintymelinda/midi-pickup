@@ -184,6 +184,65 @@ TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
 }
 
 
+# Default arguments on public model functions are also inputs. If a
+# signature gains/removes a default, the audit below requires this inventory
+# to be updated rather than hiding the value in a function definition.
+CALLABLE_DEFAULT_METADATA: dict[str, dict[str, dict[str, dict[str, str]]]] = {
+    "stage2_model": {
+        "render_string_array": {
+            "sympathetic_resonances": _meta("assumed", "SympatheticResonance sequence", "Optional synthetic resonator input to the string renderer", "Empty by default; no sympathetic resonance is active in the Stage 2 reference fixture."),
+        },
+        "drv5055_variant": {
+            "name": _meta("assumed", "variant identifier", "Default candidate selection in the Stage 2 model API", "A2 is the study baseline only; A3/A4 remain alternatives, not released selections."),
+        },
+        "generate_channel_variations": {
+            "channel_count": _meta("assumed", "sensor channels", "Nine-position Stage 2 observation architecture", "Nine channels means seven string observations plus two outer references; no physical assembly is released."),
+            "seed": _meta("assumed", "integer seed", "Deterministic channel-corner generator default", "Reproducibility selector, not a production random distribution."),
+            "bandwidth_scale_bounds": _meta("assumed", "relative scale interval", "Declared channel bandwidth stress envelope", "±10% is an assumed sensitivity range, not a TI min/max bandwidth specification."),
+            "extra_delay_s_bounds": _meta("assumed", "s interval", "Declared channel-to-channel timing stress envelope", "0–2 µs is additional assumed spread beyond the 10 µs typical sensor delay."),
+            "noise_scale_bounds": _meta("assumed", "relative scale interval", "Declared channel sensor-noise stress envelope", "0.8–1.2 is a stress multiplier, not a production yield distribution."),
+        },
+        "ads9324_quantization_noise_rms_v": {
+            "full_scale_peak_v": _meta("datasheet-derived", "V peak", "TI ADS9324 SBASB22, single-ended ±5 V input range", "Ideal quantizer range only; ADC linearity and distortion are not modeled."),
+            "resolution_bits": _meta("datasheet-derived", "bits", "TI ADS9324 SBASB22 converter resolution", "Ideal signed quantizer; not a full vendor ADC macromodel."),
+        },
+        "passive_resistor_noise_budget": {
+            "path": _meta("assumed", "Stage2AnalogPath or null", "Default Stage 1 passive AFE candidate network", "Null selects the schematic-level default RC path; no component values are physically selected."),
+            "sample_rate_hz": _meta("assumed", "samples/s", "Default Stage 2 noise integration rate", "96 kSPS is a synthetic study setting, not a released ADC rate."),
+            "integration_points": _meta("calculated", "frequency-grid points", "Numerical trapezoidal integration resolution", "Grid density controls numerical integration accuracy, not analog circuit physics."),
+            "response_sensitivity": _meta("datasheet-derived", "typical/lower/upper selector", "TI ADS9324 low-bandwidth response digitization and Figure 6-33 sensitivity envelope", "These are typical/plot-derived response estimates, not guaranteed channel transfer limits."),
+        },
+        "compensate_ratiometric_hall_field": {
+            "reference_supply_v": _meta("datasheet-derived", "V", "TI DRV5055 Rev C 5 V reference condition", "Reference for synthetic two-point channel calibration; not a physical calibration procedure."),
+        },
+        "simulate_stage2_capture": {
+            "sample_rate_hz": _meta("assumed", "samples/s", "Default Stage 2 capture API setting", "96 kSPS is a candidate analysis rate, not a released hardware setting."),
+            "sample_count": _meta("assumed", "samples", "Default Stage 2 capture API setting", "24,000 samples yields 250 ms at 96 kSPS; study calls may override it."),
+            "sensor_variant": _meta("assumed", "variant identifier", "Stage 2 DRV5055 candidate API default", "A2 is the reference candidate; A3/A4 remain alternatives."),
+            "spatial_model": _meta("assumed", "SpatialHallArrayModel or null", "Default nine-position Gaussian spatial stress proxy", "Null selects the configurable Gaussian proxy, not a magnetic field solution."),
+            "channel_variations": _meta("assumed", "nine HallChannelVariation values or null", "Default channel-corner generation path", "Null generates repeatable stress corners using variation_seed; not a production distribution."),
+            "variation_seed": _meta("assumed", "integer seed", "Default Stage 2 channel-variation RNG seed", "Selects deterministic stress values only."),
+            "random_seed": _meta("assumed", "integer seed", "Default Stage 2 stochastic-noise RNG seed", "Selects repeatable synthetic noise only; not a model parameter."),
+            "static_bias_mt": _meta("assumed", "mT", "Standalone capture API default", "Zero default bias; the main study explicitly supplies its 8 mT reference-based assumption."),
+            "ambient_field_mt": _meta("assumed", "mT", "Standalone capture API default", "Zero default disturbance; the main study explicitly supplies its 0.10 mT synthetic ambient field."),
+            "thermal_scenario": _meta("assumed", "MagnetThermalScenario or null", "Default reference-temperature thermal scenario", "Null selects the default 25 °C scenario; no physical temperature is measured."),
+            "analog_path": _meta("assumed", "Stage2AnalogPath or null", "Default Stage 1 passive AFE candidate network", "Null selects schematic-level R/C and ADC-load assumptions."),
+            "sensor_supply_v": _meta("datasheet-derived", "V", "TI DRV5055 Rev C 5 V reference supply", "Nominal reference supply; physical supply regulation is not modeled."),
+            "sensitivity_ratiometry_error_fraction": _meta("datasheet-derived", "fraction", "TI DRV5055 Rev C sensitivity ratiometry at 5 V reference", "Zero is the nominal reference; ±2.5% limits are explicit study corners."),
+            "quiescent_ratiometry_error_fraction": _meta("datasheet-derived", "fraction", "TI DRV5055 Rev C quiescent ratiometry at 5 V reference", "Zero is nominal; ±0.2% remains typical-only stress, not min/max limits."),
+            "adc_snr_db": _meta("datasheet-derived", "dB", "TI ADS9324 SBASB22 single-ended 5 V low-bandwidth typical SNR", "SNR test point is -0.1 dBFS at 1 kHz and maximum throughput; not a characterized 96 kSPS noise spectrum."),
+            "include_sensor_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables a simplified typical sensor-noise injection, not a measured pickup noise spectrum."),
+            "include_resistor_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables R1/R2 Johnson-noise model only; excludes excess noise and other component sources."),
+            "include_adc_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables a scalar SNR-equivalent ADC noise approximation; not a full ADC noise/macromodel."),
+        },
+        "serialize_reference_string_fixture": {
+            "spatial_model": _meta("assumed", "SpatialHallArrayModel or null", "Default Stage 2 reference spatial proxy", "Null selects default 10.2 mm pitch and Gaussian overlap parameters."),
+        },
+    },
+    "magnetic_temperature": {},
+}
+
+
 def _json_safe(value: Any) -> Any:
     if hasattr(value, "tolist"):
         return _json_safe(value.tolist())
