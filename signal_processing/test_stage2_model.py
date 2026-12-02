@@ -734,8 +734,36 @@ class Stage2StudyTests(unittest.TestCase):
             [item["variant"] for item in report["sensor_variants"]],
             ["A2", "A3", "A4"],
         )
-        self.assertEqual(len(report["field_envelope_sweep"]), 30)
+        self.assertEqual(len(report["field_envelope_sweep"]), 42)
         self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
+        bias_reference = report["magnetic_bias_reference"]
+        self.assertEqual(
+            bias_reference["status"],
+            "reference_based_working_assumption_not_product_measurement",
+        )
+        self.assertEqual(bias_reference["reported_string_height_field_gauss"], {
+            "observed_typical_low": 60.0,
+            "observed_typical_high": 100.0,
+            "highest_observed_in_sample": 150.0,
+        })
+        self.assertEqual(bias_reference["converted_field_mt"]["observed_typical_range"], [6.0, 10.0])
+        self.assertEqual(bias_reference["converted_field_mt"]["highest_observed_in_sample"], 15.0)
+        self.assertEqual(bias_reference["working_nominal_bias_mt"], 8.0)
+        self.assertEqual(bias_reference["capture_nominal_bias_mt"], 8.0)
+        self.assertEqual(bias_reference["conservative_design_field_stress_mt"], 36.0)
+        amplitude = report["string_field_amplitude"]
+        self.assertEqual(
+            amplitude["status"],
+            "synthetic_magnetic_observation_input_not_displacement_calibration",
+        )
+        self.assertEqual(
+            amplitude["reference_case_peak_amplitude_mt_by_string"],
+            [0.42, 0.38, 0.35, 0.33, 0.30, 0.28, 0.25],
+        )
+        self.assertEqual(amplitude["stress_amplitude_scales"], [0.5, 1.0, 2.0])
+        self.assertTrue(all(6.0 <= item["simulated_field_min_mt"] < 10.0 for item in report["sensor_variants"]))
+        self.assertTrue(all(6.0 < item["simulated_field_max_mt"] <= 10.0 for item in report["sensor_variants"]))
+        self.assertTrue(all(item["hall_output_rail_clip_count"] == 0 for item in report["sensor_variants"]))
         sensor_response = report["drv5055_sensor_response"]
         self.assertEqual(sensor_response["specified_sensing_bandwidth_hz_typical"], 20_000.0)
         self.assertEqual(sensor_response["specified_propagation_delay_s_typical"], 10e-6)
