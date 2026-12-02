@@ -5,14 +5,14 @@
 *   bounded ratiometric DRV5055A2 output (20 kHz first-order pole)
 *   assumed 100 ohm Hall output resistance
 *   two-pole passive filter: 680 ohm / 3.3 nF, 680 ohm / 3.3 nF
-*   ADS9324 input load: 1 Mohm || 10 pF
-*   ADS9324 low-bandwidth input filter: 25.5 kHz first-order pole
+*   ADS9324 input loads: 1 Mohm || 10 pF independently on AINP and AINM
 *   single-ended negative return: 1.47 kohm to analogue ground
 *
-* The 6.2 us ADS9324 typical phase-delay figure and 10 us DRV5055
-* typical propagation-delay figure are not added as pure delays here. This
-* deck validates the small-signal magnitude/phase shape and time-domain RC
-* response only; the datasheet delay metrics may overlap filter group delay.
+* The netlist stops at the differential AINP-AINM input pins. The TI-documented
+* typical ADC magnitude curve and separate 6.2 us scalar phase delay are applied
+* by the Python runner using the existing Stage 2 offline magnitude model.
+* TI does not publish a frequency-resolved phase curve; none is inferred here.
+* The DRV5055 10 us typical propagation delay is still outside this cell.
 *
 .title MIDI pickup one-channel DRV5055 / ADS9324 behavioural reference cell
 
@@ -45,19 +45,18 @@ CAFE2 afe_adc_input 0 3.3n
 RADC_INPUT afe_adc_input 0 1meg
 CADC_INPUT afe_adc_input 0 10p
 
-* The ADS9324 low-bandwidth filter is a separate first-order behavioural pole.
-* The ideal voltage-controlled sources isolate the independently modelled
-* blocks; they are not op-amp or vendor ADC macromodels.
-EADC_FILTER_INPUT adc_filter_source 0 afe_adc_input 0 1
-RADC_FILTER adc_filter_source adc_filter_out 1k
-CADC_FILTER adc_filter_out 0 6.241370317329229n
-EADC_READOUT ainp 0 adc_filter_out 0 1
+* The ADC's external pin loads and both input paths are represented explicitly.
+* The internal magnitude-only low-bandwidth response is applied offline by the
+* Python runner; this unity source only exposes the loaded AINP pin.
+EADC_P_INPUT ainp 0 afe_adc_input 0 1
 
-* Independent single-ended return path. The input impedance/capacitance on
-* the negative input is included, but no differential signal is injected there.
+* Independent single-ended return path and differential pin readout.
+* AINM retains its own ADS9324 1 Mohm || 10 pF load.
+
 RRETURN 0 ainm 1.47k
 RADC_NEG_INPUT ainm 0 1meg
 CADC_NEG_INPUT ainm 0 10p
+EADC_DIFF ain_diff 0 ainp ainm 1
 
 .options reltol=1e-6 abstol=1e-12 vntol=1e-9 numdgt=15
 
@@ -69,10 +68,12 @@ echo === OPERATING POINT ===
 print v(hall_raw)
 print v(afe_adc_input)
 print v(ainp)
+print v(ainm)
+print v(ain_diff)
 ac dec 40 10 100000
-wrdata ac-response.tsv vdb(ainp) vp(ainp)
+wrdata ac-response.tsv vdb(ain_diff) vp(ain_diff)
 tran 1u 2m 0 1u
-wrdata transient-response.tsv v(ainp)
+wrdata transient-response.tsv v(ain_diff)
 quit
 .endc
 
