@@ -7,6 +7,9 @@ from stage2_model import (
     ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB,
     ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
     ads9324_snr_equivalent_noise_rms_v,
+    ads9324_quantization_noise_rms_v,
+    ads9324_non_quantization_noise_rms_v,
+    passive_resistor_noise_budget,
     DRV5055Variant,
     HallChannelVariation,
     MuteEvent,
@@ -345,6 +348,61 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         )
         np.testing.assert_allclose(response / passive, expected_adc, rtol=1e-12, atol=1e-12)
 
+    def test_independent_r1_and_r2_noise_transfer_functions_follow_loaded_network(self):
+        path = Stage2AnalogPath()
+        h_r1, h_r2 = path.resistor_noise_transfer_responses(
+            np.asarray([0.0, 1_000.0, 20_000.0, 48_000.0])
+        )
+        self.assertTrue(np.all(np.isfinite(h_r1)))
+        self.assertTrue(np.all(np.isfinite(h_r2)))
+        self.assertAlmostEqual(abs(h_r1[0]), abs(h_r2[0]), places=12)
+        self.assertGreater(abs(h_r1[2] - h_r2[2]), 1e-3)
+        self.assertTrue(np.all(np.abs(h_r1) <= 1.0))
+        self.assertTrue(np.all(np.abs(h_r2) <= 1.0))
+
+    def test_passive_resistor_noise_budget_is_separate_and_temperature_bounded(self):
+        reference = passive_resistor_noise_budget(sample_rate_hz=96_000)
+        hot = passive_resistor_noise_budget(
+            Stage2AnalogPath(passive_resistor_temperature_c=85.0),
+            sample_rate_hz=96_000,
+        )
+        self.assertEqual(reference["integration_bandwidth_hz"], 48_000.0)
+        self.assertEqual(reference["resistor_temperature_c"], 25.0)
+        self.assertEqual(reference["r1"]["resistance_ohm"], 680.0)
+        self.assertEqual(reference["r2"]["resistance_ohm"], 680.0)
+        self.assertGreater(reference["r1"]["output_noise_rms_v"], 0.0)
+        self.assertGreater(reference["r2"]["output_noise_rms_v"], 0.0)
+        self.assertAlmostEqual(
+            reference["combined_output_noise_rms_v"],
+            math.hypot(
+                reference["r1"]["output_noise_rms_v"],
+                reference["r2"]["output_noise_rms_v"],
+            ),
+            places=15,
+        )
+        self.assertAlmostEqual(
+            hot["combined_output_noise_rms_v"]
+            / reference["combined_output_noise_rms_v"],
+            math.sqrt((85.0 + 273.15) / (25.0 + 273.15)),
+            places=10,
+        )
+        with self.assertRaises(ValueError):
+            passive_resistor_noise_budget(sample_rate_hz=1_000_002)
+        with self.assertRaises(ValueError):
+            Stage2AnalogPath(passive_resistor_temperature_c=-273.15)
+
+    def test_ads9324_snr_noise_decomposition_does_not_double_count_quantization(self):
+        quantization = ads9324_quantization_noise_rms_v()
+        for snr in (
+            ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB,
+            ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
+        ):
+            total = ads9324_snr_equivalent_noise_rms_v(snr)
+            residual = ads9324_non_quantization_noise_rms_v(snr)
+            self.assertAlmostEqual(math.hypot(residual, quantization), total, places=15)
+            self.assertGreater(residual, 0.0)
+            self.assertLess(residual, total)
+
 
 class Stage2CaptureTests(unittest.TestCase):
     def test_capture_is_deterministic_with_ten_adc_inputs(self):
@@ -373,6 +431,38 @@ class Stage2CaptureTests(unittest.TestCase):
         np.testing.assert_array_equal(first.string_motion_mt, second.string_motion_mt)
         np.testing.assert_array_equal(first.magnetic_field_mt, second.magnetic_field_mt)
         self.assertFalse(np.array_equal(first.adc_codes, second.adc_codes))
+
+    def test_capture_generates_reproducible_r1_and_r2_thermal_noise_separately(self):
+        scenarios = [silent_scenario(frequency) for frequency in FREQUENCIES]
+        common = dict(
+            scenarios=scenarios,
+            sample_count=4_096,
+            random_seed=12345,
+            include_sensor_noise=False,
+            include_adc_noise=False,
+        )
+        clean = simulate_stage2_capture(**common, include_resistor_noise=False)
+        first = simulate_stage2_capture(**common)
+        second = simulate_stage2_capture(**common)
+        self.assertEqual(first.passive_resistor_r1_noise_v.shape, (9, 4_096))
+        self.assertEqual(first.passive_resistor_r2_noise_v.shape, (9, 4_096))
+        np.testing.assert_array_equal(
+            first.passive_resistor_r1_noise_v, second.passive_resistor_r1_noise_v
+        )
+        np.testing.assert_array_equal(
+            first.passive_resistor_r2_noise_v, second.passive_resistor_r2_noise_v
+        )
+        self.assertGreater(float(np.std(first.passive_resistor_r1_noise_v)), 0.0)
+        self.assertGreater(float(np.std(first.passive_resistor_r2_noise_v)), 0.0)
+        np.testing.assert_allclose(
+            first.afe_voltage_v - clean.afe_voltage_v,
+            first.passive_resistor_r1_noise_v + first.passive_resistor_r2_noise_v,
+            atol=1e-14,
+        )
+        self.assertFalse(np.array_equal(
+            first.passive_resistor_r1_noise_v,
+            first.passive_resistor_r2_noise_v,
+        ))
 
     def test_ads9324_snr_minimum_and_typical_map_to_correct_test_condition_noise(self):
         minimum_noise = ads9324_snr_equivalent_noise_rms_v(
@@ -415,12 +505,17 @@ class Stage2CaptureTests(unittest.TestCase):
         typical_noise = typical.afe_voltage_v - baseline.afe_voltage_v
         minimum_noise = minimum.afe_voltage_v - baseline.afe_voltage_v
         self.assertGreater(float(np.std(minimum_noise)), float(np.std(typical_noise)))
+        expected_ratio = (
+            ads9324_non_quantization_noise_rms_v(
+                ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB
+            )
+            / ads9324_non_quantization_noise_rms_v(
+                ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+            )
+        )
         self.assertAlmostEqual(
             float(np.std(minimum_noise) / np.std(typical_noise)),
-            10.0 ** (
-                (ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
-                 - ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB) / 20.0
-            ),
+            expected_ratio,
             places=12,
         )
 
@@ -588,6 +683,23 @@ class Stage2StudyTests(unittest.TestCase):
             [64_000, 96_000, 128_000],
         )
         self.assertTrue(adc_filter["model_notes"])
+        resistor_noise = report["passive_resistor_noise"]
+        self.assertEqual(resistor_noise["integration_bandwidth_hz"], 48_000.0)
+        self.assertEqual(resistor_noise["resistor_temperature_c"], 25.0)
+        self.assertEqual(resistor_noise["r1"]["resistance_ohm"], 680.0)
+        self.assertEqual(resistor_noise["r2"]["resistance_ohm"], 680.0)
+        self.assertGreater(resistor_noise["combined_output_noise_rms_v"], 0.0)
+        self.assertEqual(
+            resistor_noise["adc_reference_noise"]["status"],
+            "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
+        )
+        self.assertEqual(
+            resistor_noise["interference"]["status"],
+            "not_injected_in_this_increment",
+        )
+        noise_split = adc_snr["noise_decomposition"]
+        self.assertGreater(noise_split["ideal_quantization_noise_rms_v"], 0.0)
+        self.assertGreater(noise_split["typical_snr_residual_gaussian_noise_rms_v"], 0.0)
         self.assertTrue(report["limitations"])
         self.assertEqual(report["sensor_power_budget"]["status"],
                          "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget")
