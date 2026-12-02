@@ -10,7 +10,7 @@ bench measurement, or embedded implementation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from typing import Sequence
 
@@ -1669,6 +1669,56 @@ def run_stage2_study() -> dict:
             "The ADS9324 10 ppm/°C typical and 30 ppm/°C maximum input-resistance drift is reported separately; it is not multiplied into the full 0.8–1.2 MΩ corner range.",
             "The DRV5055 100 Ω source-resistance input remains unsupported and unchanged.",
             "The ADC response and resistor-noise alias integration retain the separate maximum-throughput/96 kSPS and 500 kHz limitations.",
+        ],
+    }
+
+    # The existing 0–300 Ω points are deterministic sensitivity analysis, not a
+    # vendor tolerance. Recompute only the passive-resistor noise transfers;
+    # do not invent a separate noise source for the active Hall output stage.
+    hall_source_resistance_points_ohm = (0.0, 50.0, 100.0, 150.0, 200.0, 300.0)
+    hall_source_resistance_cases = []
+    for source_resistance_ohm in hall_source_resistance_points_ohm:
+        source_path = replace(
+            path, source_resistance_ohm_assumption=source_resistance_ohm
+        )
+        source_budget = passive_resistor_noise_budget(
+            source_path, sample_rate_hz=96_000, response_sensitivity="typical"
+        )
+        hall_source_resistance_cases.append({
+            "hall_source_resistance_ohm_assumed": source_resistance_ohm,
+            "is_nominal_capture_assumption": math.isclose(
+                source_resistance_ohm, path.source_resistance_ohm_assumption
+            ),
+            "r1": {
+                "in_band_noise_rms_v": source_budget["r1"]["in_band_noise_rms_v"],
+                "aliased_output_noise_rms_v": source_budget["r1"]["aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": source_budget["r1"]["sampled_total_output_noise_rms_v"],
+            },
+            "r2": {
+                "in_band_noise_rms_v": source_budget["r2"]["in_band_noise_rms_v"],
+                "aliased_output_noise_rms_v": source_budget["r2"]["aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": source_budget["r2"]["sampled_total_output_noise_rms_v"],
+            },
+            "combined": {
+                "in_band_noise_rms_v": source_budget["combined_output_noise_rms_v"],
+                "aliased_output_noise_rms_v": source_budget["combined_aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": source_budget["combined_sampled_total_output_noise_rms_v"],
+            },
+        })
+    resistor_noise_budget["hall_source_resistance_sensitivity"] = {
+        "status": "assumed_source_impedance_sensitivity_only_not_datasheet_range",
+        "analysis_points_ohm": list(hall_source_resistance_points_ohm),
+        "capture_uses_source_resistance_ohm_assumed": path.source_resistance_ohm_assumption,
+        "sample_rate_hz": 96_000,
+        "adc_response_sensitivity": "typical",
+        "fixed_parameters": "current Stage 1 R1/R2 and C1/C2 values, 25 °C passive-resistor temperature, ADS9324 1.0 MΩ typical input resistance and 10 pF typical input capacitance, and typical ADS9324 response held fixed",
+        "cases": hall_source_resistance_cases,
+        "limitations": [
+            "The 0/50/100/150/200/300 Ω values are deterministic analysis points only; they are not TI minimum/typical/maximum output-resistance values, a tolerance range, or a production distribution.",
+            "The 100 Ω nominal Hall source resistance remains unsupported and is not replaced by a claimed device value.",
+            "Only the R1/R2 resistor-noise transfer is varied. The Hall output impedance is treated as a noiseless active-source parameter because no applicable source-noise spectrum or output-stage noise model is supplied.",
+            "This sensitivity does not change nominal sampled captures, which continue to use the 100 Ω source-resistance assumption.",
+            "The ADS9324 response and alias integration retain the maximum-throughput/96 kSPS and 500 kHz response-data limitations.",
         ],
     }
     adc_quantization_noise_rms = ads9324_quantization_noise_rms_v()
