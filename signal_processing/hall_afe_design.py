@@ -539,6 +539,9 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "input_impedance_ohm": design.adc.input_resistance_ohm,
             "input_capacitance_f_typical": design.adc.input_capacitance_f,
             "low_bandwidth_filter_hz_typical": design.adc.low_bandwidth_hz,
+            "low_bandwidth_magnitude_response_source": "TI SBASB22 manually digitized typical ±5 V curve, 20 points",
+            "low_bandwidth_magnitude_digitization_uncertainty_db_estimate": 0.5,
+            "low_bandwidth_phase_model": "separate scalar typical bulk delay only; no frequency-resolved phase curve published",
             "low_bandwidth_phase_delay_s_typical": design.adc.low_bandwidth_phase_delay_s,
             "snr_db_typical": design.adc.snr_db_typical,
             "snr_test_condition": "single-ended, low-bandwidth, ±5 V input range",
@@ -614,7 +617,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
         },
         "limitations": [
             "DRV5055A2 transfer is treated as ratiometric and linear inside its datasheet field range; real magnet/string field maps are not measured.",
-            "Sensor bandwidth and ADC low-bandwidth filter are approximated as first-order poles for frequency-domain analysis.",
+            "Sensor bandwidth is represented by a first-order pole. The ADC low-bandwidth magnitude uses the manually digitized TI typical ±5 V curve with estimated ±0.5 dB digitization uncertainty; the separate typical 6.2 us phase-delay value is a scalar bulk delay only, not a frequency-resolved phase curve.",
             "The passive RC ladder is an exact two-node linear small-signal model, but component parasitics and PCB coupling are excluded.",
             "The 100 ohm Hall output resistance is an explicit modeling assumption and must be swept until the source impedance is characterized.",
             "ADC SNR-derived noise is a typical full-scale estimate; actual noise at the selected conversion rate and input range requires datasheet-condition reconciliation.",
