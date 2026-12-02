@@ -1187,6 +1187,54 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(calibration["thermal_scenario"], asdict(MagnetThermalScenario()))
 
 
+    def test_clipping_disposition_classifies_all_capture_counters(self):
+        report = run_stage2_study()
+        clipping = report["clipping_disposition"]
+        self.assertEqual(clipping["status"], "complete_expected_clipping_only")
+        self.assertEqual(clipping["counter_count"], 193)
+        self.assertEqual(clipping["zero_clip_counter_count"], 188)
+        self.assertEqual(clipping["intentional_nonzero_clip_counter_count"], 5)
+        self.assertEqual(clipping["unexplained_clip_counter_count"], 0)
+        self.assertEqual(
+            {item["disposition"] for item in clipping["counter_audit"]},
+            {"must_be_zero", "intentional"},
+        )
+
+        groups = clipping["capture_group_summaries"]
+        expected_cases = {
+            "nominal_sensor_variants": 3,
+            "supply_ratiometry": 19,
+            "field_headroom_stress": 4,
+            "sensor_rail_monitor": 9,
+            "string_amplitude_stress": 3,
+            "ratiometric_compensation": 57,
+            "ratiometric_calibration_captures": 6,
+        }
+        self.assertEqual(
+            {name: value["case_count"] for name, value in groups.items()},
+            expected_cases,
+        )
+        for name in (
+            "nominal_sensor_variants",
+            "supply_ratiometry",
+            "sensor_rail_monitor",
+            "string_amplitude_stress",
+            "ratiometric_compensation",
+            "ratiometric_calibration_captures",
+        ):
+            self.assertEqual(groups[name]["nonzero_counter_count"], 0, name)
+
+        headroom = clipping["intentional_headroom_stress_cases"]
+        self.assertEqual(len(headroom), 4)
+        self.assertTrue(all(item["hall_output_rail_clip_count"] > 0 for item in headroom))
+        adc_clipped = [
+            item for item in headroom if item["adc_clip_count"] > 0
+        ]
+        self.assertEqual(len(adc_clipped), 1)
+        self.assertEqual(adc_clipped[0]["sensor_supply_v"], 5.5)
+        self.assertEqual(adc_clipped[0]["field_bias_mt"], 42.0)
+        self.assertEqual(adc_clipped[0]["adc_clip_count"], 43_200)
+
     def test_parameter_provenance_covers_all_dataclass_fields_and_public_constants(self):
         report = run_stage2_study()
         provenance = report["parameter_provenance"]

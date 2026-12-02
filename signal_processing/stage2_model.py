@@ -1722,6 +1722,172 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
         ],
     }
 
+
+
+def build_stage2_clipping_disposition(report: dict) -> dict:
+    """Classify every reported capture clipping counter; fail on unknown cases."""
+    clip_fields = {
+        "hall_output_rail_clip_count",
+        "adc_clip_count",
+        "monitor_adc_clipped_count",
+    }
+    counters: list[dict] = []
+
+    def walk(value, path: str = "") -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                current = f"{path}.{key}" if path else key
+                if key in clip_fields:
+                    counters.append({
+                        "path": current,
+                        "counter": key,
+                        "count": int(item),
+                    })
+                elif isinstance(item, (dict, list)):
+                    walk(item, current)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, f"{path}.{index}")
+
+    walk(report)
+    headroom = report["drv5055_supply_ratiometry"]["field_headroom_stress_cases"]
+    signatures = {
+        (float(case["sensor_supply_v"]), int(case["field_polarity"]), float(case["field_bias_mt"]))
+        for case in headroom
+    }
+    expected_signatures = {
+        (4.5, -1, -42.0),
+        (4.5, 1, 42.0),
+        (5.5, -1, -42.0),
+        (5.5, 1, 42.0),
+    }
+    if signatures != expected_signatures or len(headroom) != 4:
+        raise ValueError("Stage 2 headroom clipping audit found an unexpected supply/field case set")
+
+    expected_nonzero_paths: dict[str, str] = {}
+    expected_zero_paths: dict[str, str] = {}
+    intentional_cases = []
+    for index, case in enumerate(headroom):
+        hall_path = (
+            f"drv5055_supply_ratiometry.field_headroom_stress_cases."
+            f"{index}.hall_output_rail_clip_count"
+        )
+        expected_nonzero_paths[hall_path] = "intentional Hall-output rail clipping in the ±42 mT headroom stress"
+        adc_path = (
+            f"drv5055_supply_ratiometry.field_headroom_stress_cases."
+            f"{index}.adc_clip_count"
+        )
+        if float(case["sensor_supply_v"]) == 5.5 and int(case["field_polarity"]) == 1:
+            expected_nonzero_paths[adc_path] = (
+                "intentional ADS9324 ±5 V input-range clipping in the +42 mT, 5.5 V headroom stress"
+            )
+        else:
+            expected_zero_paths[adc_path] = (
+                "ADS9324 input must remain unclipped in this headroom corner; only +42 mT at 5.5 V reaches the ADC rails"
+            )
+        intentional_cases.append({
+            "sensor_supply_v": float(case["sensor_supply_v"]),
+            "field_polarity": int(case["field_polarity"]),
+            "field_bias_mt": float(case["field_bias_mt"]),
+            "hall_output_rail_clip_count": int(case["hall_output_rail_clip_count"]),
+            "adc_clip_count": int(case["adc_clip_count"]),
+            "disposition": "expected_headroom_stress_clipping",
+        })
+
+    zero_clip_prefixes = (
+        "sensor_variants.",
+        "drv5055_supply_ratiometry.cases.",
+        "sensor_rail_monitor.cases.",
+        "string_field_amplitude.cases.",
+        "ain10_ratiometric_field_compensation.cases.",
+        "capture_configuration.ratiometric_calibration.calibration_capture_clipping_cases.",
+    )
+    observed_paths = {item["path"] for item in counters}
+    missing_expected = sorted(
+        (set(expected_nonzero_paths) | set(expected_zero_paths)) - observed_paths
+    )
+    if missing_expected:
+        raise ValueError("Expected Stage 2 clipping counters are missing: " + ", ".join(missing_expected))
+
+    audit = []
+    unexplained = []
+    for item in counters:
+        path = item["path"]
+        count = item["count"]
+        if path in expected_nonzero_paths:
+            disposition = "intentional"
+            reason = expected_nonzero_paths[path]
+            if count <= 0:
+                unexplained.append(f"{path}:expected_nonzero_but_zero")
+        elif path in expected_zero_paths:
+            disposition = "must_be_zero"
+            reason = expected_zero_paths[path]
+            if count != 0:
+                unexplained.append(f"{path}:unexpected_nonzero={count}")
+        elif path.startswith(zero_clip_prefixes):
+            disposition = "must_be_zero"
+            reason = "Nominal, calibration, supply, monitor and amplitude captures are required to remain inside modeled limits."
+            if count != 0:
+                unexplained.append(f"{path}:unexpected_nonzero={count}")
+        else:
+            disposition = "unclassified"
+            reason = "No clipping policy is declared for this capture path."
+            unexplained.append(f"{path}:unclassified_counter={count}")
+        audit.append({**item, "disposition": disposition, "reason": reason})
+
+    intentional_nonzero = [item for item in audit if item["disposition"] == "intentional"]
+    unexpected_nonzero = [
+        item for item in audit
+        if item["count"] != 0 and item["disposition"] != "intentional"
+    ]
+    if unexplained:
+        raise ValueError("Stage 2 clipping is unexplained: " + "; ".join(unexplained))
+
+    def group_summary(name: str, prefix: str, group_counters: list[dict]) -> dict:
+        case_ids = {
+            item["path"][len(prefix):].split(".", 1)[0]
+            for item in group_counters
+        }
+        return {
+            "case_count": len(case_ids),
+            "clip_counter_count": len(group_counters),
+            "nonzero_counter_count": sum(item["count"] > 0 for item in group_counters),
+            "total_clipped_samples": sum(item["count"] for item in group_counters),
+        }
+
+    group_prefixes = {
+        "nominal_sensor_variants": "sensor_variants.",
+        "supply_ratiometry": "drv5055_supply_ratiometry.cases.",
+        "field_headroom_stress": "drv5055_supply_ratiometry.field_headroom_stress_cases.",
+        "sensor_rail_monitor": "sensor_rail_monitor.cases.",
+        "string_amplitude_stress": "string_field_amplitude.cases.",
+        "ratiometric_compensation": "ain10_ratiometric_field_compensation.cases.",
+        "ratiometric_calibration_captures": "capture_configuration.ratiometric_calibration.calibration_capture_clipping_cases.",
+    }
+    groups = {}
+    for name, prefix in group_prefixes.items():
+        selected = [item for item in audit if item["path"].startswith(prefix)]
+        groups[name] = group_summary(name, prefix, selected)
+
+    return {
+        "status": "complete_expected_clipping_only",
+        "counter_count": len(audit),
+        "zero_clip_counter_count": sum(item["count"] == 0 for item in audit),
+        "intentional_nonzero_clip_counter_count": len(intentional_nonzero),
+        "unexplained_clip_counter_count": len(unexpected_nonzero),
+        "intentional_nonzero_clip_counters": intentional_nonzero,
+        "intentional_headroom_stress_cases": intentional_cases,
+        "capture_group_summaries": groups,
+        "counter_audit": audit,
+        "policy": [
+            "Nominal A2/A3/A4, supply-ratiometry, AIN10 monitor, 0/10 mT calibration and string-amplitude captures must have zero Hall-output, ADC and monitor ADC clipping.",
+            "The ±42 mT headroom stress deliberately drives Hall outputs beyond their modeled output rails in all four sensor-supply/polarity combinations.",
+            "The only expected ADC clipping is the positive +42 mT headroom case at 5.5 V, where the fixed ±5 V ADS9324 input range is exceeded.",
+            "Any new capture group or nonzero clip counter must receive an explicit disposition before report generation succeeds.",
+        ],
+    }
+
+
 def run_stage2_study() -> dict:
     """Generate variant, field-envelope, spatial-kernel and capture diagnostics."""
     # Field magnitudes at string height measured on a commercial pickup provide
@@ -1984,6 +2150,7 @@ def run_stage2_study() -> dict:
             })
 
     ratiometric_field_compensation_cases = []
+    calibration_capture_clipping_cases = []
     a2_variant = drv5055_variant("A2")
     q_calibration_corners = np.linspace(
         a2_variant.quiescent_ratio_min_at_25c,
@@ -2056,6 +2223,20 @@ def run_stage2_study() -> dict:
         ten_mt_calibration_capture = simulate_stage2_capture(
             **{**calibration_common, "static_bias_mt": 10.0}
         )
+        for field_label, field_mt, calibration_capture in (
+            ("zero", 0.0, zero_calibration_capture),
+            ("ten_mt", 10.0, ten_mt_calibration_capture),
+        ):
+            calibration_capture_clipping_cases.append({
+                "calibration_capture": field_label,
+                "field_mt": field_mt,
+                "sensor_supply_v": 5.0,
+                "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
+                "hall_output_rail_clip_count": int(
+                    np.count_nonzero(calibration_capture.hall_output_rail_clipped)
+                ),
+                "adc_clip_count": int(np.count_nonzero(calibration_capture.adc_clipped)),
+            })
         calibration_zero_v = np.mean(
             zero_calibration_capture.adc_reconstructed_voltage_v[:9, settled_slice],
             axis=1,
@@ -2157,6 +2338,8 @@ def run_stage2_study() -> dict:
                     "monitor_compensated_field_error_mean_mt": float(np.mean(monitor_compensated_error)),
                     "monitor_compensated_field_error_max_abs_mt": float(np.max(np.abs(monitor_compensated_error))),
                     "oracle_compensated_field_error_max_abs_mt": float(np.max(np.abs(oracle_compensated_error))),
+                    "hall_output_rail_clip_count": int(np.count_nonzero(actual_capture.hall_output_rail_clipped)),
+                    "adc_clip_count": int(np.count_nonzero(actual_capture.adc_clipped)),
                     "per_channel_monitor_compensated_error_mt": monitor_compensated_error.tolist(),
                 })
     ratiometric_field_compensation_summary = {
@@ -2677,6 +2860,7 @@ def run_stage2_study() -> dict:
                 "settled_slice_end": STAGE2_CALIBRATION_SAMPLE_COUNT,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
                 "calibration_variation_count": 9,
+                "calibration_capture_clipping_cases": calibration_capture_clipping_cases,
                 "calibration_channel_variations": [
                     asdict(item) for item in calibration_variations
                 ],
@@ -3004,4 +3188,5 @@ def run_stage2_study() -> dict:
         reference_fixture=report["reference_string_fixture"],
         capture_configuration=report["capture_configuration"],
     )
+    report["clipping_disposition"] = build_stage2_clipping_disposition(report)
     return report
