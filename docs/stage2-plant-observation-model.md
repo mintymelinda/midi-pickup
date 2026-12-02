@@ -21,7 +21,7 @@ Implemented capabilities:
 - Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation.
 - Static magnetic bias and time-varying common or sensor-specific ambient field.
 - Sensor field-linearity and output-rail clipping diagnostics.
-- The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 low-bandwidth first-order approximation and 16-bit ±5 V quantizer.
+- The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
 - Independent sensor-noise and ADC-noise controls with deterministic seeds.
 - ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical scenarios (85.5/87 dB) mapped to scalar Gaussian-equivalent input noise.
 - A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
@@ -185,9 +185,15 @@ The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](ht
 5. ADS9324 85.5 dB minimum / 87 dB typical SNR-equivalent Gaussian input-noise scenario at its published single-ended test conditions, then 16-bit quantization over ±5 V; the model's 96 kSPS use is not a datasheet-characterized throughput point.
 6. AIN10 sensor-supply monitor through the 10 kΩ / 10 kΩ divider loaded by the same temperature-adjusted ADS9324 input resistance used by the signal channels.
 
-The passive ladder is converted to a discrete biquad using the bilinear transform. The final RC node includes the ADS9324's typical 10 pF input capacitance in parallel with its input resistance. The study reports 0.8 MΩ, 1.0 MΩ and 1.2 MΩ input-resistance cases, and separately projects the datasheet's 10 ppm/°C typical / 30 ppm/°C maximum impedance drift from the 25 °C reference at −40 °C and 125 °C. The 0.8–1.2 MΩ resistance corners are not multiplied by the full thermal-drift extrema because doing so could double-count the resistance specification. This is still a lumped shunt-load approximation, not a component-level SPICE simulation. The DRV5055 and ADS9324 internal filters remain first-order approximations.
+The passive ladder is converted to a discrete biquad using the bilinear transform. The final RC node includes the ADS9324's typical 10 pF input capacitance in parallel with its input resistance. The study reports 0.8 MΩ, 1.0 MΩ and 1.2 MΩ input-resistance cases, and separately projects the datasheet's 10 ppm/°C typical / 30 ppm/°C maximum impedance drift from the 25 °C reference at −40 °C and 125 °C. The 0.8–1.2 MΩ resistance corners are not multiplied by the full thermal-drift extrema because doing so could double-count the resistance specification. This is still a lumped shunt-load approximation, not a component-level SPICE simulation. The DRV5055 sensing response remains a first-order approximation. The ADS9324 low-bandwidth magnitude is a manually digitized typical curve with ±0.5 dB estimated plot-reading uncertainty; its scalar phase delay is applied separately and its offline FFT implementation is not a causal streaming filter. See [the ADS9324 response digitization record](ads9324-low-bandwidth-response.md).
 
 The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
+
+### ADS9324 low-bandwidth response detail
+
+The ADC's former one-pole approximation is no longer used in the capture model. The typical ±5 V magnitude response is manually digitized from TI SBASB22 Figures 6-32 and 6-33, with log-frequency interpolation, a published 25.5 kHz / −3 dB anchor, and an approximate 16-channel overlay envelope. TI's 6.2 µs typical phase delay is represented separately as a scalar bulk delay; no frequency-dependent phase curve is inferred.
+
+The model applies the magnitude response as an offline zero-phase FFT block operation with edge padding, then applies the scalar delay. This supports deterministic synthetic captures but is not a causal filter, a streaming implementation, or an ADS9324 characterization at 64/96/128 kSPS. The source points, channel-envelope estimate, interpolation, uncertainty and limitations are recorded in [the response digitization note](ads9324-low-bandwidth-response.md) and included in the Stage 2 review ZIP.
 
 ## 8. Important open electrical assumptions
 

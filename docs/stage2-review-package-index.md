@@ -8,12 +8,13 @@
 
 1. **`README-FIRST.md`** — package scope, review order, key findings and known limits.
 2. **`docs/stage2-plant-observation-model.md`** — complete model design, datasheet values, assumptions and Stage 2 remaining gates.
-3. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity and deterministic capture diagnostics.
-4. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
-5. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
-6. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
-7. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`** and **`source/stage2_model_study.py`** — executable models, tests and report runner.
-8. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
+3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
+4. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope and 64/96/128 kSPS comparisons.
+5. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
+6. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
+7. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
+8. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`** and **`source/stage2_model_study.py`** — executable models, tests and report runner.
+9. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
 
 ## What the model now covers
 
@@ -26,6 +27,7 @@
 - Static and time-varying field bias, sensor field-range/output-rail checks, and the Stage 1 AFE/ADS9324 candidate signal path.
 - ADS9324 input-load model with datasheet 0.8–1.2 MΩ resistance corners, 10 pF typical input capacitance, and separate 10/30 ppm/°C thermal-drift projections.
 - ADS9324 single-ended ±5 V low-bandwidth SNR scenarios at 85.5 dB minimum and 87 dB typical, including the −0.1 dBFS / 1 kHz test condition and throughput limitation.
+- ADS9324 low-bandwidth typical magnitude response digitized from TI Figures 6-32/6-33, with an approximate channel overlay envelope, ±0.5 dB digitization uncertainty, separate 6.2 µs scalar phase delay and explicit maximum-throughput limitation.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
 - A 96-case sensor/magnet temperature sweep using TI's DRV5055A compensation coefficients and typical NdFeB/ferrite field coefficients.
 
