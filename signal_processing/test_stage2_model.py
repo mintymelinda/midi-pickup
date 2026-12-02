@@ -1099,7 +1099,7 @@ class Stage2StudyTests(unittest.TestCase):
             "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
         )
         self.assertEqual(compensation["reference_supply_v"], 5.0)
-        self.assertEqual(compensation["calibration_method"].split(";")[0], "per-channel simulated zero-field and 1 mT field-equivalent captures at 5 V")
+        self.assertEqual(compensation["calibration_method"].split(";")[0], "per-channel simulated zero-field and 10 mT field-equivalent captures at 5 V")
         self.assertEqual(len(compensation["cases"]), 57)
         self.assertEqual(compensation["summary"]["case_count"], 57)
         compensation_cases = compensation["cases"]
