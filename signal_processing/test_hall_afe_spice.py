@@ -42,6 +42,14 @@ class HallAfeSpiceReferenceCellTests(unittest.TestCase):
                 )
 
         nominal = report["cases"][0]
+        self.assertIn(
+            "AINP-AINM",
+            nominal["ac_comparison"]["comparison_scope"],
+        )
+        self.assertIn(
+            "offline_ads9324_output_peak_v",
+            nominal["transient_comparison"],
+        )
         self.assertLessEqual(
             nominal["ac_comparison"]["max_abs_magnitude_error_db"],
             report["acceptance_tolerances"]["max_abs_ac_magnitude_error_db"],
