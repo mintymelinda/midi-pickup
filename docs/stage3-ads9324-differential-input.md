@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 differential input and digitized low-bandwidth response
 
-**Status: Implemented on this branch; exact-head ngspice CI is the acceptance gate.**  
+**Status: Validated on exact PR head (2026-12-02).** Pinned ngspice 42 run `46979725450` passed all four SPICE regression groups and the full Stage 1/Stage 2 workflow.  
 **Stack:** This increment follows the return/load sensitivity work in PR #116.  
 **Authority:** [TI ADS9324 low-bandwidth response digitization record](ads9324-low-bandwidth-response.md), [Stage 3 one-channel reference](stage3-spice-reference-cell.md), and [Stage 3 nine-channel model](stage3-nine-channel-spice.md).
 
@@ -46,6 +46,8 @@ This reuses the Stage 2 magnitude implementation rather than copying digitized p
 
 The 30-case component/source sweep and 54-case return/load sweep use the same composite analytical transfer for frequency and transient trade calculations. Their inherited SPICE regressions now execute the updated pin-level decks and the same offline ADC magnitude/delay postprocessing.
 
+Exact-head results: one-channel composite transient error was **0.1179%**; nine-channel errors were **0.1151–0.1202%** across 4.5/5.0/5.5 V. Passive-pin AC errors were **6.06×10⁻⁸ dB / 3.24×10⁻⁷°**. The 54-case return/load artifact passed all cases; its maximum composite transient error was **0.1185%**. The Stage 1 and Stage 2 review packages passed reproducibility and self-containment checks.
+
 ## Acceptance boundaries
 
 The inherited acceptance tolerances remain unchanged:
@@ -59,7 +61,7 @@ The AC phase limit applies only to the external pin network. It is not an accept
 
 ## Limitations
 
-This is not a TI DRV5055 or ADS9324 vendor SPICE macromodel. The converter's switched differential input, dynamic acquisition settling, internal filter state, reset/startup, sample-rate dependence and frequency-resolved phase are not represented. The typical plotted magnitude was characterized by TI at its published test conditions (including maximum throughput); it does not prove the same shape at every selected sample rate. The input model remains a resistive/capacitive pin-load approximation, not a transistor-level or switched-capacitor ADC input. The Hall AFE sensor-noise ENBW calculation is capped at the digitized 500 kHz upper limit; noise and alias contributions above that limit are explicitly left unmodelled rather than extrapolating the ADC curve.
+This is not a TI DRV5055 or ADS9324 vendor SPICE macromodel. The converter's switched differential input, dynamic acquisition settling, internal filter state, reset/startup, sample-rate dependence and frequency-resolved phase are not represented. The typical plotted magnitude was characterized by TI at its published test conditions (including maximum throughput); it does not prove the same shape at every selected sample rate. The input model remains a resistive/capacitive pin-load approximation, not a transistor-level or switched-capacitor ADC input. The Hall AFE sensor-noise ENBW calculation is capped at the digitized 500 kHz upper limit; noise and alias contributions above that limit are explicitly left unmodelled rather than extrapolating the ADC curve. The exact-head Hall AFE report gives a band-limited ENBW of **14.36 kHz**; this is not a complete above-500 kHz noise/alias budget.
 
 No ADC CMRR, input-referred common-mode error, gain error, production channel spread, physical crosstalk or bench performance is inferred from these simulations. No physical design or PCB release is implied.
 
