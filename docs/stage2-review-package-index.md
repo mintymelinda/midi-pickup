@@ -9,7 +9,7 @@
 1. **`README-FIRST.md`** — package scope, review order, key findings and known limits.
 2. **`docs/stage2-plant-observation-model.md`** — complete model design, datasheet values, assumptions and Stage 2 remaining gates.
 3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
-4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, Nyquist integration bounds, ADC SNR/quantization decomposition and reference/interference gaps.
+4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, in-band and bounded alias-folded RMS contributions through 500 kHz, ADC SNR/quantization decomposition and reference/interference gaps.
 5. **`docs/drv5055-sensor-response-limits.md`** — TI's 20 kHz typical sensing bandwidth and 10 µs typical propagation delay, their evidence limits, the corrected base-plus-extra-delay model, and why the sensor's one-pole response remains a proxy.
 6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget and effective Hall channel delays.
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
@@ -30,7 +30,7 @@
 - ADS9324 input-load model with datasheet 0.8–1.2 MΩ resistance corners, 10 pF typical input capacitance, and separate 10/30 ppm/°C thermal-drift projections.
 - ADS9324 single-ended ±5 V low-bandwidth SNR scenarios at 85.5 dB minimum and 87 dB typical, including the −0.1 dBFS / 1 kHz test condition and throughput limitation.
 - ADS9324 low-bandwidth typical magnitude response digitized from TI Figures 6-32/6-33, with an approximate channel overlay envelope, ±0.5 dB digitization uncertainty, separate 6.2 µs scalar phase delay and explicit maximum-throughput limitation.
-- Independent R1/R2 Johnson-noise sources propagated through the loaded passive network and ADS9324 response, with explicit nominal values, temperature, per-source RMS and sampled Nyquist integration band.
+- Independent R1/R2 Johnson-noise sources propagated through the loaded passive network and ADS9324 response, with explicit nominal values, temperature, per-source in-band/alias-folded RMS and the 500 kHz response-data ceiling.
 - DRV5055 10 µs typical base propagation delay applied to all nine channels, plus explicitly assumed 0–2 µs additional channel-delay stress. The report exposes effective per-channel delays.
 - ADC SNR-equivalent total noise decomposed from the ideal quantizer's Δ/√12 term so quantization is not counted twice; unsupported reference noise and uncalibrated interference remain explicitly unmodelled.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
