@@ -212,6 +212,12 @@ jobs:
           assert "stage2_model.STAGE2_MODAL_SHAPE_ZERO_EPSILON" in parameter_ids
           assert "stage2_model.STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ" in parameter_ids
           assert "stage2_model.CELSIUS_ABSOLUTE_ZERO_C" in parameter_ids
+          architecture = stage2["channel_architecture"]
+          assert architecture["string_count"] == 7
+          assert architecture["hall_observation_count"] == 9
+          assert architecture["outer_reference_observation_count"] == 2
+          assert architecture["active_adc_channel_count"] == 10
+          assert architecture["active_adc_channel_definition"] == "nine independent Hall observations plus the AIN10 V5_SENSOR rail monitor"
           fixture = stage2["reference_string_fixture"]
           assert fixture["status"] == "declared_synthetic_fixture_not_measured_instrument_distribution"
           assert fixture["string_count"] == 7
