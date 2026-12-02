@@ -38,6 +38,9 @@ STAGE2_CAPTURE_SAMPLE_RATE_HZ = 96_000
 STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT = 24_000
 STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT = 4_800
 STAGE2_RANDOM_SEED = 20_261_201
+STAGE2_DEFAULT_RANDOM_SEED = 1
+STAGE2_NOISE_INTEGRATION_POINTS = 16_385
+STAGE2_REPORT_DECIMAL_PLACES = 12
 STAGE2_CHANNEL_VARIATION_SEED = 0x5055
 STAGE2_NOMINAL_STATIC_BIAS_MT = 8.0
 STAGE2_NOMINAL_AMBIENT_FIELD_MT = 0.10
@@ -1009,7 +1012,7 @@ def passive_resistor_noise_budget(
     path: Stage2AnalogPath | None = None,
     *,
     sample_rate_hz: int = STAGE2_CAPTURE_SAMPLE_RATE_HZ,
-    integration_points: int = 16_385,
+    integration_points: int = STAGE2_NOISE_INTEGRATION_POINTS,
     response_sensitivity: str = "typical",
 ) -> dict:
     """Integrate in-band and bounded alias-folded R1/R2 Johnson noise.
@@ -1262,7 +1265,7 @@ def _quantize_ads9324(
     voltage: np.ndarray,
     *,
     full_scale_v: float = ADS9324_QUANTIZER_FULL_SCALE_PEAK_V,
-    resolution_bits: int = 16,
+    resolution_bits: int = ADS9324_QUANTIZER_RESOLUTION_BITS,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     values = np.asarray(voltage, dtype=np.float64)
     scale = 1 << (resolution_bits - 1)
@@ -1368,7 +1371,7 @@ def simulate_stage2_capture(
     spatial_model: SpatialHallArrayModel | None = None,
     channel_variations: Sequence[HallChannelVariation] | None = None,
     variation_seed: int = STAGE2_CHANNEL_VARIATION_SEED,
-    random_seed: int = 1,
+    random_seed: int = STAGE2_DEFAULT_RANDOM_SEED,
     static_bias_mt: np.ndarray | Sequence[float] | float = STAGE2_ZERO_STATIC_BIAS_MT,
     ambient_field_mt: np.ndarray | float = STAGE2_ZERO_AMBIENT_FIELD_MT,
     thermal_scenario: MagnetThermalScenario | None = None,
@@ -1816,9 +1819,9 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
             "hall_source_resistance_analysis_points_ohm": list(hall_source_points_ohm),
             "nominal_source_resistance_required_for_exact_match_ohm": (STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM - nominal_hall_path.r1_ohm - nominal_hall_path.r2_ohm),
             "case_count": len(hall_cases),
-            "cases_per_source_resistance": 27,
-            "nominal_mismatch_at_100_ohm_source_ohm": hall_by_source_resistance[2]["nominal_mismatch_ohm"],
-            "nominal_mismatch_at_100_ohm_source_percent": hall_by_source_resistance[2]["nominal_mismatch_percent_of_negative_leg"],
+            "cases_per_source_resistance": len(resistor_scales) ** 3,
+            "nominal_mismatch_at_100_ohm_source_ohm": hall_by_source_resistance[hall_source_points_ohm.index(nominal_hall_path.source_resistance_ohm_assumption)]["nominal_mismatch_ohm"],
+            "nominal_mismatch_at_100_ohm_source_percent": hall_by_source_resistance[hall_source_points_ohm.index(nominal_hall_path.source_resistance_ohm_assumption)]["nominal_mismatch_percent_of_negative_leg"],
             "summary_by_source_resistance": hall_by_source_resistance,
             "corner_cases": hall_cases,
         },
@@ -1876,12 +1879,15 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
         for case in headroom
     }
     expected_signatures = {
-        (DRV5055_SUPPLY_MIN_V, -1, -STAGE2_HEADROOM_FIELD_LIMIT_MT),
-        (DRV5055_SUPPLY_MIN_V, 1, STAGE2_HEADROOM_FIELD_LIMIT_MT),
-        (DRV5055_SUPPLY_MAX_V, -1, -STAGE2_HEADROOM_FIELD_LIMIT_MT),
-        (DRV5055_SUPPLY_MAX_V, 1, STAGE2_HEADROOM_FIELD_LIMIT_MT),
+        (
+            supply_v,
+            polarity,
+            STAGE2_HEADROOM_FIELD_LIMIT_MT * polarity,
+        )
+        for supply_v in STAGE2_HEADROOM_SUPPLY_VALUES_V
+        for polarity in STAGE2_BIPOLAR_FIELD_POLARITIES
     }
-    if signatures != expected_signatures or len(headroom) != 4:
+    if signatures != expected_signatures or len(headroom) != len(expected_signatures):
         raise ValueError("Stage 2 headroom clipping audit found an unexpected supply/field case set")
 
     expected_nonzero_paths: dict[str, str] = {}
@@ -1892,18 +1898,21 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
             f"drv5055_supply_ratiometry.field_headroom_stress_cases."
             f"{index}.hall_output_rail_clip_count"
         )
-        expected_nonzero_paths[hall_path] = "intentional Hall-output rail clipping in the ±42 mT headroom stress"
+        expected_nonzero_paths[hall_path] = f"intentional Hall-output rail clipping in the ±{STAGE2_HEADROOM_FIELD_LIMIT_MT:g} mT headroom stress"
         adc_path = (
             f"drv5055_supply_ratiometry.field_headroom_stress_cases."
             f"{index}.adc_clip_count"
         )
-        if float(case["sensor_supply_v"]) == 5.5 and int(case["field_polarity"]) == 1:
+        if (
+            float(case["sensor_supply_v"]) == DRV5055_SUPPLY_MAX_V
+            and int(case["field_polarity"]) == max(STAGE2_BIPOLAR_FIELD_POLARITIES)
+        ):
             expected_nonzero_paths[adc_path] = (
-                "intentional ADS9324 ±5 V input-range clipping in the +42 mT, 5.5 V headroom stress"
+                f"intentional ADS9324 ±5 V input-range clipping in the +{STAGE2_HEADROOM_FIELD_LIMIT_MT:g} mT, {DRV5055_SUPPLY_MAX_V:g} V headroom stress"
             )
         else:
             expected_zero_paths[adc_path] = (
-                "ADS9324 input must remain unclipped in this headroom corner; only +42 mT at 5.5 V reaches the ADC rails"
+                f"ADS9324 input must remain unclipped in this headroom corner; only +{STAGE2_HEADROOM_FIELD_LIMIT_MT:g} mT at {DRV5055_SUPPLY_MAX_V:g} V reaches the ADC rails"
             )
         intentional_cases.append({
             "sensor_supply_v": float(case["sensor_supply_v"]),
@@ -2002,7 +2011,7 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
         "policy": [
             "Nominal A2/A3/A4, supply-ratiometry, AIN10 monitor, 0/10 mT calibration and string-amplitude captures must have zero Hall-output, ADC and monitor ADC clipping.",
             "The ±42 mT headroom stress deliberately drives Hall outputs beyond their modeled output rails in all four sensor-supply/polarity combinations.",
-            "The only expected ADC clipping is the positive +42 mT headroom case at 5.5 V, where the fixed ±5 V ADS9324 input range is exceeded.",
+            f"The only expected ADC clipping is the positive +{STAGE2_HEADROOM_FIELD_LIMIT_MT:g} mT headroom case at {DRV5055_SUPPLY_MAX_V:g} V, where the fixed ±5 V ADS9324 input range is exceeded.",
             "Any new capture group or nonzero clip counter must receive an explicit disposition before report generation succeeds.",
         ],
     }
@@ -2179,7 +2188,7 @@ def run_stage2_study() -> dict:
                 quiescent_fraction=quiescent_fraction,
                 sensitivity_scale=round(
                     drv5055_variant("A2").sensitivity_max_v_per_mt
-                    / drv5055_variant("A2").sensitivity_v_per_mt, 12
+                    / drv5055_variant("A2").sensitivity_v_per_mt, STAGE2_REPORT_DECIMAL_PLACES
                 ),
                 bandwidth_scale=1.0,
                 extra_delay_s=0.0,
@@ -2211,7 +2220,7 @@ def run_stage2_study() -> dict:
                 "quiescent_fraction_corner": quiescent_fraction,
                 "sensitivity_scale_corner": round(
                     drv5055_variant("A2").sensitivity_max_v_per_mt
-                    / drv5055_variant("A2").sensitivity_v_per_mt, 12
+                    / drv5055_variant("A2").sensitivity_v_per_mt, STAGE2_REPORT_DECIMAL_PLACES
                 ),
                 "sensitivity_ratiometry_error_fraction": DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
                 "quiescent_ratiometry_error_fraction": -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
@@ -2959,7 +2968,7 @@ def run_stage2_study() -> dict:
                 "sensitivity_ratiometry_error_fraction": DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
                 "quiescent_ratiometry_error_fraction": -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
                 "sensitivity_scale": round(
-                    a2_current.sensitivity_max_v_per_mt / a2_current.sensitivity_v_per_mt, 12
+                    a2_current.sensitivity_max_v_per_mt / a2_current.sensitivity_v_per_mt, STAGE2_REPORT_DECIMAL_PLACES
                 ),
                 "bandwidth_scale": 1.0,
                 "extra_delay_s": 0.0,
@@ -2971,7 +2980,7 @@ def run_stage2_study() -> dict:
                             if polarity < 0 else drv5055_variant("A2").quiescent_ratio_max_at_25c
                         ),
                         sensitivity_scale=round(
-                            a2_current.sensitivity_max_v_per_mt / a2_current.sensitivity_v_per_mt, 12
+                            a2_current.sensitivity_max_v_per_mt / a2_current.sensitivity_v_per_mt, STAGE2_REPORT_DECIMAL_PLACES
                         ),
                     ))
                     for polarity in STAGE2_BIPOLAR_FIELD_POLARITIES
