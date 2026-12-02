@@ -1618,6 +1618,59 @@ def run_stage2_study() -> dict:
             "No response is inferred above the 500 kHz digitized data limit.",
         ],
     }
+
+    resistor_noise_input_resistance_cases = []
+    for case_name, input_resistance in (
+        ("minimum", ADS9324_INPUT_RESISTANCE_MIN_OHM),
+        ("typical", ADS9324_INPUT_RESISTANCE_TYP_OHM),
+        ("maximum", ADS9324_INPUT_RESISTANCE_MAX_OHM),
+    ):
+        corner_path = Stage2AnalogPath(
+            adc_input_resistance_ohm=input_resistance,
+            adc_input_temperature_c=ADS9324_INPUT_REFERENCE_TEMPERATURE_C,
+        )
+        corner_budget = passive_resistor_noise_budget(
+            corner_path, sample_rate_hz=96_000, response_sensitivity="typical"
+        )
+        resistor_noise_input_resistance_cases.append({
+            "case": case_name,
+            "adc_input_resistance_ohm": input_resistance,
+            "input_temperature_c": corner_path.adc_input_temperature_c,
+            "r1": {
+                "in_band_noise_rms_v": corner_budget["r1"]["in_band_noise_rms_v"],
+                "aliased_output_noise_rms_v": corner_budget["r1"]["aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": corner_budget["r1"]["sampled_total_output_noise_rms_v"],
+            },
+            "r2": {
+                "in_band_noise_rms_v": corner_budget["r2"]["in_band_noise_rms_v"],
+                "aliased_output_noise_rms_v": corner_budget["r2"]["aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": corner_budget["r2"]["sampled_total_output_noise_rms_v"],
+            },
+            "combined": {
+                "in_band_noise_rms_v": corner_budget["combined_output_noise_rms_v"],
+                "aliased_output_noise_rms_v": corner_budget["combined_aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": corner_budget["combined_sampled_total_output_noise_rms_v"],
+            },
+        })
+    resistor_noise_budget["adc_input_resistance_sensitivity"] = {
+        "datasheet_reference": "TI ADS9324 SBASB22 Section 5.5 analog input characteristics",
+        "input_resistance_ohm": {
+            "minimum": ADS9324_INPUT_RESISTANCE_MIN_OHM,
+            "typical": ADS9324_INPUT_RESISTANCE_TYP_OHM,
+            "maximum": ADS9324_INPUT_RESISTANCE_MAX_OHM,
+        },
+        "capture_uses_input_resistance_ohm": path.adc_input_resistance_ohm,
+        "input_temperature_c": ADS9324_INPUT_REFERENCE_TEMPERATURE_C,
+        "other_noise_parameters": "nominal Stage 1 RC values, 10 pF typical ADC input capacitance, 25 °C resistor temperature and typical ADS9324 magnitude response held fixed",
+        "status": "datasheet_input_resistance_corner_sensitivity_only",
+        "cases": resistor_noise_input_resistance_cases,
+        "limitations": [
+            "Only the ADS9324 input-resistance minimum/typical/maximum values are varied; this is not a combined worst-case component or temperature sweep.",
+            "The ADS9324 10 ppm/°C typical and 30 ppm/°C maximum input-resistance drift is reported separately; it is not multiplied into the full 0.8–1.2 MΩ corner range.",
+            "The DRV5055 100 Ω source-resistance input remains unsupported and unchanged.",
+            "The ADC response and resistor-noise alias integration retain the separate maximum-throughput/96 kSPS and 500 kHz limitations.",
+        ],
+    }
     adc_quantization_noise_rms = ads9324_quantization_noise_rms_v()
     adc_input_load_sweep = []
     input_load_frequencies_hz = (1_000.0, 8_000.0, 20_000.0, 48_000.0)

@@ -32,6 +32,7 @@
 - ADS9324 low-bandwidth typical magnitude response digitized from TI Figures 6-32/6-33, with an approximate channel overlay envelope, ±0.5 dB digitization uncertainty, separate 6.2 µs scalar phase delay and explicit maximum-throughput limitation.
 - Independent R1/R2 Johnson-noise sources propagated through the loaded passive network and ADS9324 response, with explicit nominal values, temperature, per-source in-band/alias-folded RMS and the 500 kHz response-data ceiling.
 - Lower/typical/upper resistor-noise sensitivity estimates using the approximate pointwise ADS9324 channel overlay widened by the estimated ±0.5 dB graph-digitization uncertainty; these are not guaranteed device limits, and sampled captures remain typical-only.
+- Separate R1/R2 noise sensitivity at the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners, with other parameters held fixed and input-resistance temperature drift left separate.
 - Lower/typical/upper resistor-noise sensitivity estimates using the ADS9324 pointwise channel overlay and ±0.5 dB graph-digitization estimate; these are not guaranteed device limits and do not change typical capture noise.
 - DRV5055 10 µs typical base propagation delay applied to all nine channels, plus explicitly assumed 0–2 µs additional channel-delay stress. The report exposes effective per-channel delays.
 - ADC SNR-equivalent total noise decomposed from the ideal quantizer's Δ/√12 term so quantization is not counted twice; unsupported reference noise and uncalibrated interference remain explicitly unmodelled.

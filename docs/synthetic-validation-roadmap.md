@@ -114,7 +114,8 @@ Deliverables:
 - [x] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (completed; PR #88 merged; see [noise-model record](stage2-noise-model.md))
 - [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed; PR #88 merged; reference noise and interference remain explicitly unmodelled)
 - [x] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (completed; PR #91 merged; post-merge main CI passed run 46799891718)
-- [ ] Quantify R1/R2 noise-budget sensitivity to the ADS9324 pointwise channel-overlay envelope and ±0.5 dB digitization estimate, while keeping nominal captures typical-only and the envelope explicitly non-guaranteed. (pending approval; PR #92 implementation CI passed run 46800766083; extracted Stage 2 package tests and manifest verified)
+- [ ] Quantify R1/R2 noise-budget sensitivity to the ADS9324 pointwise channel-overlay envelope and ±0.5 dB digitization estimate, while keeping nominal captures typical-only and the envelope explicitly non-guaranteed. (pending approval; PR #92 CI passed; stacked predecessor)
+- [ ] Propagate ADS9324 0.8/1.0/1.2 MΩ input-resistance min/typ/max through the R1/R2 in-band and alias-folded noise budget; keep 10 pF typical capacitance, 25 °C reference, typical ADC response, and separate input-resistance temperature drift explicit. (pending approval; PR #93 CI passed run 46801460550; stacked on PR #92)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -159,7 +160,13 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Make the Stage 2 review ZIP's included Stage 2 test suite runnable from the extracted package by removing unused external imports, packaging pinned numerical requirements, and testing the extracted package in CI.
    - Acceptance: lower ≤ typical ≤ upper for each R1/R2 and combined noise metric, nominal sampled captures remain unchanged, and the extracted ZIP passes its included Stage 2 tests.
 
-7. **Close or explicitly retain the Hall-source and physical-observation evidence gaps.**
+7. **Propagate ADS9324 input-resistance corners through the resistor-noise budget (pending approval; PR #93 CI passed run 46801460550; stacked on PR #92).**
+   - Recompute the R1/R2 and combined in-band, aliased and sampled-total noise at the ADS9324 0.8 MΩ minimum, 1.0 MΩ typical and 1.2 MΩ maximum input resistance.
+   - Hold the 10 pF typical input capacitance, 25 °C resistor temperature, nominal RC values, 100 Ω assumed Hall source resistance and typical ADS9324 response fixed so the effect of input resistance is isolated.
+   - Keep the input-resistance 10 ppm/°C typical / 30 ppm/°C maximum drift projection separate; do not cross it with the full input-resistance min/max values.
+   - Acceptance: the report/package preserves per-source and combined metrics, tests verify the three cases and their ordering, and the nominal capture stays at 1.0 MΩ typical.
+
+8. **Close or explicitly retain the Hall-source and physical-observation evidence gaps.**
    - The DRV5055 Rev C datasheet does not specify a 100 Ω output resistance. Keep 100 Ω labelled as an assumption and the existing sweep as sensitivity analysis until TI provides a sourced value or a measurement is supplied.
    - Replace the Gaussian 9×7 response proxy, assumed magnetic bias and mT string-motion inputs only when an actual geometry-based FEA export or measured response/calibration data is available.
    - Replace the ±10% bandwidth scale, 0–2 µs additional channel-delay spread and 0.80–1.20 noise stress ranges only when sourced limits or measured channel/temperature data support the replacement.
