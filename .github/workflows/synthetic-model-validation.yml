@@ -188,9 +188,11 @@ jobs:
               abs(case["monitor_supply_estimation_error_v"]) < 0.0002
               for case in compensation["cases"]
           )
-          assert compensation["summary"]["max_abs_uncorrected_field_error_mt"] > 5.0
-          assert compensation["summary"]["max_abs_monitor_compensated_field_error_mt"] < 0.35
-          assert compensation["summary"]["max_abs_oracle_compensated_field_error_mt"] < 0.35
+          assert compensation["summary"]["max_abs_uncorrected_field_error_mt"] > 6.2
+          assert compensation["summary"]["max_abs_monitor_compensated_field_error_mt"] < 0.31
+          assert compensation["summary"]["max_abs_oracle_compensated_field_error_mt"] < 0.31
+          assert compensation["summary"]["max_abs_5v_reference_field_error_mt"] < 0.005
+          assert compensation["summary"]["minimum_nonreference_error_reduction_factor"] > 18.0
           for case in compensation["cases"]:
               if case["sensor_supply_v"] == 5.0:
                   assert case["sensitivity_ratiometry_error_fraction"] == 0.0
