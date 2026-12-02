@@ -1,6 +1,6 @@
 # Stage 3 — One-channel Hall AFE SPICE reference cell
 
-**Status:** The original one-channel passive reference passed ngspice 42 validation. This branch revises the ADC boundary to expose AINP/AINM pins and reuse the shared TI digitized magnitude model plus scalar delay; exact-head revalidation is in progress.  
+**Status: Validated on exact PR head (2026-12-02).** ngspice 42 run `46979725450` passed the one-channel differential-pin regression as part of the complete workflow. The 13-file evidence archive is ZIP-clean and all four report checks are true.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md), and [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md).
 
 ## Purpose and boundary
@@ -46,7 +46,7 @@ The current regression tolerances are:
 - Transient output amplitude disagreement: 2%.
 - DC operating-point disagreement: 2 µV.
 
-These are software cross-check tolerances for the declared behavioural network. They are not component tolerances, device guarantees, or measured instrument acceptance limits.
+Exact-head run `46979725450` measured maximum passive-pin AC disagreement of **6.06×10⁻⁸ dB** and **3.24×10⁻⁷°**. After shared TI magnitude-only postprocessing and the separate 6.2 µs scalar delay, the 8 kHz composite transient amplitude error was **0.1179%**. These are software cross-checks of the declared behavioural model, not device guarantees or physical acceptance limits.
 
 ## Reproducing the run
 
@@ -75,4 +75,4 @@ The ±36 mT field is a guarded synthetic design stress, not a measurement of the
 
 ## Next increment
 
-After this reference cell passes exact-head CI, extend the same validated cell to all nine independent Hall observations and the AIN10 sensor-rail monitor. Then add resistor/capacitor tolerance corners and the explicit Hall-source-resistance range. Preserve separate channel identities; do not sum string observations before conversion. PCB and physical implementation remain out of scope.
+The one-channel differential pin reference is validated; the nine-channel/AIN10 extension and both tolerance sweeps are maintained as separate CI gates. The next Stage 3 increment is temperature/load interaction and stronger device-level evidence for the ADC switched input and settling. Preserve separate channel identities; do not sum string observations before conversion. PCB and physical implementation remain out of scope.
