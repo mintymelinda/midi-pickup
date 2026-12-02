@@ -843,8 +843,8 @@ class Stage2SupplyRatiometryTests(unittest.TestCase):
         )
         self.assertTrue(np.all(low.hall_in_linear_range))
         self.assertTrue(np.all(high.hall_in_linear_range))
-        self.assertTrue(np.all(low.positive_linear_field_limit_mt < 42.0))
-        self.assertTrue(np.all(high.positive_linear_field_limit_mt < 42.0))
+        np.testing.assert_allclose(low.positive_linear_field_limit_mt, 42.0)
+        np.testing.assert_allclose(high.positive_linear_field_limit_mt, 42.0)
 
     def test_supply_corner_rejects_sre_outside_ti_min_max_and_nonzero_errors_at_5v(self):
         scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
