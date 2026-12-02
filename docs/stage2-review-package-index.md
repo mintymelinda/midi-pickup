@@ -15,7 +15,7 @@
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
 8. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
 9. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
-10. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`**, **`source/stage2_model_study.py`** and **`source/requirements.txt`** — executable models, tests, report runner and pinned NumPy requirement. The extracted model/test subset runs without source-tree-only imports.
+10. **`source/stage2_model.py`**, **`source/stage2_parameter_provenance.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`**, **`source/stage2_model_study.py`** and **`source/requirements.txt`** — executable models, tests, report runner and pinned NumPy requirement. The extracted model/test subset runs without source-tree-only imports.
 11. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
 
 ## What the model now covers
@@ -64,3 +64,13 @@ python -m pip install -r source/requirements.txt
 python -m unittest discover --start-directory source --pattern 'test_stage2_model.py' --verbose
 python -m unittest discover --start-directory source --pattern 'test_magnetic_temperature.py' --verbose
 ```
+
+
+## Parameter provenance audit
+
+The report's parameter_provenance table is the authoritative field-by-field
+register for Stage 2 model inputs. Every field and public model constant has
+units, an evidence class, source and limitation. Report generation fails when
+coverage is incomplete, and CI asserts catalogue completeness and unique
+parameter identifiers. The catalogue distinguishes datasheet-derived limits
+from typical/plot-derived values and from calculated or assumed inputs.
