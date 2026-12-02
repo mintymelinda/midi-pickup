@@ -1187,6 +1187,50 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(calibration["thermal_scenario"], asdict(MagnetThermalScenario()))
 
 
+    def test_parameter_provenance_covers_all_dataclass_fields_and_public_constants(self):
+        report = run_stage2_study()
+        provenance = report["parameter_provenance"]
+        self.assertEqual(provenance["status"], "complete")
+        self.assertEqual(provenance["evidence_classes"], [
+            "assumed", "calculated", "datasheet-derived",
+        ])
+        records = provenance["parameter_records"]
+        self.assertEqual(provenance["record_count"], len(records))
+        self.assertEqual(
+            provenance["dataclass_field_count"] + provenance["module_constant_count"],
+            len(records),
+        )
+        identifiers = [item["parameter_id"] for item in records]
+        self.assertEqual(len(identifiers), len(set(identifiers)))
+        self.assertTrue(all(
+            item["evidence_class"] in provenance["evidence_classes"]
+            and item["units"]
+            and item["source"]
+            and item["limitation"]
+            for item in records
+        ))
+        by_id = {item["parameter_id"]: item for item in records}
+        self.assertEqual(
+            len(by_id["SpatialHallArrayModel.pitch_mm"]["variant_or_fixture_values"]["effective_reference_spatial_parameters"]),
+            len(report["reference_string_fixture"]["spatial_observation_model"]["parameters"]),
+        )
+        for variant in ("A2", "A3", "A4"):
+            self.assertEqual(
+                len(by_id["HallChannelVariation.quiescent_fraction"]["variant_or_fixture_values"][f"{variant}_nine_channel_values"]),
+                9,
+            )
+        self.assertFalse(by_id["SympatheticResonance.coupling"]["active_in_reference_study"])
+        self.assertEqual(
+            provenance["excluded_output_dataclasses"],
+            {
+                "Stage2CaptureResult": "Capture output arrays and diagnostics, not model input parameters.",
+                "TemperatureResponse": "Derived temperature-model output, not a configurable input scenario.",
+            },
+        )
+        self.assertGreater(provenance["dataclass_field_count"], 65)
+        self.assertGreater(provenance["module_constant_count"], 40)
+
+
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
         self.assertEqual(report["status"], "completed")
