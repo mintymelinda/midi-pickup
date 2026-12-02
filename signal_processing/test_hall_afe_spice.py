@@ -47,7 +47,7 @@ class HallAfeSpiceReferenceCellTests(unittest.TestCase):
             nominal["ac_comparison"]["comparison_scope"],
         )
         self.assertIn(
-            "offline_ads9324_output_peak_v",
+            "measured_offline_ads9324_output_peak_v",
             nominal["transient_comparison"],
         )
         self.assertLessEqual(
