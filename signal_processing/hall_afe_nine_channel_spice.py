@@ -79,7 +79,7 @@ def _render_deck(
     rendered = template
     for name, value in values.items():
         rendered, replacements = re.subn(
-            rf"(?m)^\.param\\s+{name}\\s*=.*$",
+            rf"(?m)^\.param\s+{name}\s*=.*$",
             f".param {name} = {_format_spice_number(float(value))}",
             rendered,
         )
