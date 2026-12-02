@@ -9,13 +9,13 @@
 1. **`README-FIRST.md`** — package scope, review order, key findings and known limits.
 2. **`docs/stage2-plant-observation-model.md`** — complete model design, datasheet values, assumptions and Stage 2 remaining gates.
 3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
-4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, in-band and bounded alias-folded RMS contributions through 500 kHz, ADC SNR/quantization decomposition and reference/interference gaps.
+4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, bounded alias folding, lower/typical/upper ADS9324 response-sensitivity estimates, ADC SNR/quantization decomposition and reference/interference gaps.
 5. **`docs/drv5055-sensor-response-limits.md`** — TI's 20 kHz typical sensing bandwidth and 10 µs typical propagation delay, their evidence limits, the corrected base-plus-extra-delay model, and why the sensor's one-pole response remains a proxy.
 6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget and effective Hall channel delays.
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
 8. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
 9. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
-10. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`** and **`source/stage2_model_study.py`** — executable models, tests and report runner.
+10. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`**, **`source/stage2_model_study.py`** and **`source/requirements.txt`** — executable models, tests, report runner and pinned NumPy requirement. The extracted model/test subset runs without source-tree-only imports.
 11. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
 
 ## What the model now covers
@@ -31,6 +31,8 @@
 - ADS9324 single-ended ±5 V low-bandwidth SNR scenarios at 85.5 dB minimum and 87 dB typical, including the −0.1 dBFS / 1 kHz test condition and throughput limitation.
 - ADS9324 low-bandwidth typical magnitude response digitized from TI Figures 6-32/6-33, with an approximate channel overlay envelope, ±0.5 dB digitization uncertainty, separate 6.2 µs scalar phase delay and explicit maximum-throughput limitation.
 - Independent R1/R2 Johnson-noise sources propagated through the loaded passive network and ADS9324 response, with explicit nominal values, temperature, per-source in-band/alias-folded RMS and the 500 kHz response-data ceiling.
+- Lower/typical/upper resistor-noise sensitivity estimates using the approximate pointwise ADS9324 channel overlay widened by the estimated ±0.5 dB graph-digitization uncertainty; these are not guaranteed device limits, and sampled captures remain typical-only.
+- Lower/typical/upper resistor-noise sensitivity estimates using the ADS9324 pointwise channel overlay and ±0.5 dB graph-digitization estimate; these are not guaranteed device limits and do not change typical capture noise.
 - DRV5055 10 µs typical base propagation delay applied to all nine channels, plus explicitly assumed 0–2 µs additional channel-delay stress. The report exposes effective per-channel delays.
 - ADC SNR-equivalent total noise decomposed from the ideal quantizer's Δ/√12 term so quantization is not counted twice; unsupported reference noise and uncalibrated interference remain explicitly unmodelled.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
@@ -44,9 +46,19 @@ The package is calculated and synthetic-model evidence only. It contains no meas
 
 ## Reproduction
 
+From the repository root:
+
 ```sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
 python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
 python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
+```
+
+From an extracted review ZIP, install the packaged requirement and run the included tests:
+
+```sh
+python -m pip install -r source/requirements.txt
+python -m unittest discover --start-directory source --pattern 'test_stage2_model.py' --verbose
+python -m unittest discover --start-directory source --pattern 'test_magnetic_temperature.py' --verbose
 ```

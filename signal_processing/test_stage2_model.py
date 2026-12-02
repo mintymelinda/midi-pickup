@@ -388,6 +388,47 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             path.resistor_noise_alias_power_spectra(np.asarray([0.0]), 1_000_002)
 
+    def test_resistor_noise_budget_reports_ads9324_response_sensitivity_envelope(self):
+        lower = passive_resistor_noise_budget(
+            sample_rate_hz=96_000, response_sensitivity="lower"
+        )
+        typical = passive_resistor_noise_budget(
+            sample_rate_hz=96_000, response_sensitivity="typical"
+        )
+        upper = passive_resistor_noise_budget(
+            sample_rate_hz=96_000, response_sensitivity="upper"
+        )
+        self.assertEqual(lower["adc_response_sensitivity"], "lower")
+        self.assertEqual(typical["adc_response_sensitivity"], "typical")
+        self.assertEqual(upper["adc_response_sensitivity"], "upper")
+        for source in ("r1", "r2"):
+            for field in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                self.assertLessEqual(lower[source][field], typical[source][field])
+                self.assertLessEqual(typical[source][field], upper[source][field])
+        for field in (
+            "combined_output_noise_rms_v",
+            "combined_aliased_output_noise_rms_v",
+            "combined_sampled_total_output_noise_rms_v",
+        ):
+            self.assertLessEqual(lower[field], typical[field])
+            self.assertLessEqual(typical[field], upper[field])
+        self.assertAlmostEqual(
+            lower["combined_sampled_total_output_noise_rms_v"],
+            0.6354059323994987e-6,
+            delta=1e-12,
+        )
+        self.assertAlmostEqual(
+            upper["combined_sampled_total_output_noise_rms_v"],
+            0.7384067625557674e-6,
+            delta=1e-12,
+        )
+        with self.assertRaises(ValueError):
+            passive_resistor_noise_budget(response_sensitivity="guaranteed_minimum")
+
     def test_passive_resistor_noise_budget_is_separate_and_temperature_bounded(self):
         reference = passive_resistor_noise_budget(sample_rate_hz=96_000)
         hot = passive_resistor_noise_budget(
@@ -771,6 +812,33 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(
             resistor_noise["modeled_analog_frequency_range_hz"],
             [0.0, 500_000.0],
+        )
+        response_envelope = resistor_noise["adc_response_sensitivity_envelope"]
+        self.assertEqual(
+            response_envelope["status"],
+            "approximate_plot_read_sensitivity_not_guaranteed_device_limits",
+        )
+        self.assertEqual(response_envelope["capture_uses"], "typical")
+        estimates = response_envelope["estimates"]
+        self.assertEqual(set(estimates), {"lower", "typical", "upper"})
+        for source in ("r1", "r2", "combined"):
+            for field in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                self.assertLessEqual(
+                    estimates["lower"][source][field],
+                    estimates["typical"][source][field],
+                )
+                self.assertLessEqual(
+                    estimates["typical"][source][field],
+                    estimates["upper"][source][field],
+                )
+        self.assertAlmostEqual(
+            estimates["typical"]["combined"]["sampled_total_output_noise_rms_v"],
+            resistor_noise["combined_sampled_total_output_noise_rms_v"],
+            places=15,
         )
         self.assertEqual(
             resistor_noise["adc_reference_noise"]["status"],

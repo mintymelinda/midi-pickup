@@ -30,6 +30,7 @@ PACKAGE_SOURCES = {
     "source/test_stage2_model.py": "signal_processing/test_stage2_model.py",
     "source/test_magnetic_temperature.py": "signal_processing/test_magnetic_temperature.py",
     "source/stage2_model_study.py": "signal_processing/stage2_model_study.py",
+    "source/requirements.txt": "signal_processing/requirements.txt",
 }
 
 
