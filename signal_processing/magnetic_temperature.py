@@ -14,6 +14,7 @@ import math
 
 
 REFERENCE_TEMPERATURE_C = 25.0
+REFERENCE_SUPPLY_V = 5.0
 OPERATING_TEMPERATURE_MIN_C = -40.0
 OPERATING_TEMPERATURE_MAX_C = 125.0
 SENSOR_COMPENSATION_MIN_PERCENT_PER_C = 0.04
@@ -173,7 +174,7 @@ def build_temperature_compensation_sweep() -> dict:
             "provenance": "TI DRV5055 Rev C, Section 7.1.2 typical residual induction values",
         },
         "quiescent_temperature_drift_fraction_limit": QUIESCENT_TEMPERATURE_DRIFT_LIMIT_FRACTION,
-        "quiescent_temperature_drift_voltage_limit_at_5v": 5.0 * QUIESCENT_TEMPERATURE_DRIFT_LIMIT_FRACTION,
+        "quiescent_temperature_drift_voltage_limit_at_5v": REFERENCE_SUPPLY_V * QUIESCENT_TEMPERATURE_DRIFT_LIMIT_FRACTION,
         "case_count": len(results),
         "cases": results,
         "evidence_class": "datasheet_typical_coefficients_and_first_order_calculation",
