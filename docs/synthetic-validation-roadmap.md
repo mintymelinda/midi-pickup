@@ -110,7 +110,7 @@ Deliverables:
 - [x] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (completed; PR #85 reviewed against TI SBASB22 and CI passed)
 - [ ] Replace the DRV5055 first-order sensor-filter approximation with sourced vendor transfer data or measurements. (pending)
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
-- [ ] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (in progress on `stage2/passive-resistor-thermal-noise`)
+- [ ] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (pending approval; PR #88 CI passed; see [noise-model record](stage2-noise-model.md))
 - [ ] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (in progress on `stage2/passive-resistor-thermal-noise`)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
@@ -129,7 +129,7 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Apply the magnitude response as an offline synthetic block operation and the specified 6.2 µs phase delay separately; do not invent a frequency-dependent phase curve or imply a causal streaming implementation.
    - Acceptance met in PR #87: reproducible response data and log-frequency interpolation, tests at the published 25.5 kHz / −3 dB anchor, approximate channel-envelope reporting, 64/96/128 kSPS Nyquist comparisons, and typical-only / maximum-throughput / digitization-uncertainty limitations. The first-order model is retained only as a labelled report comparison.
 
-3. **Expand the analog noise model beyond scalar ADC SNR (in progress).**
+3. **Expand the analog noise model beyond scalar ADC SNR (pending approval; PR #88).**
    - Add R1/R2 Johnson–Nyquist noise using (4k_BTR), explicit temperature and nominal resistance, with each source propagated through its own loaded-network transfer function.
    - Integrate and report the separate resistor contributions over the sampled Nyquist band; inject deterministic independent R1/R2 noise into the nine-channel captures.
    - Reconcile the total ADS9324 measured SNR-equivalent noise with the ideal quantizer's approximate Δ/√12 contribution so quantization is not counted twice.
