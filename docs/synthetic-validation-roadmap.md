@@ -69,7 +69,7 @@ Completed Stage 1 deliverables:
 - [x] Machine-readable interface invariants, automated tests and one downloadable review package. (completed)
 - [x] Initial headroom/sample-rate/serial-rate budgets with assumptions and unresolved decisions clearly separated. (completed)
 
-Full noise, source-impedance, alias, transient/protection, supply-budget and controller throughput closure remains Stage 2/3/4 work; Stage 1 completion is a logical interface baseline, not electrical validation or part release.
+The Stage 2 synthetic noise, alias, source-impedance sensitivity and clipping model is complete. Full schematic/SPICE co-validation, transient/protection analysis, sensor-rail power-budget resolution and controller throughput closure remain later-stage work; Stage 1 remains a logical interface baseline, not electrical validation or part release.
 
 Required logical blocks:
 1. Nine Hall sensing channels: seven string channels plus two outer reference channels.
