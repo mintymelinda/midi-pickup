@@ -6,6 +6,8 @@ engineering register, not a claim that assumptions are physical measurements.
 """
 from __future__ import annotations
 
+import inspect
+
 from dataclasses import MISSING, asdict, fields, is_dataclass
 from typing import Any
 
@@ -157,6 +159,18 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "PASSIVE_RESISTOR_TEMPERATURE_C_DEFAULT": _meta("assumed", "°C", "Declared default temperature for Johnson-noise integration", "Reference calculation temperature, not a measured board temperature."),
     "ADS9324_QUANTIZER_FULL_SCALE_PEAK_V": _meta("datasheet-derived", "V peak", "TI ADS9324 SBASB22 single-ended ±5 V input range", "The simulation uses an ideal signed quantizer; device linearity and distortion are not modeled."),
     "ADS9324_QUANTIZER_RESOLUTION_BITS": _meta("datasheet-derived", "bits", "TI ADS9324 SBASB22 converter resolution", "Ideal quantization is not a complete ADC macromodel."),
+    "STAGE2_FIELD_ENVELOPE_CANDIDATES_MT": _meta("assumed", "mT vector", "Declared Stage 2 magnetic field-envelope study grid", "Reference/stress points are a study grid, not a guaranteed field range for this pickup."),
+    "STAGE2_SUPPLY_CORNER_VALUES_V": _meta("datasheet-derived", "V vector", "TI DRV5055 Rev C recommended 4.5–5.5 V supply range and 5 V reference", "Three deterministic study points; not a supply tolerance distribution."),
+    "STAGE2_HEADROOM_SUPPLY_VALUES_V": _meta("datasheet-derived", "V vector", "TI DRV5055 Rev C recommended supply endpoints", "Endpoint stress set, not a regulator tolerance specification."),
+    "STAGE2_HEADROOM_FIELD_LIMIT_MT": _meta("assumed", "mT", "Declared conservative ±42 mT sensor headroom stress", "Stress input, not a measured string field or magnetostatic map."),
+    "STAGE2_STRING_AMPLITUDE_STRESS_SCALES": _meta("assumed", "dimensionless vector", "Declared synthetic field-equivalent amplitude stress grid", "Scale multipliers around the reference fixture; not measured playing dynamics."),
+    "STAGE2_SPATIAL_SIGMA_SWEEP_PITCH_FRACTIONS": _meta("assumed", "fraction of sensor pitch", "Declared Gaussian spatial-response proxy sweep", "Gaussian width is a crosstalk stress proxy, not a field solution or tolerance."),
+    "STAGE2_HALL_SOURCE_RESISTANCE_ANALYSIS_POINTS_OHM": _meta("assumed", "Ω vector", "Declared Hall output-source-resistance sensitivity points", "100 Ω nominal remains unsupported by a vendor output impedance specification or measurement."),
+    "STAGE2_MATCHING_RESISTOR_TOLERANCE_SCALES": _meta("assumed", "relative scale vector", "Stage 1 resistor ±1% tolerance assumption", "Sensitivity grid only; not a selected component guarantee or production distribution."),
+    "STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 differential AINnM matching-network candidate", "1.47 kΩ is a schematic candidate value, not a selected physical part."),
+    "STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; resistor tolerance and temperature drift are not closed."),
+    "STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; loading by ADS9324 input resistance is modeled separately."),
+    "STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 differential AINnM return candidate", "4.99 kΩ schematic candidate; resistor tolerance is represented only by the declared sweep."),
 }
 
 TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
@@ -168,6 +182,66 @@ TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "SENSOR_COMPENSATION_MAX_PERCENT_PER_C": _meta("datasheet-derived", "%/°C", "TI DRV5055 Rev C Table 5-6 / Section 6.3.6", "Maximum A-variant sensitivity-temperature compensation coefficient."),
     "QUIESCENT_TEMPERATURE_DRIFT_LIMIT_FRACTION": _meta("datasheet-derived", "fraction of VCC", "TI DRV5055 Rev C quiescent drift over temperature", "Bound is represented as a stress; model does not fit a slope."),
     "MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C": _meta("datasheet-derived", "%/°C by material", "TI DRV5055 Rev C Section 7.1.2 typical residual-induction coefficients", "NdFeB/ferrite coefficients are typical material behaviours, not guaranteed magnet specifications."),
+    "TEMPERATURE_SWEEP_POINTS_C": _meta("assumed", "°C vector", "Declared synthetic sensor/magnet temperature sensitivity grid using the device operating endpoints, reference temperature and one interior point", "Independent thermal input grid; not a measured pickup temperature profile or a guarantee of selected magnet performance."),
+}
+
+
+# Default arguments on public model functions are also inputs. If a
+# signature gains/removes a default, the audit below requires this inventory
+# to be updated rather than hiding the value in a function definition.
+CALLABLE_DEFAULT_METADATA: dict[str, dict[str, dict[str, dict[str, str]]]] = {
+    "stage2_model": {
+        "render_string_array": {
+            "sympathetic_resonances": _meta("assumed", "SympatheticResonance sequence", "Optional synthetic resonator input to the string renderer", "Empty by default; no sympathetic resonance is active in the Stage 2 reference fixture."),
+        },
+        "drv5055_variant": {
+            "name": _meta("assumed", "variant identifier", "Default candidate selection in the Stage 2 model API", "A2 is the study baseline only; A3/A4 remain alternatives, not released selections."),
+        },
+        "generate_channel_variations": {
+            "channel_count": _meta("assumed", "sensor channels", "Nine-position Stage 2 observation architecture", "Nine channels means seven string observations plus two outer references; no physical assembly is released."),
+            "seed": _meta("assumed", "integer seed", "Deterministic channel-corner generator default", "Reproducibility selector, not a production random distribution."),
+            "bandwidth_scale_bounds": _meta("assumed", "relative scale interval", "Declared channel bandwidth stress envelope", "±10% is an assumed sensitivity range, not a TI min/max bandwidth specification."),
+            "extra_delay_s_bounds": _meta("assumed", "s interval", "Declared channel-to-channel timing stress envelope", "0–2 µs is additional assumed spread beyond the 10 µs typical sensor delay."),
+            "noise_scale_bounds": _meta("assumed", "relative scale interval", "Declared channel sensor-noise stress envelope", "0.8–1.2 is a stress multiplier, not a production yield distribution."),
+        },
+        "ads9324_quantization_noise_rms_v": {
+            "full_scale_peak_v": _meta("datasheet-derived", "V peak", "TI ADS9324 SBASB22, single-ended ±5 V input range", "Ideal quantizer range only; ADC linearity and distortion are not modeled."),
+            "resolution_bits": _meta("datasheet-derived", "bits", "TI ADS9324 SBASB22 converter resolution", "Ideal signed quantizer; not a full vendor ADC macromodel."),
+        },
+        "passive_resistor_noise_budget": {
+            "path": _meta("assumed", "Stage2AnalogPath or null", "Default Stage 1 passive AFE candidate network", "Null selects the schematic-level default RC path; no component values are physically selected."),
+            "sample_rate_hz": _meta("assumed", "samples/s", "Default Stage 2 noise integration rate", "96 kSPS is a synthetic study setting, not a released ADC rate."),
+            "integration_points": _meta("calculated", "frequency-grid points", "Numerical trapezoidal integration resolution", "Grid density controls numerical integration accuracy, not analog circuit physics."),
+            "response_sensitivity": _meta("datasheet-derived", "typical/lower/upper selector", "TI ADS9324 low-bandwidth response digitization and Figure 6-33 sensitivity envelope", "These are typical/plot-derived response estimates, not guaranteed channel transfer limits."),
+        },
+        "compensate_ratiometric_hall_field": {
+            "reference_supply_v": _meta("datasheet-derived", "V", "TI DRV5055 Rev C 5 V reference condition", "Reference for synthetic two-point channel calibration; not a physical calibration procedure."),
+        },
+        "simulate_stage2_capture": {
+            "sample_rate_hz": _meta("assumed", "samples/s", "Default Stage 2 capture API setting", "96 kSPS is a candidate analysis rate, not a released hardware setting."),
+            "sample_count": _meta("assumed", "samples", "Default Stage 2 capture API setting", "24,000 samples yields 250 ms at 96 kSPS; study calls may override it."),
+            "sensor_variant": _meta("assumed", "variant identifier", "Stage 2 DRV5055 candidate API default", "A2 is the reference candidate; A3/A4 remain alternatives."),
+            "spatial_model": _meta("assumed", "SpatialHallArrayModel or null", "Default nine-position Gaussian spatial stress proxy", "Null selects the configurable Gaussian proxy, not a magnetic field solution."),
+            "channel_variations": _meta("assumed", "nine HallChannelVariation values or null", "Default channel-corner generation path", "Null generates repeatable stress corners using variation_seed; not a production distribution."),
+            "variation_seed": _meta("assumed", "integer seed", "Default Stage 2 channel-variation RNG seed", "Selects deterministic stress values only."),
+            "random_seed": _meta("assumed", "integer seed", "Default Stage 2 stochastic-noise RNG seed", "Selects repeatable synthetic noise only; not a model parameter."),
+            "static_bias_mt": _meta("assumed", "mT", "Standalone capture API default", "Zero default bias; the main study explicitly supplies its 8 mT reference-based assumption."),
+            "ambient_field_mt": _meta("assumed", "mT", "Standalone capture API default", "Zero default disturbance; the main study explicitly supplies its 0.10 mT synthetic ambient field."),
+            "thermal_scenario": _meta("assumed", "MagnetThermalScenario or null", "Default reference-temperature thermal scenario", "Null selects the default 25 °C scenario; no physical temperature is measured."),
+            "analog_path": _meta("assumed", "Stage2AnalogPath or null", "Default Stage 1 passive AFE candidate network", "Null selects schematic-level R/C and ADC-load assumptions."),
+            "sensor_supply_v": _meta("datasheet-derived", "V", "TI DRV5055 Rev C 5 V reference supply", "Nominal reference supply; physical supply regulation is not modeled."),
+            "sensitivity_ratiometry_error_fraction": _meta("datasheet-derived", "fraction", "TI DRV5055 Rev C sensitivity ratiometry at 5 V reference", "Zero is the nominal reference; ±2.5% limits are explicit study corners."),
+            "quiescent_ratiometry_error_fraction": _meta("datasheet-derived", "fraction", "TI DRV5055 Rev C quiescent ratiometry at 5 V reference", "Zero is nominal; ±0.2% remains typical-only stress, not min/max limits."),
+            "adc_snr_db": _meta("datasheet-derived", "dB", "TI ADS9324 SBASB22 single-ended 5 V low-bandwidth typical SNR", "SNR test point is -0.1 dBFS at 1 kHz and maximum throughput; not a characterized 96 kSPS noise spectrum."),
+            "include_sensor_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables a simplified typical sensor-noise injection, not a measured pickup noise spectrum."),
+            "include_resistor_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables R1/R2 Johnson-noise model only; excludes excess noise and other component sources."),
+            "include_adc_noise": _meta("assumed", "boolean", "Default capture noise-source enablement", "Enables a scalar SNR-equivalent ADC noise approximation; not a full ADC noise/macromodel."),
+        },
+        "serialize_reference_string_fixture": {
+            "spatial_model": _meta("assumed", "SpatialHallArrayModel or null", "Default Stage 2 reference spatial proxy", "Null selects default 10.2 mm pitch and Gaussian overlap parameters."),
+        },
+    },
+    "magnetic_temperature": {},
 }
 
 
@@ -318,6 +392,66 @@ def build_parameter_provenance_report(
                 **meta,
             })
 
+    for namespace_name, namespace in (
+        ("stage2_model", stage2_namespace),
+        ("magnetic_temperature", temperature_namespace),
+    ):
+        callable_metadata = CALLABLE_DEFAULT_METADATA[namespace_name]
+        public_functions = {
+            name: candidate
+            for name, candidate in namespace.items()
+            if inspect.isfunction(candidate)
+            and candidate.__module__ == namespace.get("__name__")
+            and not name.startswith("_")
+        }
+        defaulted_functions = {}
+        for name, function in public_functions.items():
+            defaults = {
+                parameter.name: parameter
+                for parameter in inspect.signature(function).parameters.values()
+                if parameter.default is not inspect.Parameter.empty
+            }
+            if defaults:
+                defaulted_functions[name] = defaults
+
+        missing_functions = sorted(set(defaulted_functions) - set(callable_metadata))
+        stale_functions = sorted(set(callable_metadata) - set(defaulted_functions))
+        missing.extend(
+            f"{namespace_name}.{name}:function_defaults_not_catalogued"
+            for name in missing_functions
+        )
+        missing.extend(
+            f"{namespace_name}.{name}:catalogued_function_without_defaults"
+            for name in stale_functions
+        )
+
+        for function_name, defaults in sorted(defaulted_functions.items()):
+            metadata = callable_metadata[function_name]
+            actual_parameters = set(defaults)
+            declared_parameters = set(metadata)
+            missing_parameters = sorted(actual_parameters - declared_parameters)
+            stale_parameters = sorted(declared_parameters - actual_parameters)
+            missing.extend(
+                f"{namespace_name}.{function_name}.{name}:default_not_catalogued"
+                for name in missing_parameters
+            )
+            missing.extend(
+                f"{namespace_name}.{function_name}.{name}:metadata_without_default"
+                for name in stale_parameters
+            )
+            for parameter_name, parameter in sorted(defaults.items()):
+                meta = metadata.get(parameter_name)
+                if meta is None:
+                    continue
+                records.append({
+                    "parameter_id": f"{namespace_name}.{function_name}.{parameter_name}",
+                    "kind": "callable_default_parameter",
+                    "value": _json_safe(parameter.default),
+                    "variant_or_fixture_values": {},
+                    "active_in_reference_study": True,
+                    **meta,
+                })
+
     invalid = [
         record["parameter_id"] for record in records
         if record.get("evidence_class") not in EVIDENCE_CLASSES
@@ -342,11 +476,14 @@ def build_parameter_provenance_report(
         "record_count": len(records),
         "dataclass_field_count": sum(record["kind"] == "dataclass_field" for record in records),
         "module_constant_count": sum(record["kind"] == "module_constant" for record in records),
+        "callable_default_parameter_count": sum(
+            record["kind"] == "callable_default_parameter" for record in records
+        ),
         "classification_counts": counts,
         "excluded_output_dataclasses": excluded_dataclasses,
         "parameter_records": records,
         "limitations": [
-            "The register inventories the public input fields of the named Stage 2 model dataclasses and public uppercase constants in stage2_model.py and magnetic_temperature.py; it does not claim to list every local intermediate variable in algorithms.",
+            "The register inventories public model dataclass input fields, public uppercase constants and default arguments on public Stage 2 model functions. It does not yet claim to catalogue every local numeric literal or every intermediate in algorithm bodies; those are being reviewed separately as formula constants, analysis-grid inputs or implementation mechanics.",
             "A value classified datasheet-derived may be typical-only or plot-digitized; its record limitation preserves that distinction.",
             "Calculated values depend on the declared equations and input assumptions; they are not measurements.",
             "Assumed and synthetic scenario values are deterministic engineering fixtures, not production probability distributions.",

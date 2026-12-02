@@ -1245,8 +1245,31 @@ class Stage2StudyTests(unittest.TestCase):
         records = provenance["parameter_records"]
         self.assertEqual(provenance["record_count"], len(records))
         self.assertEqual(
-            provenance["dataclass_field_count"] + provenance["module_constant_count"],
+            provenance["dataclass_field_count"]
+            + provenance["module_constant_count"]
+            + provenance["callable_default_parameter_count"],
             len(records),
+        )
+        self.assertGreater(provenance["callable_default_parameter_count"], 25)
+        callable_defaults = {
+            item["parameter_id"]: item for item in records
+            if item["kind"] == "callable_default_parameter"
+        }
+        self.assertEqual(
+            callable_defaults["stage2_model.simulate_stage2_capture.sample_rate_hz"]["value"],
+            96_000,
+        )
+        self.assertEqual(
+            callable_defaults["stage2_model.simulate_stage2_capture.adc_snr_db"]["value"],
+            ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
+        )
+        self.assertEqual(
+            callable_defaults["stage2_model.passive_resistor_noise_budget.integration_points"]["value"],
+            16_385,
+        )
+        self.assertEqual(
+            callable_defaults["stage2_model.generate_channel_variations.bandwidth_scale_bounds"]["value"],
+            [0.90, 1.10],
         )
         identifiers = [item["parameter_id"] for item in records]
         self.assertEqual(len(identifiers), len(set(identifiers)))

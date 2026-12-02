@@ -28,6 +28,15 @@ MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C = {
     "ferrite": -0.20,
 }
 
+# Declared synthetic study grid; not a measured thermal profile.
+TEMPERATURE_SWEEP_POINTS_C = (
+    OPERATING_TEMPERATURE_MIN_C,
+    REFERENCE_TEMPERATURE_C,
+    85.0,
+    OPERATING_TEMPERATURE_MAX_C,
+)
+
+
 
 @dataclass(frozen=True)
 class MagnetThermalScenario:
@@ -119,7 +128,7 @@ def evaluate_temperature_response(
 def build_temperature_compensation_sweep() -> dict:
     """Create repeatable A-variant and magnet-material endpoint calculations."""
     results = []
-    temperatures = (OPERATING_TEMPERATURE_MIN_C, 25.0, 85.0, OPERATING_TEMPERATURE_MAX_C)
+    temperatures = TEMPERATURE_SWEEP_POINTS_C
     sensor_coefficients = (
         SENSOR_COMPENSATION_MIN_PERCENT_PER_C,
         SENSOR_COMPENSATION_TYPICAL_PERCENT_PER_C,
