@@ -13,6 +13,7 @@ class HallAfeSpiceReferenceCellTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="midi-pickup-hall-spice-") as temporary:
             report = run_hall_afe_spice_study(output_dir=Path(temporary))
 
+        self.assertIn("ngspice-", report["simulator"]["version_line"].lower())
         self.assertEqual(
             report["status"],
             "passed",
