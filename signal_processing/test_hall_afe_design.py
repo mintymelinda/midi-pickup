@@ -179,6 +179,14 @@ class PassiveFilterTests(unittest.TestCase):
 class NoiseAndTransportTests(unittest.TestCase):
     def test_sensor_noise_remains_above_adc_quantization_noise(self):
         noise = HallAFEArchitecture().noise_budget()
+        self.assertEqual(
+            noise["noise_integration_upper_frequency_hz"],
+            500_000.0,
+        )
+        self.assertEqual(
+            noise["noise_above_digitized_adc_response_is_unmodelled"],
+            1.0,
+        )
         self.assertGreater(
             noise["hall_sensor_noise_rms_mt_estimate"],
             noise["quantization_noise_rms_mt"] * 10.0,
