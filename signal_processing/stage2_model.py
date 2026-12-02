@@ -64,6 +64,7 @@ STAGE2_REFERENCE_HIGH_HARMONIC_DAMPING = 0.035
 STAGE2_REFERENCE_MUTE_TIME_S = 0.22
 STAGE2_REFERENCE_MUTE_DAMPING_TIME_S = 0.010
 STAGE2_REFERENCE_PHASE_STEP_RAD_PER_STRING = 0.17
+STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S = 0.0
 STAGE2_REFERENCE_HARMONIC_COUNT = 8
 STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS = (0.90, 1.10)
 STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S = (0.0, 2.0e-6)
@@ -1683,7 +1684,7 @@ def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
             StringScenario(
                 frequency_hz=frequency,
                 phase_rad=index * STAGE2_REFERENCE_PHASE_STEP_RAD_PER_STRING,
-                frequency_rate_hz_s=0.0,
+                frequency_rate_hz_s=STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S,
                 harmonic_count=STAGE2_REFERENCE_HARMONIC_COUNT,
                 plucks=plucks,
                 mutes=mutes,
@@ -2101,7 +2102,7 @@ def run_stage2_study() -> dict:
             sensor_supply_v, STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             abs_tol=STAGE2_SUPPLY_REFERENCE_EQUALITY_TOLERANCE_V,
         ):
-            ratiometry_cases = ((0.0, 0.0),)
+            ratiometry_cases = ((STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION),)
         else:
             ratiometry_cases = tuple(
                 (sensitivity_error, quiescent_error)
@@ -2912,14 +2913,14 @@ def run_stage2_study() -> dict:
                     "sensor_supply_values_v": list(STAGE2_SUPPLY_CORNER_VALUES_V),
                     "adc_input_resistance_ohm": reference_analog_path.adc_input_resistance_ohm,
                     "sensitivity_ratiometry_error_values_nonreference_vcc": [
-                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN, 0.0,
+                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION,
                         DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX
                     ],
                     "quiescent_ratiometry_error_values_nonreference_vcc": [
-                        -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL, 0.0,
+                        -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION,
                         DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL
                     ],
-                    "5v_reference_ratiometry_errors": [0.0, 0.0],
+                    "5v_reference_ratiometry_errors": [STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION],
                     "analog_path_parameters": asdict(reference_analog_path),
                     "channel_variations": [
                         asdict(item) for item in reference_channel_variations["A2"]
@@ -3092,7 +3093,7 @@ def run_stage2_study() -> dict:
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Section 5.5",
             "specified_sensing_bandwidth_hz_typical": drv5055_variant("A2").bandwidth_hz_typical,
             "specified_propagation_delay_s_typical": drv5055_variant("A2").propagation_delay_s_typical,
-            "channel_extra_delay_assumption_s": [0.0, 2.0e-6],
+            "channel_extra_delay_assumption_s": list(STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S),
             "modeled_signal_path": "first-order 20 kHz typical-bandwidth proxy followed by 10 µs typical scalar propagation delay and a separate 0–2 µs assumed per-channel delay stress",
             "frequency_response_curve_available_in_datasheet": False,
             "bandwidth_min_max_limits_published": False,
