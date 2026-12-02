@@ -460,7 +460,7 @@ class HallAFEArchitecture:
         return {
             "analog_noise_equivalent_bandwidth_hz": enbw_hz,
             "noise_integration_upper_frequency_hz": integration_upper_hz,
-            "noise_above_digitized_adc_response_is_unmodelled": float(
+            "noise_above_digitized_adc_response_is_unmodelled": bool(
                 requested_upper_hz > maximum_digitized_hz
             ),
             "hall_sensor_noise_rms_mt_estimate": sensor_noise_rms_mt,
