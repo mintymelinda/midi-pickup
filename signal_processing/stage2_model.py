@@ -1649,6 +1649,59 @@ def run_stage2_study() -> dict:
                 "adc_hall_input_max_v": float(np.max(supply_capture.adc_input_voltage_v[:9])),
             })
 
+    supply_field_headroom_stress = []
+    for sensor_supply_v in (4.5, 5.5):
+        for field_polarity in (-1.0, 1.0):
+            # Use the datasheet quiescent and sensitivity stress endpoints in
+            # the direction that consumes the corresponding field headroom.
+            quiescent_fraction = (
+                drv5055_variant("A2").quiescent_ratio_min_at_25c
+                if field_polarity < 0
+                else drv5055_variant("A2").quiescent_ratio_max_at_25c
+            )
+            worst_variation = HallChannelVariation(
+                quiescent_fraction=quiescent_fraction,
+                sensitivity_scale=1.05,
+                bandwidth_scale=1.0,
+                extra_delay_s=0.0,
+                noise_density_scale=1.0,
+            )
+            stress_capture = simulate_stage2_capture(
+                scenarios,
+                sensor_variant="A2",
+                sample_rate_hz=96_000,
+                sample_count=4_800,
+                random_seed=20261201,
+                variation_seed=0x5055,
+                static_bias_mt=42.0 * field_polarity,
+                ambient_field_mt=0.0,
+                sensor_supply_v=sensor_supply_v,
+                sensitivity_ratiometry_error_fraction=-0.025,
+                quiescent_ratiometry_error_fraction=-DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                channel_variations=(worst_variation,) * 9,
+                include_sensor_noise=False,
+                include_resistor_noise=False,
+                include_adc_noise=False,
+            )
+            supply_field_headroom_stress.append({
+                "sensor_supply_v": sensor_supply_v,
+                "field_polarity": int(field_polarity),
+                "field_bias_mt": 42.0 * field_polarity,
+                "quiescent_fraction_corner": quiescent_fraction,
+                "sensitivity_scale_corner": 1.05,
+                "sensitivity_ratiometry_error_fraction": -0.025,
+                "quiescent_ratiometry_error_fraction": -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                "negative_linear_field_limit_min_mt": float(np.min(stress_capture.negative_linear_field_limit_mt)),
+                "positive_linear_field_limit_min_mt": float(np.min(stress_capture.positive_linear_field_limit_mt)),
+                "hall_linear_fraction": float(np.mean(stress_capture.hall_in_linear_range)),
+                "hall_output_rail_clip_count": int(np.count_nonzero(stress_capture.hall_output_rail_clipped)),
+                "adc_clip_count": int(np.count_nonzero(stress_capture.adc_clipped)),
+                "hall_output_min_v": float(np.min(stress_capture.hall_voltage_v)),
+                "hall_output_max_v": float(np.max(stress_capture.hall_voltage_v)),
+                "adc_hall_input_min_v": float(np.min(stress_capture.adc_input_voltage_v[:9])),
+                "adc_hall_input_max_v": float(np.max(stress_capture.adc_input_voltage_v[:9])),
+            })
+
     temperature_compensation = build_temperature_compensation_sweep()
 
     string_field_amplitude_sweep = []
@@ -2053,6 +2106,7 @@ def run_stage2_study() -> dict:
             },
             "field_limit_method": "For each channel, derive negative and positive field headroom from its supply-scaled quiescent voltage, sensitivity, and 0.2 V to VCC−0.2 V output interval; cap each side by the published 5 V variant BL value. This is a calculated 4.5–5.5 V projection, not a separately specified TI BL limit at each supply.",
             "cases": supply_ratiometry_sweep,
+            "field_headroom_stress_cases": supply_field_headroom_stress,
             "limitations": [
                 "The 5 V point is the ratiometry reference, so its SRE and QRE are zero by definition; nonzero error combinations are evaluated only at 4.5 V and 5.5 V.",
                 "The ±0.2% QRE value is a typical-only datasheet value. The ±0.2% cases are stress scenarios, not a guaranteed device limit or production distribution.",
