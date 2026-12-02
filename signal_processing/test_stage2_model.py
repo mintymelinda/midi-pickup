@@ -1135,10 +1135,12 @@ class Stage2StudyTests(unittest.TestCase):
                     case["uncorrected_field_error_max_abs_mt"],
                 )
         summary = compensation["summary"]
-        self.assertGreater(summary["max_abs_uncorrected_field_error_mt"], 5.0)
-        self.assertLess(summary["max_abs_monitor_compensated_field_error_mt"], 0.35)
-        self.assertLess(summary["max_abs_oracle_compensated_field_error_mt"], 0.35)
+        self.assertGreater(summary["max_abs_uncorrected_field_error_mt"], 6.2)
+        self.assertLess(summary["max_abs_monitor_compensated_field_error_mt"], 0.31)
+        self.assertLess(summary["max_abs_oracle_compensated_field_error_mt"], 0.31)
         self.assertLess(summary["max_abs_monitor_supply_estimation_error_v"], 0.0002)
+        self.assertLess(summary["max_abs_5v_reference_field_error_mt"], 0.005)
+        self.assertGreater(summary["minimum_nonreference_error_reduction_factor"], 18.0)
         supply = report["drv5055_supply_ratiometry"]
         self.assertEqual(supply["recommended_supply_range_v"], [4.5, 5.5])
         self.assertEqual(
