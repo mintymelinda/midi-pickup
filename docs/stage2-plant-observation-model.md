@@ -19,6 +19,7 @@ Implemented capabilities:
 - A Gaussian spatial-response proxy for controlled sensitivity studies, plus a direct 9×7 matrix input for future measured or FEA-derived maps.
 - DRV5055A2, A3 and A4 5 V parameter sets using TI Rev C values.
 - Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation, with TI's 10 µs typical DRV5055 propagation delay applied as a common base before extra delay stress.
+- DRV5055 supply-ratiometry scaling across 4.5–5.5 V, with TI SRE min/max and QRE typical-only stress kept distinct; channel field headroom is recalculated from the scaled output and sensitivity.
 - Static magnetic bias and time-varying common or sensor-specific ambient field.
 - Sensor field-linearity and output-rail clipping diagnostics.
 - The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
@@ -112,6 +113,22 @@ Common modeled datasheet values:
 
 The A2/A3/A4 sensitivity and field ranges are datasheet values, not choices made by the model. A2 retains more voltage sensitivity; A3 provides substantially more field range for the current unverified ±36 mT envelope; A4 is a high-field fallback with lower voltage sensitivity. **No suffix is selected by Stage 2.**
 
+### Supply ratiometry and field headroom
+
+TI DRV5055 Rev C specifies a recommended 5 V supply range of 4.5–5.5 V and explains in Section 6.3.4 that both sensitivity and quiescent output voltage scale with supply. The model uses the 5 V, 25 °C datasheet variant values as the reference and applies the published ratiometry definitions:
+
+- Sensitivity: S(VCC) = S(5 V) × (VCC / 5 V) × (1 − SRE).
+- Quiescent output: VQ(VCC) = VQ(5 V) × (VCC / 5 V) × (1 − QRE).
+
+- **SRE:** ±2.5% min/max at 25 °C, applied as a sensitivity corner relative to the 5 V reference.
+- **QRE:** ±0.2% typical only. The model uses −0.2/0/+0.2% as sensitivity stress points, not a guaranteed min/max envelope.
+- The 5 V reference case has SRE=0 and QRE=0 by definition. The report therefore contains 9 combinations at 4.5 V, one reference case at 5.0 V and 9 combinations at 5.5 V: 19 cases total.
+- The sensor output interval is modelled as 0.2 V to VCC−0.2 V. For every channel, positive and negative field headroom is derived from its scaled quiescent voltage and sensitivity, then capped at the published 5 V variant linear-field-range value. The resulting non-5 V headroom is a calculated projection; TI does not separately publish those derived field limits as variant-specific BL limits at each supply.
+- Sensor output-rail clipping and ADS9324 ±5 V ADC clipping are counted separately. The ADC can become the limiting stage at high sensor supply even when the Hall output itself remains within its supply-dependent output interval.
+
+The sweep uses the reference 8 mT static bias plus 0.1 mT common ambient field and deterministic reference-string excitation. It reports the applied SRE/QRE, relative quiescent/sensitivity scale, actual min/max output and field headroom, and separate Hall/ADC clipping counts. The ±0.2% QRE points are typical-only stress cases; no correlation between the SRE, QRE, 5 V sensitivity extrema and other per-channel corners is inferred.
+
+Source: [TI DRV5055 Rev C datasheet, SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), Sections 5.6 and 6.3.4, Equations 3 and 4 (June 2026).
 The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
 
 At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
