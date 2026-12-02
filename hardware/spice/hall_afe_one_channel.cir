@@ -1,0 +1,79 @@
+* MIDI pickup Stage 3: one-channel Hall AFE/ADC reference cell
+* Synthetic behavioural model only; this is not a vendor DRV5055 or ADS9324 macro-model.
+*
+* Candidate topology:
+*   bounded ratiometric DRV5055A2 output (20 kHz first-order pole)
+*   assumed 100 ohm Hall output resistance
+*   two-pole passive filter: 680 ohm / 3.3 nF, 680 ohm / 3.3 nF
+*   ADS9324 input load: 1 Mohm || 10 pF
+*   ADS9324 low-bandwidth input filter: 25.5 kHz first-order pole
+*   single-ended negative return: 1.47 kohm to analogue ground
+*
+* The 6.2 us ADS9324 typical phase-delay figure and 10 us DRV5055
+* typical propagation-delay figure are not added as pure delays here. This
+* deck validates the small-signal magnitude/phase shape and time-domain RC
+* response only; the datasheet delay metrics may overlap filter group delay.
+*
+.title MIDI pickup one-channel DRV5055 / ADS9324 behavioural reference cell
+
+.param VCC = 5.0
+.param QFRAC = 0.5
+.param SENS = 0.05
+.param BIAS = 8.0
+.param VLOW = 0.2
+.param VHIGH = {VCC - VLOW}
+
+* Field input is in mT. AC magnitude is 1 mT; transient ripple is 0.001 mT.
+VFIELD field 0 DC {BIAS} AC 1 SIN({BIAS} 0.001 8000)
+
+* Clamp the ratiometric linear Hall transfer to the datasheet output headroom.
+* This is deliberately behavioural and does not represent the silicon internals.
+BHALLOUT hall_raw 0 V = ({QFRAC} * {VCC} + {SENS} * V(field)) < {VLOW} ? {VLOW} : ({QFRAC} * {VCC} + {SENS} * V(field)) > {VHIGH} ? {VHIGH} : ({QFRAC} * {VCC} + {SENS} * V(field))
+
+* First-order 20 kHz Hall bandwidth reference from the analytical model.
+RHALLPOLE hall_raw hall_pole 1k
+CHALLPOLE hall_pole 0 7.957747154594767n
+EHALLOUT hall_buffer 0 hall_pole 0 1
+
+* Explicit 100 ohm output-resistance assumption, followed by the exact
+* two-node passive ladder and ADS9324 resistive/capacitive input load.
+RSOURCE hall_buffer afe_source 100
+RAFE1 afe_source afe_mid 680
+CAFE1 afe_mid 0 3.3n
+RAFE2 afe_mid afe_adc_input 680
+CAFE2 afe_adc_input 0 3.3n
+RADC_INPUT afe_adc_input 0 1meg
+CADC_INPUT afe_adc_input 0 10p
+
+* The ADS9324 low-bandwidth filter is a separate first-order behavioural pole.
+* The ideal voltage-controlled sources isolate the independently modelled
+* blocks; they are not op-amp or vendor ADC macromodels.
+EADC_FILTER_INPUT adc_filter_source 0 afe_adc_input 0 1
+RADC_FILTER adc_filter_source adc_filter_out 1k
+CADC_FILTER adc_filter_out 0 6.242? n
+EADC_READOUT ainp 0 adc_filter_out 0 1
+
+* Independent single-ended return path. The input impedance/capacitance on
+* the negative input is included, but no differential signal is injected there.
+RRETURN 0 ainm 1.47k
+RADC_NEG_INPUT ainm 0 1meg
+CADC_NEG_INPUT ainm 0 10p
+
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9 numdgt=15
+
+.control
+set wr_singlescale
+set wr_vecnames
+op
+echo === OPERATING POINT ===
+print v(hall_raw)
+print v(afe_adc_input)
+print v(ainp)
+ac dec 40 10 100000
+wrdata ac-response.tsv vdb(ainp) vp(ainp)
+tran 1u 2m 0 1u
+wrdata transient-response.tsv v(ainp)
+quit
+.endc
+
+.end
