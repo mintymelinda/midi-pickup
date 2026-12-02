@@ -1588,6 +1588,11 @@ def serialize_reference_string_fixture(
             {"string_index": index, **asdict(scenario)}
             for index, scenario in enumerate(scenarios)
         ],
+        "sympathetic_resonances": [],
+        "sympathetic_resonance_status": (
+            "none in the reference fixture; render_string_array receives no "
+            "sympathetic_resonances argument"
+        ),
         "spatial_observation_model": {
             "parameters": asdict(spatial),
             "resolved_sensor_positions_mm": spatial.sensor_x_mm.tolist(),
@@ -1726,6 +1731,17 @@ def run_stage2_study() -> dict:
     scenarios = build_reference_string_scenarios()
     reference_spatial_model = SpatialHallArrayModel()
     reference_analog_path = Stage2AnalogPath()
+    reference_thermal_scenario = MagnetThermalScenario()
+    reference_adc_snr_db = ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+    # Resolve channel corners once and pass these exact immutable values into
+    # every seeded capture. The serialized values are the actual inputs, not
+    # a second reconstruction of the same random-number sequence.
+    reference_channel_variations = {
+        name: generate_channel_variations(
+            drv5055_variant(name), seed=STAGE2_CHANNEL_VARIATION_SEED
+        )
+        for name in ("A2", "A3", "A4")
+    }
     differential_source_matching = build_ads9324_source_impedance_matching_sweep()
     for name in ("A2", "A3", "A4"):
         variant = drv5055_variant(name)
@@ -1735,10 +1751,12 @@ def run_stage2_study() -> dict:
             sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
             sample_count=STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
             random_seed=STAGE2_RANDOM_SEED,
-            variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+            channel_variations=reference_channel_variations[name],
             static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
             ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
             spatial_model=reference_spatial_model,
+            thermal_scenario=reference_thermal_scenario,
+            adc_snr_db=reference_adc_snr_db,
             analog_path=reference_analog_path,
         )
         q_step_v = 10.0 / 65_536.0
@@ -1811,10 +1829,12 @@ def run_stage2_study() -> dict:
                 sensor_variant="A2",
                 sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+                channel_variations=reference_channel_variations["A2"],
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 spatial_model=reference_spatial_model,
+                thermal_scenario=reference_thermal_scenario,
+                adc_snr_db=reference_adc_snr_db,
                 analog_path=reference_analog_path,
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=sensitivity_error,
@@ -1876,6 +1896,8 @@ def run_stage2_study() -> dict:
                 static_bias_mt=42.0 * field_polarity,
                 ambient_field_mt=0.0,
                 spatial_model=reference_spatial_model,
+                thermal_scenario=reference_thermal_scenario,
+                adc_snr_db=reference_adc_snr_db,
                 analog_path=reference_analog_path,
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=-0.025,
@@ -1924,10 +1946,12 @@ def run_stage2_study() -> dict:
                 sensor_variant="A2",
                 sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+                channel_variations=reference_channel_variations["A2"],
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 spatial_model=reference_spatial_model,
+                thermal_scenario=reference_thermal_scenario,
+                adc_snr_db=reference_adc_snr_db,
                 sensor_supply_v=sensor_supply_v,
                 analog_path=monitor_path,
                 include_sensor_noise=False,
@@ -2017,6 +2041,8 @@ def run_stage2_study() -> dict:
             sample_count=compensation_sample_count,
             sensor_variant="A2",
             spatial_model=reference_spatial_model,
+            thermal_scenario=reference_thermal_scenario,
+            adc_snr_db=reference_adc_snr_db,
             channel_variations=calibration_variations,
             static_bias_mt=0.0,
             ambient_field_mt=0.0,
@@ -2065,6 +2091,8 @@ def run_stage2_study() -> dict:
                     calibration_scenarios,
                     sensor_variant="A2",
                     spatial_model=reference_spatial_model,
+                    thermal_scenario=reference_thermal_scenario,
+                    adc_snr_db=reference_adc_snr_db,
                     sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                     sample_count=compensation_sample_count,
                     static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
@@ -2184,6 +2212,8 @@ def run_stage2_study() -> dict:
             static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
             ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
             spatial_model=reference_spatial_model,
+            thermal_scenario=reference_thermal_scenario,
+            adc_snr_db=reference_adc_snr_db,
             analog_path=reference_analog_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
@@ -2501,6 +2531,24 @@ def run_stage2_study() -> dict:
             scenarios, reference_spatial_model
         ),
         "capture_configuration": {
+            "shared_effective_parameters": {
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
+                "adc_snr_provenance": "ADS9324 typical single-ended 5 V low-bandwidth SNR input to the synthetic Gaussian ADC-noise model; not a separate analog-noise measurement",
+                "default_analog_path_parameters": asdict(reference_analog_path),
+                "channel_variation_generation": {
+                    "seed": STAGE2_CHANNEL_VARIATION_SEED,
+                    "channel_count": 9,
+                    "bandwidth_scale_bounds": [0.90, 1.10],
+                    "extra_delay_s_bounds": [0.0, 2.0e-6],
+                    "noise_density_scale_bounds": [0.80, 1.20],
+                    "sampler_classification": "deterministic stress corners, not a production yield distribution",
+                },
+                "resolved_channel_variations_by_sensor_variant": {
+                    name: [asdict(item) for item in variations]
+                    for name, variations in reference_channel_variations.items()
+                },
+            },
             "nominal_variant_captures": {
                 "sensor_variants": ["A2", "A3", "A4"],
                 "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
@@ -2513,6 +2561,11 @@ def run_stage2_study() -> dict:
                 "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "noise_enabled": {"hall_sensor": True, "passive_resistors": True, "adc": True},
                 "analog_path_parameters": asdict(reference_analog_path),
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
+                "channel_variation_source": (
+                    "shared_effective_parameters.resolved_channel_variations_by_sensor_variant"
+                ),
             },
             "supply_and_monitor_sweeps": {
                 "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
@@ -2520,9 +2573,48 @@ def run_stage2_study() -> dict:
                 "random_seed": None,
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
                 "random_seed_note": "noise disabled; stochastic-noise RNG is not consumed",
+                "sensor_variant": "A2",
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
                 "nominal_static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "nominal_ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
+                "supply_ratiometry": {
+                    "sensor_supply_values_v": [4.5, 5.0, 5.5],
+                    "adc_input_resistance_ohm": reference_analog_path.adc_input_resistance_ohm,
+                    "sensitivity_ratiometry_error_values_nonreference_vcc": [
+                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN, 0.0,
+                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX
+                    ],
+                    "quiescent_ratiometry_error_values_nonreference_vcc": [
+                        -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL, 0.0,
+                        DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL
+                    ],
+                    "5v_reference_ratiometry_errors": [0.0, 0.0],
+                    "analog_path_parameters": asdict(reference_analog_path),
+                    "channel_variations": [
+                        asdict(item) for item in reference_channel_variations["A2"]
+                    ],
+                },
+                "sensor_rail_monitor": {
+                    "sensor_supply_values_v": [4.5, 5.0, 5.5],
+                    "adc_input_resistance_corner_values_ohm": [
+                        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+                    ],
+                    "analog_path_parameters_by_adc_input_resistance": [
+                        asdict(Stage2AnalogPath(adc_input_resistance_ohm=value))
+                        for value in (
+                            ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                            ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                            ADS9324_INPUT_RESISTANCE_MAX_OHM,
+                        )
+                    ],
+                    "channel_variations": [
+                        asdict(item) for item in reference_channel_variations["A2"]
+                    ],
+                },
             },
             "field_headroom_stress": {
                 "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
@@ -2532,6 +2624,27 @@ def run_stage2_study() -> dict:
                 "channel_variation_source": "explicit worst-case HallChannelVariation repeated across nine channels",
                 "field_bias_mt": [-42.0, 42.0],
                 "ambient_field_mt": 0.0,
+                "sensor_variant": "A2",
+                "sensor_supply_values_v": [4.5, 5.5],
+                "sensitivity_ratiometry_error_fraction": DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
+                "quiescent_ratiometry_error_fraction": -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                "sensitivity_scale": 1.05,
+                "bandwidth_scale": 1.0,
+                "extra_delay_s": 0.0,
+                "noise_density_scale": 1.0,
+                "channel_variation_corners_by_field_polarity": {
+                    str(polarity): asdict(HallChannelVariation(
+                        quiescent_fraction=(
+                            drv5055_variant("A2").quiescent_ratio_min_at_25c
+                            if polarity < 0 else drv5055_variant("A2").quiescent_ratio_max_at_25c
+                        ),
+                        sensitivity_scale=1.05,
+                    ))
+                    for polarity in (-1, 1)
+                },
+                "analog_path_parameters": asdict(reference_analog_path),
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
             },
             "string_amplitude_stress": {
@@ -2540,6 +2653,16 @@ def run_stage2_study() -> dict:
                 "random_seed": None,
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
                 "field_amplitude_scales": [0.5, 1.0, 2.0],
+                "sensor_variant": "A2",
+                "sensor_supply_v": 5.0,
+                "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
+                "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                "analog_path_parameters": asdict(reference_analog_path),
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
+                "channel_variations": [
+                    asdict(item) for item in reference_channel_variations["A2"]
+                ],
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
             },
             "ratiometric_calibration": {
@@ -2551,8 +2674,39 @@ def run_stage2_study() -> dict:
                 "reference_supply_v": 5.0,
                 "field_points_mt": [0.0, 10.0],
                 "settled_slice_start": STAGE2_CALIBRATION_SAMPLE_COUNT // 2,
+                "settled_slice_end": STAGE2_CALIBRATION_SAMPLE_COUNT,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
                 "calibration_variation_count": 9,
+                "calibration_channel_variations": [
+                    asdict(item) for item in calibration_variations
+                ],
+                "sensor_variant": "A2",
+                "actual_capture_field_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
+                "actual_capture_ambient_field_mt": 0.0,
+                "actual_sensor_supply_values_v": [4.5, 5.0, 5.5],
+                "actual_sensitivity_ratiometry_error_values_nonreference_vcc": [
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN, 0.0,
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX
+                ],
+                "actual_quiescent_ratiometry_error_values_nonreference_vcc": [
+                    -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL, 0.0,
+                    DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL
+                ],
+                "adc_input_resistance_corner_values_ohm": [
+                    ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                    ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                    ADS9324_INPUT_RESISTANCE_MAX_OHM,
+                ],
+                "analog_path_parameters_by_adc_input_resistance": [
+                    asdict(Stage2AnalogPath(adc_input_resistance_ohm=value))
+                    for value in (
+                        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+                    )
+                ],
+                "thermal_scenario": asdict(reference_thermal_scenario),
+                "adc_snr_db": reference_adc_snr_db,
             },
             "random_seed_semantics": (
                 "random_seed controls injected stochastic noise; channel_variation_seed "

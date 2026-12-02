@@ -95,9 +95,23 @@ and does not consume an RNG. The nominal captures pass the exact spatial and
 analog-path instances whose parameters are serialized in the report.
 
 The metadata is generated from the scenario dataclasses and active study
-constants, not a separately maintained prose copy. Regression tests and CI
-sanity checks assert the seven-string fixture, event parameters, matrix shape
-and capture seed/configuration contract.
+constants, not a separately maintained prose copy. In addition to recording
+seeds, the report serializes the **resolved nine-channel variation values** for
+each DRV5055 variant and passes those same immutable values into the nominal and
+seeded A2 captures. It also records the effective thermal scenario, the ADS9324
+SNR value supplied to the noise model, the complete nominal analog-path
+parameters, the actual ADC-input-resistance corners and their path parameters,
+the explicit headroom corner variations, and all nine calibration variations.
+This avoids relying on a reader to reconstruct hidden defaults or reproduce
+random-number streams just to see the exact values used by the reported case.
+
+The reference run explicitly has no sympathetic resonator enabled. The
+temperature scenario is independently serialized; the temperature stress
+sweep remains a calculation over independent sensor/magnet temperatures rather
+than a temperature-chamber capture.
+
+Regression tests and CI sanity checks assert the seven-string fixture, event
+parameters, matrix shape and effective capture configuration contract.
 
 ## 3. Nine-sensor spatial observation model
 
