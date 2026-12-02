@@ -548,11 +548,15 @@ ADS9324_LOW_BW_CHANNEL_ENVELOPE_MAX_DB = (
 )
 ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB = 0.5
 ADS9324_LOW_BW_PHASE_DELAY_TYPICAL_S = 6.2e-6
+BOLTZMANN_CONSTANT_J_PER_K = 1.380649e-23
+PASSIVE_RESISTOR_TEMPERATURE_C_DEFAULT = 25.0
+ADS9324_QUANTIZER_FULL_SCALE_PEAK_V = 5.0
+ADS9324_QUANTIZER_RESOLUTION_BITS = 16
 
 
 @dataclass(frozen=True)
 class Stage2AnalogPath:
-    """Stage 1 RC ladder loaded by ADS9324 input R/C and low-bandwidth pole.
+    """Stage 1 RC ladder with ADS9324 input loading and digitized response.
 
     The ADC input resistance is a datasheet-bounded value (0.8–1.2 MΩ,
     1.0 MΩ typical). The 10 pF input capacitance is added at the AINP node.
@@ -580,6 +584,9 @@ class Stage2AnalogPath:
     adc_low_bandwidth_hz_typical: float = 25_500.0
     adc_low_bandwidth_phase_delay_s_typical: float = (
         ADS9324_LOW_BW_PHASE_DELAY_TYPICAL_S
+    )
+    passive_resistor_temperature_c: float = (
+        PASSIVE_RESISTOR_TEMPERATURE_C_DEFAULT
     )
 
     def __post_init__(self) -> None:
@@ -620,6 +627,11 @@ class Stage2AnalogPath:
             or self.adc_low_bandwidth_phase_delay_s_typical < 0
         ):
             raise ValueError("ADC low-bandwidth phase delay must be finite and non-negative")
+        if (
+            not math.isfinite(self.passive_resistor_temperature_c)
+            or self.passive_resistor_temperature_c <= -273.15
+        ):
+            raise ValueError("passive resistor temperature must be above absolute zero")
 
     @property
     def effective_adc_input_resistance_ohm(self) -> float:
@@ -716,6 +728,43 @@ class Stage2AnalogPath:
         )
         return lower, upper
 
+    def resistor_noise_transfer_responses(
+        self, frequency_hz: np.ndarray | float
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return R1/R2 Johnson-noise source-to-ADC-input transfer functions.
+
+        R1 noise is modeled as a series source in the input branch (the assumed
+        Hall source resistance is noiseless here); R2 noise is modeled in its
+        own series branch between the two RC nodes. The ADC input load, passive
+        capacitors, digitized ADC magnitude response and scalar phase delay are
+        included in both transfer functions.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        if not np.all(np.isfinite(frequency)) or np.any(frequency < 0.0):
+            raise ValueError("frequency must contain finite non-negative values")
+        r_left = self.source_resistance_ohm_assumption + self.r1_ohm
+        g1 = 1.0 / r_left
+        g2 = 1.0 / self.r2_ohm
+        gl = 1.0 / self.effective_adc_input_resistance_ohm
+        c1 = self.c1_f
+        c2 = self.c2_f + self.adc_input_capacitance_f
+        s = 1j * 2.0 * np.pi * frequency
+        d0 = g1 * g2 + g1 * gl + g2 * gl
+        d1 = (g1 + g2) * c2 + c1 * (g2 + gl)
+        d2 = c1 * c2
+        denominator = d0 + d1 * s + d2 * s * s
+        h_r1 = g1 * g2 / denominator
+        h_r2 = g2 * (g1 + s * c1) / denominator
+        adc_magnitude = 10.0 ** (
+            self.adc_low_bandwidth_magnitude_db(frequency) / 20.0
+        )
+        adc_delay = np.exp(
+            -1j * 2.0 * np.pi * frequency
+            * self.adc_low_bandwidth_phase_delay_s_typical
+        )
+        adc_response = adc_magnitude * adc_delay
+        return h_r1 * adc_response, h_r2 * adc_response
+
     def frequency_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
         """Loaded passive path × digitized ADC magnitude × scalar bulk delay.
 
@@ -736,6 +785,87 @@ class Stage2AnalogPath:
         return passive * adc_magnitude * adc_bulk_delay
 
 
+def ads9324_quantization_noise_rms_v(
+    full_scale_peak_v: float = ADS9324_QUANTIZER_FULL_SCALE_PEAK_V,
+    resolution_bits: int = ADS9324_QUANTIZER_RESOLUTION_BITS,
+) -> float:
+    """RMS of the uniform quantization-error approximation, Δ/√12."""
+    if not math.isfinite(full_scale_peak_v) or full_scale_peak_v <= 0:
+        raise ValueError("full_scale_peak_v must be finite and positive")
+    if not isinstance(resolution_bits, int) or resolution_bits < 1:
+        raise ValueError("resolution_bits must be a positive integer")
+    lsb_v = (2.0 * full_scale_peak_v) / (1 << resolution_bits)
+    return lsb_v / math.sqrt(12.0)
+
+
+def ads9324_non_quantization_noise_rms_v(snr_db: float) -> float:
+    """Residual SNR-equivalent Gaussian noise after separating quantization.
+
+    TI's measured SNR is a total noise figure and does not separately publish
+    quantization and analog-noise contributions. The ideal quantizer in this
+    simulation already contributes approximately Δ/√12; subtract that term in
+    quadrature so it is not counted a second time in the Gaussian injection.
+    """
+    total_noise = ads9324_snr_equivalent_noise_rms_v(snr_db)
+    quantization_noise = ads9324_quantization_noise_rms_v()
+    residual_squared = total_noise * total_noise - quantization_noise * quantization_noise
+    if residual_squared < 0.0:
+        raise ValueError("SNR-equivalent noise is below the ideal quantization floor")
+    return math.sqrt(residual_squared)
+
+
+def passive_resistor_noise_budget(
+    path: Stage2AnalogPath | None = None,
+    *,
+    sample_rate_hz: int = 96_000,
+    integration_points: int = 16_385,
+) -> dict:
+    """Integrate the two passive resistors' Johnson noise to the ADC input.
+
+    Uses one-sided thermal-noise PSD 4 k T R and the exact loaded RC source
+    transfer functions. Integration is limited to the sampled Nyquist band;
+    out-of-band alias folding is explicitly not included.
+    """
+    analog_path = path or Stage2AnalogPath()
+    if sample_rate_hz <= 0:
+        raise ValueError("sample_rate_hz must be positive")
+    if not isinstance(integration_points, int) or integration_points < 2:
+        raise ValueError("integration_points must be an integer of at least two")
+    nyquist_hz = sample_rate_hz / 2.0
+    if nyquist_hz > ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]:
+        raise ValueError("sample-rate Nyquist exceeds the digitized ADC response range")
+    temperature_k = analog_path.passive_resistor_temperature_c + 273.15
+    frequencies = np.linspace(0.0, nyquist_hz, integration_points)
+    h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(frequencies)
+    r1_psd = 4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r1_ohm
+    r2_psd = 4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r2_ohm
+    r1_variance = float(np.trapezoid(r1_psd * np.abs(h_r1) ** 2, frequencies))
+    r2_variance = float(np.trapezoid(r2_psd * np.abs(h_r2) ** 2, frequencies))
+    return {
+        "sample_rate_hz": sample_rate_hz,
+        "integration_bandwidth_hz": nyquist_hz,
+        "integration_frequency_range_hz": [0.0, nyquist_hz],
+        "resistor_temperature_c": analog_path.passive_resistor_temperature_c,
+        "r1": {
+            "resistance_ohm": analog_path.r1_ohm,
+            "one_sided_open_circuit_psd_v2_per_hz": r1_psd,
+            "output_noise_rms_v": math.sqrt(max(r1_variance, 0.0)),
+        },
+        "r2": {
+            "resistance_ohm": analog_path.r2_ohm,
+            "one_sided_open_circuit_psd_v2_per_hz": r2_psd,
+            "output_noise_rms_v": math.sqrt(max(r2_variance, 0.0)),
+        },
+        "combined_output_noise_rms_v": math.sqrt(max(r1_variance + r2_variance, 0.0)),
+        "combination": "independent resistor sources combined in power (root-sum-square)",
+        "limitations": [
+            "Only R1/R2 Johnson noise is included; the assumed Hall source resistance is not assigned a separate thermal-noise contribution.",
+            "Integration ends at Nyquist; out-of-band noise aliasing is not modeled.",
+            "Resistor excess noise, voltage coefficient, tolerance distribution and temperature coefficient are not modeled.",
+        ],
+    }
+
+
 @dataclass(frozen=True)
 class Stage2CaptureResult:
     """All intermediate arrays from one deterministic Stage 2 capture."""
@@ -745,6 +875,8 @@ class Stage2CaptureResult:
     magnetic_field_mt: np.ndarray
     hall_voltage_v: np.ndarray
     sensor_filtered_voltage_v: np.ndarray
+    passive_resistor_r1_noise_v: np.ndarray
+    passive_resistor_r2_noise_v: np.ndarray
     afe_voltage_v: np.ndarray
     adc_input_voltage_v: np.ndarray
     adc_codes: np.ndarray
@@ -810,6 +942,30 @@ def _apply_ads9324_low_bandwidth_magnitude(
     transformed = np.fft.rfft(padded, n=fft_count)
     filtered = np.fft.irfft(transformed * magnitude, n=fft_count)
     return filtered[padding:padding + values.size]
+
+
+def _generate_filtered_thermal_noise(
+    noise_psd_v2_per_hz: float,
+    transfer_response: np.ndarray,
+    sample_rate_hz: int,
+    sample_count: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Generate a stationary sampled noise block shaped by a source transfer."""
+    if noise_psd_v2_per_hz < 0.0 or not math.isfinite(noise_psd_v2_per_hz):
+        raise ValueError("noise PSD must be finite and non-negative")
+    if sample_rate_hz <= 0 or sample_count < 1:
+        raise ValueError("sample rate and sample count must be positive")
+    padding = max(256, int(math.ceil(sample_rate_hz * 0.010)))
+    work_count = sample_count + 2 * padding
+    frequencies = np.fft.rfftfreq(work_count, d=1.0 / sample_rate_hz)
+    response = np.asarray(transfer_response, dtype=np.complex128)
+    if response.shape != frequencies.shape:
+        raise ValueError("noise transfer response length does not match FFT grid")
+    white_sigma_v = math.sqrt(noise_psd_v2_per_hz * sample_rate_hz / 2.0)
+    white = rng.normal(0.0, white_sigma_v, work_count)
+    filtered = np.fft.irfft(np.fft.rfft(white) * response, n=work_count)
+    return filtered[padding:padding + sample_count]
 
 
 def _apply_fractional_delay(
@@ -919,6 +1075,7 @@ def simulate_stage2_capture(
     sensor_supply_v: float = 5.0,
     adc_snr_db: float = ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
     include_sensor_noise: bool = True,
+    include_resistor_noise: bool = True,
     include_adc_noise: bool = True,
 ) -> Stage2CaptureResult:
     """Simulate seven strings through spatial Hall observations and the Stage 1 path.
@@ -928,7 +1085,8 @@ def simulate_stage2_capture(
     low-bandwidth magnitude response plus the separate 6.2 µs typical bulk
     phase delay, single-ended ±5 V and 16-bit quantization. The ADC magnitude
     response is an offline zero-phase FFT block operation; it is not a causal
-    streaming implementation or a 96 kSPS datasheet characterization.
+    streaming implementation or a 96 kSPS datasheet characterization. R1/R2
+    Johnson noise is generated through their loaded network transfer functions.
     The ten ADC values are nine Hall channels plus a 1:2 sensor-rail monitor.
     Reserved ADC channels 11–16 are not modeled as signal sources.
     """
@@ -1049,10 +1207,42 @@ def simulate_stage2_capture(
             sample_rate_hz,
         )
 
-    # TI ADS9324 single-ended, low-bandwidth, ±5 V SNR test condition:
-    # -0.1 dBFS at 1 kHz. The caller can select the 85.5 dB minimum or 87 dB
-    # typical reference case. This remains scalar Gaussian-equivalent noise.
-    adc_noise_rms_v = ads9324_snr_equivalent_noise_rms_v(adc_snr_db)
+    passive_r1_noise = np.zeros_like(afe)
+    passive_r2_noise = np.zeros_like(afe)
+    if include_resistor_noise:
+        nyquist_hz = sample_rate_hz / 2.0
+        if nyquist_hz > ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]:
+            raise ValueError(
+                "resistor-noise capture Nyquist exceeds the digitized ADC response range"
+            )
+        padding = max(256, int(math.ceil(sample_rate_hz * 0.010)))
+        work_count = sample_count + 2 * padding
+        noise_frequencies = np.fft.rfftfreq(
+            work_count, d=1.0 / sample_rate_hz
+        )
+        h_r1, h_r2 = path.resistor_noise_transfer_responses(noise_frequencies)
+        temperature_k = path.passive_resistor_temperature_c + 273.15
+        r1_psd = (
+            4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r1_ohm
+        )
+        r2_psd = (
+            4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r2_ohm
+        )
+        for channel in range(9):
+            passive_r1_noise[channel] = _generate_filtered_thermal_noise(
+                r1_psd, h_r1, sample_rate_hz, sample_count, rng
+            )
+            passive_r2_noise[channel] = _generate_filtered_thermal_noise(
+                r2_psd, h_r2, sample_rate_hz, sample_count, rng
+            )
+        afe += passive_r1_noise + passive_r2_noise
+
+    # TI's SNR is a total converter-noise measurement. Remove the ideal
+    # quantization-error variance from the Gaussian injection because the
+    # explicit 16-bit quantizer below already contributes approximately Δ/√12.
+    # This quadrature split is an engineering approximation; TI does not publish
+    # a separate analog-noise/quantization breakdown.
+    adc_noise_rms_v = ads9324_non_quantization_noise_rms_v(adc_snr_db)
     if include_adc_noise:
         afe += rng.normal(0.0, adc_noise_rms_v, afe.shape)
 
@@ -1077,6 +1267,8 @@ def simulate_stage2_capture(
         magnetic_field_mt=fields,
         hall_voltage_v=hall_voltage,
         sensor_filtered_voltage_v=sensor_filtered,
+        passive_resistor_r1_noise_v=passive_r1_noise,
+        passive_resistor_r2_noise_v=passive_r2_noise,
         afe_voltage_v=afe,
         adc_input_voltage_v=adc_input,
         adc_codes=codes,
@@ -1230,6 +1422,10 @@ def run_stage2_study() -> dict:
 
     default_variant = drv5055_variant("A2")
     path = Stage2AnalogPath()
+    resistor_noise_budget = passive_resistor_noise_budget(
+        path, sample_rate_hz=96_000
+    )
+    adc_quantization_noise_rms = ads9324_quantization_noise_rms_v()
     adc_input_load_sweep = []
     input_load_frequencies_hz = (1_000.0, 8_000.0, 20_000.0, 48_000.0)
     for input_resistance in (
@@ -1387,6 +1583,25 @@ def run_stage2_study() -> dict:
                 "The legacy first-order 25.5 kHz pole is retained in the report only as a labelled comparison and is no longer used by the capture model.",
             ],
         },
+        "passive_resistor_noise": {
+            "model": "Johnson-Nyquist thermal noise with one-sided PSD 4*k*T*R",
+            "datasheet_reference": "Stage 1 passive AFE topology; resistor values are candidate model inputs, not selected physical components",
+            **resistor_noise_budget,
+            "model_notes": [
+                "R1 and R2 are each nominally 680 Ω in the current Stage 1 candidate; the source impedance remains an unsupported 100 Ω assumption and is not assigned an independent resistor-noise source.",
+                "The 25 °C default resistor-noise temperature is explicit and configurable through Stage2AnalogPath.passive_resistor_temperature_c; it is independent of the sensor/magnet and ADC input-impedance temperatures.",
+                "Each resistor is modeled as an independent series Johnson-noise source and propagated through its own nodal transfer function, including the loaded two-pole passive network and the digitized ADS9324 response.",
+                "The report integrates only 0 Hz through the 96 kSPS Nyquist frequency; out-of-band noise aliasing is not included.",
+            ],
+            "adc_reference_noise": {
+                "status": "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
+                "reason": "TI ADS9324 SBASB22 recommends reference bypassing to filter reference noise but does not specify a reference-noise density or integrated-noise value. The measured ADC SNR remains the aggregate converter-noise reference; no extra reference term is invented.",
+            },
+            "interference": {
+                "status": "not_injected_in_this_increment",
+                "reason": "No calibrated pickup/ambient interference spectrum is available. Existing deterministic ambient-field scenarios remain explicit signal/disturbance fixtures, not a fabricated stochastic noise spectrum.",
+            },
+        },
         "ads9324_snr": {
             "datasheet_reference": "TI ADS9324 SBASB22 Rev Dec 2025, Section 5.5, AC performance — single-ended",
             "snr_db": {
@@ -1411,6 +1626,16 @@ def run_stage2_study() -> dict:
                     ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
                 ),
             },
+            "noise_decomposition": {
+                "ideal_quantization_noise_rms_v": adc_quantization_noise_rms,
+                "minimum_snr_residual_gaussian_noise_rms_v": ads9324_non_quantization_noise_rms_v(
+                    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB
+                ),
+                "typical_snr_residual_gaussian_noise_rms_v": ads9324_non_quantization_noise_rms_v(
+                    ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB
+                ),
+                "decomposition_method": "Remove the ideal Δ/√12 quantizer variance from the measured SNR-equivalent total in quadrature; inject only the residual Gaussian term before the explicit 16-bit quantizer. Approximate because TI does not publish a component-level SNR noise split.",
+            },
             "model_capture_sample_rate_hz": 96_000,
             "model_notes": [
                 "The -0.1 dBFS input level is included when converting SNR to equivalent RMS input noise.",
@@ -1428,7 +1653,7 @@ def run_stage2_study() -> dict:
             "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
-            "adc_noise": "ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical references (85.5/87 dB at -0.1 dBFS, 1 kHz) mapped to scalar Gaussian-equivalent input noise; the table's maximum-throughput condition is not a 96 kSPS characterization and no device-specific spectrum is claimed.",
+            "adc_noise": "ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical references (85.5/87 dB at -0.1 dBFS, 1 kHz) are total measured-noise equivalents. The ideal Δ/√12 quantizer contribution is removed in quadrature before the residual Gaussian term is injected, preventing it from being counted again by the explicit 16-bit quantizer. The table's maximum-throughput condition is not a 96 kSPS characterization and no device-specific spectrum is claimed.",
             "afe": "The Stage 1 passive RC ladder includes TI's 0.8–1.2 MΩ ADS9324 input-resistance bounds and 10 pF typical input capacitance; the ADS9324 10–30 ppm/°C input-impedance drift is projected separately. The DRV5055 sensing filter remains first-order; the ADS9324 low-bandwidth magnitude uses a manually digitized typical response and the separate scalar 6.2 µs phase delay.",
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
@@ -1441,7 +1666,7 @@ def run_stage2_study() -> dict:
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
             "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
             "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
-            "The ADS9324 is represented by its 16-bit ±5 V quantizer, digitized typical low-bandwidth magnitude response, separate scalar 6.2 µs phase delay, and Gaussian-equivalent SNR scenarios. The response plots are typical at 25 °C and maximum throughput; the 64/96/128 kSPS comparisons are not throughput characterization. No frequency-dependent phase curve, causal ADC filter, noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled.",
+            "The ADS9324 is represented by its 16-bit ±5 V quantizer, digitized typical low-bandwidth magnitude response, separate scalar 6.2 µs phase delay, and Gaussian-equivalent SNR scenarios. The response plots are typical at 25 °C and maximum throughput; the 64/96/128 kSPS comparisons are not throughput characterization. No frequency-dependent phase curve, causal ADC filter, internal reference-noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled. The measured SNR total is decomposed into approximate ideal quantization and residual Gaussian terms to avoid double counting the quantizer.",
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],
     }
