@@ -168,6 +168,7 @@ class PassiveChannelFilter:
         source_resistance_ohm: float,
         load_resistance_ohm: float,
         *,
+        load_capacitance_f: float = 0.0,
         r1_scale: float = 1.0,
         r2_scale: float = 1.0,
         c1_scale: float = 1.0,
@@ -176,10 +177,12 @@ class PassiveChannelFilter:
         """Return D0, D1, D2, K for H(s)=K/(D0+D1*s+D2*s²)."""
         if source_resistance_ohm < 0 or load_resistance_ohm <= 0:
             raise ValueError("invalid source or load resistance")
+        if load_capacitance_f < 0 or not math.isfinite(load_capacitance_f):
+            raise ValueError("load capacitance must be finite and non-negative")
         r1 = source_resistance_ohm + self.r1_ohm * r1_scale
         r2 = self.r2_ohm * r2_scale
         c1 = self.c1_f * c1_scale
-        c2 = self.c2_f * c2_scale
+        c2 = self.c2_f * c2_scale + load_capacitance_f
         g1, g2, gl = 1.0 / r1, 1.0 / r2, 1.0 / load_resistance_ohm
         d0 = g1 * g2 + g1 * gl + g2 * gl
         d1 = (g1 + g2) * c2 + c1 * (g2 + gl)
@@ -191,12 +194,17 @@ class PassiveChannelFilter:
         frequency_hz: np.ndarray | float,
         source_resistance_ohm: float = 100.0,
         load_resistance_ohm: float = 1_000_000.0,
+        *,
+        load_capacitance_f: float = 0.0,
         **scales: float,
     ) -> np.ndarray:
         """Exact small-signal transfer of the two-node passive ladder."""
         frequency = np.asarray(frequency_hz, dtype=np.float64)
         d0, d1, d2, numerator = self.coefficients(
-            source_resistance_ohm, load_resistance_ohm, **scales
+            source_resistance_ohm,
+            load_resistance_ohm,
+            load_capacitance_f=load_capacitance_f,
+            **scales,
         )
         s = 1j * 2.0 * np.pi * frequency
         return numerator / (d0 + d1 * s + d2 * s * s)
@@ -205,8 +213,14 @@ class PassiveChannelFilter:
         self,
         source_resistance_ohm: float = 100.0,
         load_resistance_ohm: float = 1_000_000.0,
+        *,
+        load_capacitance_f: float = 0.0,
     ) -> float:
-        d0, d1, _, _ = self.coefficients(source_resistance_ohm, load_resistance_ohm)
+        d0, d1, _, _ = self.coefficients(
+            source_resistance_ohm,
+            load_resistance_ohm,
+            load_capacitance_f=load_capacitance_f,
+        )
         return d1 / d0
 
     def return_match_error_fraction(self, source_resistance_ohm: float = 100.0) -> float:
@@ -313,6 +327,7 @@ class HallAFEArchitecture:
             frequency,
             source_resistance_ohm=self.sensor.source_resistance_ohm_assumption,
             load_resistance_ohm=self.adc.input_resistance_ohm,
+            load_capacitance_f=self.adc.input_capacitance_f,
             **filter_scales,
         )
         return hall_pole * rc * adc_pole
@@ -381,6 +396,7 @@ class HallAFEArchitecture:
                 np.geomspace(1.0, 1_000_000.0, 8_000),
                 source_resistance_ohm=self.sensor.source_resistance_ohm_assumption,
                 load_resistance_ohm=self.adc.input_resistance_ohm,
+                load_capacitance_f=self.adc.input_capacitance_f,
                 **scale,
             )
             freqs = np.geomspace(1.0, 1_000_000.0, 8_000)
@@ -405,6 +421,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
         design.filter.low_frequency_group_delay_s(
             design.sensor.source_resistance_ohm_assumption,
             design.adc.input_resistance_ohm,
+            load_capacitance_f=design.adc.input_capacitance_f,
         ) * 1e6
     )
     sensor_filter_delay_us = 1e6 / (2.0 * math.pi * design.sensor.bandwidth_hz)
