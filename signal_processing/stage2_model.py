@@ -68,7 +68,9 @@ STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM = 4_990.0
 STAGE2_STRING_COUNT = 7
 STAGE2_SENSOR_OBSERVATION_COUNT = 9
 STAGE2_OUTER_REFERENCE_SENSOR_COUNT = 2
-STAGE2_ACTIVE_ADC_CHANNEL_COUNT = 10
+STAGE2_ACTIVE_ADC_CHANNEL_COUNT = (
+    STAGE2_SENSOR_OBSERVATION_COUNT + 1
+)  # nine Hall observations plus the AIN10 sensor-rail monitor
 
 # Synthetic calibration and reference-based magnetic envelope.
 STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT = (0.0, 10.0)
@@ -975,7 +977,7 @@ def passive_resistor_noise_budget(
     if nyquist_hz > maximum_analog_frequency_hz:
         raise ValueError("sample-rate Nyquist exceeds the digitized ADC response range")
 
-    temperature_k = analog_path.passive_resistor_temperature_c + -CELSIUS_ABSOLUTE_ZERO_C
+    temperature_k = analog_path.passive_resistor_temperature_c - CELSIUS_ABSOLUTE_ZERO_C
     frequencies = np.linspace(0.0, nyquist_hz, integration_points)
     h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(
         frequencies, response_sensitivity=response_sensitivity
@@ -1508,7 +1510,7 @@ def simulate_stage2_capture(
         )
         sampled_r1_magnitude = np.sqrt(np.abs(h_r1) ** 2 + alias_r1_power)
         sampled_r2_magnitude = np.sqrt(np.abs(h_r2) ** 2 + alias_r2_power)
-        temperature_k = path.passive_resistor_temperature_c + -CELSIUS_ABSOLUTE_ZERO_C
+        temperature_k = path.passive_resistor_temperature_c - CELSIUS_ABSOLUTE_ZERO_C
         r1_psd = (
             4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r1_ohm
         )
@@ -2251,9 +2253,9 @@ def run_stage2_study() -> dict:
             thermal_scenario=reference_thermal_scenario,
             adc_snr_db=reference_adc_snr_db,
             channel_variations=calibration_variations,
-            static_bias_mt=0.0,
+            static_bias_mt=STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[0],
             ambient_field_mt=0.0,
-            sensor_supply_v=5.0,
+            sensor_supply_v=STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             analog_path=compensation_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
@@ -2264,13 +2266,13 @@ def run_stage2_study() -> dict:
             **{**calibration_common, "static_bias_mt": STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[1]}
         )
         for field_label, field_mt, calibration_capture in (
-            ("zero", 0.0, zero_calibration_capture),
+            ("zero", STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[0], zero_calibration_capture),
             ("ten_mt", STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT[1], ten_mt_calibration_capture),
         ):
             calibration_capture_clipping_cases.append({
                 "calibration_capture": field_label,
                 "field_mt": field_mt,
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
                 "hall_output_rail_clip_count": int(
                     np.count_nonzero(calibration_capture.hall_output_rail_clipped)
@@ -2491,7 +2493,7 @@ def run_stage2_study() -> dict:
                 "nearest_adjacent_response_fraction_min": min(adjacent),
                 "nearest_adjacent_response_fraction_max": max(adjacent),
                 "outer_reference_response_fraction_left": float(matrix[0, 0]),
-                "outer_reference_response_fraction_right": float(matrix[8, 6]),
+                "outer_reference_response_fraction_right": float(matrix[STAGE2_SENSOR_OBSERVATION_COUNT - 1, STAGE2_STRING_COUNT - 1]),
                 "matrix_9_sensors_by_7_strings": matrix.tolist(),
             }
         )
@@ -2779,7 +2781,7 @@ def run_stage2_study() -> dict:
                 "duration_s": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT / STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 "random_seed": STAGE2_RANDOM_SEED,
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "noise_enabled": {"hall_sensor": True, "passive_resistors": True, "adc": True},
@@ -2877,7 +2879,7 @@ def run_stage2_study() -> dict:
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
                 "field_amplitude_scales": list(STAGE2_STRING_AMPLITUDE_STRESS_SCALES),
                 "sensor_variant": "A2",
-                "sensor_supply_v": 5.0,
+                "sensor_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 "analog_path_parameters": asdict(reference_analog_path),
@@ -2894,12 +2896,12 @@ def run_stage2_study() -> dict:
                 "random_seed": None,
                 "channel_variation_seed": None,
                 "channel_variation_source": "explicit nine-channel calibration_variations tuple; no RNG used",
-                "reference_supply_v": 5.0,
+                "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
                 "field_points_mt": list(STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT),
                 "settled_slice_start": STAGE2_CALIBRATION_SAMPLE_COUNT // 2,
                 "settled_slice_end": STAGE2_CALIBRATION_SAMPLE_COUNT,
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
-                "calibration_variation_count": 9,
+                "calibration_variation_count": STAGE2_SENSOR_OBSERVATION_COUNT,
                 "calibration_capture_clipping_cases": calibration_capture_clipping_cases,
                 "calibration_channel_variations": [
                     asdict(item) for item in calibration_variations
@@ -3017,7 +3019,7 @@ def run_stage2_study() -> dict:
         "differential_source_impedance_matching": differential_source_matching,
         "ain10_ratiometric_field_compensation": {
             "status": "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
-            "reference_supply_v": 5.0,
+            "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             "calibration_method": "per-channel simulated zero-field and 10 mT field-equivalent captures at 5 V; calibration fixture only, not a specified physical calibration procedure",
             "calibration_channel_quiescent_fraction_corners": q_calibration_corners.tolist(),
             "calibration_channel_sensitivity_scale_corners": sensitivity_calibration_corners.tolist(),
@@ -3049,7 +3051,7 @@ def run_stage2_study() -> dict:
         "drv5055_supply_ratiometry": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Sections 5.6 and 6.3.4, Equations 3 and 4",
             "recommended_supply_range_v": [DRV5055_SUPPLY_MIN_V, DRV5055_SUPPLY_MAX_V],
-            "reference_supply_v": 5.0,
+            "reference_supply_v": STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
             "sensitivity_ratiometry_error_fraction_min_typ_max": [-0.025, 0.0, 0.025],
             "quiescent_ratiometry_error_fraction_typical_stress": [-0.002, 0.0, 0.002],
             "quiescent_ratiometry_error_status": "±0.2% typical only; not a min/max production limit",
