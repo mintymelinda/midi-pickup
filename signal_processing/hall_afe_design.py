@@ -12,6 +12,8 @@ from typing import Iterable
 
 import numpy as np
 
+from stage2_model import Stage2AnalogPath
+
 
 @dataclass(frozen=True)
 class HallA2Candidate:
@@ -318,18 +320,18 @@ class HallAFEArchitecture:
         loaded_bottom = 1.0 / (1.0 / bottom + 1.0 / self.adc.input_resistance_ohm)
         return loaded_bottom / (top + loaded_bottom)
 
-    def transfer(
+    def passive_transfer(
         self,
         frequency_hz: np.ndarray | float,
         *,
         source_resistance_ohm: float | None = None,
         **filter_scales: float,
     ) -> np.ndarray:
-        """Hall pole × loaded passive filter × ADC low-bandwidth pole.
+        """Hall pole × external passive AFE × ADS9324 pin loading.
 
-        source_resistance_ohm overrides the explicit 100 ohm engineering
-        assumption so source-impedance sensitivity studies use this same
-        analytical transfer function as the nominal capture model.
+        This is the network directly represented by the SPICE deck at AINP
+        and AINM. It deliberately excludes the ADC's internal low-bandwidth
+        response so the measured pin transfer can be checked independently.
         """
         frequency = np.asarray(frequency_hz, dtype=np.float64)
         source_resistance = (
@@ -340,7 +342,6 @@ class HallAFEArchitecture:
         if not math.isfinite(source_resistance) or source_resistance < 0:
             raise ValueError("source resistance must be finite and non-negative")
         hall_pole = 1.0 / (1.0 + 1j * frequency / self.sensor.bandwidth_hz)
-        adc_pole = 1.0 / (1.0 + 1j * frequency / self.adc.low_bandwidth_hz)
         rc = self.filter.transfer(
             frequency,
             source_resistance_ohm=source_resistance,
@@ -348,7 +349,54 @@ class HallAFEArchitecture:
             load_capacitance_f=self.adc.input_capacitance_f,
             **filter_scales,
         )
-        return hall_pole * rc * adc_pole
+        return hall_pole * rc
+
+    def adc_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
+        """TI digitized typical magnitude plus separate 6.2 µs scalar delay.
+
+        TI publishes the typical ±5 V magnitude curve but not a frequency-
+        resolved phase curve. The only phase term used here is the separately
+        specified typical bulk-delay value; no frequency-dependent phase or
+        group-delay curve is inferred.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        magnitude_reference = Stage2AnalogPath(
+            adc_low_bandwidth_hz_typical=self.adc.low_bandwidth_hz,
+            adc_low_bandwidth_phase_delay_s_typical=(
+                self.adc.low_bandwidth_phase_delay_s
+            ),
+        )
+        magnitude_db = magnitude_reference.adc_low_bandwidth_magnitude_db(
+            frequency
+        )
+        magnitude = 10.0 ** (magnitude_db / 20.0)
+        bulk_delay = np.exp(
+            -1j * 2.0 * np.pi * frequency
+            * self.adc.low_bandwidth_phase_delay_s
+        )
+        return magnitude * bulk_delay
+
+    def transfer(
+        self,
+        frequency_hz: np.ndarray | float,
+        *,
+        source_resistance_ohm: float | None = None,
+        **filter_scales: float,
+    ) -> np.ndarray:
+        """Complete Hall/AFE/ADC magnitude model with separate scalar delay.
+
+        The external passive network is calculated from its exact loaded
+        two-node circuit. The ADS9324 magnitude term uses the manually
+        digitized TI SBASB22 typical ±5 V response; the 6.2 µs typical phase
+        delay is applied separately. No frequency-dependent phase curve is
+        claimed because TI does not publish one.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        return self.passive_transfer(
+            frequency,
+            source_resistance_ohm=source_resistance_ohm,
+            **filter_scales,
+        ) * self.adc_response(frequency)
 
     def attenuation_db(
         self,
