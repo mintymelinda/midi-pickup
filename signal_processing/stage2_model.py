@@ -42,7 +42,6 @@ STAGE2_CHANNEL_VARIATION_SEED = 0x5055
 STAGE2_NOMINAL_STATIC_BIAS_MT = 8.0
 STAGE2_NOMINAL_AMBIENT_FIELD_MT = 0.10
 STAGE2_CALIBRATION_SAMPLE_COUNT = 512
-STAGE2_CALIBRATION_RANDOM_SEED = 1
 
 _DRV5055_VARIANTS = {
     "A2": {
@@ -1735,7 +1734,6 @@ def run_stage2_study() -> dict:
             sensor_variant=variant,
             sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
             sample_count=STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
-            random_seed=STAGE2_RANDOM_SEED,
             variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
             static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
             ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
@@ -1812,7 +1810,6 @@ def run_stage2_study() -> dict:
                 sensor_variant="A2",
                 sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                random_seed=STAGE2_RANDOM_SEED,
                 variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
@@ -1875,8 +1872,6 @@ def run_stage2_study() -> dict:
                 sensor_variant="A2",
                 sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                random_seed=STAGE2_RANDOM_SEED,
-                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=42.0 * field_polarity,
                 ambient_field_mt=0.0,
                 spatial_model=reference_spatial_model,
@@ -1928,7 +1923,6 @@ def run_stage2_study() -> dict:
                 sensor_variant="A2",
                 sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                random_seed=STAGE2_RANDOM_SEED,
                 variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                 ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
@@ -2072,8 +2066,6 @@ def run_stage2_study() -> dict:
                     spatial_model=reference_spatial_model,
                     sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                     sample_count=compensation_sample_count,
-                    random_seed=STAGE2_RANDOM_SEED,
-                    variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                     static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                     ambient_field_mt=0.0,
                     sensor_supply_v=sensor_supply_v,
@@ -2525,10 +2517,29 @@ def run_stage2_study() -> dict:
             "supply_and_monitor_sweeps": {
                 "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                 "sample_count": STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
-                "random_seed": STAGE2_RANDOM_SEED,
+                "random_seed": None,
                 "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "random_seed_note": "noise disabled; stochastic-noise RNG is not consumed",
                 "nominal_static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
                 "nominal_ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
+            },
+            "field_headroom_stress": {
+                "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "sample_count": STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                "random_seed": None,
+                "channel_variation_seed": None,
+                "channel_variation_source": "explicit worst-case HallChannelVariation repeated across nine channels",
+                "field_bias_mt": [-42.0, 42.0],
+                "ambient_field_mt": 0.0,
+                "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
+            },
+            "string_amplitude_stress": {
+                "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "sample_count": STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                "random_seed": None,
+                "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "field_amplitude_scales": [0.5, 1.0, 2.0],
                 "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
             },
             "ratiometric_calibration": {
