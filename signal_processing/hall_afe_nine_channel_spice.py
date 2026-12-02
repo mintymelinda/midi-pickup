@@ -75,6 +75,7 @@ def _render_deck(
         "RMON_TOP_OHM": case.get("monitor_top_ohm", 10_000.0),
         "RMON_BOTTOM_OHM": case.get("monitor_bottom_ohm", 10_000.0),
         "RMON_RETURN_OHM": case.get("monitor_return_ohm", 4_990.0),
+        "ADC_INPUT_RESISTANCE_OHM": case.get("adc_input_resistance_ohm", 1_000_000.0),
     }
     rendered = template
     for name, value in values.items():
@@ -160,6 +161,7 @@ def _run_supply_case(
         "monitor_top_ohm": MONITOR_DIVIDER_TOP_OHM,
         "monitor_bottom_ohm": MONITOR_DIVIDER_BOTTOM_OHM,
         "monitor_return_ohm": MONITOR_RETURN_OHM,
+        "adc_input_resistance_ohm": architecture.adc.input_resistance_ohm,
         **(circuit_case or {}),
     }
     case_name = case_name or f"sensor-supply-{supply_v:.1f}v"
