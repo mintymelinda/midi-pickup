@@ -76,7 +76,7 @@ class HallAfeReturnLoadSpiceTests(unittest.TestCase):
             list(ADC_INPUT_RESISTANCE_POINTS_OHM),
         )
         self.assertIn(
-            "not asserted datasheet guaranteed limits",
+            "minimum/typical/maximum",
             report["input_resistance_sensitivity_ohm"]["classification"],
         )
         self.assertTrue(all(report["acceptance_checks"].values()))
