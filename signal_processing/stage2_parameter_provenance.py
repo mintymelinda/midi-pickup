@@ -157,6 +157,18 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "PASSIVE_RESISTOR_TEMPERATURE_C_DEFAULT": _meta("assumed", "°C", "Declared default temperature for Johnson-noise integration", "Reference calculation temperature, not a measured board temperature."),
     "ADS9324_QUANTIZER_FULL_SCALE_PEAK_V": _meta("datasheet-derived", "V peak", "TI ADS9324 SBASB22 single-ended ±5 V input range", "The simulation uses an ideal signed quantizer; device linearity and distortion are not modeled."),
     "ADS9324_QUANTIZER_RESOLUTION_BITS": _meta("datasheet-derived", "bits", "TI ADS9324 SBASB22 converter resolution", "Ideal quantization is not a complete ADC macromodel."),
+    "STAGE2_FIELD_ENVELOPE_CANDIDATES_MT": _meta("assumed", "mT vector", "Declared Stage 2 magnetic field-envelope study grid", "Reference/stress points are a study grid, not a guaranteed field range for this pickup."),
+    "STAGE2_SUPPLY_CORNER_VALUES_V": _meta("datasheet-derived", "V vector", "TI DRV5055 Rev C recommended 4.5–5.5 V supply range and 5 V reference", "Three deterministic study points; not a supply tolerance distribution."),
+    "STAGE2_HEADROOM_SUPPLY_VALUES_V": _meta("datasheet-derived", "V vector", "TI DRV5055 Rev C recommended supply endpoints", "Endpoint stress set, not a regulator tolerance specification."),
+    "STAGE2_HEADROOM_FIELD_LIMIT_MT": _meta("assumed", "mT", "Declared conservative ±42 mT sensor headroom stress", "Stress input, not a measured string field or magnetostatic map."),
+    "STAGE2_STRING_AMPLITUDE_STRESS_SCALES": _meta("assumed", "dimensionless vector", "Declared synthetic field-equivalent amplitude stress grid", "Scale multipliers around the reference fixture; not measured playing dynamics."),
+    "STAGE2_SPATIAL_SIGMA_SWEEP_PITCH_FRACTIONS": _meta("assumed", "fraction of sensor pitch", "Declared Gaussian spatial-response proxy sweep", "Gaussian width is a crosstalk stress proxy, not a field solution or tolerance."),
+    "STAGE2_HALL_SOURCE_RESISTANCE_ANALYSIS_POINTS_OHM": _meta("assumed", "Ω vector", "Declared Hall output-source-resistance sensitivity points", "100 Ω nominal remains unsupported by a vendor output impedance specification or measurement."),
+    "STAGE2_MATCHING_RESISTOR_TOLERANCE_SCALES": _meta("assumed", "relative scale vector", "Stage 1 resistor ±1% tolerance assumption", "Sensitivity grid only; not a selected component guarantee or production distribution."),
+    "STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 differential AINnM matching-network candidate", "1.47 kΩ is a schematic candidate value, not a selected physical part."),
+    "STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; resistor tolerance and temperature drift are not closed."),
+    "STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 sensor-rail divider candidate", "10 kΩ schematic candidate; loading by ADS9324 input resistance is modeled separately."),
+    "STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM": _meta("assumed", "Ω", "Stage 1 AIN10 differential AINnM return candidate", "4.99 kΩ schematic candidate; resistor tolerance is represented only by the declared sweep."),
 }
 
 TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
@@ -168,6 +180,7 @@ TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "SENSOR_COMPENSATION_MAX_PERCENT_PER_C": _meta("datasheet-derived", "%/°C", "TI DRV5055 Rev C Table 5-6 / Section 6.3.6", "Maximum A-variant sensitivity-temperature compensation coefficient."),
     "QUIESCENT_TEMPERATURE_DRIFT_LIMIT_FRACTION": _meta("datasheet-derived", "fraction of VCC", "TI DRV5055 Rev C quiescent drift over temperature", "Bound is represented as a stress; model does not fit a slope."),
     "MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C": _meta("datasheet-derived", "%/°C by material", "TI DRV5055 Rev C Section 7.1.2 typical residual-induction coefficients", "NdFeB/ferrite coefficients are typical material behaviours, not guaranteed magnet specifications."),
+    "TEMPERATURE_SWEEP_POINTS_C": _meta("assumed", "°C vector", "Declared synthetic sensor/magnet temperature sensitivity grid using the device operating endpoints, reference temperature and one interior point", "Independent thermal input grid; not a measured pickup temperature profile or a guarantee of selected magnet performance."),
 }
 
 
