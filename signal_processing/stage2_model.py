@@ -27,6 +27,11 @@ from magnetic_temperature import build_temperature_compensation_sweep
 # TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
 # minimum linear magnetic sensing ranges identified by the datasheet footnote.
 DRV5055_PROPAGATION_DELAY_TYPICAL_S = 10e-6
+DRV5055_SUPPLY_MIN_V = 4.5
+DRV5055_SUPPLY_MAX_V = 5.5
+DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN = -0.025
+DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX = 0.025
+DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL = 0.002
 
 _DRV5055_VARIANTS = {
     "A2": {
@@ -1016,6 +1021,13 @@ class Stage2CaptureResult:
     hall_in_linear_range: np.ndarray
     hall_output_rail_clipped: np.ndarray
     adc_clipped: np.ndarray
+    quiescent_voltage_v: np.ndarray
+    sensitivity_v_per_mt: np.ndarray
+    negative_linear_field_limit_mt: np.ndarray
+    positive_linear_field_limit_mt: np.ndarray
+    sensor_supply_v: float
+    sensitivity_ratiometry_error_fraction: float
+    quiescent_ratiometry_error_fraction: float
     channel_variations: tuple[HallChannelVariation, ...]
     temperature_response: TemperatureResponse
     sensor_variant: str
@@ -1205,6 +1217,8 @@ def simulate_stage2_capture(
     thermal_scenario: MagnetThermalScenario | None = None,
     analog_path: Stage2AnalogPath | None = None,
     sensor_supply_v: float = 5.0,
+    sensitivity_ratiometry_error_fraction: float = 0.0,
+    quiescent_ratiometry_error_fraction: float = 0.0,
     adc_snr_db: float = ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
     include_sensor_noise: bool = True,
     include_resistor_noise: bool = True,
@@ -1230,8 +1244,28 @@ def simulate_stage2_capture(
         raise ValueError("exactly seven string scenarios are required")
     if sample_rate_hz <= 0 or sample_count < 1:
         raise ValueError("sample rate and sample count must be positive")
-    if not 4.5 <= sensor_supply_v <= 5.5:
+    if not math.isfinite(sensor_supply_v) or not (
+        DRV5055_SUPPLY_MIN_V <= sensor_supply_v <= DRV5055_SUPPLY_MAX_V
+    ):
         raise ValueError("DRV5055 5 V operating range is 4.5 V to 5.5 V")
+    if (
+        not math.isfinite(sensitivity_ratiometry_error_fraction)
+        or not DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN
+        <= sensitivity_ratiometry_error_fraction
+        <= DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX
+    ):
+        raise ValueError("DRV5055 sensitivity ratiometry error must be within ±2.5%")
+    if (
+        not math.isfinite(quiescent_ratiometry_error_fraction)
+        or abs(quiescent_ratiometry_error_fraction)
+        > DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL
+    ):
+        raise ValueError("quiescent ratiometry stress must stay within TI's ±0.2% typical value")
+    if math.isclose(sensor_supply_v, 5.0, abs_tol=1e-12) and (
+        sensitivity_ratiometry_error_fraction != 0.0
+        or quiescent_ratiometry_error_fraction != 0.0
+    ):
+        raise ValueError("5 V is the ratiometry reference; both ratiometry errors must be zero")
     if not math.isfinite(adc_snr_db) or adc_snr_db <= 0:
         raise ValueError("ADC SNR must be finite and positive")
 
@@ -1266,12 +1300,19 @@ def simulate_stage2_capture(
     )
 
     q = np.asarray([item.quiescent_fraction for item in variations])
+    # TI DRV5055 Rev C Section 6.3.4: quiescent voltage and sensitivity
+    # scale linearly with VCC. QRE is specified as ±0.2% typical (not min/max).
+    supply_ratio = sensor_supply_v / variant.supply_nominal_v
     quiescent_voltage = (
-        q * sensor_supply_v
+        q * sensor_supply_v * (1.0 - quiescent_ratiometry_error_fraction)
         + thermal_response.quiescent_drift_fraction * sensor_supply_v
     )
+    # SRE is specified min/max ±2.5% relative to the 5 V sensitivity.
+    # SRE = 1 - [S(VCC)/S(5V)]/[VCC/5V].
     sensitivity = (
         variant.sensitivity_v_per_mt
+        * supply_ratio
+        * (1.0 - sensitivity_ratiometry_error_fraction)
         * thermal_response.sensor_sensitivity_factor
         * np.asarray([item.sensitivity_scale for item in variations])
     )
@@ -1284,11 +1325,23 @@ def simulate_stage2_capture(
     noise_scale = np.asarray([item.noise_density_scale for item in variations])
 
     hall_unclipped = quiescent_voltage[:, None] + sensitivity[:, None] * fields
-    hall_in_linear_range = (
-        np.abs(fields) <= variant.linear_field_range_mt_minimum_at_25c
-    )
     output_min = variant.output_min_v
     output_max = sensor_supply_v - variant.output_headroom_v
+    # Retain the 5 V datasheet BL limit as an independent cap. At other supply
+    # voltages, the tighter channel-specific field headroom comes from the
+    # scaled quiescent voltage, sensitivity and VL output interval.
+    negative_linear_field_limit = np.minimum(
+        variant.linear_field_range_mt_minimum_at_25c,
+        np.maximum(0.0, (quiescent_voltage - output_min) / sensitivity),
+    )
+    positive_linear_field_limit = np.minimum(
+        variant.linear_field_range_mt_minimum_at_25c,
+        np.maximum(0.0, (output_max - quiescent_voltage) / sensitivity),
+    )
+    hall_in_linear_range = (
+        (fields >= -negative_linear_field_limit[:, None])
+        & (fields <= positive_linear_field_limit[:, None])
+    )
     hall_output_rail_clipped = (hall_unclipped < output_min) | (
         hall_unclipped > output_max
     )
@@ -1419,6 +1472,13 @@ def simulate_stage2_capture(
         hall_in_linear_range=hall_in_linear_range,
         hall_output_rail_clipped=hall_output_rail_clipped,
         adc_clipped=adc_clipped,
+        quiescent_voltage_v=quiescent_voltage,
+        sensitivity_v_per_mt=sensitivity,
+        negative_linear_field_limit_mt=negative_linear_field_limit,
+        positive_linear_field_limit_mt=positive_linear_field_limit,
+        sensor_supply_v=sensor_supply_v,
+        sensitivity_ratiometry_error_fraction=sensitivity_ratiometry_error_fraction,
+        quiescent_ratiometry_error_fraction=quiescent_ratiometry_error_fraction,
         channel_variations=variations,
         temperature_response=thermal_response,
         sensor_variant=variant.name,
@@ -1463,7 +1523,9 @@ def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
 
 def run_stage2_study() -> dict:
     """Generate variant, field-envelope, spatial-kernel and capture diagnostics."""
-    design_field_candidates = (18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
+    # Field magnitudes at string height measured on a commercial pickup provide
+    # a useful scale reference; they are not a measurement of this design.
+    design_field_candidates = (6.0, 8.0, 10.0, 15.0, 18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
     variant_results = []
     scenarios = build_reference_string_scenarios()
     for name in ("A2", "A3", "A4"):
@@ -1475,7 +1537,7 @@ def run_stage2_study() -> dict:
             sample_count=24_000,
             random_seed=20261201,
             variation_seed=0x5055,
-            static_bias_mt=(0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0, 0.0, 0.0),
+            static_bias_mt=8.0,
             ambient_field_mt=0.10,
         )
         q_step_v = 10.0 / 65_536.0
@@ -1523,7 +1585,217 @@ def run_stage2_study() -> dict:
             }
         )
 
+    supply_ratiometry_sweep = []
+    for sensor_supply_v in (4.5, 5.0, 5.5):
+        # At the 5 V reference point SRE and QRE are zero by definition.
+        if math.isclose(sensor_supply_v, 5.0, abs_tol=1e-12):
+            ratiometry_cases = ((0.0, 0.0),)
+        else:
+            ratiometry_cases = tuple(
+                (sensitivity_error, quiescent_error)
+                for sensitivity_error in (
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
+                    0.0,
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX,
+                )
+                for quiescent_error in (
+                    -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                    0.0,
+                    DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                )
+            )
+        for sensitivity_error, quiescent_error in ratiometry_cases:
+            supply_capture = simulate_stage2_capture(
+                scenarios,
+                sensor_variant="A2",
+                sample_rate_hz=96_000,
+                sample_count=4_800,
+                random_seed=20261201,
+                variation_seed=0x5055,
+                static_bias_mt=8.0,
+                ambient_field_mt=0.10,
+                sensor_supply_v=sensor_supply_v,
+                sensitivity_ratiometry_error_fraction=sensitivity_error,
+                quiescent_ratiometry_error_fraction=quiescent_error,
+                include_sensor_noise=False,
+                include_resistor_noise=False,
+                include_adc_noise=False,
+            )
+            supply_ratiometry_sweep.append({
+                "sensor_supply_v": sensor_supply_v,
+                "sensitivity_ratiometry_error_fraction": sensitivity_error,
+                "quiescent_ratiometry_error_fraction": quiescent_error,
+                "relative_sensitivity_scale_vs_5v": (
+                    sensor_supply_v / 5.0 * (1.0 - sensitivity_error)
+                ),
+                "relative_quiescent_scale_vs_5v": (
+                    sensor_supply_v / 5.0 * (1.0 - quiescent_error)
+                ),
+                "quiescent_voltage_min_v": float(np.min(supply_capture.quiescent_voltage_v)),
+                "quiescent_voltage_max_v": float(np.max(supply_capture.quiescent_voltage_v)),
+                "sensitivity_min_v_per_mt": float(np.min(supply_capture.sensitivity_v_per_mt)),
+                "sensitivity_max_v_per_mt": float(np.max(supply_capture.sensitivity_v_per_mt)),
+                "negative_linear_field_limit_min_mt": float(np.min(supply_capture.negative_linear_field_limit_mt)),
+                "positive_linear_field_limit_min_mt": float(np.min(supply_capture.positive_linear_field_limit_mt)),
+                "positive_linear_field_limit_max_mt": float(np.max(supply_capture.positive_linear_field_limit_mt)),
+                "simulated_field_min_mt": float(np.min(supply_capture.magnetic_field_mt)),
+                "simulated_field_max_mt": float(np.max(supply_capture.magnetic_field_mt)),
+                "hall_linear_fraction": float(np.mean(supply_capture.hall_in_linear_range)),
+                "hall_output_rail_clip_count": int(np.count_nonzero(supply_capture.hall_output_rail_clipped)),
+                "adc_clip_count": int(np.count_nonzero(supply_capture.adc_clipped)),
+                "hall_output_min_v": float(np.min(supply_capture.hall_voltage_v)),
+                "hall_output_max_v": float(np.max(supply_capture.hall_voltage_v)),
+                "adc_hall_input_min_v": float(np.min(supply_capture.adc_input_voltage_v[:9])),
+                "adc_hall_input_max_v": float(np.max(supply_capture.adc_input_voltage_v[:9])),
+            })
+
+    supply_field_headroom_stress = []
+    for sensor_supply_v in (4.5, 5.5):
+        for field_polarity in (-1.0, 1.0):
+            # Use the datasheet quiescent and sensitivity stress endpoints in
+            # the direction that consumes the corresponding field headroom.
+            quiescent_fraction = (
+                drv5055_variant("A2").quiescent_ratio_min_at_25c
+                if field_polarity < 0
+                else drv5055_variant("A2").quiescent_ratio_max_at_25c
+            )
+            worst_variation = HallChannelVariation(
+                quiescent_fraction=quiescent_fraction,
+                sensitivity_scale=1.05,
+                bandwidth_scale=1.0,
+                extra_delay_s=0.0,
+                noise_density_scale=1.0,
+            )
+            stress_capture = simulate_stage2_capture(
+                scenarios,
+                sensor_variant="A2",
+                sample_rate_hz=96_000,
+                sample_count=4_800,
+                random_seed=20261201,
+                variation_seed=0x5055,
+                static_bias_mt=42.0 * field_polarity,
+                ambient_field_mt=0.0,
+                sensor_supply_v=sensor_supply_v,
+                sensitivity_ratiometry_error_fraction=-0.025,
+                quiescent_ratiometry_error_fraction=-DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                channel_variations=(worst_variation,) * 9,
+                include_sensor_noise=False,
+                include_resistor_noise=False,
+                include_adc_noise=False,
+            )
+            supply_field_headroom_stress.append({
+                "sensor_supply_v": sensor_supply_v,
+                "field_polarity": int(field_polarity),
+                "field_bias_mt": 42.0 * field_polarity,
+                "quiescent_fraction_corner": quiescent_fraction,
+                "sensitivity_scale_corner": 1.05,
+                "sensitivity_ratiometry_error_fraction": -0.025,
+                "quiescent_ratiometry_error_fraction": -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                "negative_linear_field_limit_min_mt": float(np.min(stress_capture.negative_linear_field_limit_mt)),
+                "positive_linear_field_limit_min_mt": float(np.min(stress_capture.positive_linear_field_limit_mt)),
+                "hall_linear_fraction": float(np.mean(stress_capture.hall_in_linear_range)),
+                "hall_output_rail_clip_count": int(np.count_nonzero(stress_capture.hall_output_rail_clipped)),
+                "adc_clip_count": int(np.count_nonzero(stress_capture.adc_clipped)),
+                "hall_output_min_v": float(np.min(stress_capture.hall_voltage_v)),
+                "hall_output_max_v": float(np.max(stress_capture.hall_voltage_v)),
+                "adc_hall_input_min_v": float(np.min(stress_capture.adc_input_voltage_v[:9])),
+                "adc_hall_input_max_v": float(np.max(stress_capture.adc_input_voltage_v[:9])),
+            })
+
+    sensor_rail_monitor_sweep = []
+    for adc_input_resistance_ohm in (
+        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+    ):
+        monitor_path = Stage2AnalogPath(
+            adc_input_resistance_ohm=adc_input_resistance_ohm
+        )
+        effective_rin = monitor_path.effective_adc_input_resistance_ohm
+        divider_bottom_loaded = 1.0 / (
+            1.0 / 10_000.0 + 1.0 / effective_rin
+        )
+        monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
+        for sensor_supply_v in (4.5, 5.0, 5.5):
+            monitor_capture = simulate_stage2_capture(
+                scenarios,
+                sensor_variant="A2",
+                sample_rate_hz=96_000,
+                sample_count=4_800,
+                random_seed=20261201,
+                variation_seed=0x5055,
+                static_bias_mt=8.0,
+                ambient_field_mt=0.10,
+                sensor_supply_v=sensor_supply_v,
+                analog_path=monitor_path,
+                include_sensor_noise=False,
+                include_resistor_noise=False,
+                include_adc_noise=False,
+            )
+            monitor_input = monitor_capture.adc_input_voltage_v[9]
+            monitor_reconstructed = monitor_capture.adc_reconstructed_voltage_v[9]
+            monitor_codes = monitor_capture.adc_codes[9]
+            expected_monitor_v = sensor_supply_v * monitor_ratio
+            sensor_rail_monitor_sweep.append({
+                "sensor_supply_v": sensor_supply_v,
+                "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
+                "effective_adc_input_resistance_ohm": effective_rin,
+                "divider_top_resistance_ohm": 10_000.0,
+                "divider_bottom_resistance_ohm": 10_000.0,
+                "loaded_divider_bottom_resistance_ohm": divider_bottom_loaded,
+                "loaded_divider_ratio": monitor_ratio,
+                "expected_monitor_input_voltage_v": expected_monitor_v,
+                "monitor_input_voltage_min_v": float(np.min(monitor_input)),
+                "monitor_input_voltage_max_v": float(np.max(monitor_input)),
+                "monitor_input_voltage_mean_v": float(np.mean(monitor_input)),
+                "monitor_reconstructed_voltage_mean_v": float(np.mean(monitor_reconstructed)),
+                "monitor_reconstruction_error_v": float(
+                    np.mean(monitor_reconstructed) - expected_monitor_v
+                ),
+                "monitor_adc_code_min": int(np.min(monitor_codes)),
+                "monitor_adc_code_max": int(np.max(monitor_codes)),
+                "monitor_adc_clipped_count": int(np.count_nonzero(monitor_capture.adc_clipped[9])),
+            })
+
     temperature_compensation = build_temperature_compensation_sweep()
+
+    string_field_amplitude_sweep = []
+    for amplitude_scale in (0.5, 1.0, 2.0):
+        scaled_scenarios = tuple(
+            replace(
+                scenario,
+                plucks=tuple(
+                    replace(pluck, amplitude_mt=pluck.amplitude_mt * amplitude_scale)
+                    for pluck in scenario.plucks
+                ),
+            )
+            for scenario in scenarios
+        )
+        amplitude_capture = simulate_stage2_capture(
+            scaled_scenarios,
+            sensor_variant="A2",
+            sample_rate_hz=96_000,
+            sample_count=4_800,
+            random_seed=20261201,
+            variation_seed=0x5055,
+            static_bias_mt=8.0,
+            ambient_field_mt=0.10,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        dynamic_field = amplitude_capture.magnetic_field_mt - 8.10
+        string_field_amplitude_sweep.append({
+            "amplitude_scale": amplitude_scale,
+            "peak_abs_dynamic_field_mt": float(np.max(np.abs(dynamic_field))),
+            "dynamic_field_min_mt": float(np.min(dynamic_field)),
+            "dynamic_field_max_mt": float(np.max(dynamic_field)),
+            "absolute_field_min_mt": float(np.min(amplitude_capture.magnetic_field_mt)),
+            "absolute_field_max_mt": float(np.max(amplitude_capture.magnetic_field_mt)),
+            "hall_linear_fraction": float(np.mean(amplitude_capture.hall_in_linear_range)),
+            "hall_output_rail_clip_count": int(np.count_nonzero(amplitude_capture.hall_output_rail_clipped)),
+            "adc_clip_count": int(np.count_nonzero(amplitude_capture.adc_clipped)),
+        })
 
     field_sweep = []
     for name in ("A2", "A3", "A4"):
@@ -1820,6 +2092,44 @@ def run_stage2_study() -> dict:
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
         "sample_rate_hz": 96_000,
         "sample_count_per_capture": 24_000,
+        "magnetic_bias_reference": {
+            "status": "reference_based_working_assumption_not_product_measurement",
+            "source": "K&J Magnetics, Neodymium Electric Guitar Pickups, last updated 2024-12-31",
+            "source_url": "https://www.kjmagnetics.com/blog/neodymium-guitar-pickups",
+            "reported_string_height_field_gauss": {
+                "observed_typical_low": 60.0,
+                "observed_typical_high": 100.0,
+                "highest_observed_in_sample": 150.0,
+            },
+            "converted_field_mt": {
+                "observed_typical_range": [6.0, 10.0],
+                "highest_observed_in_sample": 15.0,
+            },
+            "working_nominal_bias_mt": 8.0,
+            "working_bias_range_mt": [6.0, 10.0],
+            "higher_reference_stress_mt": 15.0,
+            "conservative_design_field_stress_mt": 36.0,
+            "capture_nominal_bias_mt": 8.0,
+            "capture_ambient_field_mt": 0.10,
+            "limitations": [
+                "The source reports measurements above a different commercial pickup at string height; it is a practical scale reference, not a measurement at this design's Hall die or magnet geometry.",
+                "The 8 mT nominal and 6–10 mT working range are provisional modeling assumptions selected from that reference; the 15 mT value is the highest reported in that small sample, not a universal maximum.",
+                "The ±36 mT field remains a conservative design stress point and is not inferred from the reference pickup measurements.",
+            ],
+        },
+        "string_field_amplitude": {
+            "status": "synthetic_magnetic_observation_input_not_displacement_calibration",
+            "reference_case_peak_amplitude_mt_by_string": [
+                max((pluck.amplitude_mt for pluck in scenario.plucks), default=0.0)
+                for scenario in scenarios
+            ],
+            "stress_amplitude_scales": [0.5, 1.0, 2.0],
+            "cases": string_field_amplitude_sweep,
+            "limitations": [
+                "Pluck amplitudes are already expressed as magnetic-field-equivalent synthetic inputs in mT.",
+                "The scale sweep is a sensitivity fixture; no millimetre-to-mT transfer function is claimed.",
+            ],
+        },
         "sensor_variants": variant_results,
         "drv5055_sensor_response": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Section 5.5",
@@ -1837,6 +2147,48 @@ def run_stage2_study() -> dict:
             ],
         },
         "temperature_compensation": temperature_compensation,
+        "sensor_rail_monitor": {
+            "status": "synthetic_loaded_divider_capture_and_adc_quantization_verified",
+            "signal": "AIN10 / V5_SENSOR monitor",
+            "divider": {
+                "top_resistance_ohm": 10_000.0,
+                "bottom_resistance_ohm": 10_000.0,
+                "ideal_unloaded_ratio": 0.5,
+            },
+            "adc_input_resistance_ohm": {
+                "minimum": ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                "typical": ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                "maximum": ADS9324_INPUT_RESISTANCE_MAX_OHM,
+            },
+            "cases": sensor_rail_monitor_sweep,
+            "limitations": [
+                "The 10 kΩ / 10 kΩ divider uses the Stage 1 nominal values; divider-resistor tolerance and calibration error are not included in this increment.",
+                "ADS9324 input resistance is applied as a DC load across the divider bottom resistor; the 10 pF input capacitance is not a DC loading term.",
+                "Monitor voltage is quantized by the ADS9324 model but no independent monitor-channel calibration or sensor-rail noise spectrum is invented.",
+            ],
+        },
+        "drv5055_supply_ratiometry": {
+            "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Sections 5.6 and 6.3.4, Equations 3 and 4",
+            "recommended_supply_range_v": [4.5, 5.5],
+            "reference_supply_v": 5.0,
+            "sensitivity_ratiometry_error_fraction_min_typ_max": [-0.025, 0.0, 0.025],
+            "quiescent_ratiometry_error_fraction_typical_stress": [-0.002, 0.0, 0.002],
+            "quiescent_ratiometry_error_status": "±0.2% typical only; not a min/max production limit",
+            "sensitivity_ratiometry_error_status": "±2.5% datasheet min/max at TA=25°C relative to the 5 V reference",
+            "scaling_equations": {
+                "sensitivity": "S(VCC) = S(5V) × (VCC/5V) × (1 − SRE)",
+                "quiescent": "VQ(VCC) = VQ(5V) × (VCC/5V) × (1 − VQRE), plus the separate ±1% × VCC typical temperature drift model",
+            },
+            "field_limit_method": "For each channel, derive negative and positive field headroom from its supply-scaled quiescent voltage, sensitivity, and 0.2 V to VCC−0.2 V output interval; cap each side by the published 5 V variant BL value. This is a calculated 4.5–5.5 V projection, not a separately specified TI BL limit at each supply.",
+            "cases": supply_ratiometry_sweep,
+            "field_headroom_stress_cases": supply_field_headroom_stress,
+            "limitations": [
+                "The 5 V point is the ratiometry reference, so its SRE and QRE are zero by definition; nonzero error combinations are evaluated only at 4.5 V and 5.5 V.",
+                "The ±0.2% QRE value is a typical-only datasheet value. The ±0.2% cases are stress scenarios, not a guaranteed device limit or production distribution.",
+                "The ±2.5% SRE min/max is applied as an independent supply-ratiometry corner on top of the 5 V sensitivity min/typ/max used by the per-channel model; no correlation between these specifications is assumed.",
+                "The ADS9324 model retains its ±5 V quantizer range. At high sensor supply and high magnetic field, the ADC can become the limiting stage before the DRV5055 output rail; the report keeps sensor-rail and ADC clipping counts separate.",
+            ],
+        },
         "field_envelope_sweep": field_sweep,
         "spatial_response_proxy_sweep": spatial_sweep,
         "afe_frequency_response_db": {
@@ -1957,12 +2309,13 @@ def run_stage2_study() -> dict:
         },
         "sensor_power_budget": nine_sensor_current_budget,
         "assumption_register": {
-            "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
+            "magnetic_static_bias_mt": "The report uses an 8 mT nominal bias with 6–10 mT working corners, selected as a provisional scale reference from K&J Magnetics measurements of 60–100 gauss at string height; 15 mT is the highest value reported in that sample. The 36 mT value remains a separate conservative design stress. None is a measurement of this design.",
             "spatial_kernel": "Gaussian lateral response proxy with adjustable sigma; not a magnetostatic solution or measured sensor-to-string sensitivity map.",
-            "string_motion_amplitude_mt": "Pluck amplitudes are synthetic stress inputs in mT, not calibrated displacement-to-field measurements.",
+            "string_motion_amplitude_mt": "The reference chord uses 0.25–0.42 mT magnetic-field-equivalent pluck inputs, with 0.5×/1×/2× stress scales reported. These are explicit synthetic inputs, not a calibrated displacement-to-field transfer.",
             "channel_bandwidth_scale": "±10% deterministic stress range around TI's 20 kHz typical sensing bandwidth; TI publishes no min/max frequency-response curve or per-device bandwidth distribution.",
             "channel_extra_delay_us": "0–2 µs additional deterministic channel-to-channel delay stress on top of TI's 10 µs typical propagation delay; the spread is not a published per-device tolerance.",
             "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
+            "drv5055_supply_ratiometry": "Quiescent voltage and sensitivity scale with VCC/5 V per TI Rev C Section 6.3.4. Sensitivity SRE uses the datasheet ±2.5% min/max. QRE uses the ±0.2% typical-only value as a sensitivity stress, not a guaranteed limit.",
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
             "adc_noise": "ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical references (85.5/87 dB at -0.1 dBFS, 1 kHz) are total measured-noise equivalents. The ideal Δ/√12 quantizer contribution is removed in quadrature before the residual Gaussian term is injected, preventing it from being counted again by the explicit 16-bit quantizer. The table's maximum-throughput condition is not a 96 kSPS characterization and no device-specific spectrum is claimed.",
@@ -1970,14 +2323,15 @@ def run_stage2_study() -> dict:
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
         "limitations": [
-            "The default spatial Gaussian is only a tunable crosstalk stress proxy; actual field maps require real magnet/string/sensor geometry, material properties and magnetostatic simulation or measurements.",
-            "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, not a physical calibration.",
+            "The default spatial Gaussian is only a tunable crosstalk stress proxy. A replaceable 9×7 matrix is supported; magnetostatic FEA or measurements improve physical fidelity but are not required to run the declared synthetic spatial-kernel sweep.",
+            "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, now stress-scaled at 0.5×/1×/2×; physical displacement calibration remains a non-blocking evidence improvement.",
             "The pluck-position harmonic shape follows an ideal point-pluck string displacement series and omits stiffness inharmonicity, bridge/nut boundary loss, body coupling and pick mechanics.",
             "Attack, modal decay, muting and sympathetic resonator constants are synthetic scenarios, not measured string envelopes.",
             "Per-channel bandwidth scale, extra phase delay and noise multipliers are stress assumptions rather than datasheet min/max distributions. TI's 10 µs typical DRV5055 propagation delay is applied as a common base; the frequency-response shape remains a first-order proxy because the datasheet provides no response curve.",
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
-            "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
-            "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
+            "The DRV5055 current table and current-vs-temperature graph disagree; the physical sensor rail budget remains an evidence follow-up.",
+            "The 4.5–5.5 V DRV5055 supply sweep applies TI's ratiometric scaling and SRE/QRE terms. QRE is typical-only; the calculated supply-specific field limits are based on the scaled output headroom and are not separately listed TI min/max limits.",
+            "The 100 Ω Hall source-resistance baseline remains an explicit engineering assumption. The 0–300 Ω noise/transfer sensitivity is modeled; vendor clarification or impedance measurement is a non-blocking evidence improvement.",
             "The ADS9324 is represented by its 16-bit ±5 V quantizer, digitized typical low-bandwidth magnitude response, separate scalar 6.2 µs phase delay, and Gaussian-equivalent SNR scenarios. The response plots are typical at 25 °C and maximum throughput; the 64/96/128 kSPS comparisons are not throughput characterization. No frequency-dependent phase curve, causal ADC filter, internal reference-noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled. The measured SNR total is decomposed into approximate ideal quantization and residual Gaussian terms to avoid double counting the quantizer.",
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],

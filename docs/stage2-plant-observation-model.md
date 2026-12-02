@@ -19,6 +19,7 @@ Implemented capabilities:
 - A Gaussian spatial-response proxy for controlled sensitivity studies, plus a direct 9×7 matrix input for future measured or FEA-derived maps.
 - DRV5055A2, A3 and A4 5 V parameter sets using TI Rev C values.
 - Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation, with TI's 10 µs typical DRV5055 propagation delay applied as a common base before extra delay stress.
+- DRV5055 supply-ratiometry scaling across 4.5–5.5 V, with TI SRE min/max and QRE typical-only stress kept distinct; channel field headroom is recalculated from the scaled output and sensitivity.
 - Static magnetic bias and time-varying common or sensor-specific ambient field.
 - Sensor field-linearity and output-rail clipping diagnostics.
 - The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
@@ -112,6 +113,48 @@ Common modeled datasheet values:
 
 The A2/A3/A4 sensitivity and field ranges are datasheet values, not choices made by the model. A2 retains more voltage sensitivity; A3 provides substantially more field range for the current unverified ±36 mT envelope; A4 is a high-field fallback with lower voltage sensitivity. **No suffix is selected by Stage 2.**
 
+### Supply ratiometry and field headroom
+
+TI DRV5055 Rev C specifies a recommended 5 V supply range of 4.5–5.5 V and explains in Section 6.3.4 that both sensitivity and quiescent output voltage scale with supply. The model uses the 5 V, 25 °C datasheet variant values as the reference and applies the published ratiometry definitions:
+
+- Sensitivity: S(VCC) = S(5 V) × (VCC / 5 V) × (1 − SRE).
+- Quiescent output: VQ(VCC) = VQ(5 V) × (VCC / 5 V) × (1 − QRE).
+
+- **SRE:** ±2.5% min/max at 25 °C, applied as a sensitivity corner relative to the 5 V reference.
+- **QRE:** ±0.2% typical only. The model uses −0.2/0/+0.2% as sensitivity stress points, not a guaranteed min/max envelope.
+- The 5 V reference case has SRE=0 and QRE=0 by definition. The report therefore contains 9 combinations at 4.5 V, one reference case at 5.0 V and 9 combinations at 5.5 V: 19 cases total.
+- The sensor output interval is modelled as 0.2 V to VCC−0.2 V. For every channel, positive and negative field headroom is derived from its scaled quiescent voltage and sensitivity, then capped at the published 5 V variant linear-field-range value. The resulting non-5 V headroom is a calculated projection; TI does not separately publish those derived field limits as variant-specific BL limits at each supply.
+- Sensor output-rail clipping and ADS9324 ±5 V ADC clipping are counted separately. The ADC can become the limiting stage at high sensor supply even when the Hall output itself remains within its supply-dependent output interval.
+
+The sweep uses the reference 8 mT static bias plus 0.1 mT common ambient field and deterministic reference-string excitation. It reports the applied SRE/QRE, relative quiescent/sensitivity scale, actual min/max output and field headroom, and separate Hall/ADC clipping counts. A companion four-capture field stress uses ±42 mT with the adverse quiescent and sensitivity corners at both 4.5 V and 5.5 V. It records the cases where the Hall output interval clips while the ADS9324 remains in range, and the +42 mT / 5.5 V case where both the Hall output and the fixed ±5 V ADC input clip. The ±0.2% QRE points are typical-only stress cases; no correlation between the SRE, QRE, 5 V sensitivity extrema and other per-channel corners is inferred.
+
+At the 42 mT bipolar stress, the report records the following deterministic outcomes (nine channels × 4,800 samples = 43,200 decisions per capture):
+
+| Supply | Field bias | Hall output rail clips | ADC clips | Result |\n|---:|---:|---:|---:|---|\n| 4.5 V | −42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 4.5 V | +42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output high-rail limited; ADC remains in range |\n| 5.5 V | −42 mT | 34,811 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 5.5 V | +42 mT | 40,205 / 43,200 | 43,200 / 43,200 | Hall output clips and the ADC input exceeds its ±5 V range |
+
+The 5.5 V, +42 mT case reaches the 5.3 V DRV5055 output ceiling, which is above the ADS9324's +5 V single-ended input limit. This is exactly why the model counts the two clipping stages independently. These are deterministic stress outcomes under the deliberately combined SRE/QRE/sensitivity/quiescent corners, not a claim about a physical unit's statistical failure rate.
+Source: [TI DRV5055 Rev C datasheet, SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), Sections 5.6 and 6.3.4, Equations 3 and 4 (June 2026).
+### Sensor-rail monitor observability
+
+The Stage 1 contract assigns AIN10 to `V5_SENSOR` through a nominal 10 kΩ / 10 kΩ divider. The Stage 2 capture now exercises this actual channel through the ADS9324 input-resistance load and 16-bit quantizer, rather than treating the monitor as only a signal name.
+
+The loaded divider is:
+
+- `R_B_loaded = 10 kΩ || R_IN`
+- `V_AIN10 = V5_SENSOR × R_B_loaded / (10 kΩ + R_B_loaded)`
+
+The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5.5 V sensor supply, for nine report cases. The input capacitance is not a DC load, so the 10 pF term does not alter the divider's DC ratio. The 16-bit ±5 V quantizer does apply; reconstructed monitor voltage must be within half an LSB (76.3 µV) of the ideal loaded-divider voltage, with no monitor-channel ADC clipping.
+
+| ADS9324 input resistance | Loaded lower resistor | Loaded ratio | AIN10 at 4.5 V | AIN10 at 5.0 V | AIN10 at 5.5 V |
+|---:|---:|---:|---:|---:|---:|
+| 0.8 MΩ | 9.8765 kΩ | 0.496894410 | 2.236025 V | 2.484472 V | 2.732919 V |
+| 1.0 MΩ | 9.9010 kΩ | 0.497512438 | 2.238806 V | 2.487562 V | 2.736318 V |
+| 1.2 MΩ | 9.9174 kΩ | 0.497925311 | 2.240664 V | 2.489627 V | 2.738589 V |
+
+The monitor remains an ADC observation of the sensor rail, not a precision reference. The synthetic baseline does not yet include divider-resistor tolerance, monitor calibration error, or an independent sensor-rail noise spectrum. Those are explicit limitations, not reasons to omit a deterministic nominal/corner check.
+
+The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
+
 At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
 
 ### Noise and conversion scale
@@ -178,7 +221,7 @@ The Stage 2 report now includes a 96-case thermal sweep: two magnet materials, t
 
 ## 7. Stage 1 signal path in sampled time
 
-The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate path:
+The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate path. Its nominal synthetic magnetic bias is now 8 mT, chosen as a working reference from published field measurements above commercial guitar pickups; the range and provenance are detailed in Section 8:
 
 The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](https://www.ti.com/lit/ds/symlink/ads9324.pdf): input resistance is 0.8 MΩ minimum, 1 MΩ typical and 1.2 MΩ maximum; input capacitance is 10 pF typical; input-impedance thermal drift is 10 ppm/°C typical and 30 ppm/°C maximum. The input-resistance extrema are used as 25 °C corner inputs; thermal drift is projected separately so the broad resistance corners are not double-counted with the temperature coefficient.
 
@@ -219,14 +262,47 @@ The ADC's former one-pole approximation is no longer used in the capture model. 
 
 The model applies the magnitude response as an offline zero-phase FFT block operation with edge padding, then applies the scalar delay. This supports deterministic synthetic captures but is not a causal filter, a streaming implementation, or an ADS9324 characterization at 64/96/128 kSPS. The source points, channel-envelope estimate, interpolation, uncertainty and limitations are recorded in [the response digitization note](ads9324-low-bandwidth-response.md) and included in the Stage 2 review ZIP.
 
-## 8. Important open electrical assumptions
+## 8. Stage 2 baselines and non-blocking evidence improvements
 
-- The DRV5055A2/A3/A4 output resistance remains unknown. The Stage 1 nominal 100 Ω value is not a TI output-resistance specification. The generated study sweeps 0, 50, 100, 150, 200 and 300 Ω so the sensitivity of the RC path is explicit.
-- The 5 V operating-current table says 3 mA typical / 5 mA maximum per device, while the typical-current graph is approximately 6.1 mA near room temperature. For nine sensors those imply 27 mA table-typical, 45 mA table-maximum and 54.9 mA graph-typical. The regulator budget remains open pending TI clarification.
-- The current ±36 mT design envelope is not a measured magnetic field. Static magnet bias and dynamic string motion must be modeled separately once the magnetic circuit is known.
-- Per-channel sensitivity, offset, bandwidth, noise, orientation and phase mismatch are stress parameters. No production distribution is inferred. The TI 10 µs typical propagation delay is applied as a base; the one-pole sensor frequency-response shape and 0–2 µs additional channel-delay spread remain explicit assumptions.
-- Spatial response is not a physical field map. A measured or FEA-derived 9×7 map remains required before claiming isolation or ambient-reference performance.
-- String-motion amplitude in mT is not calibrated against displacement, pluck force or playing style.
+### Reference-based magnetic operating point
+
+K&J Magnetics reports measuring approximately 60–100 gauss above the strings of an existing commercial guitar pickup and no more than approximately 150 gauss across the pickups measured in that instrument. These convert to 6–10 mT and 15 mT respectively. This is a useful empirical scale reference, not a measurement of this project’s magnet or Hall-sensor location. See [K&J Magnetics, Neodymium Electric Guitar Pickups](https://www.kjmagnetics.com/blog/neodymium-guitar-pickups) (updated 2024-12-31).
+
+The model now uses:
+
+| Model input | Value | Meaning |
+|---|---:|---|
+| Nominal static field bias | 8 mT | Midpoint of the published 6–10 mT string-height reference |
+| Working reference range | 6–10 mT | Empirical scale range from the cited commercial pickup |
+| Higher reference stress | 15 mT | Highest value reported in that small instrument sample |
+| Conservative Hall headroom stress | ±36 mT | Existing design stress point, intentionally separate from the measured reference |
+
+The 8 mT bias is applied to the generated A2/A3/A4 Stage 2 captures. This is a provisional working assumption for synthetic analysis, not a selected magnet specification or a product measurement. It keeps the sensor transfer model away from an unrealistic zero-bias-only baseline while preserving the ±36 mT worst-case headroom check.
+
+### String-field excitation
+
+The reference chord supplies per-string field-equivalent modal peak inputs of 0.42, 0.38, 0.35, 0.33, 0.30, 0.28 and 0.25 mT. The model reports these values and includes 0.5×, 1× and 2× stress scales. They are inputs to a magnetic observation model; they are not a calibration from millimetres of string displacement, pick force or playing style. No displacement conversion is required to test the electrical and numerical behavior of the declared synthetic plant.
+
+### Assumptions that are accepted for the synthetic gate
+
+- Hall source resistance: 100 Ω nominal engineering assumption with a 0/50/100/150/200/300 Ω transfer/noise sensitivity sweep. It is not a DRV5055 output-resistance specification.
+- Spatial response: Gaussian kernel with adjustable sigma from 0.25 to 0.75 string pitch and default 0.45; the direct 9×7 matrix remains replaceable. This provides a bounded crosstalk proxy, not a magnetostatic field solution.
+- Per-channel variation: TI min/max offset and sensitivity plus explicit 0.90–1.10× bandwidth, 0–2 µs additional delay and 0.80–1.20× noise stress. These are reproducible stress bounds, not production distributions.
+- DRV5055 internal response: one-pole proxy using TI's 20 kHz typical sensing-bandwidth value, with the 10 µs typical propagation delay applied separately. TI publishes no complete magnitude/phase response curve or min/max bandwidth/delay limits.
+- String excitation: deterministic pluck-position/modal amplitude, attack, decay, mute, re-articulation and sympathetic-resonance scenarios. They are synthetic behavior fixtures, not measured instrument statistics.
+- ADC reference and converter noise: the ADS9324 measured SNR-equivalent noise is used as an aggregate converter-noise reference under its published test conditions. No second internal-reference noise source is added, which would risk double-counting noise already present in SNR. External interference remains a separate field/ambient scenario, not an invented stochastic spectrum.
+
+### Non-blocking physical evidence path
+
+These items improve the physical fidelity of the model, but they do not block Stage 2 synthetic completion:
+
+- Magnetostatic FEA or measurement of the final 9×7 field/sensitivity map after magnet, string, sensor orientation and air gap are defined.
+- Measurement or vendor confirmation of DRV5055 output impedance and internal frequency response.
+- Calibration of field-equivalent string excitation against actual string displacement and playing dynamics.
+- Production-lot measurement of sensor bandwidth/noise variation and real-instrument attack, mute, re-articulation and sympathetic-response distributions.
+- TI clarification of the DRV5055 operating-current table versus typical-characteristics graph before physical regulator selection.
+
+The report keeps every assumption visible, and future measured/FEA data can replace the corresponding parameter or response matrix without changing the capture interface. The synthetic exit is based on reproducible nominal and stress-case behavior—not on pretending these physical unknowns are already known.
 
 ## 9. Reproduction and review
 

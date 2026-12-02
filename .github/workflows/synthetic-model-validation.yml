@@ -154,8 +154,69 @@ jobs:
           assert stage2["status"] == "completed"
           assert stage2["evidence_class"] == "datasheet_bounded_and_synthetic_stage2_model"
           assert [item["variant"] for item in stage2["sensor_variants"]] == ["A2", "A3", "A4"]
-          assert len(stage2["field_envelope_sweep"]) == 30
+          assert len(stage2["field_envelope_sweep"]) == 42
           assert len(stage2["spatial_response_proxy_sweep"]) == 5
+          bias_reference = stage2["magnetic_bias_reference"]
+          assert bias_reference["status"] == "reference_based_working_assumption_not_product_measurement"
+          assert bias_reference["working_nominal_bias_mt"] == 8.0
+          assert bias_reference["working_bias_range_mt"] == [6.0, 10.0]
+          assert bias_reference["higher_reference_stress_mt"] == 15.0
+          assert bias_reference["conservative_design_field_stress_mt"] == 36.0
+          assert bias_reference["capture_nominal_bias_mt"] == 8.0
+          amplitude = stage2["string_field_amplitude"]
+          assert amplitude["stress_amplitude_scales"] == [0.5, 1.0, 2.0]
+          assert len(amplitude["cases"]) == 3
+          assert [case["amplitude_scale"] for case in amplitude["cases"]] == [0.5, 1.0, 2.0]
+          assert all(case["hall_linear_fraction"] == 1.0 for case in amplitude["cases"])
+          assert all(case["hall_output_rail_clip_count"] == 0 for case in amplitude["cases"])
+          assert all(case["adc_clip_count"] == 0 for case in amplitude["cases"])
+          rail_monitor = stage2["sensor_rail_monitor"]
+          assert rail_monitor["status"] == "synthetic_loaded_divider_capture_and_adc_quantization_verified"
+          assert rail_monitor["divider"]["ideal_unloaded_ratio"] == 0.5
+          assert len(rail_monitor["cases"]) == 9
+          assert {
+              value: sum(case["sensor_supply_v"] == value for case in rail_monitor["cases"])
+              for value in (4.5, 5.0, 5.5)
+          } == {4.5: 3, 5.0: 3, 5.5: 3}
+          assert {
+              case["adc_input_resistance_ohm_at_25c"]
+              for case in rail_monitor["cases"]
+          } == {800000.0, 1000000.0, 1200000.0}
+          assert all(case["loaded_divider_ratio"] < 0.5 for case in rail_monitor["cases"])
+          assert all(case["monitor_adc_clipped_count"] == 0 for case in rail_monitor["cases"])
+          assert all(
+              abs(case["monitor_reconstruction_error_v"]) < 10.0 / (1 << 16) / 2.0
+              for case in rail_monitor["cases"]
+          )
+          supply = stage2["drv5055_supply_ratiometry"]
+          assert supply["recommended_supply_range_v"] == [4.5, 5.5]
+          assert supply["reference_supply_v"] == 5.0
+          assert supply["sensitivity_ratiometry_error_fraction_min_typ_max"] == [-0.025, 0.0, 0.025]
+          assert supply["quiescent_ratiometry_error_fraction_typical_stress"] == [-0.002, 0.0, 0.002]
+          assert "typical only" in supply["quiescent_ratiometry_error_status"]
+          assert len(supply["cases"]) == 19
+          field_stress = {
+              (case["sensor_supply_v"], case["field_polarity"]): case
+              for case in supply["field_headroom_stress_cases"]
+          }
+          assert set(field_stress) == {(4.5, -1), (4.5, 1), (5.5, -1), (5.5, 1)}
+          assert all(case["hall_output_rail_clip_count"] > 0 for case in field_stress.values())
+          assert field_stress[(4.5, 1)]["adc_clip_count"] == 0
+          assert field_stress[(5.5, 1)]["adc_clip_count"] > 0
+          assert field_stress[(4.5, -1)]["adc_clip_count"] == 0
+          assert field_stress[(5.5, -1)]["adc_clip_count"] == 0
+          assert {
+              value: sum(case["sensor_supply_v"] == value for case in supply["cases"])
+              for value in (4.5, 5.0, 5.5)
+          } == {4.5: 9, 5.0: 1, 5.5: 9}
+          assert all(case["hall_linear_fraction"] == 1.0 for case in supply["cases"])
+          assert all(case["hall_output_rail_clip_count"] == 0 for case in supply["cases"])
+          assert all(case["adc_clip_count"] == 0 for case in supply["cases"])
+          supply_reference = next(case for case in supply["cases"] if case["sensor_supply_v"] == 5.0)
+          assert supply_reference["sensitivity_ratiometry_error_fraction"] == 0.0
+          assert supply_reference["quiescent_ratiometry_error_fraction"] == 0.0
+          assert supply_reference["relative_sensitivity_scale_vs_5v"] == 1.0
+          assert supply_reference["relative_quiescent_scale_vs_5v"] == 1.0
           assert all(item["adc_clip_count"] == 0 for item in stage2["sensor_variants"])
           assert all(item["hall_linear_fraction"] == 1.0 for item in stage2["sensor_variants"])
           assert stage2["sensor_power_budget"]["status"].startswith("unresolved")
