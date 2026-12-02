@@ -50,7 +50,7 @@ CADC_INPUT afe_adc_input 0 10p
 * blocks; they are not op-amp or vendor ADC macromodels.
 EADC_FILTER_INPUT adc_filter_source 0 afe_adc_input 0 1
 RADC_FILTER adc_filter_source adc_filter_out 1k
-CADC_FILTER adc_filter_out 0 6.242? n
+CADC_FILTER adc_filter_out 0 6.241370317329229n
 EADC_READOUT ainp 0 adc_filter_out 0 1
 
 * Independent single-ended return path. The input impedance/capacitance on
