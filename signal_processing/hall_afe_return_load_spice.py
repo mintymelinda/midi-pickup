@@ -294,7 +294,7 @@ def run_hall_afe_return_load_study(
         },
         "input_resistance_sensitivity_ohm": {
             "values": list(ADC_INPUT_RESISTANCE_POINTS_OHM),
-            "classification": "engineering sensitivity points around 1 Mohm nominal assumption; not asserted datasheet guaranteed limits",
+            "classification": "TI ADS9324 SBASB22 electrical-characteristics R_IN minimum/typical/maximum values",
         },
         "return_policy_definitions": {
             "existing_fixed": {
