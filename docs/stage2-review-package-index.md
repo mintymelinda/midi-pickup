@@ -1,7 +1,7 @@
 # Stage 2 Plant and Hall Observation — Review Package
 
 **Package:** `stage2-plant-observation-review-package.zip`  
-**Model status:** Deterministic plant/sensor-observation baseline; physical calibration remains open.  
+**Model status:** Deterministic plant/sensor-observation baseline; the consolidated synthetic exit gate remains open pending review and exact-head CI of the source-level input-boundary audit. Physical FEA, bench calibration and field-map replacement are non-blocking evidence improvements.  
 **Hardware status:** Builds on the merged Stage 1 logical interface. No hardware revision is released.
 
 ## Recommended reading order
@@ -68,39 +68,32 @@ python -m unittest discover --start-directory source --pattern 'test_magnetic_te
 
 ## Parameter provenance audit
 
-The report's parameter_provenance table is the authoritative field-by-field
-register for Stage 2 model inputs. Every field and public model constant has
-units, an evidence class, source and limitation. Report generation fails when
-coverage is incomplete, and CI asserts catalogue completeness and unique
-parameter identifiers. The catalogue distinguishes datasheet-derived limits
-from typical/plot-derived values and from calculated or assumed inputs.
+The report's `parameter_provenance` table is the authoritative field-level register
+for Stage 2 model inputs: 69 dataclass fields, 105 public constants and 33
+public function defaults (207 records total). Each record has units, an evidence
+class, source and limitation. Report generation fails when a public input or
+default is missing from the catalogue, when identifiers are stale or duplicated,
+or when a new public default has not been classified.
 
+The source-level boundary review names the deterministic seven-string fixture
+including its zero pitch-ramp setting, channel variation bounds, zero-reference
+capture values, ADC/AFE response and sample-rate grids, pickup field-reference
+values, bipolar polarity cases, AIN10 channel index and numerical FFT/equality
+controls. Function defaults and report summaries reuse these declarations
+rather than carrying separate copies. A source-level AST regression rejects
+inline all-numeric tuple/list grids of three or more items inside model functions;
+the remaining numeric literals are treated as equations, unit conversions,
+index mechanics or implementation details, not separate physical inputs.
 
-The validation report also contains a clipping-disposition audit covering
-every Hall-output, signal ADC and monitor ADC clipping counter. All nominal,
-supply, monitor, amplitude, ratiometric compensation and calibration captures
-must remain unclipped; only the explicitly overdriven ±42 mT headroom stress
-may clip, with the one expected ADC-limited 5.5 V positive-field case called
-out separately.
+The report also classifies all Hall-output, signal-ADC and monitor-ADC clipping
+counters. The merged baseline has 193 counters: 188 required zero, five
+intentional headroom-overdrive counters and zero unexplained counters. The
+logical channel architecture is seven strings, nine Hall observations (seven
+string positions plus two outer references) and ten active ADC channels
+(nine Hall channels plus the AIN10 V5_SENSOR rail monitor).
 
-
-The machine-readable report now inventories public function default parameters
-and named Stage 2 analysis grids in addition to dataclass fields and module
-constants. The register fails closed if a public function gains or loses a
-default parameter without corresponding evidence metadata.
-
-
-The Stage 2 report's provenance section also catalogs every public model
-function default and each named analysis-grid constant. It fails closed when
-a default parameter is added or removed without a matching evidence entry.
-
-
-The parameter register includes the fixed 7-string / 9-observation / 2-reference
-architecture, ten active ADC-channel allocation, 0/10 mT synthetic calibration
-points, 5 V calibration reference, reference magnetic-field stress values,
-modal/Nyquist numerical guards and Celsius-to-Kelvin conversion constant.
-
-
-The report also carries an explicit logical channel-architecture record
-showing seven strings, nine Hall observations, two outer references and ten
-active ADC channels including the AIN10 sensor-rail monitor.
+The locally rebuilt PR #111 review package was checked against all 20 manifest
+file sizes and SHA-256 digests, and its extracted tests passed 63 Stage 2 model
+tests plus 9 temperature tests. These are local results pending exact-head
+GitHub CI and post-merge main verification. The package remains synthetic
+evidence only, not measured physical validation.
