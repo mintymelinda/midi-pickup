@@ -6,7 +6,7 @@ engineering register, not a claim that assumptions are physical measurements.
 """
 from __future__ import annotations
 
-from dataclasses import MISSING, fields, is_dataclass
+from dataclasses import MISSING, asdict, fields, is_dataclass
 from typing import Any
 
 
@@ -191,8 +191,6 @@ def build_parameter_provenance_report(
     capture_configuration: dict[str, Any],
 ) -> dict[str, Any]:
     """Build complete field/constant inventory and fail closed on omissions."""
-    import inspect
-
     stage_classes = (
         "DRV5055Variant",
         "PluckEvent",
