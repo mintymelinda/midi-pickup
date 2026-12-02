@@ -16,6 +16,7 @@ PACKAGE_SOURCES = {
     "README-FIRST.md": "docs/stage2-review-package-index.md",
     "docs/stage2-plant-observation-model.md": "docs/stage2-plant-observation-model.md",
     "docs/ads9324-low-bandwidth-response.md": "docs/ads9324-low-bandwidth-response.md",
+    "docs/stage2-noise-model.md": "docs/stage2-noise-model.md",
     "docs/stage2-review-package-index.md": "docs/stage2-review-package-index.md",
     "docs/stage1-electrical-interface-contract.md": "docs/stage1-electrical-interface-contract.md",
     "docs/synthetic-validation-roadmap.md": "docs/synthetic-validation-roadmap.md",

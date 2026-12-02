@@ -23,7 +23,8 @@ Implemented capabilities:
 - Sensor field-linearity and output-rail clipping diagnostics.
 - The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
 - Independent sensor-noise and ADC-noise controls with deterministic seeds.
-- ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical scenarios (85.5/87 dB) mapped to scalar Gaussian-equivalent input noise.
+- ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical scenarios (85.5/87 dB), with the total SNR-equivalent noise decomposed from the explicit ideal quantizer term to avoid double-counting.
+- Separate R1/R2 Johnson–Nyquist noise sources, each propagated through the loaded passive network and digitized ADS9324 response; sampled captures return the two noise arrays independently.
 - A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
 
 The Stage 2 capture returns intermediate arrays, not just ADC codes: string motion, spatial matrix, magnetic field at each sensor, Hall output, filtered sensor output, AFE output, ten assigned ADC values, quantized codes and all clipping/range masks.
@@ -122,7 +123,7 @@ TI's 130 nT/√Hz Hall noise density implies about 18.4 µT RMS when integrated 
 
 The ADS9324 SBASB22 Section 5.5 AC-performance table for **single-ended, low-bandwidth, ±5 V** operation specifies **85.5 dB minimum and 87 dB typical SNR** for a 1 kHz, −0.1 dBFS input. The general electrical-characteristics table conditions state that minimum/maximum values apply over −40 °C to +125 °C, typical values at 25 °C, and maximum throughput applies unless otherwise noted (the device maximum is 1 MSPS per channel). Converting the −0.1 dBFS test sine to an RMS reference gives approximately **185.5 µV RMS** for the 85.5 dB minimum-SNR case and **156.1 µV RMS** for the 87 dB typical case.
 
-The sampled capture accepts an explicit `adc_snr_db` value and defaults to 87 dB typical; the two datasheet cases are reported separately. The noise is injected as scalar Gaussian-equivalent input noise. It is not a measured spectral shape, a SINAD/distortion model, or a characterized 96 kSPS result: the datasheet SNR test condition uses maximum throughput, while the Stage 2 capture runs at 96 kSPS. The values are reference scenarios for sensitivity analysis, not a claim that the converter's 96 kSPS noise floor has been guaranteed. The sensor noise generator likewise uses a one-pole spectrum normalized to TI's integrated-noise expression and does not claim to reproduce the physical DRV5055 noise spectral shape.
+The sampled capture accepts an explicit `adc_snr_db` value and defaults to 87 dB typical; the two datasheet cases are reported separately. The measured SNR is treated as total converter noise. The approximate ideal quantizer contribution (Δ/√12) is removed in quadrature before injecting the residual Gaussian term, because the explicit 16-bit quantizer runs later in the capture. This is an engineering decomposition; TI does not publish a component-level SNR split. The 96 kSPS use remains a sensitivity reference, not a characterized device operating point. The sensor noise generator likewise uses a one-pole spectrum normalized to TI's integrated-noise expression and does not claim to reproduce the physical DRV5055 noise spectral shape. See [the Stage 2 noise model](stage2-noise-model.md).
 
 ## 5. Per-channel variation model
 
@@ -181,13 +182,21 @@ The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](ht
 1. Nine DC-coupled DRV5055 Hall outputs at the selected 5 V supply.
 2. Per-channel first-order sensor bandwidth approximation, with channel-specific bandwidth and additional delay variation.
 3. Two-node passive RC ladder: 680 Ω, 680 Ω, 3.3 nF and 3.3 nF. The 100 Ω Hall source resistance remains an unsupported assumption.
-4. ADS9324 input loading represented by the datasheet 0.8–1.2 MΩ resistance range (1.0 MΩ typical) and 10 pF typical AINP capacitance; the 10–30 ppm/°C input-resistance drift is projected separately. The low-bandwidth input filter remains a first-order approximation at 25.5 kHz typical.
-5. ADS9324 85.5 dB minimum / 87 dB typical SNR-equivalent Gaussian input-noise scenario at its published single-ended test conditions, then 16-bit quantization over ±5 V; the model's 96 kSPS use is not a datasheet-characterized throughput point.
+4. ADS9324 input loading represented by the datasheet 0.8–1.2 MΩ resistance range (1.0 MΩ typical) and 10 pF typical AINP capacitance; the 10–30 ppm/°C input-resistance drift is projected separately. The low-bandwidth ADC magnitude response is digitized from TI Figures 6-32/6-33, with a separate 6.2 µs typical phase delay.
+5. ADS9324 85.5 dB minimum / 87 dB typical total SNR-equivalent noise at its published single-ended test conditions; the approximate quantizer contribution is separated from the residual Gaussian term before the explicit 16-bit ±5 V quantization. The model's 96 kSPS use is not a datasheet-characterized throughput point.
 6. AIN10 sensor-supply monitor through the 10 kΩ / 10 kΩ divider loaded by the same temperature-adjusted ADS9324 input resistance used by the signal channels.
 
 The passive ladder is converted to a discrete biquad using the bilinear transform. The final RC node includes the ADS9324's typical 10 pF input capacitance in parallel with its input resistance. The study reports 0.8 MΩ, 1.0 MΩ and 1.2 MΩ input-resistance cases, and separately projects the datasheet's 10 ppm/°C typical / 30 ppm/°C maximum impedance drift from the 25 °C reference at −40 °C and 125 °C. The 0.8–1.2 MΩ resistance corners are not multiplied by the full thermal-drift extrema because doing so could double-count the resistance specification. This is still a lumped shunt-load approximation, not a component-level SPICE simulation. The DRV5055 sensing response remains a first-order approximation. The ADS9324 low-bandwidth magnitude is a manually digitized typical curve with ±0.5 dB estimated plot-reading uncertainty; its scalar phase delay is applied separately and its offline FFT implementation is not a causal streaming filter. See [the ADS9324 response digitization record](ads9324-low-bandwidth-response.md).
 
 The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
+
+### Passive resistor noise and component accounting
+
+The current 680 Ω / 680 Ω Stage 1 passive ladder now includes independent Johnson–Nyquist noise sources for R1 and R2. Each source uses the one-sided PSD (4k_BTR), the explicit default 25 °C resistor temperature, and its own source-to-ADC-input transfer through the loaded RC network and digitized ADS9324 response. The assumed 100 Ω Hall source impedance is still unsupported and is not assigned a separate thermal-noise contribution. The capture exposes the R1 and R2 noise arrays separately; the report integrates their output contribution through the 96 kSPS Nyquist band.
+
+The model calculates approximately 0.47 µV RMS from R1 and 0.49 µV RMS from R2 at the default 25 °C / 96 kSPS point, about 0.68 µV RMS combined per channel. This is a calculated candidate-model result, not measured noise. Out-of-band alias folding is not yet modeled.
+
+The ADS9324 reference-noise recommendation is documented, but the datasheet does not provide a reference-noise density or integrated value suitable for a separate stochastic source; none is invented. External interference remains unmodelled until a calibrated spectrum exists. Full equations, assumptions and limitations are in [the Stage 2 noise model](stage2-noise-model.md).
 
 ### ADS9324 low-bandwidth response detail
 
