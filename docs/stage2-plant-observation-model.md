@@ -130,7 +130,12 @@ The sweep uses the reference 8 mT static bias plus 0.1 mT common ambient field a
 
 At the 42 mT bipolar stress, the report records the following deterministic outcomes (nine channels × 4,800 samples = 43,200 decisions per capture):
 
-| Supply | Field bias | Hall output rail clips | ADC clips | Result |\n|---:|---:|---:|---:|---|\n| 4.5 V | −42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 4.5 V | +42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output high-rail limited; ADC remains in range |\n| 5.5 V | −42 mT | 34,811 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 5.5 V | +42 mT | 40,205 / 43,200 | 43,200 / 43,200 | Hall output clips and the ADC input exceeds its ±5 V range |
+| Supply | Field bias | Hall output rail clips | ADC clips | Result |
+|---:|---:|---:|---:|---|
+| 4.5 V | −42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |
+| 4.5 V | +42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output high-rail limited; ADC remains in range |
+| 5.5 V | −42 mT | 34,811 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |
+| 5.5 V | +42 mT | 40,205 / 43,200 | 43,200 / 43,200 | Hall output clips and the ADC input exceeds its ±5 V range |
 
 The 5.5 V, +42 mT case reaches the 5.3 V DRV5055 output ceiling, which is above the ADS9324's +5 V single-ended input limit. This is exactly why the model counts the two clipping stages independently. These are deterministic stress outcomes under the deliberately combined SRE/QRE/sensitivity/quiescent corners, not a claim about a physical unit's statistical failure rate.
 Source: [TI DRV5055 Rev C datasheet, SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), Sections 5.6 and 6.3.4, Equations 3 and 4 (June 2026).
