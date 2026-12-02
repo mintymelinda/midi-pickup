@@ -1000,9 +1000,14 @@ class Stage2StudyTests(unittest.TestCase):
         for case in field_stress:
             self.assertGreater(case["hall_output_rail_clip_count"], 0)
         self.assertEqual(stress_by_case[(4.5, 1)]["adc_clip_count"], 0)
-        self.assertGreater(stress_by_case[(5.5, 1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, -1)]["hall_output_rail_clip_count"], 43_200)
+        self.assertEqual(stress_by_case[(4.5, 1)]["hall_output_rail_clip_count"], 43_200)
+        self.assertEqual(stress_by_case[(5.5, -1)]["hall_output_rail_clip_count"], 34_811)
+        self.assertEqual(stress_by_case[(5.5, 1)]["hall_output_rail_clip_count"], 40_205)
         self.assertEqual(stress_by_case[(4.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, 1)]["adc_clip_count"], 0)
         self.assertEqual(stress_by_case[(5.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(5.5, 1)]["adc_clip_count"], 43_200)
         self.assertEqual(
             stress_by_case[(4.5, 1)]["quiescent_fraction_corner"],
             drv5055_variant("A2").quiescent_ratio_max_at_25c,
