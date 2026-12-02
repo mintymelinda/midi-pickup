@@ -1,6 +1,6 @@
 # Stage 2 — Synthetic Plant and Hall Observation Model
 
-**Status:** Stage 2 model baseline implemented; the physical observability exit criteria remain open.  
+**Status:** The merged Stage 2 baseline is validated on `main`; the proposed source-level input-boundary audit is pending approval. Its exact-head CI, 73 extracted tests and 20-entry review-package manifest audit pass. The candidate expands provenance from 173 to 211 records. Re-run the complete Stage 2 exit gate on `main` after merge before closing Stage 2 or starting Stage 3. Physical FEA, bench measurements and instrument calibration are explicitly non-blocking evidence improvements.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [machine-readable Stage 1 interface](../hardware/schematics/stage1-electrical-interface.json).  
 **Model implementation:** [`stage2_model.py`](../signal_processing/stage2_model.py).  
 **Reproducible study:** [`stage2_model_study.py`](../signal_processing/stage2_model_study.py).  
@@ -336,7 +336,7 @@ Quiescent drift is kept separate from the magnetic gain factors. The datasheet g
 
 The Stage 2 report now includes a 96-case thermal sweep: two magnet materials, three A-variant sensor-compensation coefficients (minimum/typical/maximum), and four independent sensor and magnet temperatures (−40, 25, 85 and 125 °C).
 
-**Important boundaries:** TI's magnet-material coefficients are typical application guidance, not guaranteed properties of the actual magnet. Magnet grade, geometry, thermal gradients, field operating point, ageing and hysteresis are not known. The capture's linear-field mask still uses the datasheet minimum sensing range specified at 25 °C; it is not a temperature-derated limit. The model does not infer the pickup's magnetic bias or calibrate string displacement to field. Those remain Stage 2 exit requirements.
+**Important boundaries:** TI's magnet-material coefficients are typical application guidance, not guaranteed properties of the actual magnet. Magnet grade, geometry, thermal gradients, field operating point, ageing and hysteresis are not known. The capture's linear-field mask still uses the datasheet minimum sensing range specified at 25 °C; it is not a temperature-derated limit. The model does not infer the pickup's physical magnetic bias or calibrate string displacement to field. Those are explicit, non-blocking physical-evidence follow-ups, not prerequisites for the synthetic Stage 2 exit. Their absence remains a limitation; a synthetic pass does not claim bench validation.
 
 
 ## 7. Stage 1 signal path in sampled time
@@ -483,89 +483,20 @@ does not excuse clipping in nominal or musical-amplitude captures and does not
 claim the real sensor or ADC behaves exactly like the simplified rail models.
 
 
-## 15. Function defaults and named analysis-grid inputs
+## 15. Complete input provenance and numeric-boundary audit
 
-The field-level provenance register also inventories every default argument on
-public Stage 2 model functions. This includes default capture sample rate and
-length, candidate sensor variant, RNG seeds, supply/ratiometry defaults, ADC SNR,
-noise enable flags, channel-stress bounds, and passive-noise integration grid
-settings. Each default records units, evidence class, source and limitation.
-If a public function gains, loses or renames a default argument, report
-generation fails until its provenance metadata is reconciled.
+The generated `parameter_provenance` register contains **211 unique records**: 69 input dataclass fields, 109 public module constants and 33 public function defaults. Evidence classes are 125 assumed, 16 calculated and 70 datasheet-derived. Every record includes units, source and limitation. Report generation fails closed if dataclass fields, public constants or public function defaults are missing, stale or duplicated.
 
-Study inputs that were previously anonymous local tuples are now named module
-constants: field-envelope points, supply corners, headroom stress endpoints,
-amplitude scales, spatial Gaussian-width sweep, Hall source-resistance analysis
-points, resistor-match tolerance scales, and the Stage 1 AIN10 divider / return
-resistance candidates. The temperature sensitivity grid is also named. All of
-these named values are added to the same machine-checked provenance register.
+The inventory includes the seven-string reference fixture, channel-corner bounds, zero-reference settings, response and sample-rate grids, pickup-field references, supply and headroom stress cases, AIN10 channel mapping, numerical FFT boundaries, equality tolerance, standalone capture seed, resistor-noise integration resolution, report precision and the 5 V thermal-report reference. Capture defaults and report summaries reuse the same declarations.
 
-This closes the current dataclass/constant/function-default inventory gap, but
-it does not claim that every numeric literal in algorithm bodies is a model
-input. Constants such as 1/2, pi, array dimensions and numerical method
-coefficients must still be separated from physical/model inputs in the final
-Stage 2 parameter-boundary audit.
+Source regression checks inspect every function in the Stage 2 model and temperature model. They reject inline numeric grids and any change to the exact, reviewed per-function scalar-literal inventory. This prevents a new model input from borrowing a numeric value that is already used by a mathematical formula. New model inputs, stress values, supply points, seeds, grids and report controls must be named and provenance-registered rather than added as new scalar literals.
 
+The fixture remains synthetic: the assumed channel spread, Gaussian spatial proxy, 100 Ω Hall source resistance, magnet field references, thermal material coefficients and capture amplitudes are not measurements of this pickup. Datasheet-derived typical values and plot-digitized values retain their specific limitations in the register.
 
-## 16. Public function defaults and explicit analysis-grid inputs
+## 16. Logical channel architecture
 
-The report's parameter provenance inventory includes all default arguments on
-public functions in `stage2_model.py` and `magnetic_temperature.py`. This
-covers capture sample rate and length, candidate variant, noise source enables,
-random seeds, supply/ratiometry values, ADC SNR, channel variation bounds,
-noise integration grid controls and other public helper defaults. If a public
-function gains, loses or changes a default without a matching provenance record,
-report generation fails.
+The Stage 2 report exposes a top-level `channel_architecture` record: seven independent string sources, nine Hall observations (seven string positions plus two outer references), and ten active single-ended ADC channels (the nine Hall observations plus the AIN10 V5_SENSOR monitor). The observation count is derived from the string and outer-reference counts. These are logical channel assignments only; they do not release an ADC part, package, physical wiring or hardware implementation.
 
-Previously local analysis-grid inputs are named module constants, including
-field-envelope candidates, supply/headroom corners, amplitude scales, spatial
-Gaussian sigma sweep, Hall source-resistance points, resistor-matching tolerance
-scales, AIN10 divider/matching resistors and the thermal sweep grid. Those
-constants are included in the same evidence register.
+## 17. Synthetic exit boundary
 
-The final PR #109 review report contains 161 records: 69 dataclass fields,
-59 public constants and 33 public function defaults. These records classify
-inputs by evidence type and explain units, source and limitation. The inventory
-does not yet assert every scalar in algorithm bodies is a model input; the
-remaining numeric-boundary audit separates model inputs from mathematical
-coefficients, fixed transform values and implementation/index mechanics.
-
-
-## 17. Fixed architecture and numerical-boundary constants
-
-The remaining literal audit identified several values that do affect study
-configuration or boundary validation and were still written inline. They are
-now named and included in the provenance register:
-
-- Seven strings, nine Hall observations, two outer references and ten active
-  ADC channels (nine sensor observations plus the AIN10 monitor).
-- The synthetic ratiometric calibration field points (0 and 10 mT) and its 5 V
-  reference supply.
-- The 6–10 mT working reference range, 15 mT higher reference stress and
-  separate 36 mT conservative sensor-headroom stress.
-- The modal-shape numerical suppression epsilon and the Nyquist floating-point
-  comparison tolerance.
-- Celsius absolute zero, used only for the Celsius-to-Kelvin conversion in
-  resistor thermal-noise calculations.
-
-The string and sensor architecture constants are now used in the core string
-count checks, spatial matrix dimensions and channel iteration. Calibration
-field points and supply are reused by the actual capture calls and report
-metadata, rather than having a separate literal in each location. The 36 mT
-conservative stress remains distinct from the 42 mT headroom-derived stress.
-
-These are a combination of product/model assumptions, datasheet reference
-conditions, reference-based stress settings, numerical guards and a unit
-conversion. They are not all physical sensor parameters; the evidence class
-and limitation fields preserve those differences.
-
-
-## 18. Explicit logical channel architecture
-
-The Stage 2 report now exposes a top-level `channel_architecture` record:
-seven independent string sources, nine Hall observations (seven string
-positions plus two outer references), and ten active single-ended ADC channels
-(nine Hall channels plus the AIN10 V5_SENSOR rail monitor). The observation
-count is calculated from the string and outer-reference counts. These are
-logical signal/channel assignments only; they do not release a physical ADC
-part, package or wiring implementation.
+The synthetic exit is based on declared model inputs, deterministic nominal/stress tests, reproducible report generation, a self-contained review archive and a fail-closed clipping/channel-mapping audit. Physical field maps, sensor/ADC bench measurements, displacement calibration, production-lot distributions and vendor clarification remain follow-up evidence; synthetic completion does not assert real-instrument performance.

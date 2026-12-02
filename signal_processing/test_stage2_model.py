@@ -1,3 +1,6 @@
+import ast
+from collections import Counter
+import inspect
 import math
 import unittest
 from dataclasses import asdict
@@ -21,6 +24,29 @@ from stage2_model import (
     StringScenario,
     SympatheticResonance,
     build_reference_string_scenarios,
+    STAGE2_AIN10_ADC_CHANNEL_INDEX,
+    STAGE2_ACTIVE_ADC_CHANNEL_COUNT,
+    STAGE2_SENSOR_OBSERVATION_COUNT,
+    STAGE2_REFERENCE_STRING_FREQUENCIES_HZ,
+    STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION,
+    STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT,
+    STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S,
+    STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ,
+    STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ,
+    STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ,
+    STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ,
+    STAGE2_CHANNEL_VARIATION_SEED,
+    STAGE2_DEFAULT_RANDOM_SEED,
+    STAGE2_NOISE_INTEGRATION_POINTS,
+    STAGE2_REPORT_DECIMAL_PLACES,
+    STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS,
+    STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S,
+    STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS,
+    STAGE2_ZERO_STATIC_BIAS_MT,
+    STAGE2_ZERO_AMBIENT_FIELD_MT,
+    STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION,
+    generate_channel_variations,
+    simulate_stage2_capture,
     compensate_ratiometric_hall_field,
     build_ads9324_source_impedance_matching_sweep,
     estimate_sensor_supply_from_monitor_voltage,
@@ -30,6 +56,104 @@ from stage2_model import (
     run_stage2_study,
     simulate_stage2_capture,
 )
+
+
+APPROVED_FUNCTION_SCALAR_COUNTS = {
+    'stage2_model': {
+        'DRV5055Variant.__post_init__': {0: 1},
+        'DRV5055Variant.sensitivity_tolerance_fraction_min': {1.0: 1},
+        'DRV5055Variant.sensitivity_tolerance_fraction_max': {1.0: 1},
+        'DRV5055Variant.output_bounds_for_field': {0: 1},
+        'PluckEvent.__post_init__': {0: 6, 1.0: 1},
+        'MuteEvent.__post_init__': {0: 2},
+        'StringScenario.__post_init__': {0: 3, 1: 1},
+        'StringScenario.phase_at': {0.5: 1, 2: 3, 0: 2},
+        'StringScenario.render': {0: 7, 1: 6, 2: 1},
+        'SympatheticResonance.__post_init__': {0: 5},
+        'render_string_array': {0: 4, 1: 3, 2: 4},
+        'SpatialHallArrayModel.__post_init__': {0: 2, 1.0: 1},
+        'SpatialHallArrayModel.string_x_mm': {1: 2},
+        'SpatialHallArrayModel.sensitivity_matrix': {0.5: 1, 2: 1, 0: 2, 1.0: 1},
+        'HallChannelVariation.__post_init__': {0.0: 5, 1.0: 1},
+        'generate_channel_variations': {1: 1, 0: 2},
+        'Stage2AnalogPath.__post_init__': {0: 7, 1: 1},
+        'Stage2AnalogPath.effective_adc_input_resistance_ohm': {1.0: 1, 1000000.0: 1},
+        'Stage2AnalogPath.continuous_coefficients': {1.0: 3},
+        'Stage2AnalogPath.discrete_biquad': {0: 1, 2.0: 4},
+        'Stage2AnalogPath.adc_low_bandwidth_magnitude_db': {0.0: 2, 1: 1},
+        'Stage2AnalogPath.adc_low_bandwidth_channel_envelope_db': {0.0: 2, 1: 1},
+        'Stage2AnalogPath.resistor_noise_transfer_responses': {0.0: 1, 1.0: 3, 2.0: 2, 10.0: 1, 20.0: 1},
+        'Stage2AnalogPath.resistor_noise_alias_power_spectra': {0: 3, 1: 5, 2.0: 3},
+        'Stage2AnalogPath.frequency_response': {2.0: 2, 10.0: 1, 20.0: 1},
+        'ads9324_quantization_noise_rms_v': {0: 1, 1: 2, 2.0: 1, 12.0: 1},
+        'ads9324_non_quantization_noise_rms_v': {0.0: 1},
+        'passive_resistor_noise_budget': {0: 15, 2: 4, 1: 1, 4.0: 2},
+        '_one_pole_lowpass': {0: 4, 2: 2, 1: 2},
+        '_apply_ads9324_low_bandwidth_magnitude': {1: 4, 0: 2, 10.0: 1, 20.0: 1},
+        '_generate_filtered_thermal_noise': {0.0: 3, 1: 2, 2: 2},
+        '_apply_fractional_delay': {0: 2, 1: 1},
+        '_apply_biquad': {0: 3, 1.0: 1},
+        '_quantize_ads9324': {1: 3},
+        'estimate_sensor_supply_from_monitor_voltage': {0.0: 2, 1.0: 1},
+        'compensate_ratiometric_hall_field': {0.0: 3},
+        '_ambient_array': {0: 1},
+        '_static_bias_array': {0: 1},
+        'ads9324_snr_equivalent_noise_rms_v': {0: 1, 2.0: 1, 10.0: 2, 20.0: 2},
+        'simulate_stage2_capture': {0: 11, 1: 13, 2.0: 7, 4.0: 2},
+        'build_reference_string_scenarios': {0: 1},
+        'build_ads9324_source_impedance_matching_sweep': {100.0: 2, 1.0: 1, 3: 1},
+        'build_stage2_clipping_disposition': {0: 5},
+        'build_stage2_clipping_disposition.group_summary': {1: 1, 0: 2},
+        'run_stage2_study': {2.0: 5, 1: 28, 1000.0: 2, 1000000.0: 5, 0: 17, 20.0: 3, 10.0: 1, 0.5: 1},
+    },
+    'magnetic_temperature': {
+        'evaluate_temperature_response': {1.0: 2, 100.0: 2, 0.0: 2},
+    },
+}
+
+def _function_numeric_literal_inventory(tree):
+    """Return the exact scalar-literal multiset for each function scope."""
+    inventory = {}
+
+    def walk_scope(nodes, scope):
+        for node in nodes:
+            if isinstance(node, ast.ClassDef):
+                walk_scope(node.body, scope + (node.name,))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                qualified_name = ".".join(scope + (node.name,))
+                values = []
+
+                def collect(current):
+                    # A nested function owns its own literal inventory.
+                    if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        return
+                    if isinstance(current, ast.Constant) and type(current.value) in (int, float):
+                        values.append(current.value)
+                    for child in ast.iter_child_nodes(current):
+                        collect(child)
+
+                for decorator in node.decorator_list:
+                    collect(decorator)
+                collect(node.args)
+                if node.returns is not None:
+                    collect(node.returns)
+                for statement in node.body:
+                    collect(statement)
+
+                if values:
+                    inventory[qualified_name] = Counter(values)
+                walk_scope(node.body, scope + (node.name,))
+
+    walk_scope(tree.body, ())
+    return {name: dict(counts) for name, counts in inventory.items()}
+
+
+def _assert_function_literal_inventory_is_approved(test_case, module_name, observed):
+    test_case.assertEqual(
+        observed,
+        APPROVED_FUNCTION_SCALAR_COUNTS[module_name],
+        msg=f"Unreviewed function-body scalar literal inventory in {module_name}",
+    )
 
 
 FREQUENCIES = (61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628)
@@ -1194,6 +1318,94 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(calibration["actual_sensor_supply_values_v"], [4.5, 5.0, 5.5])
         self.assertEqual(calibration["thermal_scenario"], asdict(MagnetThermalScenario()))
 
+
+    def test_parameter_provenance_covers_factory_grids_and_channel_index_inputs(self):
+        report = run_stage2_study()
+        provenance = report["parameter_provenance"]
+        records = {item["parameter_id"]: item for item in provenance["parameter_records"]}
+        expected_values = {
+            "stage2_model.STAGE2_REFERENCE_STRING_FREQUENCIES_HZ": list(STAGE2_REFERENCE_STRING_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION": list(STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION),
+            "stage2_model.STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT": list(STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT),
+            "stage2_model.STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S": STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S,
+            "stage2_model.STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ": list(STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ": list(STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ),
+            "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_AIN10_ADC_CHANNEL_INDEX": STAGE2_AIN10_ADC_CHANNEL_INDEX,
+            "stage2_model.STAGE2_DEFAULT_RANDOM_SEED": STAGE2_DEFAULT_RANDOM_SEED,
+            "stage2_model.STAGE2_NOISE_INTEGRATION_POINTS": STAGE2_NOISE_INTEGRATION_POINTS,
+            "stage2_model.STAGE2_REPORT_DECIMAL_PLACES": STAGE2_REPORT_DECIMAL_PLACES,
+            "magnetic_temperature.REFERENCE_SUPPLY_V": 5.0,
+        }
+        for parameter_id, expected in expected_values.items():
+            with self.subTest(parameter_id=parameter_id):
+                self.assertIn(parameter_id, records)
+                self.assertEqual(records[parameter_id]["value"], expected)
+                self.assertTrue(records[parameter_id]["source"])
+                self.assertTrue(records[parameter_id]["limitation"])
+        self.assertEqual(STAGE2_AIN10_ADC_CHANNEL_INDEX, STAGE2_SENSOR_OBSERVATION_COUNT)
+        self.assertEqual(STAGE2_ACTIVE_ADC_CHANNEL_COUNT, STAGE2_SENSOR_OBSERVATION_COUNT + 1)
+
+        power = report["sensor_power_budget"]
+        self.assertEqual(power["sensor_count"], STAGE2_SENSOR_OBSERVATION_COUNT)
+        self.assertEqual(power["datasheet_table_typical_ma_per_sensor"], 3.0)
+        self.assertEqual(power["datasheet_table_maximum_ma_per_sensor"], 5.0)
+        self.assertEqual(power["typical_characteristics_graph_ma_per_sensor_near_25c"], 6.1)
+        self.assertEqual(power["nine_sensor_table_typical_ma"], STAGE2_SENSOR_OBSERVATION_COUNT * 3.0)
+        self.assertEqual(power["nine_sensor_table_maximum_ma"], STAGE2_SENSOR_OBSERVATION_COUNT * 5.0)
+        self.assertEqual(power["nine_sensor_graph_typical_ma_near_25c"], STAGE2_SENSOR_OBSERVATION_COUNT * 6.1)
+        self.assertTrue(power["status"].startswith("unresolved_conflicting_datasheet"))
+
+    def test_model_functions_do_not_hide_inline_numeric_grids_or_unclassified_scalars(self):
+        # Numeric exemptions are an exact per-function inventory, not a global
+        # value allowlist. For example, 10.0 is valid in a dB conversion but must
+        # not become an unregistered magnetic-bias or supply input elsewhere.
+        for module in (inspect.getmodule(run_stage2_study), inspect.getmodule(MagnetThermalScenario)):
+            tree = ast.parse(inspect.getsource(module))
+            module_name = module.__name__
+            function_literals = _function_numeric_literal_inventory(tree)
+            _assert_function_literal_inventory_is_approved(self, module_name, function_literals)
+            for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+                numeric_grids = []
+                for node in ast.walk(function):
+                    if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
+                        try:
+                            values = [ast.literal_eval(item) for item in node.elts]
+                        except (ValueError, TypeError, SyntaxError):
+                            values = []
+                        if values and all(type(value) in (int, float) for value in values):
+                            numeric_grids.append(node.lineno)
+                self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
+
+    def test_function_literal_guard_rejects_a_model_input_using_an_allowed_formula_value(self):
+        # This value appeared in the old global allowlist because it is used by
+        # dB math. A newly introduced model input with the same value must fail.
+        synthetic_input = ast.parse(
+            "def synthetic_model_input():\n"
+            "    static_bias_mt = 10.0\n"
+            "    return static_bias_mt\n"
+        )
+        observed = _function_numeric_literal_inventory(synthetic_input)
+        self.assertIn("synthetic_model_input", observed)
+        with self.assertRaises(AssertionError):
+            _assert_function_literal_inventory_is_approved(self, "stage2_model", observed)
+
+    def test_channel_variation_and_capture_defaults_share_registered_constants(self):
+        variation_defaults = inspect.signature(generate_channel_variations).parameters
+        self.assertEqual(variation_defaults["seed"].default, STAGE2_CHANNEL_VARIATION_SEED)
+        self.assertEqual(variation_defaults["bandwidth_scale_bounds"].default, STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS)
+        self.assertEqual(variation_defaults["extra_delay_s_bounds"].default, STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S)
+        self.assertEqual(variation_defaults["noise_scale_bounds"].default, STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS)
+        self.assertEqual(inspect.signature(passive_resistor_noise_budget).parameters["integration_points"].default, STAGE2_NOISE_INTEGRATION_POINTS)
+        self.assertEqual(STAGE2_REPORT_DECIMAL_PLACES, 12)
+
+        capture_defaults = inspect.signature(simulate_stage2_capture).parameters
+        self.assertEqual(capture_defaults["random_seed"].default, STAGE2_DEFAULT_RANDOM_SEED)
+        self.assertEqual(capture_defaults["static_bias_mt"].default, STAGE2_ZERO_STATIC_BIAS_MT)
+        self.assertEqual(capture_defaults["ambient_field_mt"].default, STAGE2_ZERO_AMBIENT_FIELD_MT)
+        self.assertEqual(capture_defaults["sensitivity_ratiometry_error_fraction"].default, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION)
+        self.assertEqual(capture_defaults["quiescent_ratiometry_error_fraction"].default, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION)
 
     def test_clipping_disposition_classifies_all_capture_counters(self):
         report = run_stage2_study()
