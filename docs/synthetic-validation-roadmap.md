@@ -104,7 +104,8 @@ Deliverables:
 - [x] Machine-checked provenance for all Stage 2 input dataclass fields, public constants and public function defaults, with units, evidence class, source and limitation.
 - [x] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals outside the reviewed mathematical/unit-conversion allowlist.
 - [x] Fail-closed disposition for every Hall-output, signal-ADC and monitor-ADC clipping counter; only the declared headroom-overdrive cases may clip.
-- [x] Same-runtime report regeneration is byte-identical; the Stage 2 review archive is self-contained and its extracted test suites pass; all manifest file sizes and SHA-256 digests match.
+- [x] Two same-runtime report generations are byte-identical for the final local source tree.
+- [ ] Rebuild the review archive from this exact branch revision; its extracted test suites and every manifest size/SHA-256 digest must pass.
 
 **Stage 2 exit gate**
 
