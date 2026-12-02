@@ -26,6 +26,14 @@ class HallAfeNineChannelSpiceTests(unittest.TestCase):
         self.assertEqual([case["sensor_supply_v"] for case in report["cases"]], list(SENSOR_SUPPLY_CASES_V))
         self.assertEqual(len(CHANNELS), 9)
         self.assertTrue(all(report["acceptance_checks"].values()))
+        self.assertIn(
+            "AINP-AINM",
+            report["cases"][0]["ac_comparison"]["comparison_scope"],
+        )
+        self.assertIn(
+            "digitized ADC magnitude-only",
+            report["cases"][0]["transient_comparison"]["postprocessing"],
+        )
 
         for case in report["cases"]:
             with self.subTest(supply_v=case["sensor_supply_v"]):
