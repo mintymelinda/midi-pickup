@@ -390,6 +390,66 @@ def build_parameter_provenance_report(
                 **meta,
             })
 
+    for namespace_name, namespace in (
+        ("stage2_model", stage2_namespace),
+        ("magnetic_temperature", temperature_namespace),
+    ):
+        callable_metadata = CALLABLE_DEFAULT_METADATA[namespace_name]
+        public_functions = {
+            name: candidate
+            for name, candidate in namespace.items()
+            if inspect.isfunction(candidate)
+            and candidate.__module__ == namespace.get("__name__")
+            and not name.startswith("_")
+        }
+        defaulted_functions = {}
+        for name, function in public_functions.items():
+            defaults = {
+                parameter.name: parameter
+                for parameter in inspect.signature(function).parameters.values()
+                if parameter.default is not inspect.Parameter.empty
+            }
+            if defaults:
+                defaulted_functions[name] = defaults
+
+        missing_functions = sorted(set(defaulted_functions) - set(callable_metadata))
+        stale_functions = sorted(set(callable_metadata) - set(defaulted_functions))
+        missing.extend(
+            f"{namespace_name}.{name}:function_defaults_not_catalogued"
+            for name in missing_functions
+        )
+        missing.extend(
+            f"{namespace_name}.{name}:catalogued_function_without_defaults"
+            for name in stale_functions
+        )
+
+        for function_name, defaults in sorted(defaulted_functions.items()):
+            metadata = callable_metadata[function_name]
+            actual_parameters = set(defaults)
+            declared_parameters = set(metadata)
+            missing_parameters = sorted(actual_parameters - declared_parameters)
+            stale_parameters = sorted(declared_parameters - actual_parameters)
+            missing.extend(
+                f"{namespace_name}.{function_name}.{name}:default_not_catalogued"
+                for name in missing_parameters
+            )
+            missing.extend(
+                f"{namespace_name}.{function_name}.{name}:metadata_without_default"
+                for name in stale_parameters
+            )
+            for parameter_name, parameter in sorted(defaults.items()):
+                meta = metadata.get(parameter_name)
+                if meta is None:
+                    continue
+                records.append({
+                    "parameter_id": f"{namespace_name}.{function_name}.{parameter_name}",
+                    "kind": "callable_default_parameter",
+                    "value": _json_safe(parameter.default),
+                    "variant_or_fixture_values": {},
+                    "active_in_reference_study": True,
+                    **meta,
+                })
+
     invalid = [
         record["parameter_id"] for record in records
         if record.get("evidence_class") not in EVIDENCE_CLASSES
@@ -414,11 +474,14 @@ def build_parameter_provenance_report(
         "record_count": len(records),
         "dataclass_field_count": sum(record["kind"] == "dataclass_field" for record in records),
         "module_constant_count": sum(record["kind"] == "module_constant" for record in records),
+        "callable_default_parameter_count": sum(
+            record["kind"] == "callable_default_parameter" for record in records
+        ),
         "classification_counts": counts,
         "excluded_output_dataclasses": excluded_dataclasses,
         "parameter_records": records,
         "limitations": [
-            "The register inventories the public input fields of the named Stage 2 model dataclasses and public uppercase constants in stage2_model.py and magnetic_temperature.py; it does not claim to list every local intermediate variable in algorithms.",
+            "The register inventories public model dataclass input fields, public uppercase constants and default arguments on public Stage 2 model functions. It does not yet claim to catalogue every local numeric literal or every intermediate in algorithm bodies; those are being reviewed separately as formula constants, analysis-grid inputs or implementation mechanics.",
             "A value classified datasheet-derived may be typical-only or plot-digitized; its record limitation preserves that distinction.",
             "Calculated values depend on the declared equations and input assumptions; they are not measurements.",
             "Assumed and synthetic scenario values are deterministic engineering fixtures, not production probability distributions.",
