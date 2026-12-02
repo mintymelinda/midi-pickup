@@ -840,6 +840,48 @@ class Stage2StudyTests(unittest.TestCase):
             resistor_noise["combined_sampled_total_output_noise_rms_v"],
             places=15,
         )
+        input_resistance_sensitivity = resistor_noise["adc_input_resistance_sensitivity"]
+        self.assertEqual(
+            input_resistance_sensitivity["status"],
+            "datasheet_input_resistance_corner_sensitivity_only",
+        )
+        self.assertEqual(
+            input_resistance_sensitivity["input_resistance_ohm"],
+            {"minimum": 800_000.0, "typical": 1_000_000.0, "maximum": 1_200_000.0},
+        )
+        self.assertEqual(
+            input_resistance_sensitivity["capture_uses_input_resistance_ohm"],
+            1_000_000.0,
+        )
+        self.assertEqual(
+            [case["case"] for case in input_resistance_sensitivity["cases"]],
+            ["minimum", "typical", "maximum"],
+        )
+        expected_totals = (0.6852326802205614e-6, 0.6854241916687867e-6, 0.6855519268948428e-6)
+        for case, expected in zip(
+            input_resistance_sensitivity["cases"], expected_totals
+        ):
+            self.assertAlmostEqual(
+                case["combined"]["sampled_total_output_noise_rms_v"],
+                expected,
+                delta=1e-12,
+            )
+        for source in ("r1", "r2", "combined"):
+            for metric in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                values = [
+                    case[source][metric]
+                    for case in input_resistance_sensitivity["cases"]
+                ]
+                self.assertLessEqual(values[0], values[1])
+                self.assertLessEqual(values[1], values[2])
+        self.assertIn(
+            "reported separately",
+            " ".join(input_resistance_sensitivity["limitations"]),
+        )
         self.assertEqual(
             resistor_noise["adc_reference_noise"]["status"],
             "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
