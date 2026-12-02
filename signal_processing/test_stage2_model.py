@@ -1281,6 +1281,24 @@ class Stage2StudyTests(unittest.TestCase):
             for item in records
         ))
         by_id = {item["parameter_id"]: item for item in records}
+        expected_named_inputs = {
+            "stage2_model.STAGE2_STRING_COUNT": 7,
+            "stage2_model.STAGE2_SENSOR_OBSERVATION_COUNT": 9,
+            "stage2_model.STAGE2_OUTER_REFERENCE_SENSOR_COUNT": 2,
+            "stage2_model.STAGE2_ACTIVE_ADC_CHANNEL_COUNT": 10,
+            "stage2_model.STAGE2_RATIOMETRIC_CALIBRATION_FIELD_POINTS_MT": [0.0, 10.0],
+            "stage2_model.STAGE2_CALIBRATION_REFERENCE_SUPPLY_V": 5.0,
+            "stage2_model.STAGE2_MAGNETIC_FIELD_WORKING_REFERENCE_RANGE_MT": [6.0, 10.0],
+            "stage2_model.STAGE2_MAGNETIC_FIELD_HIGHER_REFERENCE_STRESS_MT": 15.0,
+            "stage2_model.STAGE2_CONSERVATIVE_SENSOR_HEADROOM_STRESS_MT": 36.0,
+            "stage2_model.STAGE2_MODAL_SHAPE_ZERO_EPSILON": 1.0e-14,
+            "stage2_model.STAGE2_NYQUIST_FREQUENCY_TOLERANCE_HZ": 1.0e-9,
+            "stage2_model.CELSIUS_ABSOLUTE_ZERO_C": -273.15,
+        }
+        self.assertGreater(provenance["module_constant_count"], 65)
+        for parameter_id, expected_value in expected_named_inputs.items():
+            self.assertEqual(by_id[parameter_id]["value"], expected_value)
+            self.assertIn(by_id[parameter_id]["evidence_class"], provenance["evidence_classes"])
         self.assertEqual(
             len(by_id["SpatialHallArrayModel.pitch_mm"]["variant_or_fixture_values"]["effective_reference_spatial_parameters"]),
             len(report["reference_string_fixture"]["spatial_observation_model"]["parameters"]),
