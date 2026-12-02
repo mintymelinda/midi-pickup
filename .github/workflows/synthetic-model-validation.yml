@@ -188,7 +188,7 @@ jobs:
           assert monitor_match["nominal_mismatch_ohm"] == 10.0
           assert len(monitor_match["cases"]) == 27
           assert any("input-bias-current" in item for item in source_match["limitations"])
-          assert any("frequency-dependent" in item for item in source_match["limitations"])
+          assert any("frequency-dependent" in item.lower() for item in source_match["limitations"])
           compensation = stage2["ain10_ratiometric_field_compensation"]
           assert compensation["status"] == "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested"
           assert compensation["reference_supply_v"] == 5.0
