@@ -168,6 +168,23 @@ jobs:
           stage2 = json.loads(Path("artifacts/stage2-plant-observation-study.json").read_text())
           assert stage2["status"] == "completed"
           assert stage2["evidence_class"] == "datasheet_bounded_and_synthetic_stage2_model"
+          fixture = stage2["reference_string_fixture"]
+          assert fixture["status"] == "declared_synthetic_fixture_not_measured_instrument_distribution"
+          assert fixture["string_count"] == 7
+          assert [item["frequency_hz"] for item in fixture["strings"]] == [61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628]
+          assert all(len(item["plucks"]) == 1 for item in fixture["strings"])
+          matrix = fixture["spatial_observation_model"]["effective_sensitivity_matrix_sensor_by_string"]
+          assert len(matrix) == 9 and all(len(row) == 7 for row in matrix)
+          capture = stage2["capture_configuration"]
+          nominal_capture = capture["nominal_variant_captures"]
+          assert nominal_capture["sample_rate_hz"] == 96_000
+          assert nominal_capture["sample_count"] == 24_000
+          assert nominal_capture["random_seed"] == 20_261_201
+          assert nominal_capture["channel_variation_seed"] == 0x5055
+          assert capture["supply_and_monitor_sweeps"]["sample_count"] == 4_800
+          assert capture["ratiometric_calibration"]["sample_count"] == 512
+          assert capture["ratiometric_calibration"]["random_seed"] == 1
+          assert capture["ratiometric_calibration"]["field_points_mt"] == [0.0, 10.0]
           assert [item["variant"] for item in stage2["sensor_variants"]] == ["A2", "A3", "A4"]
           assert len(stage2["field_envelope_sweep"]) == 42
           assert len(stage2["spatial_response_proxy_sweep"]) == 5
