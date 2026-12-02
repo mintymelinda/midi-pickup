@@ -19,6 +19,8 @@ from stage2_model import (
     StringScenario,
     SympatheticResonance,
     build_reference_string_scenarios,
+    compensate_ratiometric_hall_field,
+    estimate_sensor_supply_from_monitor_voltage,
     drv5055_variant,
     generate_channel_variations,
     render_string_array,
@@ -958,6 +960,54 @@ class Stage2SensorRailMonitorTests(unittest.TestCase):
         self.assertLess(expected_ratios[1], expected_ratios[2])
 
 
+class Stage2RatiometricFieldCompensationTests(unittest.TestCase):
+    def test_sensor_supply_estimator_uses_loaded_ratio_and_accepts_vectors(self):
+        self.assertAlmostEqual(
+            float(estimate_sensor_supply_from_monitor_voltage(2.487562189, 0.497512438)),
+            5.0,
+            places=7,
+        )
+        np.testing.assert_allclose(
+            estimate_sensor_supply_from_monitor_voltage(
+                np.asarray([2.23880597, 2.487562189, 2.736318408]),
+                0.497512438,
+            ),
+            np.asarray([4.5, 5.0, 5.5]),
+            atol=1e-7,
+        )
+        for bad_ratio in (0.0, 1.0, -0.1, float("nan"), float("inf")):
+            with self.subTest(bad_ratio=bad_ratio), self.assertRaises(ValueError):
+                estimate_sensor_supply_from_monitor_voltage(2.5, bad_ratio)
+        for bad_voltage in (0.0, -1.0, float("nan"), float("inf")):
+            with self.subTest(bad_voltage=bad_voltage), self.assertRaises(ValueError):
+                estimate_sensor_supply_from_monitor_voltage(bad_voltage, 0.5)
+
+    def test_ratiometric_compensation_recovers_field_at_supply_corners(self):
+        supply = np.asarray([4.5, 5.5], dtype=np.float64)
+        zero = np.asarray([2.43, 2.50], dtype=np.float64)
+        sensitivity = np.asarray([0.0475, 0.0525], dtype=np.float64)
+        field = np.asarray([8.0, 8.0], dtype=np.float64)
+        scale = supply / 5.0
+        measured = (zero + sensitivity * field) * scale
+        recovered = compensate_ratiometric_hall_field(
+            measured, supply, zero, sensitivity
+        )
+        np.testing.assert_allclose(recovered, field, rtol=0.0, atol=1e-12)
+
+    def test_ratiometric_compensation_rejects_invalid_inputs(self):
+        cases = (
+            (float("nan"), 5.0, 2.5, 0.05, 5.0),
+            (2.9, 0.0, 2.5, 0.05, 5.0),
+            (2.9, 5.0, 2.5, 0.0, 5.0),
+            (2.9, 5.0, 2.5, 0.05, 0.0),
+        )
+        for measured, supply, zero, sensitivity, reference in cases:
+            with self.subTest(case=cases.index((measured, supply, zero, sensitivity, reference))), self.assertRaises(ValueError):
+                compensate_ratiometric_hall_field(
+                    measured, supply, zero, sensitivity, reference_supply_v=reference
+                )
+
+
 
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
@@ -1043,6 +1093,52 @@ class Stage2StudyTests(unittest.TestCase):
             {case["adc_input_resistance_ohm_at_25c"] for case in monitor_cases},
             {800_000.0, 1_000_000.0, 1_200_000.0},
         )
+        compensation = report["ain10_ratiometric_field_compensation"]
+        self.assertEqual(
+            compensation["status"],
+            "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
+        )
+        self.assertEqual(compensation["reference_supply_v"], 5.0)
+        self.assertEqual(compensation["calibration_method"].split(";")[0], "per-channel simulated zero-field and 1 mT field-equivalent captures at 5 V")
+        self.assertEqual(len(compensation["cases"]), 57)
+        self.assertEqual(compensation["summary"]["case_count"], 57)
+        compensation_cases = compensation["cases"]
+        self.assertEqual(
+            {
+                value: sum(case["sensor_supply_v"] == value for case in compensation_cases)
+                for value in (4.5, 5.0, 5.5)
+            },
+            {4.5: 27, 5.0: 3, 5.5: 27},
+        )
+        self.assertEqual(
+            {
+                case["adc_input_resistance_ohm_at_25c"]
+                for case in compensation_cases
+            },
+            {800_000.0, 1_000_000.0, 1_200_000.0},
+        )
+        self.assertTrue(
+            all(len(case["per_channel_monitor_compensated_error_mt"]) == 9
+                for case in compensation_cases)
+        )
+        for case in compensation_cases:
+            self.assertAlmostEqual(case["field_truth_mean_mt"], 8.0, places=10)
+            self.assertLess(abs(case["monitor_supply_estimation_error_v"]), 0.0002)
+            if case["sensor_supply_v"] == 5.0:
+                self.assertEqual(case["sensitivity_ratiometry_error_fraction"], 0.0)
+                self.assertEqual(case["quiescent_ratiometry_error_fraction"], 0.0)
+                self.assertLess(case["monitor_compensated_field_error_max_abs_mt"], 0.005)
+                self.assertLess(case["uncorrected_field_error_max_abs_mt"], 0.005)
+            else:
+                self.assertLess(
+                    case["monitor_compensated_field_error_max_abs_mt"],
+                    case["uncorrected_field_error_max_abs_mt"],
+                )
+        summary = compensation["summary"]
+        self.assertGreater(summary["max_abs_uncorrected_field_error_mt"], 5.0)
+        self.assertLess(summary["max_abs_monitor_compensated_field_error_mt"], 0.35)
+        self.assertLess(summary["max_abs_oracle_compensated_field_error_mt"], 0.35)
+        self.assertLess(summary["max_abs_monitor_supply_estimation_error_v"], 0.0002)
         supply = report["drv5055_supply_ratiometry"]
         self.assertEqual(supply["recommended_supply_range_v"], [4.5, 5.5])
         self.assertEqual(
