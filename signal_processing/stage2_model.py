@@ -1527,6 +1527,44 @@ def run_stage2_study() -> dict:
 
     temperature_compensation = build_temperature_compensation_sweep()
 
+    string_field_amplitude_sweep = []
+    for amplitude_scale in (0.5, 1.0, 2.0):
+        scaled_scenarios = tuple(
+            replace(
+                scenario,
+                plucks=tuple(
+                    replace(pluck, amplitude_mt=pluck.amplitude_mt * amplitude_scale)
+                    for pluck in scenario.plucks
+                ),
+            )
+            for scenario in scenarios
+        )
+        amplitude_capture = simulate_stage2_capture(
+            scaled_scenarios,
+            sensor_variant="A2",
+            sample_rate_hz=96_000,
+            sample_count=4_800,
+            random_seed=20261201,
+            variation_seed=0x5055,
+            static_bias_mt=8.0,
+            ambient_field_mt=0.10,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        dynamic_field = amplitude_capture.magnetic_field_mt - 8.10
+        string_field_amplitude_sweep.append({
+            "amplitude_scale": amplitude_scale,
+            "peak_abs_dynamic_field_mt": float(np.max(np.abs(dynamic_field))),
+            "dynamic_field_min_mt": float(np.min(dynamic_field)),
+            "dynamic_field_max_mt": float(np.max(dynamic_field)),
+            "absolute_field_min_mt": float(np.min(amplitude_capture.magnetic_field_mt)),
+            "absolute_field_max_mt": float(np.max(amplitude_capture.magnetic_field_mt)),
+            "hall_linear_fraction": float(np.mean(amplitude_capture.hall_in_linear_range)),
+            "hall_output_rail_clip_count": int(np.count_nonzero(amplitude_capture.hall_output_rail_clipped)),
+            "adc_clip_count": int(np.count_nonzero(amplitude_capture.adc_clipped)),
+        })
+
     field_sweep = []
     for name in ("A2", "A3", "A4"):
         variant = drv5055_variant(name)
@@ -1854,6 +1892,7 @@ def run_stage2_study() -> dict:
                 for scenario in scenarios
             ],
             "stress_amplitude_scales": [0.5, 1.0, 2.0],
+            "cases": string_field_amplitude_sweep,
             "limitations": [
                 "Pluck amplitudes are already expressed as magnetic-field-equivalent synthetic inputs in mT.",
                 "The scale sweep is a sensitivity fixture; no millimetre-to-mT transfer function is claimed.",
