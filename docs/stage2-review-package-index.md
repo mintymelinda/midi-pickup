@@ -81,8 +81,8 @@ sample-rate grids, pickup field-reference values, bipolar polarity cases, AIN10
 channel index, numerical FFT/equality controls, standalone capture seed, noise
 integration grid, report precision and thermal reference supply. Function
 defaults and report summaries reuse these declarations. Source regression tests
-reject inline numeric grids and function-body scalar literals outside the
-reviewed mathematical/unit-conversion allowlist.
+reject inline numeric grids and changes to the exact, reviewed per-function
+scalar-literal inventory, including a regression for colliding model-input values.
 
 The report also classifies all Hall-output, signal-ADC and monitor-ADC clipping
 counters. The merged baseline has 193 counters: 188 required zero, five
