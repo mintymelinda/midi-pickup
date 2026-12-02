@@ -457,6 +457,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "input_mode": "single-ended",
             "input_range_v_peak": design.adc.single_ended_range_v,
             "input_impedance_ohm": design.adc.input_resistance_ohm,
+            "input_capacitance_f_typical": design.adc.input_capacitance_f,
             "low_bandwidth_filter_hz_typical": design.adc.low_bandwidth_hz,
             "low_bandwidth_phase_delay_s_typical": design.adc.low_bandwidth_phase_delay_s,
             "snr_db_typical": design.adc.snr_db_typical,
@@ -484,6 +485,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "return_match_ohm": design.filter.return_match_ohm,
             "source_resistance_ohm_assumption": design.sensor.source_resistance_ohm_assumption,
             "adc_input_load_ohm": design.adc.input_resistance_ohm,
+            "adc_input_capacitance_f": design.adc.input_capacitance_f,
             "return_match_error_fraction": design.filter.return_match_error_fraction(
                 design.sensor.source_resistance_ohm_assumption
             ),
