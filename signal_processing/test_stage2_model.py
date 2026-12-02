@@ -20,6 +20,7 @@ from stage2_model import (
     SympatheticResonance,
     build_reference_string_scenarios,
     compensate_ratiometric_hall_field,
+    build_ads9324_source_impedance_matching_sweep,
     estimate_sensor_supply_from_monitor_voltage,
     drv5055_variant,
     generate_channel_variations,
@@ -1008,6 +1009,47 @@ class Stage2RatiometricFieldCompensationTests(unittest.TestCase):
                 )
 
 
+class ADS9324DifferentialSourceMatchingTests(unittest.TestCase):
+    def test_hall_channel_dc_source_match_and_110_ohm_exact_match_point(self):
+        report = build_ads9324_source_impedance_matching_sweep()
+        hall = report["hall_channel"]
+        self.assertEqual(hall["hall_source_resistance_analysis_points_ohm"], [0.0, 50.0, 100.0, 150.0, 200.0, 300.0])
+        self.assertEqual(hall["case_count"], 162)
+        self.assertEqual(hall["cases_per_source_resistance"], 27)
+        self.assertEqual(hall["nominal_source_resistance_required_for_exact_match_ohm"], 110.0)
+        self.assertEqual(hall["nominal_mismatch_at_100_ohm_source_ohm"], -10.0)
+        self.assertAlmostEqual(hall["nominal_mismatch_at_100_ohm_source_percent"], -100.0 * 10.0 / 1470.0)
+        matched = [
+            case for case in hall["corner_cases"]
+            if case["hall_source_resistance_analysis_point_ohm"] == 110.0
+            and case["r1_ohm"] == 680.0
+            and case["r2_ohm"] == 680.0
+            and case["r_match_ohm"] == 1470.0
+        ]
+        self.assertEqual(len(matched), 0)  # 110 Ω is derived, not one of the selected sweep points
+        by_source = {case["hall_source_resistance_analysis_point_ohm"]: case for case in hall["summary_by_source_resistance"]}
+        self.assertEqual(by_source[0.0]["corner_mismatch_min_ohm"], -138.29999999999995)
+        self.assertAlmostEqual(by_source[300.0]["corner_mismatch_max_ohm"], 218.3)
+
+    def test_ain10_divider_dc_source_match_uses_external_thevenin_resistance(self):
+        report = build_ads9324_source_impedance_matching_sweep()
+        ain10 = report["ain10_monitor"]
+        self.assertEqual(ain10["case_count"], 27)
+        self.assertEqual(ain10["nominal_positive_thevenin_ohm"], 5000.0)
+        self.assertEqual(ain10["nominal_negative_thevenin_ohm"], 4990.0)
+        self.assertEqual(ain10["nominal_mismatch_ohm"], 10.0)
+        self.assertAlmostEqual(ain10["nominal_mismatch_percent_of_negative_leg"], 100.0 * 10.0 / 4990.0)
+        mismatches = [case["positive_minus_negative_ohm"] for case in ain10["cases"]]
+        self.assertAlmostEqual(min(mismatches), -89.9, places=10)
+        self.assertAlmostEqual(max(mismatches), 109.9, places=10)
+
+    def test_source_matching_report_does_not_invent_ads9324_offset_current(self):
+        report = build_ads9324_source_impedance_matching_sweep()
+        self.assertIn("not_ads9324_internal_pga_model", report["status"])
+        self.assertTrue(any("bias current" in item for item in report["limitations"]))
+        self.assertTrue(any("frequency-dependent" in item for item in report["limitations"]))
+
+
 
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
@@ -1093,6 +1135,18 @@ class Stage2StudyTests(unittest.TestCase):
             {case["adc_input_resistance_ohm_at_25c"] for case in monitor_cases},
             {800_000.0, 1_000_000.0, 1_200_000.0},
         )
+        source_match = report["differential_source_impedance_matching"]
+        self.assertEqual(source_match["status"], "external_dc_thevenin_source_matching_sensitivity_only_not_ads9324_internal_pga_model")
+        self.assertEqual(source_match["component_resistor_tolerance_percent_assumption"], 1.0)
+        self.assertEqual(source_match["hall_channel"]["case_count"], 162)
+        self.assertEqual(source_match["hall_channel"]["cases_per_source_resistance"], 27)
+        self.assertEqual(source_match["hall_channel"]["nominal_mismatch_at_100_ohm_source_ohm"], -10.0)
+        self.assertEqual(source_match["hall_channel"]["nominal_source_resistance_required_for_exact_match_ohm"], 110.0)
+        self.assertEqual(source_match["ain10_monitor"]["case_count"], 27)
+        self.assertEqual(source_match["ain10_monitor"]["nominal_mismatch_ohm"], 10.0)
+        self.assertEqual(len(source_match["hall_channel"]["summary_by_source_resistance"]), 6)
+        self.assertEqual(len(source_match["hall_channel"]["corner_cases"]), 162)
+        self.assertEqual(len(source_match["ain10_monitor"]["cases"]), 27)
         compensation = report["ain10_ratiometric_field_compensation"]
         self.assertEqual(
             compensation["status"],
