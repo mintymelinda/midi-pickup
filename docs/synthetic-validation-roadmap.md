@@ -127,7 +127,9 @@ Deliverables:
 
 **Second increment (validated on exact PR head):** AIN1–AIN9 are instantiated as nine independent Hall observation paths; AIN10 is the loaded 10 kΩ / 10 kΩ sensor-rail monitor with a 4.99 kΩ negative return. Exact-head ngspice 42 run `46963656066` passed all channels at 4.5, 5.0 and 5.5 V. The worst Hall DC error is 0.50 µV; AIN10 divider error is 0.41 µV. The 10 Hz–100 kHz AC comparison and 8 kHz transient comparison pass; all eight unstimulated Hall channels and AIN10 have zero ideal-netlist ripple. The downloaded 13-file evidence archive is ZIP-integrity clean. This is a connectivity/transfer cross-check, not a physical crosstalk or supply-impedance model.
 
-**Next increment:** Add resistor/capacitor tolerance and Hall-source-resistance corners, propagated through both SPICE and analytical models. Keep PCB, footprint, placement, routing and physical fabrication out of scope.
+**Third increment (in progress):** Add 16 independent combinations of ±1% filter R1/R2 and ±5% C1/C2, six Hall-source-resistance points (0/50/100/150/200/300 Ω), and eight AIN10 divider/return ±1% corners. Each case is run in ngspice and compared with the same analytical model using identical values; the AIN10 expectation includes the actual 1 MΩ input loading. Report the 1.47 kΩ negative-return mismatch as source resistance changes, rather than implying the 100 Ω assumption is guaranteed. This is sensitivity analysis only, not a vendor tolerance distribution or CMRR prediction.
+
+**Next increment after tolerance validation:** Use the sweep evidence to decide whether a fixed 1.47 kΩ return remains suitable or should become matched/adjustable, then model ADS9324 input-resistance min/typ/max corners. Keep PCB, footprint, placement, routing and physical fabrication out of scope.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
