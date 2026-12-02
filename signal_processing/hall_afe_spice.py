@@ -222,7 +222,9 @@ def _run_case(
         ac = _read_wrdata(case_dir / "ac-response.tsv", 3)
         frequencies = ac[:, 0]
         actual_magnitude_db = ac[:, 1]
-        actual_phase_deg = ac[:, 2]
+        # ngspice vp() emits phase in radians; convert before comparing
+        # against numpy.angle(..., deg=True) and the degree-based tolerance.
+        actual_phase_deg = np.rad2deg(ac[:, 2])
         if (
             frequencies.size < 100
             or np.any(np.diff(frequencies) <= 0.0)
