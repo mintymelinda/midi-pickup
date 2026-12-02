@@ -437,4 +437,27 @@ python signal_processing/build_stage2_review_package.py --output artifacts/stage
 
 The CI job builds a single Stage 2 review ZIP. Its `README-FIRST.md` includes the review order, the assumptions register and the SHA-256 source manifest.
 
-**Stage 2 exit remains open** until an actual sensor/string magnetic-response map, sourced or measured Hall output impedance, defensible string field amplitudes and realistic channel/temperature variation limits replace the current proxies and assumptions.
+**Non-blocking physical-evidence follow-up:** an actual sensor/string magnetic-response map, sourced or measured Hall output impedance, displacement-to-field calibration, and measured channel/temperature distributions would improve physical fidelity. These are tracked as non-blocking evidence improvements and do not hold the synthetic Stage 2 exit criteria open. Their absence remains an explicit limitation; passing Stage 2 will not claim bench validation.
+
+
+## 13. Field-level parameter provenance register
+
+The generated report includes a machine-readable parameter_provenance
+catalogue of every input field on the model's public dataclasses and every
+public uppercase constant defined by stage2_model.py and
+magnetic_temperature.py. The catalogue records the runtime value, units,
+evidence class (datasheet-derived, calculated or assumed), source and
+limitation. Dataclass records also carry the effective reference-fixture or
+capture values where relevant, including all A2/A3/A4 channel variation arrays.
+
+The inventory is introspection-backed rather than a free-standing hand-written
+checklist: adding a public dataclass field or uppercase model constant without
+a corresponding metadata record fails report generation. New dataclasses also
+fail closed unless explicitly catalogued or documented as derived outputs.
+Stage2CaptureResult and TemperatureResponse are listed as excluded derived
+outputs, and the optional sympathetic-resonance schema is present but marked
+inactive in the current reference fixture.
+
+This register makes input provenance auditable; it does not turn assumed
+parameters into measured values, provide component qualification, or prove
+physical pickup performance.

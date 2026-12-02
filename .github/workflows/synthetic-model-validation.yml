@@ -168,6 +168,22 @@ jobs:
           stage2 = json.loads(Path("artifacts/stage2-plant-observation-study.json").read_text())
           assert stage2["status"] == "completed"
           assert stage2["evidence_class"] == "datasheet_bounded_and_synthetic_stage2_model"
+          provenance = stage2["parameter_provenance"]
+          assert provenance["status"] == "complete"
+          assert provenance["record_count"] == len(provenance["parameter_records"])
+          assert provenance["dataclass_field_count"] > 65
+          assert provenance["module_constant_count"] > 40
+          assert set(provenance["evidence_classes"]) == {"assumed", "calculated", "datasheet-derived"}
+          parameter_ids = [item["parameter_id"] for item in provenance["parameter_records"]]
+          assert len(parameter_ids) == len(set(parameter_ids))
+          assert all(
+              item["evidence_class"] in provenance["evidence_classes"]
+              and item["units"] and item["source"] and item["limitation"]
+              for item in provenance["parameter_records"]
+          )
+          assert "stage2_model.STAGE2_RANDOM_SEED" in parameter_ids
+          assert "magnetic_temperature.SENSOR_COMPENSATION_TYPICAL_PERCENT_PER_C" in parameter_ids
+          assert "Stage2AnalogPath.source_resistance_ohm_assumption" in parameter_ids
           fixture = stage2["reference_string_fixture"]
           assert fixture["status"] == "declared_synthetic_fixture_not_measured_instrument_distribution"
           assert fixture["string_count"] == 7

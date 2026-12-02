@@ -11,11 +11,11 @@
 3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
 4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, bounded alias folding, ADS9324 response-envelope and input-resistance sensitivity, six-point Hall-source resistance noise sensitivity, ADC SNR/quantization decomposition and reference/interference gaps.
 5. **`docs/drv5055-sensor-response-limits.md`** — TI's 20 kHz typical sensing bandwidth and 10 µs typical propagation delay, their evidence limits, the corrected base-plus-extra-delay model, and why the sensor's one-pole response remains a proxy.
-6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget, effective Hall channel delays, complete synthetic input fixture and effective capture reproducibility configuration, including resolved channel variations, thermal scenario and ADC SNR.
+6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget, effective Hall channel delays, complete synthetic input fixture, effective capture configuration and field-level parameter provenance register.
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
 8. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
 9. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
-10. **`source/stage2_model.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`**, **`source/stage2_model_study.py`** and **`source/requirements.txt`** — executable models, tests, report runner and pinned NumPy requirement. The extracted model/test subset runs without source-tree-only imports.
+10. **`source/stage2_model.py`**, **`source/stage2_parameter_provenance.py`**, **`source/magnetic_temperature.py`**, **`source/test_stage2_model.py`**, **`source/test_magnetic_temperature.py`**, **`source/stage2_model_study.py`** and **`source/requirements.txt`** — executable models, tests, report runner and pinned NumPy requirement. The extracted model/test subset runs without source-tree-only imports.
 11. **`source-manifest.json`** — SHA-256 digest of every included file except the manifest itself.
 
 ## What the model now covers
@@ -64,3 +64,13 @@ python -m pip install -r source/requirements.txt
 python -m unittest discover --start-directory source --pattern 'test_stage2_model.py' --verbose
 python -m unittest discover --start-directory source --pattern 'test_magnetic_temperature.py' --verbose
 ```
+
+
+## Parameter provenance audit
+
+The report's parameter_provenance table is the authoritative field-by-field
+register for Stage 2 model inputs. Every field and public model constant has
+units, an evidence class, source and limitation. Report generation fails when
+coverage is incomplete, and CI asserts catalogue completeness and unique
+parameter identifiers. The catalogue distinguishes datasheet-derived limits
+from typical/plot-derived values and from calculated or assumed inputs.
