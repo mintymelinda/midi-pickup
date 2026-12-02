@@ -1,6 +1,6 @@
 # Stage 3 — Nine-channel Hall AFE and AIN10 SPICE validation
 
-**Status:** The original nine-channel nominal-value pin network passed ngspice 42 validation. This branch removes the old one-pole ADC surrogate from the netlist and applies the shared TI digitized magnitude model plus scalar delay offline; exact-head revalidation is in progress.  
+**Status: Validated on exact PR head (2026-12-02).** ngspice 42 run `46979725450` passed the nine-channel/AIN10 differential-pin regression as part of the complete workflow. The 13-file evidence archive is ZIP-clean and all six report checks are true.  
 **Stack:** This increment is based on the one-channel reference cell in [PR #113](https://github.com/mintymelinda/midi-pickup/pull/113), which passed exact-head ngspice 42 validation.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -79,6 +79,8 @@ For every supply case it checks:
 
 Channel 1 additionally performs a 10 Hz–100 kHz differential-pin AC comparison against the Hall/external passive analytical transfer and an 8 kHz transient amplitude comparison after the shared TI digitized ADC magnitude-only block and scalar delay are applied offline. The other eight Hall observations and AIN10 must remain within 0.1 µV peak-to-peak during the raw channel-1 transient.
 
+Exact-head run `46979725450` measured a worst Hall DC discrepancy of **0.4998 µV** and worst AIN10 divider discrepancy of **0.4080 µV** across 4.5/5.0/5.5 V. Passive-pin AC magnitude/phase disagreement was **6.06×10⁻⁸ dB / 3.24×10⁻⁷°**. Composite transient amplitude disagreement ranged from **0.1151% to 0.1202%**, under the 2% limit. All eight unstimulated Hall outputs and AIN10 remained at 0 Vpp in the ideal netlist.
+
 The measured exact-head results are:
 
 - Worst absolute Hall ADC-node DC disagreement across nine channels and three supplies: **0.50 µV**.
@@ -122,4 +124,4 @@ This remains an ideal schematic-level behavioural reference:
 
 ## Next increment
 
-The original nine-channel nominal-value pin network and the 30-case component sweep are separate validated baselines. This branch removes the 25.5 kHz first-order ADC surrogate from the SPICE deck: the external AINP/AINM pin network is simulated directly, while the TI digitized ADC magnitude curve and separate scalar 6.2 µs delay are applied offline. Preserve the 4.5/5.0/5.5 V rail and 30-case tolerance studies as independent CI gates. PCB, footprint, placement, routing and fabrication remain out of scope.
+The nine-channel nominal-value pin network and the 30-case component sweep are validated on this branch. The 25.5 kHz first-order ADC surrogate has been removed from the deck: the external AINP/AINM network is simulated directly, while the TI digitized ADC magnitude curve and separate scalar 6.2 µs delay are applied offline. The 54-case return/load sweep is also revalidated in the same workflow. Preserve the 4.5/5.0/5.5 V rail and 30-case tolerance studies as independent CI gates. PCB, footprint, placement, routing and fabrication remain out of scope.
