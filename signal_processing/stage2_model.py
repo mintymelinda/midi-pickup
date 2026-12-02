@@ -1714,7 +1714,7 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
         "hall_channel": {
             "r1_nominal_ohm": nominal_hall_path.r1_ohm,
             "r2_nominal_ohm": nominal_hall_path.r2_ohm,
-            "r_match_nominal_ohm": 1_470.0,
+            "r_match_nominal_ohm": STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM,
             "hall_source_resistance_analysis_points_ohm": list(hall_source_points_ohm),
             "nominal_source_resistance_required_for_exact_match_ohm": 110.0,
             "case_count": len(hall_cases),
@@ -1727,9 +1727,9 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
         "ain10_monitor": {
             "divider_top_nominal_ohm": STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM,
             "divider_bottom_nominal_ohm": STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM,
-            "r_match_nominal_ohm": 4_990.0,
-            "nominal_positive_thevenin_ohm": 5_000.0,
-            "nominal_negative_thevenin_ohm": 4_990.0,
+            "r_match_nominal_ohm": STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM,
+            "nominal_positive_thevenin_ohm": (STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM * STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM / (STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM + STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM)),
+            "nominal_negative_thevenin_ohm": STAGE2_AIN10_NEGATIVE_MATCH_RESISTANCE_OHM,
             "nominal_mismatch_ohm": ain10_nominal["positive_minus_negative_ohm"],
             "nominal_mismatch_percent_of_negative_leg": ain10_nominal["mismatch_percent_of_negative_leg"],
             "case_count": len(ain10_cases),
@@ -1778,10 +1778,10 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
         for case in headroom
     }
     expected_signatures = {
-        (4.5, -1, -42.0),
-        (4.5, 1, 42.0),
-        (5.5, -1, -42.0),
-        (5.5, 1, 42.0),
+        (DRV5055_SUPPLY_MIN_V, -1, -STAGE2_HEADROOM_FIELD_LIMIT_MT),
+        (DRV5055_SUPPLY_MIN_V, 1, STAGE2_HEADROOM_FIELD_LIMIT_MT),
+        (DRV5055_SUPPLY_MAX_V, -1, -STAGE2_HEADROOM_FIELD_LIMIT_MT),
+        (DRV5055_SUPPLY_MAX_V, 1, STAGE2_HEADROOM_FIELD_LIMIT_MT),
     }
     if signatures != expected_signatures or len(headroom) != 4:
         raise ValueError("Stage 2 headroom clipping audit found an unexpected supply/field case set")
@@ -2980,8 +2980,8 @@ def run_stage2_study() -> dict:
             "status": "synthetic_loaded_divider_capture_and_adc_quantization_verified",
             "signal": "AIN10 / V5_SENSOR monitor",
             "divider": {
-                "top_resistance_ohm": 10_000.0,
-                "bottom_resistance_ohm": 10_000.0,
+                "top_resistance_ohm": STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM,
+                "bottom_resistance_ohm": STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM,
                 "ideal_unloaded_ratio": 0.5,
             },
             "adc_input_resistance_ohm": {
@@ -3030,7 +3030,7 @@ def run_stage2_study() -> dict:
         },
         "drv5055_supply_ratiometry": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Sections 5.6 and 6.3.4, Equations 3 and 4",
-            "recommended_supply_range_v": [4.5, 5.5],
+            "recommended_supply_range_v": [DRV5055_SUPPLY_MIN_V, DRV5055_SUPPLY_MAX_V],
             "reference_supply_v": 5.0,
             "sensitivity_ratiometry_error_fraction_min_typ_max": [-0.025, 0.0, 0.025],
             "quiescent_ratiometry_error_fraction_typical_stress": [-0.002, 0.0, 0.002],
