@@ -10,6 +10,8 @@ The physical strings are the oscillators. The nine-sensor Hall array observes se
 
 The project will finish and synthetically validate the circuit and end-to-end signal model before starting component-footprint, mechanical-fit, or PCB-layout work. No PCB geometry, placement, routing, panelization, fabrication, or physical hardware design is currently in scope.
 
+The next Stage 2 increment is to propagate the existing 0/50/100/150/200/300 Ω Hall-source resistance sensitivity points through the R1/R2 resistor-noise budget. These are analysis points, not a vendor tolerance; the 100 Ω nominal source-resistance assumption remains open.
+
 **Handoff requirement:** the `main` branch must always be independently handoff-ready for a new engineer. The [main-branch handoff standard](docs/main-branch-handoff-standard.md) defines the required project context, accurate status, actionable next work, and reproducible development/validation guidance. This is a continuous constraint on every merged change.
 
 ## Source of truth
