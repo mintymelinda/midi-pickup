@@ -1110,8 +1110,9 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(sweeps["random_seed"], nominal["random_seed"])
         calibration = capture["ratiometric_calibration"]
         self.assertEqual(calibration["sample_count"], 512)
-        self.assertEqual(calibration["random_seed"], 1)
-        self.assertEqual(calibration["channel_variation_seed"], 0x5055)
+        self.assertIsNone(calibration["random_seed"])
+        self.assertIsNone(calibration["channel_variation_seed"])
+        self.assertIn("explicit nine-channel", calibration["channel_variation_source"])
         self.assertEqual(calibration["field_points_mt"], [0.0, 10.0])
         self.assertFalse(any(calibration["noise_enabled"].values()))
 
