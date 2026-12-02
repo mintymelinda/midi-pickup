@@ -1,3 +1,5 @@
+import ast
+import inspect
 import math
 import unittest
 from dataclasses import asdict
@@ -21,6 +23,25 @@ from stage2_model import (
     StringScenario,
     SympatheticResonance,
     build_reference_string_scenarios,
+    STAGE2_AIN10_ADC_CHANNEL_INDEX,
+    STAGE2_ACTIVE_ADC_CHANNEL_COUNT,
+    STAGE2_SENSOR_OBSERVATION_COUNT,
+    STAGE2_REFERENCE_STRING_FREQUENCIES_HZ,
+    STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION,
+    STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT,
+    STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ,
+    STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ,
+    STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ,
+    STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ,
+    STAGE2_CHANNEL_VARIATION_SEED,
+    STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS,
+    STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S,
+    STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS,
+    STAGE2_ZERO_STATIC_BIAS_MT,
+    STAGE2_ZERO_AMBIENT_FIELD_MT,
+    STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION,
+    generate_channel_variations,
+    simulate_stage2_capture,
     compensate_ratiometric_hall_field,
     build_ads9324_source_impedance_matching_sweep,
     estimate_sensor_supply_from_monitor_voltage,
@@ -1194,6 +1215,68 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(calibration["actual_sensor_supply_values_v"], [4.5, 5.0, 5.5])
         self.assertEqual(calibration["thermal_scenario"], asdict(MagnetThermalScenario()))
 
+
+    def test_parameter_provenance_covers_factory_grids_and_channel_index_inputs(self):
+        report = run_stage2_study()
+        provenance = report["parameter_provenance"]
+        records = {item["parameter_id"]: item for item in provenance["parameter_records"]}
+        expected_values = {
+            "stage2_model.STAGE2_REFERENCE_STRING_FREQUENCIES_HZ": list(STAGE2_REFERENCE_STRING_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION": list(STAGE2_REFERENCE_PLUCK_POSITIONS_FRACTION),
+            "stage2_model.STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT": list(STAGE2_REFERENCE_PLUCK_AMPLITUDES_MT),
+            "stage2_model.STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ": list(STAGE2_ADS9324_INPUT_LOAD_ANALYSIS_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ": list(STAGE2_AFE_FREQUENCY_RESPONSE_ANALYSIS_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ),
+            "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ),
+            "stage2_model.STAGE2_AIN10_ADC_CHANNEL_INDEX": STAGE2_AIN10_ADC_CHANNEL_INDEX,
+        }
+        for parameter_id, expected in expected_values.items():
+            with self.subTest(parameter_id=parameter_id):
+                self.assertIn(parameter_id, records)
+                self.assertEqual(records[parameter_id]["value"], expected)
+                self.assertTrue(records[parameter_id]["source"])
+                self.assertTrue(records[parameter_id]["limitation"])
+        self.assertEqual(STAGE2_AIN10_ADC_CHANNEL_INDEX, STAGE2_SENSOR_OBSERVATION_COUNT)
+        self.assertEqual(STAGE2_ACTIVE_ADC_CHANNEL_COUNT, STAGE2_SENSOR_OBSERVATION_COUNT + 1)
+
+        power = report["sensor_power_budget"]
+        self.assertEqual(power["sensor_count"], STAGE2_SENSOR_OBSERVATION_COUNT)
+        self.assertEqual(power["datasheet_table_typical_ma_per_sensor"], 3.0)
+        self.assertEqual(power["datasheet_table_maximum_ma_per_sensor"], 5.0)
+        self.assertEqual(power["typical_characteristics_graph_ma_per_sensor_near_25c"], 6.1)
+        self.assertEqual(power["nine_sensor_table_typical_ma"], STAGE2_SENSOR_OBSERVATION_COUNT * 3.0)
+        self.assertEqual(power["nine_sensor_table_maximum_ma"], STAGE2_SENSOR_OBSERVATION_COUNT * 5.0)
+        self.assertEqual(power["nine_sensor_graph_typical_ma_near_25c"], STAGE2_SENSOR_OBSERVATION_COUNT * 6.1)
+        self.assertTrue(power["status"].startswith("unresolved_conflicting_datasheet"))
+
+    def test_model_functions_do_not_hide_inline_numeric_grids(self):
+        module = inspect.getmodule(run_stage2_study)
+        tree = ast.parse(inspect.getsource(module))
+        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            numeric_grids = []
+            for node in ast.walk(function):
+                if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
+                    if all(
+                        isinstance(item, ast.Constant)
+                        and isinstance(item.value, (int, float))
+                        and not isinstance(item.value, bool)
+                        for item in node.elts
+                    ):
+                        numeric_grids.append(node.lineno)
+            self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
+
+    def test_channel_variation_and_capture_defaults_share_registered_constants(self):
+        variation_defaults = inspect.signature(generate_channel_variations).parameters
+        self.assertEqual(variation_defaults["seed"].default, STAGE2_CHANNEL_VARIATION_SEED)
+        self.assertEqual(variation_defaults["bandwidth_scale_bounds"].default, STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS)
+        self.assertEqual(variation_defaults["extra_delay_s_bounds"].default, STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S)
+        self.assertEqual(variation_defaults["noise_scale_bounds"].default, STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS)
+
+        capture_defaults = inspect.signature(simulate_stage2_capture).parameters
+        self.assertEqual(capture_defaults["static_bias_mt"].default, STAGE2_ZERO_STATIC_BIAS_MT)
+        self.assertEqual(capture_defaults["ambient_field_mt"].default, STAGE2_ZERO_AMBIENT_FIELD_MT)
+        self.assertEqual(capture_defaults["sensitivity_ratiometry_error_fraction"].default, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION)
+        self.assertEqual(capture_defaults["quiescent_ratiometry_error_fraction"].default, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION)
 
     def test_clipping_disposition_classifies_all_capture_counters(self):
         report = run_stage2_study()
