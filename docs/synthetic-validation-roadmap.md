@@ -109,10 +109,10 @@ Deliverables:
 - [x] Add the ADS9324 datasheet input load to the Stage 2 sampled capture: 0.8–1.2 MΩ input-impedance corners, 10 pF typical input capacitance, and explicitly bounded input-impedance temperature drift. (completed)
 - [x] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (completed; PR #85 reviewed against TI SBASB22 and CI passed)
 - [ ] Replace the DRV5055 first-order sensor-filter approximation with sourced vendor transfer data or measurements. (pending external evidence; TI Rev C provides only 20 kHz typical bandwidth, with no magnitude/phase response curve or min/max bandwidth limits)
-- [ ] Apply the TI DRV5055 10 µs typical propagation delay as the per-channel base delay, separately from the 0–2 µs additional channel-delay stress. (pending approval; PR #89 CI passed; stacked on PR #88)
+- [x] Apply the TI DRV5055 10 µs typical propagation delay as the per-channel base delay, separately from the 0–2 µs additional channel-delay stress. (completed; PR #89 merged; CI passed)
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
-- [ ] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (pending approval; PR #88 CI passed; see [noise-model record](stage2-noise-model.md))
-- [ ] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (pending approval; PR #88 CI passed; reference noise and interference remain explicitly unmodelled)
+- [x] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (completed; PR #88 merged; see [noise-model record](stage2-noise-model.md))
+- [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed; PR #88 merged; reference noise and interference remain explicitly unmodelled)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -130,14 +130,14 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Apply the magnitude response as an offline synthetic block operation and the specified 6.2 µs phase delay separately; do not invent a frequency-dependent phase curve or imply a causal streaming implementation.
    - Acceptance met in PR #87: reproducible response data and log-frequency interpolation, tests at the published 25.5 kHz / −3 dB anchor, approximate channel-envelope reporting, 64/96/128 kSPS Nyquist comparisons, and typical-only / maximum-throughput / digitization-uncertainty limitations. The first-order model is retained only as a labelled report comparison.
 
-3. **Expand the analog noise model beyond scalar ADC SNR (pending approval; PR #88).**
+3. **Expand the analog noise model beyond scalar ADC SNR (completed; PR #88 merged).**
    - Add R1/R2 Johnson–Nyquist noise using (4k_BTR), explicit temperature and nominal resistance, with each source propagated through its own loaded-network transfer function.
    - Integrate and report the separate resistor contributions over the sampled Nyquist band; inject deterministic independent R1/R2 noise into the nine-channel captures.
    - Reconcile the total ADS9324 measured SNR-equivalent noise with the ideal quantizer's approximate Δ/√12 contribution so quantization is not counted twice.
    - Keep ADS9324 reference noise and external interference explicitly unmodelled unless sourced spectral/integrated data or calibrated environmental spectra become available.
    - Acceptance: deterministic source-separated noise accounting, explicit assumptions and bandwidth limits, regression coverage, report/package provenance, and no double-counting of SNR-equivalent noise and quantization.
 
-4. **Correct and document the DRV5055 timing model (pending approval; PR #89, stacked on PR #88).**
+4. **Correct and document the DRV5055 timing model (completed; PR #89 merged).**
    - Apply TI's 10 µs typical propagation-delay metric as the common base delay for every Hall channel; retain the 0–2 µs extra channel-delay range only as an explicit engineering stress assumption.
    - Keep the first-order sensor response labelled as a proxy: TI provides a 20 kHz typical sensing-bandwidth value but no internal frequency-response curve or min/max bandwidth/delay limits in Rev C.
    - Acceptance: the effective per-channel delay is exposed in capture/report results, deterministic tests verify base-plus-extra semantics, and the source/limitations are included in the Stage 2 review package. Do not invent a DRV5055 phase or magnitude curve.
