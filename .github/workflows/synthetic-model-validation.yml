@@ -74,6 +74,21 @@ jobs:
       - name: Build single Stage 2 plant and Hall observation review package
         run: python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 
+      - name: Verify Stage 2 report regeneration is byte-for-byte reproducible
+        run: |
+          python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study-reproduced.json
+          python - <<'PY'
+          from pathlib import Path
+
+          original = Path("artifacts/stage2-plant-observation-study.json").read_bytes()
+          reproduced = Path("artifacts/stage2-plant-observation-study-reproduced.json").read_bytes()
+          if original != reproduced:
+              raise SystemExit(
+                  "Stage 2 report regeneration differs byte-for-byte under the pinned CI runtime"
+              )
+          print("Stage 2 report regeneration is byte-for-byte identical.")
+          PY
+
       - name: Verify Stage 2 review package is self-contained
         run: |
           python - <<'PY'
