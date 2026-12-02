@@ -489,7 +489,7 @@ The generated `parameter_provenance` register contains **211 unique records**: 6
 
 The inventory includes the seven-string reference fixture, channel-corner bounds, zero-reference settings, response and sample-rate grids, pickup-field references, supply and headroom stress cases, AIN10 channel mapping, numerical FFT boundaries, equality tolerance, standalone capture seed, resistor-noise integration resolution, report precision and the 5 V thermal-report reference. Capture defaults and report summaries reuse the same declarations.
 
-Source regression checks inspect every function in the Stage 2 model and temperature model. They reject inline numeric grids and numeric scalar literals outside a documented allowlist of mathematical identities, equation factors and unit conversions. New model inputs, stress values, supply points, seeds, grids and report controls must be named and provenance-registered rather than added as new scalar literals.
+Source regression checks inspect every function in the Stage 2 model and temperature model. They reject inline numeric grids and any change to the exact, reviewed per-function scalar-literal inventory. This prevents a new model input from borrowing a numeric value that is already used by a mathematical formula. New model inputs, stress values, supply points, seeds, grids and report controls must be named and provenance-registered rather than added as new scalar literals.
 
 The fixture remains synthetic: the assumed channel spread, Gaussian spatial proxy, 100 Ω Hall source resistance, magnet field references, thermal material coefficients and capture amplitudes are not measurements of this pickup. Datasheet-derived typical values and plot-digitized values retain their specific limitations in the register.
 
