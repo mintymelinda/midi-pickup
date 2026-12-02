@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import unittest
@@ -12,7 +13,18 @@ class HallAfeSpiceReferenceCellTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="midi-pickup-hall-spice-") as temporary:
             report = run_hall_afe_spice_study(output_dir=Path(temporary))
 
-        self.assertEqual(report["status"], "passed")
+        self.assertEqual(
+            report["status"],
+            "passed",
+            msg=json.dumps(
+                {
+                    "acceptance_checks": report["acceptance_checks"],
+                    "cases": report["cases"],
+                },
+                indent=2,
+                sort_keys=True,
+            ),
+        )
         self.assertEqual(
             [case["name"] for case in report["cases"]],
             ["nominal", "negative_field_headroom", "positive_field_headroom"],
