@@ -177,6 +177,20 @@ jobs:
           assert [case["case"] for case in input_load_noise["cases"]] == ["minimum", "typical", "maximum"]
           input_load_totals = [case["combined"]["sampled_total_output_noise_rms_v"] for case in input_load_noise["cases"]]
           assert input_load_totals[0] <= input_load_totals[1] <= input_load_totals[2]
+          hall_source_noise = stage2["passive_resistor_noise"]["hall_source_resistance_sensitivity"]
+          assert hall_source_noise["status"] == "assumed_source_impedance_sensitivity_only_not_datasheet_range"
+          assert hall_source_noise["analysis_points_ohm"] == [0.0, 50.0, 100.0, 150.0, 200.0, 300.0]
+          assert hall_source_noise["capture_uses_source_resistance_ohm_assumed"] == 100.0
+          assert hall_source_noise["sample_rate_hz"] == 96_000
+          assert hall_source_noise["adc_response_sensitivity"] == "typical"
+          assert [case["is_nominal_capture_assumption"] for case in hall_source_noise["cases"]] == [False, False, True, False, False, False]
+          hall_source_totals = [case["combined"]["sampled_total_output_noise_rms_v"] for case in hall_source_noise["cases"]]
+          assert all(hall_source_totals[i] >= hall_source_totals[i + 1] for i in range(len(hall_source_totals) - 1))
+          assert abs(hall_source_totals[0] - 0.6987448326357574e-6) < 1e-12
+          assert abs(hall_source_totals[2] - 0.6854241916687867e-6) < 1e-12
+          assert abs(hall_source_totals[-1] - 0.6608662622933792e-6) < 1e-12
+          assert any("not TI minimum/typical/maximum" in item for item in hall_source_noise["limitations"])
+          assert any("no applicable source-noise spectrum" in item for item in hall_source_noise["limitations"])
           ads_load = stage2["ads9324_input_load"]
           assert ads_load["input_resistance_ohm"] == {
               "minimum": 800_000.0,
