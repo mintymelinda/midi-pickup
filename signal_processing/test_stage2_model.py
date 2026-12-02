@@ -1047,7 +1047,7 @@ class ADS9324DifferentialSourceMatchingTests(unittest.TestCase):
         report = build_ads9324_source_impedance_matching_sweep()
         self.assertIn("not_ads9324_internal_pga_model", report["status"])
         self.assertTrue(any("input-bias-current" in item for item in report["limitations"]))
-        self.assertTrue(any("frequency-dependent" in item for item in report["limitations"]))
+        self.assertTrue(any("frequency-dependent" in item.lower() for item in report["limitations"]))
 
 
 
