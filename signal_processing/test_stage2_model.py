@@ -1,4 +1,5 @@
 import ast
+from collections import Counter
 import inspect
 import math
 import unittest
@@ -55,6 +56,98 @@ from stage2_model import (
     run_stage2_study,
     simulate_stage2_capture,
 )
+
+
+APPROVED_FUNCTION_SCALAR_COUNTS = {
+    'stage2_model': {
+        'DRV5055Variant.__post_init__': {0: 1},
+        'DRV5055Variant.sensitivity_tolerance_fraction_min': {1.0: 1},
+        'DRV5055Variant.sensitivity_tolerance_fraction_max': {1.0: 1},
+        'DRV5055Variant.output_bounds_for_field': {0: 1},
+        'PluckEvent.__post_init__': {0: 6, 1.0: 1},
+        'MuteEvent.__post_init__': {0: 2},
+        'StringScenario.__post_init__': {0: 3, 1: 1},
+        'StringScenario.phase_at': {0.5: 1, 2: 3, 0: 2},
+        'StringScenario.render': {0: 7, 1: 6, 2: 1},
+        'SympatheticResonance.__post_init__': {0: 5},
+        'render_string_array': {0: 4, 1: 3, 2: 4},
+        'SpatialHallArrayModel.__post_init__': {0: 2, 1.0: 1},
+        'SpatialHallArrayModel.string_x_mm': {1: 2},
+        'SpatialHallArrayModel.sensitivity_matrix': {0.5: 1, 2: 1, 0: 2, 1.0: 1},
+        'HallChannelVariation.__post_init__': {0.0: 5, 1.0: 1},
+        'generate_channel_variations': {1: 1, 0: 2},
+        'Stage2AnalogPath.__post_init__': {0: 7, 1: 1},
+        'Stage2AnalogPath.effective_adc_input_resistance_ohm': {1.0: 1, 1000000.0: 1},
+        'Stage2AnalogPath.continuous_coefficients': {1.0: 3},
+        'Stage2AnalogPath.discrete_biquad': {0: 1, 2.0: 4},
+        'Stage2AnalogPath.adc_low_bandwidth_magnitude_db': {0.0: 2, 1: 1},
+        'Stage2AnalogPath.adc_low_bandwidth_channel_envelope_db': {0.0: 2, 1: 1},
+        'Stage2AnalogPath.resistor_noise_transfer_responses': {0.0: 1, 1.0: 3, 2.0: 2, 10.0: 1, 20.0: 1},
+        'Stage2AnalogPath.resistor_noise_alias_power_spectra': {0: 3, 1: 5, 2.0: 3},
+        'Stage2AnalogPath.frequency_response': {2.0: 2, 10.0: 1, 20.0: 1},
+        'ads9324_quantization_noise_rms_v': {0: 1, 1: 2, 2.0: 1, 12.0: 1},
+        'ads9324_non_quantization_noise_rms_v': {0.0: 1},
+        'passive_resistor_noise_budget': {0: 15, 2: 4, 1: 1, 4.0: 2},
+        '_one_pole_lowpass': {0: 4, 2: 2, 1: 2},
+        '_apply_ads9324_low_bandwidth_magnitude': {1: 4, 0: 2, 10.0: 1, 20.0: 1},
+        '_generate_filtered_thermal_noise': {0.0: 3, 1: 2, 2: 2},
+        '_apply_fractional_delay': {0: 2, 1: 1},
+        '_apply_biquad': {0: 3, 1.0: 1},
+        '_quantize_ads9324': {1: 3},
+        'estimate_sensor_supply_from_monitor_voltage': {0.0: 2, 1.0: 1},
+        'compensate_ratiometric_hall_field': {0.0: 3},
+        '_ambient_array': {0: 1},
+        '_static_bias_array': {0: 1},
+        'ads9324_snr_equivalent_noise_rms_v': {0: 1, 2.0: 1, 10.0: 2, 20.0: 2},
+        'simulate_stage2_capture': {0: 11, 1: 13, 2.0: 7, 4.0: 2},
+        'build_reference_string_scenarios': {0: 1},
+        'build_ads9324_source_impedance_matching_sweep': {100.0: 2, 1.0: 1, 3: 1},
+        'build_stage2_clipping_disposition': {0: 5},
+        'build_stage2_clipping_disposition.group_summary': {1: 1, 0: 2},
+        'run_stage2_study': {2.0: 5, 1: 28, 1000.0: 2, 1000000.0: 5, 0: 17, 20.0: 3, 10.0: 1, 0.5: 1},
+    },
+    'magnetic_temperature': {
+        'evaluate_temperature_response': {1.0: 2, 100.0: 2, 0.0: 2},
+    },
+}
+
+def _function_numeric_literal_inventory(tree):
+    """Return the exact scalar-literal multiset for each function scope."""
+    inventory = {}
+
+    def walk_scope(nodes, scope):
+        for node in nodes:
+            if isinstance(node, ast.ClassDef):
+                walk_scope(node.body, scope + (node.name,))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                qualified_name = ".".join(scope + (node.name,))
+                values = []
+
+                def collect(current):
+                    # A nested function owns its own literal inventory.
+                    if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        return
+                    if isinstance(current, ast.Constant) and type(current.value) in (int, float):
+                        values.append(current.value)
+                    for child in ast.iter_child_nodes(current):
+                        collect(child)
+
+                for decorator in node.decorator_list:
+                    collect(decorator)
+                collect(node.args)
+                if node.returns is not None:
+                    collect(node.returns)
+                for statement in node.body:
+                    collect(statement)
+
+                if values:
+                    inventory[qualified_name] = Counter(values)
+                walk_scope(node.body, scope + (node.name,))
+
+    walk_scope(tree.body, ())
+    return {name: dict(counts) for name, counts in inventory.items()}
+
+
 
 
 FREQUENCIES = (61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628)
@@ -1259,18 +1352,20 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertTrue(power["status"].startswith("unresolved_conflicting_datasheet"))
 
     def test_model_functions_do_not_hide_inline_numeric_grids_or_unclassified_scalars(self):
-        # These literals are mathematical/operator identities and unit-conversion
-        # factors only: 0/1 identity, 1/2 weighting and phase factors, 3 independent
-        # resistor corners, 4*k*T*R, 10/20 dB conversion, sqrt(12) quantization RMS,
-        # 100 percent conversion, 1,000 gauss-to-mT and 1,000,000 unit scaling.
-        # Model inputs, stress corners, grids, seeds, channel counts, supply points
-        # and report controls must be named and provenance-registered instead.
-        approved_formula_literals = {0, 0.5, 1, 2, 3, 4, 10, 12, 20, 100, 1_000, 1_000_000}
+        # Numeric exemptions are an exact per-function inventory, not a global
+        # value allowlist. For example, 10.0 is valid in a dB conversion but must
+        # not become an unregistered magnetic-bias or supply input elsewhere.
         for module in (inspect.getmodule(run_stage2_study), inspect.getmodule(MagnetThermalScenario)):
             tree = ast.parse(inspect.getsource(module))
+            module_name = module.__name__
+            function_literals = _function_numeric_literal_inventory(tree)
+            self.assertEqual(
+                function_literals,
+                APPROVED_FUNCTION_SCALAR_COUNTS[module_name],
+                msg=f"Unreviewed function-body scalar literal inventory in {module_name}",
+            )
             for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
                 numeric_grids = []
-                unclassified_scalars = []
                 for node in ast.walk(function):
                     if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
                         try:
@@ -1279,15 +1374,19 @@ class Stage2StudyTests(unittest.TestCase):
                             values = []
                         if values and all(type(value) in (int, float) for value in values):
                             numeric_grids.append(node.lineno)
-                    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-                        if node.value not in approved_formula_literals:
-                            unclassified_scalars.append((node.lineno, node.value))
                 self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
-                self.assertEqual(
-                    unclassified_scalars,
-                    [],
-                    msg=f"Unclassified numeric literals in {function.name}: {unclassified_scalars}",
-                )
+
+    def test_function_literal_guard_rejects_a_model_input_using_an_allowed_formula_value(self):
+        # This value appeared in the old global allowlist because it is used by
+        # dB math. A newly introduced model input with the same value must fail.
+        synthetic_input = ast.parse(
+            "def synthetic_model_input():\n"
+            "    static_bias_mt = 10.0\n"
+            "    return static_bias_mt\n"
+        )
+        observed = _function_numeric_literal_inventory(synthetic_input)
+        approved = APPROVED_FUNCTION_SCALAR_COUNTS["stage2_model"].get("synthetic_model_input", {})
+        self.assertNotEqual(observed.get("synthetic_model_input", {}), approved)
 
     def test_channel_variation_and_capture_defaults_share_registered_constants(self):
         variation_defaults = inspect.signature(generate_channel_variations).parameters
