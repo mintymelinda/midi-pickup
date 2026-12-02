@@ -88,3 +88,8 @@ The machine-readable report now inventories public function default parameters
 and named Stage 2 analysis grids in addition to dataclass fields and module
 constants. The register fails closed if a public function gains or loses a
 default parameter without corresponding evidence metadata.
+
+
+The Stage 2 report's provenance section also catalogs every public model
+function default and each named analysis-grid constant. It fails closed when
+a default parameter is added or removed without a matching evidence entry.
