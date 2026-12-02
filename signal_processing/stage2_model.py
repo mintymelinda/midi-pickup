@@ -1831,9 +1831,13 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
     if unexplained:
         raise ValueError("Stage 2 clipping is unexplained: " + "; ".join(unexplained))
 
-    def group_summary(name: str, group_counters: list[dict]) -> dict:
+    def group_summary(name: str, prefix: str, group_counters: list[dict]) -> dict:
+        case_ids = {
+            item["path"][len(prefix):].split(".", 1)[0]
+            for item in group_counters
+        }
         return {
-            "case_count": len(group_counters),
+            "case_count": len(case_ids),
             "clip_counter_count": len(group_counters),
             "nonzero_counter_count": sum(item["count"] > 0 for item in group_counters),
             "total_clipped_samples": sum(item["count"] for item in group_counters),
@@ -1851,7 +1855,7 @@ def build_stage2_clipping_disposition(report: dict) -> dict:
     groups = {}
     for name, prefix in group_prefixes.items():
         selected = [item for item in audit if item["path"].startswith(prefix)]
-        groups[name] = group_summary(name, selected)
+        groups[name] = group_summary(name, prefix, selected)
 
     return {
         "status": "complete_expected_clipping_only",
