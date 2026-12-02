@@ -170,6 +170,19 @@ The live rail estimate is the reconstructed AIN10 voltage divided by the loaded 
 
 The report compares three estimates: (1) uncorrected field using the 5 V per-channel calibration without rail scaling, (2) monitor-corrected field using the quantized AIN10-derived supply, and (3) an oracle-corrected reference using the exact simulated supply. The oracle separates residual SRE/QRE and channel calibration effects from AIN10 quantization error; it is not an implementable estimator input.
 
+The generated report's 57 deterministic cases produce these measured model results:
+
+| Metric | Result |
+|---|---:|
+| Maximum absolute uncorrected field error | 6.25032 mT |
+| Maximum absolute AIN10-corrected field error | 0.305887 mT |
+| Maximum absolute oracle-corrected field error | 0.304447 mT |
+| Maximum absolute AIN10-derived supply error | 0.149536 mV |
+| Maximum corrected error at the 5 V reference | 0.003701 mT |
+| Minimum per-case error-reduction factor across 54 off-nominal cases | 18.37× |
+
+Every off-nominal case improves when using the quantized monitor; the oracle result is slightly better because it avoids AIN10 quantization. These are deterministic, noiseless synthetic corner results for an 8 mT static field with simulated 0 mT / 10 mT per-channel calibration at 5 V. They demonstrate that the monitor channel can support a useful correction in this model, not that the physical pickup has this absolute field accuracy.
+
 Coverage combines 4.5/5.0/5.5 V sensor supply, 0.8/1.0/1.2 MΩ ADS9324 input resistance, the SRE ±2.5% datasheet min/max and QRE ±0.2% typical-only stress. The 5 V reference uses SRE=QRE=0. This produces 57 cases (27 at 4.5 V, 3 at 5.0 V and 27 at 5.5 V), each estimating all nine Hall observations at a constant 8 mT field-equivalent input.
 
 Limitations are explicit: the divider ratio is treated as calibrated for each modeled ADC input-resistance corner; resistor tolerance and production calibration errors are not included. QRE remains typical-only. The constant-field study isolates supply correction from pluck transients and sensor/AFE settling; it does not prove streaming estimator latency or physical magnetic calibration.
