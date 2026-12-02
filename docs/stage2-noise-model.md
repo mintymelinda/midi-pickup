@@ -6,7 +6,7 @@
 
 ## 1. Scope
 
-This increment adds two independent Johnson–Nyquist noise sources for the two nominal 680 Ω resistors in the Stage 1 passive two-pole network. It propagates each source through the loaded circuit to the ADC input using a source-specific transfer function, including the ADC input resistance/capacitance and the digitized typical ADS9324 low-bandwidth magnitude response.
+This increment adds two independent Johnson–Nyquist noise sources for the two nominal 680 Ω resistors in the Stage 1 passive two-pole network. It propagates each source through the loaded circuit to the ADC input using a source-specific transfer function, including the ADC input resistance/capacitance and the digitized typical ADS9324 low-bandwidth magnitude response. The sampled capture also folds independent out-of-band noise contributions into baseband, but only through the 500 kHz limit of that digitized response.
 
 The default passive resistor temperature is 25 °C and is independently configurable through \`Stage2AnalogPath.passive_resistor_temperature_c\`. This is not inferred from Hall-die, magnet or ADC input-impedance temperature. R1 and R2 use the current 680 Ω nominal candidate values; resistor tolerance, temperature coefficient, excess noise and layout coupling are not assigned unsupported values.
 
@@ -63,15 +63,17 @@ The in-band output variance is integrated independently for each source:
 
 The independent contributions are then combined by root-sum-square, not by adding RMS values.
 
-At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ ADC-input assumptions, the calculated per-channel R1 and R2 contributions are 0.46969 µV RMS and 0.48517 µV RMS respectively, or 0.67528 µV RMS combined over the 0–48 kHz sampled Nyquist band. Rounded values are 0.47 µV, 0.49 µV and 0.68 µV RMS. These are calculated model outputs, not measured noise.
+For sampled data, each independent positive-frequency analog band contributes power to its alias frequency. For source i, the sampled one-sided output PSD is the baseband transfer power plus the power from each independent analog band folding into that same sampled frequency. Only terms with analog frequency at or below 500 kHz are included. The in-band and alias-folded variances are integrated separately and then summed.
+
+At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ ADC-input assumptions, the baseband-only contributions are R1 = 0.46969 µV RMS and R2 = 0.48517 µV RMS, or 0.67528 µV RMS combined over 0–48 kHz. Folding the modeled 48 kHz–500 kHz analog bands into the sampled baseband adds 0.06563 µV RMS from R1 and 0.09745 µV RMS from R2, or 0.11748 µV RMS combined. The resulting sampled totals are R1 = 0.47425 µV RMS, R2 = 0.49486 µV RMS and 0.68542 µV RMS combined. These are calculated model outputs, not measured noise.
 
 ## 3. Sampled noise injection
 
-For each resistor and each of the nine Hall channels, the model generates an independent white Gaussian sequence with one-sided PSD \(4k_BTR\), shapes it with that resistor's loaded source-to-ADC transfer function in the frequency domain, and uses padded blocks to reduce circular-boundary contamination.
+For each resistor and each of the nine Hall channels, the model generates an independent white Gaussian sequence with one-sided PSD 4k_BTR. For each sampled baseband bin, its discrete-time noise power is the sum of the source transfer power at baseband and at the independent folded analog bands (k·fs−f and k·fs+f). A square-root magnitude spectral factor generates a stationary sampled Gaussian sequence with that alias-summed PSD; this is a statistical sampled-noise equivalent, not a reconstruction of the continuous-time analog waveform. Padded blocks reduce circular-boundary contamination.
 
 The two resulting arrays are returned separately in \`Stage2CaptureResult\` as \`passive_resistor_r1_noise_v\` and \`passive_resistor_r2_noise_v\`. The combined resistor noise is added to the ADC-input capture before the ADC SNR residual and 16-bit quantizer. Disabling \`include_resistor_noise\` provides a deterministic no-resistor-noise control.
 
-The integration and generated blocks are limited to the sampled Nyquist band. Out-of-band resistor noise that aliases into the sampled band is not included in this increment. The Stage 2 ADC response table is bounded to 500 kHz; requesting resistor-noise capture above a 1 MSPS sample rate is rejected rather than extrapolated.
+The report preserves the baseband-only contribution separately from the aliased contribution. Alias folding uses the digitized ADS9324 typical magnitude response from its maximum-throughput plot through 500 kHz. Reusing that curve for 96 kSPS is a sensitivity reference, not a guaranteed or characterized 96 kSPS response. Analog noise above 500 kHz is excluded rather than extrapolated, so full wideband alias closure remains open. A requested sample rate whose Nyquist exceeds 500 kHz is rejected.
 
 ## 4. ADC SNR and quantization — avoid double counting
 
@@ -108,9 +110,10 @@ Hall sensor noise remains a separate input-referred sensor source. Resistor ther
 Deterministic tests verify:
 
 1. The distinct R1/R2 transfer functions, including equal DC transfer and frequency-dependent divergence.
-2. Correct \(4k_BTR\) PSD, 0–Nyquist integration bounds, root-sum-square combination and \(\sqrt{T}\) scaling.
+2. Correct 4k_BTR PSD, separate in-band and alias-folded contributions, root-sum-square combination and square-root temperature scaling.
+3. Reconciliation of alias-summed sampled power with direct continuous-frequency integration over the supported 0–500 kHz response band.
 3. Reproducible independent sampled R1 and R2 noise arrays and correct addition to the ADC-input capture.
 4. Quadrature reconciliation of total ADS9324 SNR-equivalent noise with the quantization and residual Gaussian terms.
 5. Report fields for resistor assumptions, reference-noise status and unmodelled interference.
 
-This is a mathematical noise model using nominal candidate values and datasheet-bounded ADC response; it is not a SPICE noise analysis, resistor selection, tolerance/yield analysis, reference-noise characterization, alias-noise closure, bench measurement or total system noise guarantee. The model does not close Stage 2's magnetic field-map, Hall source-impedance, magnetic-bias, string-field calibration or channel/temperature variation evidence gaps.
+This is a mathematical noise model using nominal candidate values and a typical ADC response curve digitized only through 500 kHz; it is not a SPICE noise analysis, resistor selection, tolerance/yield analysis, reference-noise characterization, complete out-of-range alias closure, bench measurement or total system noise guarantee.
