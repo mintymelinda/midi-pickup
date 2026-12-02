@@ -11,7 +11,7 @@
 3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
 4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, bounded alias folding, ADS9324 response-envelope and input-resistance sensitivity, six-point Hall-source resistance noise sensitivity, ADC SNR/quantization decomposition and reference/interference gaps.
 5. **`docs/drv5055-sensor-response-limits.md`** — TI's 20 kHz typical sensing bandwidth and 10 µs typical propagation delay, their evidence limits, the corrected base-plus-extra-delay model, and why the sensor's one-pole response remains a proxy.
-6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget and effective Hall channel delays.
+6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget effective Hall channel delays, complete synthetic input fixture and capture reproducibility configuration.
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
 8. **`docs/stage1-electrical-interface-contract.md`** and **`hardware/hall-afe-candidate.md`** — electrical baseline and the current candidate.
 9. **`docs/dsp-aligned-parts-audit.md`** — why A2/A3/A4 remain open and why 96 kSPS capture is retained as the current candidate.
@@ -21,6 +21,7 @@
 ## What the model now covers
 
 - Seven independent plucked-string scenarios with pluck position, attack, modal decay, mute and re-articulation.
+- A machine-readable full reference-string fixture (per-string frequency/phase, pluck and mute events), resolved 9×7 spatial matrix, capture sample counts, noise settings and RNG seeds.
 - Optional damped sympathetic resonator components.
 - Nine independent Hall observations with a tunable 9×7 spatial response matrix.
 - DRV5055A2/A3/A4 5 V candidate parameters from TI Rev C.

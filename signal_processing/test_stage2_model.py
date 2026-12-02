@@ -1052,6 +1052,80 @@ class ADS9324DifferentialSourceMatchingTests(unittest.TestCase):
 
 
 class Stage2StudyTests(unittest.TestCase):
+    def test_report_exposes_complete_reference_fixture_and_capture_seeds(self):
+        report = run_stage2_study()
+        fixture = report["reference_string_fixture"]
+        self.assertEqual(
+            fixture["status"],
+            "declared_synthetic_fixture_not_measured_instrument_distribution",
+        )
+        self.assertEqual(fixture["string_count"], 7)
+        strings = fixture["strings"]
+        self.assertEqual(
+            [item["frequency_hz"] for item in strings],
+            [61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628],
+        )
+        for index, item in enumerate(strings):
+            self.assertEqual(item["string_index"], index)
+            self.assertEqual(item["harmonic_count"], 8)
+            self.assertEqual(item["frequency_rate_hz_s"], 0.0)
+            self.assertEqual(item["vibrato_depth_hz"], 0.0)
+            self.assertEqual(item["vibrato_rate_hz"], 0.0)
+            self.assertEqual(item["vibrato_phase_rad"], 0.0)
+            self.assertEqual(item["phase_rad"], index * 0.17)
+            self.assertEqual(len(item["plucks"]), 1)
+            pluck = item["plucks"][0]
+            self.assertAlmostEqual(pluck["onset_s"], 0.010 + index * 0.0007)
+            self.assertAlmostEqual(pluck["attack_time_s"], 0.0008 + index * 0.0001)
+            self.assertAlmostEqual(pluck["decay_time_s"], 0.65 - index * 0.025)
+            self.assertEqual(pluck["high_harmonic_damping"], 0.035)
+            self.assertEqual(len(item["mutes"]), 1 if index == 0 else 0)
+        amplitudes = [item["plucks"][0]["amplitude_mt"] for item in strings]
+        positions = [item["plucks"][0]["pluck_position_fraction"] for item in strings]
+        self.assertEqual(amplitudes, [0.42, 0.38, 0.35, 0.33, 0.30, 0.28, 0.25])
+        self.assertEqual(positions, [0.18, 0.22, 0.25, 0.30, 0.16, 0.20, 0.28])
+        self.assertEqual(strings[0]["mutes"][0], {"time_s": 0.22, "damping_time_s": 0.01})
+
+        spatial = fixture["spatial_observation_model"]
+        self.assertEqual(spatial["parameters"]["pitch_mm"], 10.2)
+        self.assertEqual(spatial["parameters"]["gaussian_sigma_pitch_fraction"], 0.45)
+        self.assertEqual(len(spatial["resolved_sensor_positions_mm"]), 9)
+        self.assertEqual(len(spatial["resolved_string_positions_mm"]), 7)
+        matrix = spatial["effective_sensitivity_matrix_sensor_by_string"]
+        self.assertEqual(len(matrix), 9)
+        self.assertTrue(all(len(row) == 7 for row in matrix))
+
+        capture = report["capture_configuration"]
+        nominal = capture["nominal_variant_captures"]
+        self.assertEqual(nominal["sample_rate_hz"], 96_000)
+        self.assertEqual(nominal["sample_count"], 24_000)
+        self.assertEqual(nominal["duration_s"], 0.25)
+        self.assertEqual(nominal["random_seed"], 20_261_201)
+        self.assertEqual(nominal["channel_variation_seed"], 0x5055)
+        self.assertEqual(nominal["noise_enabled"], {
+            "hall_sensor": True, "passive_resistors": True, "adc": True,
+        })
+        sweeps = capture["supply_and_monitor_sweeps"]
+        self.assertEqual(sweeps["sample_count"], 4_800)
+        self.assertIsNone(sweeps["random_seed"])
+        self.assertEqual(sweeps["channel_variation_seed"], nominal["channel_variation_seed"])
+        self.assertFalse(any(sweeps["noise_enabled"].values()))
+        headroom = capture["field_headroom_stress"]
+        self.assertEqual(headroom["field_bias_mt"], [-42.0, 42.0])
+        self.assertIsNone(headroom["channel_variation_seed"])
+        self.assertIn("explicit worst-case", headroom["channel_variation_source"])
+        amplitude_stress = capture["string_amplitude_stress"]
+        self.assertEqual(amplitude_stress["field_amplitude_scales"], [0.5, 1.0, 2.0])
+        self.assertEqual(amplitude_stress["channel_variation_seed"], nominal["channel_variation_seed"])
+        calibration = capture["ratiometric_calibration"]
+        self.assertEqual(calibration["sample_count"], 512)
+        self.assertIsNone(calibration["random_seed"])
+        self.assertIsNone(calibration["channel_variation_seed"])
+        self.assertIn("explicit nine-channel", calibration["channel_variation_source"])
+        self.assertEqual(calibration["field_points_mt"], [0.0, 10.0])
+        self.assertFalse(any(calibration["noise_enabled"].values()))
+
+
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
         self.assertEqual(report["status"], "completed")

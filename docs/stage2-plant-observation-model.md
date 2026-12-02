@@ -60,6 +60,45 @@ The sympathetic-response option is a damped second-order resonator driven by one
 
 **Known omissions:** string stiffness and inharmonicity, bridge/nut losses, dispersion, body/soundboard coupling, pick compliance, string tension variation, fret contact, and measured attack/decay distributions.
 
+## 2.1 Machine-readable reference fixture and capture configuration
+
+The generated report carries the actual seven-string fixture under
+`reference_string_fixture.strings`. Each entry is serialized from the live
+`StringScenario` dataclass, including frequency, phase, frequency ramp,
+vibrato, harmonic count, every pluck parameter and every mute event. The report
+also contains the resolved default nine-sensor/seven-string positions and the
+effective 9×7 spatial matrix used by the default Gaussian proxy. This prevents
+the review report from reducing the input definition to peak amplitude alone.
+
+The nominal fixture frequencies are 61.735, 82.407, 110.0, 146.832, 195.998,
+246.942 and 329.628 Hz. Per-string pluck position, amplitude, onset, attack and
+decay are recorded from the scenario objects. The first string has the 220 ms
+mute event with a 10 ms damping time. All other strings have no mute event in
+the reference chord. The fixture is a deterministic test input, not a measured
+instrument or a probability distribution.
+
+The top-level `capture_configuration` section records sample rates and counts,
+capture durations, random-noise seed, channel-variation seed, supply, field bias,
+ambient field, noise enablement and the default `Stage2AnalogPath` values.
+Supply/monitor sweeps and the synthetic 0/10 mT ratiometric calibration have
+separate records because they use shorter captures and distinct noise settings.
+The calibration records its 512-sample capture, 256-sample settled slice and
+nine explicit channel-variation corners. It disables sensor, resistor and ADC
+noise and supplies those nine variations directly, so neither RNG seed is
+consumed by the calibration fixture. Supply/monitor sweeps disable noise but
+still generate their channel-variation corners from the recorded variation
+seed. The bipolar field-headroom fixture supplies an explicit worst-case
+variation array and consumes neither seed. The amplitude sweep disables noise
+but retains the channel-variation seed. The other capture groups record the
+seeds they actually use. The reference oscillator fixture itself is deterministic
+and does not consume an RNG. The nominal captures pass the exact spatial and
+analog-path instances whose parameters are serialized in the report.
+
+The metadata is generated from the scenario dataclasses and active study
+constants, not a separately maintained prose copy. Regression tests and CI
+sanity checks assert the seven-string fixture, event parameters, matrix shape
+and capture seed/configuration contract.
+
 ## 3. Nine-sensor spatial observation model
 
 The default conceptual positions are:
