@@ -1257,9 +1257,10 @@ def simulate_stage2_capture(
         raise ValueError("DRV5055 sensitivity ratiometry error must be within ±2.5%")
     if (
         not math.isfinite(quiescent_ratiometry_error_fraction)
-        or abs(quiescent_ratiometry_error_fraction) >= 1.0
+        or abs(quiescent_ratiometry_error_fraction)
+        > DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL
     ):
-        raise ValueError("quiescent ratiometry error must be finite and less than 100%")
+        raise ValueError("quiescent ratiometry stress must stay within TI's ±0.2% typical value")
     if math.isclose(sensor_supply_v, 5.0, abs_tol=1e-12) and (
         sensitivity_ratiometry_error_fraction != 0.0
         or quiescent_ratiometry_error_fraction != 0.0
@@ -1592,8 +1593,16 @@ def run_stage2_study() -> dict:
         else:
             ratiometry_cases = tuple(
                 (sensitivity_error, quiescent_error)
-                for sensitivity_error in (-0.025, 0.0, 0.025)
-                for quiescent_error in (-0.002, 0.0, 0.002)
+                for sensitivity_error in (
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
+                    0.0,
+                    DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX,
+                )
+                for quiescent_error in (
+                    -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                    0.0,
+                    DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                )
             )
         for sensitivity_error, quiescent_error in ratiometry_cases:
             supply_capture = simulate_stage2_capture(
