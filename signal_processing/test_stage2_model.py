@@ -869,6 +869,25 @@ class Stage2SupplyRatiometryTests(unittest.TestCase):
                 quiescent_ratiometry_error_fraction=0.001,
             )
 
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                quiescent_ratiometry_error_fraction=0.0021,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=4.49,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.51,
+            )
+
     def test_supply_corner_field_headroom_flags_sensor_and_adc_limits(self):
         scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
         variation = HallChannelVariation(
