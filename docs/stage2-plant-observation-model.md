@@ -1,6 +1,6 @@
 # Stage 2 — Synthetic Plant and Hall Observation Model
 
-**Status:** Stage 2 model baseline implemented; the physical observability exit criteria remain open.  
+**Status:** Stage 2 synthetic model baseline implemented; the consolidated synthetic exit gate remains open pending the source-level input-boundary PR and exact-head mainline verification. Physical FEA, bench measurements and instrument calibration are explicitly non-blocking evidence improvements.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [machine-readable Stage 1 interface](../hardware/schematics/stage1-electrical-interface.json).  
 **Model implementation:** [`stage2_model.py`](../signal_processing/stage2_model.py).  
 **Reproducible study:** [`stage2_model_study.py`](../signal_processing/stage2_model_study.py).  
@@ -560,7 +560,19 @@ conversion. They are not all physical sensor parameters; the evidence class
 and limitation fields preserve those differences.
 
 
-## 18. Explicit logical channel architecture
+## 18. Consolidated numeric input-boundary audit
+
+The Stage 2 source-level audit distinguishes model inputs from formula and implementation mechanics. All active reference-fixture values (seven tuning frequencies, pluck positions/amplitudes/timing, decay, damping, mute and phase), channel stress bounds, zero-reference capture settings, analysis frequency/sample-rate grids, source pickup field-reference values, bipolar headroom polarities and logical channel indices are named module constants. Each public constant has a unique provenance entry with units, evidence class, source and limitation. Function defaults for channel generation and Stage 2 capture point at those same constants so the report, API defaults and actual capture configuration cannot drift independently.
+
+The report's provenance inventory comprises 206 entries: 69 input dataclass fields, 104 public constants and 33 public function defaults. This does not make the assumptions measured facts. The fixture is a deterministic reference chord; channel variation, zero-reference tests, response grids and pickup field references remain assumed/calculated inputs with their specific limitations.
+
+An AST regression scans every function in `stage2_model.py` and rejects inline numeric tuple/list grids of three or more values. The remaining numeric literals are reviewed as mathematical identities/equation factors, unit conversions, loop/index mechanics or numerical-method details. The FFT block-edge padding minimum/time and 5 V reference equality tolerance are explicitly named and provenance-labelled because they influence reproducibility, while remaining numerical controls rather than physical sensor parameters. The DRV5055 noise-density normalization uses the variant's declared typical bandwidth instead of a duplicated 20 kHz literal.
+
+The same regenerated report continues to classify all 193 clipping counters: 188 required-zero counters, five explicitly expected headroom-overdrive counters and no unexplained clipping. The logical channel architecture is seven strings, nine Hall observations (including two outer references), and ten active ADC channels (the nine Hall channels plus AIN10 V5_SENSOR monitor).
+
+**Exit-gate boundary:** this audit and its regression checks are required synthetic-model evidence. Physical field-map replacement, sensor impedance/frequency-response measurement, displacement calibration, lot distributions and resolving the DRV5055 current table/graph conflict remain non-blocking physical-evidence work; they are not prerequisites for the Stage 2 synthetic exit.
+
+## 19. Explicit logical channel architecture
 
 The Stage 2 report now exposes a top-level `channel_architecture` record:
 seven independent string sources, nine Hall observations (seven string
