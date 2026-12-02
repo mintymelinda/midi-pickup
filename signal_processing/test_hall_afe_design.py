@@ -183,9 +183,8 @@ class NoiseAndTransportTests(unittest.TestCase):
             noise["noise_integration_upper_frequency_hz"],
             500_000.0,
         )
-        self.assertEqual(
-            noise["noise_above_digitized_adc_response_is_unmodelled"],
-            1.0,
+        self.assertTrue(
+            noise["noise_above_digitized_adc_response_is_unmodelled"]
         )
         self.assertGreater(
             noise["hall_sensor_noise_rms_mt_estimate"],
