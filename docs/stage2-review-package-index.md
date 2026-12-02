@@ -9,7 +9,7 @@
 1. **`README-FIRST.md`** — package scope, review order, key findings and known limits.
 2. **`docs/stage2-plant-observation-model.md`** — complete model design, datasheet values, assumptions and Stage 2 remaining gates.
 3. **`docs/ads9324-low-bandwidth-response.md`** — ADS9324 Figures 6-32/6-33 digitization record, 25.5 kHz / −3 dB anchor, approximate channel envelope, uncertainty and separate 6.2 µs delay.
-4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, bounded alias folding, lower/typical/upper ADS9324 response-sensitivity estimates, ADC SNR/quantization decomposition and reference/interference gaps.
+4. **`docs/stage2-noise-model.md`** — R1/R2 thermal-noise equations and transfers, bounded alias folding, ADS9324 response-envelope and 0.8/1.0/1.2 MΩ input-resistance sensitivity estimates, ADC SNR/quantization decomposition and reference/interference gaps.
 5. **`docs/drv5055-sensor-response-limits.md`** — TI's 20 kHz typical sensing bandwidth and 10 µs typical propagation delay, their evidence limits, the corrected base-plus-extra-delay model, and why the sensor's one-pole response remains a proxy.
 6. **`validation/stage2-plant-observation-study.json`** — A2/A3/A4 comparisons, field-envelope sweep, spatial-kernel sweep, source-impedance sensitivity, ADS9324 response/channel envelope, 64/96/128 kSPS comparisons, source-separated noise budget and effective Hall channel delays.
 7. **`hardware/stage1-electrical-interface.json`** — inherited Stage 1 signal/power/channel contract.
@@ -33,7 +33,6 @@
 - Independent R1/R2 Johnson-noise sources propagated through the loaded passive network and ADS9324 response, with explicit nominal values, temperature, per-source in-band/alias-folded RMS and the 500 kHz response-data ceiling.
 - Lower/typical/upper resistor-noise sensitivity estimates using the approximate pointwise ADS9324 channel overlay widened by the estimated ±0.5 dB graph-digitization uncertainty; these are not guaranteed device limits, and sampled captures remain typical-only.
 - Separate R1/R2 noise sensitivity at the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners, with other parameters held fixed and input-resistance temperature drift left separate.
-- Lower/typical/upper resistor-noise sensitivity estimates using the ADS9324 pointwise channel overlay and ±0.5 dB graph-digitization estimate; these are not guaranteed device limits and do not change typical capture noise.
 - DRV5055 10 µs typical base propagation delay applied to all nine channels, plus explicitly assumed 0–2 µs additional channel-delay stress. The report exposes effective per-channel delays.
 - ADC SNR-equivalent total noise decomposed from the ideal quantizer's Δ/√12 term so quantization is not counted twice; unsupported reference noise and uncalibrated interference remain explicitly unmodelled.
 - A2/A3/A4 field-envelope, spatial-response and source-impedance sweeps.
