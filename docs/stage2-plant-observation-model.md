@@ -157,6 +157,36 @@ The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5
 | 1.2 MΩ | 9.9174 kΩ | 0.497925311 | 2.240664 V | 2.489627 V | 2.738589 V |
 
 The monitor remains an ADC observation of the sensor rail, not a precision reference. The synthetic baseline does not yet include divider-resistor tolerance, monitor calibration error, or an independent sensor-rail noise spectrum. Those are explicit limitations, not reasons to omit a deterministic nominal/corner check.
+### AIN10-based ratiometric field compensation
+
+The supply-ratiometry model above makes the Hall output and sensitivity scale with `V5_SENSOR`; the AIN10 section makes that supply measurable. This increment tests the missing link: whether the *quantized* AIN10 value can be used to compensate per-channel field estimates.
+
+A per-channel reference calibration is made at 5.0 V using two synthetic field-equivalent captures (0 mT and 10 mT). The wider separation reduces the influence of 16-bit quantization on the calibrated slope. For each channel, the ADC-reconstructed output difference divided by 10 mT defines its calibrated sensitivity and the zero-field capture defines its offset. This calibration is an analysis fixture only; it does not prescribe how a finished pickup obtains known 0 mT and 10 mT reference fields.
+
+The live rail estimate is the reconstructed AIN10 voltage divided by the loaded divider ratio:
+
+- `V5_SENSOR_est = V_AIN10_reconstructed / divider_ratio_loaded`
+- `B_est = (V_HALL_reconstructed − V0_at_5V × (V5_SENSOR_est / 5V)) / (S_at_5V × (V5_SENSOR_est / 5V))`
+
+The report compares three estimates: (1) uncorrected field using the 5 V per-channel calibration without rail scaling, (2) monitor-corrected field using the quantized AIN10-derived supply, and (3) an oracle-corrected reference using the exact simulated supply. The oracle separates residual SRE/QRE and channel calibration effects from AIN10 quantization error; it is not an implementable estimator input.
+
+The generated report's 57 deterministic cases produce these measured model results:
+
+| Metric | Result |
+|---|---:|
+| Maximum absolute uncorrected field error | 6.25032 mT |
+| Maximum absolute AIN10-corrected field error | 0.305887 mT |
+| Maximum absolute oracle-corrected field error | 0.304447 mT |
+| Maximum absolute AIN10-derived supply error | 0.149536 mV |
+| Maximum corrected error at the 5 V reference | 0.003701 mT |
+| Minimum per-case error-reduction factor across 54 off-nominal cases | 18.37× |
+
+Every off-nominal case improves when using the quantized monitor; the oracle result is slightly better because it avoids AIN10 quantization. These are deterministic, noiseless synthetic corner results for an 8 mT static field with simulated 0 mT / 10 mT per-channel calibration at 5 V. They demonstrate that the monitor channel can support a useful correction in this model, not that the physical pickup has this absolute field accuracy.
+
+Coverage combines 4.5/5.0/5.5 V sensor supply, 0.8/1.0/1.2 MΩ ADS9324 input resistance, the SRE ±2.5% datasheet min/max and QRE ±0.2% typical-only stress. The 5 V reference uses SRE=QRE=0. This produces 57 cases (27 at 4.5 V, 3 at 5.0 V and 27 at 5.5 V), each estimating all nine Hall observations at a constant 8 mT field-equivalent input.
+
+Limitations are explicit: the divider ratio is treated as calibrated for each modeled ADC input-resistance corner; resistor tolerance and production calibration errors are not included. QRE remains typical-only. The constant-field study isolates supply correction from pluck transients and sensor/AFE settling; it does not prove streaming estimator latency or physical magnetic calibration.
+
 
 The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
 

@@ -1159,6 +1159,49 @@ def _quantize_ads9324(
     return codes, reconstructed, clipped
 
 
+def estimate_sensor_supply_from_monitor_voltage(
+    monitor_voltage_v: np.ndarray | float, loaded_divider_ratio: float
+) -> np.ndarray:
+    """Infer V5_SENSOR from a quantized AIN10 voltage and calibrated ratio."""
+    ratio = float(loaded_divider_ratio)
+    if not math.isfinite(ratio) or not 0.0 < ratio < 1.0:
+        raise ValueError("loaded divider ratio must be finite and between zero and one")
+    monitor = np.asarray(monitor_voltage_v, dtype=np.float64)
+    if not np.all(np.isfinite(monitor)) or np.any(monitor <= 0.0):
+        raise ValueError("monitor voltage must be finite and positive")
+    return monitor / ratio
+
+
+def compensate_ratiometric_hall_field(
+    measured_hall_voltage_v: np.ndarray | float,
+    estimated_sensor_supply_v: np.ndarray | float,
+    calibrated_zero_field_voltage_v: np.ndarray | float,
+    calibrated_sensitivity_v_per_mt: np.ndarray | float,
+    *,
+    reference_supply_v: float = 5.0,
+) -> np.ndarray:
+    """Convert Hall voltages using per-channel reference calibration and live rail.
+
+    The zero-field voltage and sensitivity are calibrated at reference_supply_v.
+    Both scale with the estimated sensor rail; the helper therefore subtracts
+    the scaled quiescent value and divides by the scaled sensitivity. The
+    estimate inherits any SRE/QRE residuals and monitor calibration error.
+    """
+    if not math.isfinite(reference_supply_v) or reference_supply_v <= 0.0:
+        raise ValueError("reference supply must be finite and positive")
+    measured, supply, zero, sensitivity = np.broadcast_arrays(
+        np.asarray(measured_hall_voltage_v, dtype=np.float64),
+        np.asarray(estimated_sensor_supply_v, dtype=np.float64),
+        np.asarray(calibrated_zero_field_voltage_v, dtype=np.float64),
+        np.asarray(calibrated_sensitivity_v_per_mt, dtype=np.float64),
+    )
+    if not all(np.all(np.isfinite(item)) for item in (measured, supply, zero, sensitivity)):
+        raise ValueError("ratiometric compensation inputs must be finite")
+    if np.any(supply <= 0.0) or np.any(sensitivity <= 0.0):
+        raise ValueError("estimated supply and calibrated sensitivity must be positive")
+    supply_scale = supply / reference_supply_v
+    return (measured - zero * supply_scale) / (sensitivity * supply_scale)
+
 def _ambient_array(
     ambient_field_mt: np.ndarray | float, sample_count: int
 ) -> np.ndarray:
@@ -1757,6 +1800,208 @@ def run_stage2_study() -> dict:
                 "monitor_adc_clipped_count": int(np.count_nonzero(monitor_capture.adc_clipped[9])),
             })
 
+    ratiometric_field_compensation_cases = []
+    a2_variant = drv5055_variant("A2")
+    q_calibration_corners = np.linspace(
+        a2_variant.quiescent_ratio_min_at_25c,
+        a2_variant.quiescent_ratio_max_at_25c,
+        9,
+    )
+    sensitivity_calibration_corners = np.linspace(
+        a2_variant.sensitivity_min_v_per_mt / a2_variant.sensitivity_v_per_mt,
+        a2_variant.sensitivity_max_v_per_mt / a2_variant.sensitivity_v_per_mt,
+        9,
+    )
+    calibration_variations = tuple(
+        HallChannelVariation(
+            quiescent_fraction=float(q_value),
+            sensitivity_scale=float(sensitivity_value),
+            bandwidth_scale=1.0,
+            extra_delay_s=0.0,
+            noise_density_scale=1.0,
+        )
+        for q_value, sensitivity_value in zip(
+            q_calibration_corners, sensitivity_calibration_corners
+        )
+    )
+    calibration_scenarios = tuple(
+        replace(
+            scenario,
+            plucks=tuple(
+                replace(pluck, amplitude_mt=0.0) for pluck in scenario.plucks
+            ),
+            mutes=(),
+        )
+        for scenario in scenarios
+    )
+    compensation_sample_count = 512
+    settled_slice = slice(compensation_sample_count // 2, compensation_sample_count)
+    for adc_input_resistance_ohm in (
+        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+    ):
+        compensation_path = Stage2AnalogPath(
+            adc_input_resistance_ohm=adc_input_resistance_ohm
+        )
+        effective_rin = compensation_path.effective_adc_input_resistance_ohm
+        divider_bottom_loaded = 1.0 / (
+            1.0 / 10_000.0 + 1.0 / effective_rin
+        )
+        monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
+        # Per-channel two-point calibration at the 5 V reference. These
+        # simulated 0 mT and 10 mT field-equivalent inputs are a calibration
+        # fixture, not a specified physical calibration procedure.
+        calibration_common = dict(
+            scenarios=calibration_scenarios,
+            sample_rate_hz=96_000,
+            sample_count=compensation_sample_count,
+            sensor_variant="A2",
+            channel_variations=calibration_variations,
+            static_bias_mt=0.0,
+            ambient_field_mt=0.0,
+            sensor_supply_v=5.0,
+            analog_path=compensation_path,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        zero_calibration_capture = simulate_stage2_capture(**calibration_common)
+        ten_mt_calibration_capture = simulate_stage2_capture(
+            **{**calibration_common, "static_bias_mt": 10.0}
+        )
+        calibration_zero_v = np.mean(
+            zero_calibration_capture.adc_reconstructed_voltage_v[:9, settled_slice],
+            axis=1,
+        )
+        calibration_ten_mt_v = np.mean(
+            ten_mt_calibration_capture.adc_reconstructed_voltage_v[:9, settled_slice],
+            axis=1,
+        )
+        calibration_sensitivity_v_per_mt = (
+            calibration_ten_mt_v - calibration_zero_v
+        ) / 10.0
+        if np.any(calibration_sensitivity_v_per_mt <= 0.0):
+            raise AssertionError("per-channel 5 V calibration must produce positive sensitivity")
+        for sensor_supply_v in (4.5, 5.0, 5.5):
+            if math.isclose(sensor_supply_v, 5.0, abs_tol=1e-12):
+                ratiometry_cases = ((0.0, 0.0),)
+            else:
+                ratiometry_cases = tuple(
+                    (sre, qre)
+                    for sre in (
+                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN,
+                        0.0,
+                        DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX,
+                    )
+                    for qre in (
+                        -DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                        0.0,
+                        DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL,
+                    )
+                )
+            for sensitivity_error, quiescent_error in ratiometry_cases:
+                actual_capture = simulate_stage2_capture(
+                    calibration_scenarios,
+                    sensor_variant="A2",
+                    sample_rate_hz=96_000,
+                    sample_count=compensation_sample_count,
+                    random_seed=20261201,
+                    variation_seed=0x5055,
+                    static_bias_mt=8.0,
+                    ambient_field_mt=0.0,
+                    sensor_supply_v=sensor_supply_v,
+                    sensitivity_ratiometry_error_fraction=sensitivity_error,
+                    quiescent_ratiometry_error_fraction=quiescent_error,
+                    channel_variations=calibration_variations,
+                    analog_path=compensation_path,
+                    include_sensor_noise=False,
+                    include_resistor_noise=False,
+                    include_adc_noise=False,
+                )
+                measured_hall_voltage_v = np.mean(
+                    actual_capture.adc_reconstructed_voltage_v[:9, settled_slice],
+                    axis=1,
+                )
+                monitor_voltage_v = float(np.mean(
+                    actual_capture.adc_reconstructed_voltage_v[9, settled_slice]
+                ))
+                estimated_supply_v = float(
+                    estimate_sensor_supply_from_monitor_voltage(
+                        monitor_voltage_v, monitor_ratio
+                    )
+                )
+                field_truth_mt = np.mean(
+                    actual_capture.magnetic_field_mt[:, settled_slice],
+                    axis=1,
+                )
+                uncorrected_field_mt = (
+                    measured_hall_voltage_v - calibration_zero_v
+                ) / calibration_sensitivity_v_per_mt
+                monitor_compensated_field_mt = compensate_ratiometric_hall_field(
+                    measured_hall_voltage_v,
+                    estimated_supply_v,
+                    calibration_zero_v,
+                    calibration_sensitivity_v_per_mt,
+                )
+                oracle_compensated_field_mt = compensate_ratiometric_hall_field(
+                    measured_hall_voltage_v,
+                    sensor_supply_v,
+                    calibration_zero_v,
+                    calibration_sensitivity_v_per_mt,
+                )
+                uncorrected_error = uncorrected_field_mt - field_truth_mt
+                monitor_compensated_error = monitor_compensated_field_mt - field_truth_mt
+                oracle_compensated_error = oracle_compensated_field_mt - field_truth_mt
+                ratiometric_field_compensation_cases.append({
+                    "sensor_supply_v": sensor_supply_v,
+                    "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
+                    "loaded_divider_ratio": monitor_ratio,
+                    "sensitivity_ratiometry_error_fraction": sensitivity_error,
+                    "quiescent_ratiometry_error_fraction": quiescent_error,
+                    "field_truth_mean_mt": float(np.mean(field_truth_mt)),
+                    "monitor_voltage_reconstructed_v": monitor_voltage_v,
+                    "estimated_sensor_supply_v": estimated_supply_v,
+                    "monitor_supply_estimation_error_v": estimated_supply_v - sensor_supply_v,
+                    "uncorrected_field_estimate_mean_mt": float(np.mean(uncorrected_field_mt)),
+                    "uncorrected_field_error_mean_mt": float(np.mean(uncorrected_error)),
+                    "uncorrected_field_error_max_abs_mt": float(np.max(np.abs(uncorrected_error))),
+                    "monitor_compensated_field_estimate_mean_mt": float(np.mean(monitor_compensated_field_mt)),
+                    "monitor_compensated_field_error_mean_mt": float(np.mean(monitor_compensated_error)),
+                    "monitor_compensated_field_error_max_abs_mt": float(np.max(np.abs(monitor_compensated_error))),
+                    "oracle_compensated_field_error_max_abs_mt": float(np.max(np.abs(oracle_compensated_error))),
+                    "per_channel_monitor_compensated_error_mt": monitor_compensated_error.tolist(),
+                })
+    ratiometric_field_compensation_summary = {
+        "case_count": len(ratiometric_field_compensation_cases),
+        "max_abs_uncorrected_field_error_mt": max(
+            case["uncorrected_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+        ),
+        "max_abs_monitor_compensated_field_error_mt": max(
+            case["monitor_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+        ),
+        "max_abs_oracle_compensated_field_error_mt": max(
+            case["oracle_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+        ),
+        "max_abs_monitor_supply_estimation_error_v": max(
+            abs(case["monitor_supply_estimation_error_v"])
+            for case in ratiometric_field_compensation_cases
+        ),
+        "max_abs_5v_reference_field_error_mt": max(
+            case["monitor_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+            if case["sensor_supply_v"] == 5.0
+        ),
+        "minimum_nonreference_error_reduction_factor": min(
+            case["uncorrected_field_error_max_abs_mt"]
+            / case["monitor_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+            if case["sensor_supply_v"] != 5.0
+        ),
+    }
     temperature_compensation = build_temperature_compensation_sweep()
 
     string_field_amplitude_sweep = []
@@ -2165,6 +2410,37 @@ def run_stage2_study() -> dict:
                 "The 10 kΩ / 10 kΩ divider uses the Stage 1 nominal values; divider-resistor tolerance and calibration error are not included in this increment.",
                 "ADS9324 input resistance is applied as a DC load across the divider bottom resistor; the 10 pF input capacitance is not a DC loading term.",
                 "Monitor voltage is quantized by the ADS9324 model but no independent monitor-channel calibration or sensor-rail noise spectrum is invented.",
+            ],
+        },
+        "ain10_ratiometric_field_compensation": {
+            "status": "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
+            "reference_supply_v": 5.0,
+            "calibration_method": "per-channel simulated zero-field and 10 mT field-equivalent captures at 5 V; calibration fixture only, not a specified physical calibration procedure",
+            "calibration_channel_quiescent_fraction_corners": q_calibration_corners.tolist(),
+            "calibration_channel_sensitivity_scale_corners": sensitivity_calibration_corners.tolist(),
+            "calibration_sample_count": compensation_sample_count,
+            "calibration_field_points_mt": [0.0, 10.0],
+            "settled_samples_used": int(compensation_sample_count - settled_slice.start),
+            "sensor_supply_cases_v": [4.5, 5.0, 5.5],
+            "adc_input_resistance_cases_ohm": [
+                ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                ADS9324_INPUT_RESISTANCE_MAX_OHM,
+            ],
+            "ratiometry_error_cases": "SRE ±2.5% datasheet min/max and QRE ±0.2% typical-only at 4.5 V and 5.5 V; both errors zero at the 5 V reference",
+            "method": {
+                "monitor": "estimate V5_SENSOR from the actual reconstructed AIN10 ADC voltage divided by the loaded 10 kΩ / 10 kΩ divider ratio",
+                "uncorrected": "apply the 5 V per-channel zero and sensitivity calibration without scaling by measured V5_SENSOR",
+                "monitor_compensated": "scale the per-channel 5 V zero and sensitivity calibration by the AIN10-estimated V5_SENSOR / 5 V before solving for magnetic field",
+                "oracle_compensated": "same calculation using exact simulated V5_SENSOR; reference only to separate monitor quantization error from SRE/QRE residual",
+            },
+            "cases": ratiometric_field_compensation_cases,
+            "summary": ratiometric_field_compensation_summary,
+            "limitations": [
+                "The per-channel calibration uses simulated 0 mT and 10 mT captures at 5 V; it is not a defined physical calibration procedure or proof that such a known field is available in the finished instrument.",
+                "SRE ±2.5% and QRE ±0.2% are applied as independent device-level stress corners; QRE remains typical-only and neither term is a production distribution.",
+                "The monitor divider ratio uses nominal 10 kΩ resistors and the modeled ADS9324 input-resistance corner. Divider tolerance, production calibration and monitor thermal/noise characterization are not included.",
+                "The synthetic test uses a settled constant field to isolate supply compensation from musical transients, sensor/AFE dynamics and DSP latency. Streaming behavior remains future work.",
             ],
         },
         "drv5055_supply_ratiometry": {
