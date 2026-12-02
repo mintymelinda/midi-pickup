@@ -63,7 +63,7 @@ The in-band output variance is integrated independently for each source:
 
 The independent contributions are then combined by root-sum-square, not by adding RMS values.
 
-At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ ADC-input assumptions, the calculated per-channel R1 and R2 contributions are approximately 0.47 µV RMS and 0.49 µV RMS respectively, or about 0.68 µV RMS combined over the 0–48 kHz sampled Nyquist band. These are calculated model outputs, not measured noise.
+At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ ADC-input assumptions, the calculated per-channel R1 and R2 contributions are 0.46969 µV RMS and 0.48517 µV RMS respectively, or 0.67528 µV RMS combined over the 0–48 kHz sampled Nyquist band. Rounded values are 0.47 µV, 0.49 µV and 0.68 µV RMS. These are calculated model outputs, not measured noise.
 
 ## 3. Sampled noise injection
 
