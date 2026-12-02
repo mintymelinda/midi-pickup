@@ -10,7 +10,7 @@ bench measurement, or embedded implementation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 import math
 from typing import Sequence
 
@@ -32,6 +32,17 @@ DRV5055_SUPPLY_MAX_V = 5.5
 DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN = -0.025
 DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX = 0.025
 DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL = 0.002
+
+# Reproducible Stage 2 study fixture and capture settings.
+STAGE2_CAPTURE_SAMPLE_RATE_HZ = 96_000
+STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT = 24_000
+STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT = 4_800
+STAGE2_RANDOM_SEED = 20_261_201
+STAGE2_CHANNEL_VARIATION_SEED = 0x5055
+STAGE2_NOMINAL_STATIC_BIAS_MT = 8.0
+STAGE2_NOMINAL_AMBIENT_FIELD_MT = 0.10
+STAGE2_CALIBRATION_SAMPLE_COUNT = 512
+STAGE2_CALIBRATION_RANDOM_SEED = 1
 
 _DRV5055_VARIANTS = {
     "A2": {
@@ -1565,6 +1576,32 @@ def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
 
 
 
+def serialize_reference_string_fixture(
+    scenarios: Sequence[StringScenario],
+    spatial_model: SpatialHallArrayModel | None = None,
+) -> dict:
+    """Expose the exact synthetic string and spatial fixture used by Stage 2."""
+    spatial = spatial_model or SpatialHallArrayModel()
+    return {
+        "status": "declared_synthetic_fixture_not_measured_instrument_distribution",
+        "string_count": len(scenarios),
+        "strings": [
+            {"string_index": index, **asdict(scenario)}
+            for index, scenario in enumerate(scenarios)
+        ],
+        "spatial_observation_model": {
+            "parameters": asdict(spatial),
+            "resolved_sensor_positions_mm": spatial.sensor_x_mm.tolist(),
+            "resolved_string_positions_mm": spatial.string_x_mm.tolist(),
+            "effective_sensitivity_matrix_sensor_by_string": spatial.sensitivity_matrix().tolist(),
+            "limitations": [
+                "The default Gaussian matrix is a stress proxy, not a magnetostatic field map.",
+                "The magnetic-field-equivalent pluck amplitudes are not calibrated from physical string displacement.",
+            ],
+        },
+    }
+
+
 def build_ads9324_source_impedance_matching_sweep() -> dict:
     """Quantify external AINnP/AINnM DC source-resistance matching.
 
@@ -1688,18 +1725,20 @@ def run_stage2_study() -> dict:
     design_field_candidates = (6.0, 8.0, 10.0, 15.0, 18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
     variant_results = []
     scenarios = build_reference_string_scenarios()
+    reference_spatial_model = SpatialHallArrayModel()
+    reference_analog_path = Stage2AnalogPath()
     differential_source_matching = build_ads9324_source_impedance_matching_sweep()
     for name in ("A2", "A3", "A4"):
         variant = drv5055_variant(name)
         capture = simulate_stage2_capture(
             scenarios,
             sensor_variant=variant,
-            sample_rate_hz=96_000,
-            sample_count=24_000,
-            random_seed=20261201,
-            variation_seed=0x5055,
-            static_bias_mt=8.0,
-            ambient_field_mt=0.10,
+            sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+            sample_count=STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
+            random_seed=STAGE2_RANDOM_SEED,
+            variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+            static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
+            ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
         )
         q_step_v = 10.0 / 65_536.0
         noise_rms_mt = variant.hall_noise_rms_mt_from_20khz_density
@@ -1769,12 +1808,12 @@ def run_stage2_study() -> dict:
             supply_capture = simulate_stage2_capture(
                 scenarios,
                 sensor_variant="A2",
-                sample_rate_hz=96_000,
-                sample_count=4_800,
-                random_seed=20261201,
-                variation_seed=0x5055,
-                static_bias_mt=8.0,
-                ambient_field_mt=0.10,
+                sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                random_seed=STAGE2_RANDOM_SEED,
+                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+                static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
+                ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 sensor_supply_v=sensor_supply_v,
                 sensitivity_ratiometry_error_fraction=sensitivity_error,
                 quiescent_ratiometry_error_fraction=quiescent_error,
@@ -1830,10 +1869,10 @@ def run_stage2_study() -> dict:
             stress_capture = simulate_stage2_capture(
                 scenarios,
                 sensor_variant="A2",
-                sample_rate_hz=96_000,
-                sample_count=4_800,
-                random_seed=20261201,
-                variation_seed=0x5055,
+                sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                random_seed=STAGE2_RANDOM_SEED,
+                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
                 static_bias_mt=42.0 * field_polarity,
                 ambient_field_mt=0.0,
                 sensor_supply_v=sensor_supply_v,
@@ -1881,12 +1920,12 @@ def run_stage2_study() -> dict:
             monitor_capture = simulate_stage2_capture(
                 scenarios,
                 sensor_variant="A2",
-                sample_rate_hz=96_000,
-                sample_count=4_800,
-                random_seed=20261201,
-                variation_seed=0x5055,
-                static_bias_mt=8.0,
-                ambient_field_mt=0.10,
+                sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                random_seed=STAGE2_RANDOM_SEED,
+                variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+                static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
+                ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
                 sensor_supply_v=sensor_supply_v,
                 analog_path=monitor_path,
                 include_sensor_noise=False,
@@ -1952,7 +1991,7 @@ def run_stage2_study() -> dict:
         )
         for scenario in scenarios
     )
-    compensation_sample_count = 512
+    compensation_sample_count = STAGE2_CALIBRATION_SAMPLE_COUNT
     settled_slice = slice(compensation_sample_count // 2, compensation_sample_count)
     for adc_input_resistance_ohm in (
         ADS9324_INPUT_RESISTANCE_MIN_OHM,
@@ -1972,13 +2011,15 @@ def run_stage2_study() -> dict:
         # fixture, not a specified physical calibration procedure.
         calibration_common = dict(
             scenarios=calibration_scenarios,
-            sample_rate_hz=96_000,
+            sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
             sample_count=compensation_sample_count,
             sensor_variant="A2",
             channel_variations=calibration_variations,
             static_bias_mt=0.0,
             ambient_field_mt=0.0,
             sensor_supply_v=5.0,
+            random_seed=STAGE2_CALIBRATION_RANDOM_SEED,
+            variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
             analog_path=compensation_path,
             include_sensor_noise=False,
             include_resistor_noise=False,
@@ -2022,11 +2063,11 @@ def run_stage2_study() -> dict:
                 actual_capture = simulate_stage2_capture(
                     calibration_scenarios,
                     sensor_variant="A2",
-                    sample_rate_hz=96_000,
+                    sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
                     sample_count=compensation_sample_count,
-                    random_seed=20261201,
-                    variation_seed=0x5055,
-                    static_bias_mt=8.0,
+                    random_seed=STAGE2_RANDOM_SEED,
+                    variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+                    static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
                     ambient_field_mt=0.0,
                     sensor_supply_v=sensor_supply_v,
                     sensitivity_ratiometry_error_fraction=sensitivity_error,
@@ -2137,12 +2178,12 @@ def run_stage2_study() -> dict:
         amplitude_capture = simulate_stage2_capture(
             scaled_scenarios,
             sensor_variant="A2",
-            sample_rate_hz=96_000,
-            sample_count=4_800,
-            random_seed=20261201,
-            variation_seed=0x5055,
-            static_bias_mt=8.0,
-            ambient_field_mt=0.10,
+            sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+            sample_count=STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+            random_seed=STAGE2_RANDOM_SEED,
+            variation_seed=STAGE2_CHANNEL_VARIATION_SEED,
+            static_bias_mt=STAGE2_NOMINAL_STATIC_BIAS_MT,
+            ambient_field_mt=STAGE2_NOMINAL_AMBIENT_FIELD_MT,
             include_sensor_noise=False,
             include_resistor_noise=False,
             include_adc_noise=False,
@@ -2204,13 +2245,13 @@ def run_stage2_study() -> dict:
     default_variant = drv5055_variant("A2")
     path = Stage2AnalogPath()
     resistor_noise_budget = passive_resistor_noise_budget(
-        path, sample_rate_hz=96_000
+        path, sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ
     )
     resistor_noise_lower = passive_resistor_noise_budget(
-        path, sample_rate_hz=96_000, response_sensitivity="lower"
+        path, sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ, response_sensitivity="lower"
     )
     resistor_noise_upper = passive_resistor_noise_budget(
-        path, sample_rate_hz=96_000, response_sensitivity="upper"
+        path, sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ, response_sensitivity="upper"
     )
 
     def noise_sensitivity_values(budget: dict) -> dict:
@@ -2265,7 +2306,7 @@ def run_stage2_study() -> dict:
             adc_input_temperature_c=ADS9324_INPUT_REFERENCE_TEMPERATURE_C,
         )
         corner_budget = passive_resistor_noise_budget(
-            corner_path, sample_rate_hz=96_000, response_sensitivity="typical"
+            corner_path, sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ, response_sensitivity="typical"
         )
         resistor_noise_input_resistance_cases.append({
             "case": case_name,
@@ -2317,7 +2358,7 @@ def run_stage2_study() -> dict:
             path, source_resistance_ohm_assumption=source_resistance_ohm
         )
         source_budget = passive_resistor_noise_budget(
-            source_path, sample_rate_hz=96_000, response_sensitivity="typical"
+            source_path, sample_rate_hz=STAGE2_CAPTURE_SAMPLE_RATE_HZ, response_sensitivity="typical"
         )
         hall_source_resistance_cases.append({
             "hall_source_resistance_ohm_assumed": source_resistance_ohm,
@@ -2453,8 +2494,51 @@ def run_stage2_study() -> dict:
         "status": "completed",
         "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
-        "sample_rate_hz": 96_000,
-        "sample_count_per_capture": 24_000,
+        "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+        "sample_count_per_capture": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
+        "reference_string_fixture": serialize_reference_string_fixture(
+            scenarios, reference_spatial_model
+        ),
+        "capture_configuration": {
+            "nominal_variant_captures": {
+                "sensor_variants": ["A2", "A3", "A4"],
+                "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "sample_count": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
+                "duration_s": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT / STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "random_seed": STAGE2_RANDOM_SEED,
+                "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "sensor_supply_v": 5.0,
+                "static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
+                "ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                "noise_enabled": {"hall_sensor": True, "passive_resistors": True, "adc": True},
+                "analog_path_parameters": asdict(reference_analog_path),
+            },
+            "supply_and_monitor_sweeps": {
+                "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "sample_count": STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT,
+                "random_seed": STAGE2_RANDOM_SEED,
+                "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "nominal_static_bias_mt": STAGE2_NOMINAL_STATIC_BIAS_MT,
+                "nominal_ambient_field_mt": STAGE2_NOMINAL_AMBIENT_FIELD_MT,
+                "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
+            },
+            "ratiometric_calibration": {
+                "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
+                "sample_count": STAGE2_CALIBRATION_SAMPLE_COUNT,
+                "random_seed": STAGE2_CALIBRATION_RANDOM_SEED,
+                "channel_variation_seed": STAGE2_CHANNEL_VARIATION_SEED,
+                "reference_supply_v": 5.0,
+                "field_points_mt": [0.0, 10.0],
+                "settled_slice_start": STAGE2_CALIBRATION_SAMPLE_COUNT // 2,
+                "noise_enabled": {"hall_sensor": False, "passive_resistors": False, "adc": False},
+                "calibration_variation_count": 9,
+            },
+            "random_seed_semantics": (
+                "random_seed controls injected stochastic noise; channel_variation_seed "
+                "controls deterministic per-channel corner generation; the reference "
+                "oscillator fixture itself is deterministic and does not use an RNG"
+            ),
+        },
         "magnetic_bias_reference": {
             "status": "reference_based_working_assumption_not_product_measurement",
             "source": "K&J Magnetics, Neodymium Electric Guitar Pickups, last updated 2024-12-31",
