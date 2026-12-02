@@ -1,8 +1,10 @@
 import math
 import unittest
+from dataclasses import asdict
 
 import numpy as np
 
+from magnetic_temperature import MagnetThermalScenario
 from stage2_model import (
     ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_MIN_DB,
     ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
@@ -1124,6 +1126,65 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertIn("explicit nine-channel", calibration["channel_variation_source"])
         self.assertEqual(calibration["field_points_mt"], [0.0, 10.0])
         self.assertFalse(any(calibration["noise_enabled"].values()))
+
+    def test_effective_capture_parameters_record_temperature_snr_and_resolved_corners(self):
+        report = run_stage2_study()
+        capture = report["capture_configuration"]
+        shared = capture["shared_effective_parameters"]
+
+        self.assertEqual(shared["thermal_scenario"], asdict(MagnetThermalScenario()))
+        self.assertEqual(shared["adc_snr_db"], ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB)
+        self.assertEqual(shared["default_analog_path_parameters"], asdict(Stage2AnalogPath()))
+        self.assertEqual(shared["channel_variation_generation"]["seed"], 0x5055)
+        self.assertEqual(shared["channel_variation_generation"]["channel_count"], 9)
+        self.assertEqual(shared["channel_variation_generation"]["bandwidth_scale_bounds"], [0.90, 1.10])
+        self.assertEqual(shared["channel_variation_generation"]["extra_delay_s_bounds"], [0.0, 2.0e-6])
+        self.assertEqual(shared["channel_variation_generation"]["noise_density_scale_bounds"], [0.80, 1.20])
+
+        resolved = shared["resolved_channel_variations_by_sensor_variant"]
+        self.assertEqual(set(resolved), {"A2", "A3", "A4"})
+        for variant_name in ("A2", "A3", "A4"):
+            expected = generate_channel_variations(drv5055_variant(variant_name), seed=0x5055)
+            self.assertEqual(resolved[variant_name], [asdict(item) for item in expected])
+            self.assertEqual(len(resolved[variant_name]), 9)
+
+        nominal = capture["nominal_variant_captures"]
+        self.assertEqual(
+            nominal["channel_variation_source"],
+            "shared_effective_parameters.resolved_channel_variations_by_sensor_variant",
+        )
+        self.assertEqual(nominal["thermal_scenario"], asdict(MagnetThermalScenario()))
+        self.assertEqual(nominal["adc_snr_db"], ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB)
+
+        sweeps = capture["supply_and_monitor_sweeps"]
+        self.assertEqual(sweeps["sensor_variant"], "A2")
+        self.assertEqual(sweeps["supply_ratiometry"]["sensor_supply_values_v"], [4.5, 5.0, 5.5])
+        self.assertEqual(
+            sweeps["sensor_rail_monitor"]["adc_input_resistance_corner_values_ohm"],
+            [800_000.0, 1_000_000.0, 1_200_000.0],
+        )
+        self.assertEqual(len(sweeps["sensor_rail_monitor"]["analog_path_parameters_by_adc_input_resistance"]), 3)
+
+        headroom = capture["field_headroom_stress"]
+        self.assertEqual(headroom["sensor_supply_values_v"], [4.5, 5.5])
+        self.assertEqual(headroom["channel_variation_corners_by_field_polarity"]["-1"]["sensitivity_scale"], 1.05)
+        self.assertEqual(headroom["channel_variation_corners_by_field_polarity"]["1"]["sensitivity_scale"], 1.05)
+        self.assertEqual(headroom["thermal_scenario"], asdict(MagnetThermalScenario()))
+
+        amplitude = capture["string_amplitude_stress"]
+        self.assertEqual(amplitude["sensor_variant"], "A2")
+        self.assertEqual(amplitude["sensor_supply_v"], 5.0)
+        self.assertEqual(amplitude["static_bias_mt"], 8.0)
+        self.assertEqual(len(amplitude["channel_variations"]), 9)
+
+        calibration = capture["ratiometric_calibration"]
+        self.assertEqual(calibration["adc_input_resistance_corner_values_ohm"], [800_000.0, 1_000_000.0, 1_200_000.0])
+        self.assertEqual(len(calibration["calibration_channel_variations"]), 9)
+        self.assertEqual(calibration["settled_slice_start"], 256)
+        self.assertEqual(calibration["settled_slice_end"], 512)
+        self.assertEqual(calibration["actual_capture_field_bias_mt"], 8.0)
+        self.assertEqual(calibration["actual_sensor_supply_values_v"], [4.5, 5.0, 5.5])
+        self.assertEqual(calibration["thermal_scenario"], asdict(MagnetThermalScenario()))
 
 
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
