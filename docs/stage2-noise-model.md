@@ -22,7 +22,7 @@ where \(k_B=1.380649\times10^{-23}\,J/K\), \(T\) is absolute resistor temperatur
 
 For the two-node loaded passive ladder, define:
 
-- \(g_1=1/(R_{source}+R_1)\), where \(R_{source}\) is still the assumed 100 Ω Hall output resistance;
+- \(g_1=1/(R_{source}+R_1)\), where \(R_{source}\) is the modeled Hall-output source-resistance assumption (100 Ω in the nominal capture; the report-only sensitivity evaluates 0/50/100/150/200/300 Ω analysis points);
 - \(g_2=1/R_2\);
 - \(g_L=1/R_{ADC}\);
 - \(C_{2T}=C_2+C_{ADC}\);
@@ -101,7 +101,7 @@ This response sensitivity still reuses the ADS9324 maximum-throughput typical-ch
 
 The nominal R1/R2 noise budget uses the ADS9324's 1.0 MΩ typical input resistance. The report now repeats the same in-band and alias-folded noise calculation at the datasheet's 0.8 MΩ minimum, 1.0 MΩ typical and 1.2 MΩ maximum input-resistance values, with all other parameters held fixed:
 
-- R1/R2 remain 680 Ω and the Hall-source resistance remains the unsupported 100 Ω assumption.
+- R1/R2 remain 680 Ω and the Hall-source resistance remains the unsupported 100 Ω nominal assumption in this isolated ADC input-resistance sweep; the separate source-resistance sensitivity is in Section 6.
 - The ADS9324 AINP capacitance remains 10 pF typical.
 - Resistor temperature remains 25 °C.
 - The ADC magnitude response remains the typical curve; the separate response-envelope sensitivity above is not cross-combined with these input-load corners.
@@ -119,7 +119,30 @@ The modeled sampled-total span is about 0.00032 µV RMS, or 0.047% of the 1.0 M�
 
 The min/typ/max input-resistance values are datasheet bounds; the 10 pF input capacitance remains typical-only. This sweep does not infer an input-capacitance tolerance, a joint temperature/component corner, or a statistical distribution.
 
-## 6. ADC SNR and quantization — avoid double counting
+## 6. Hall-source resistance sensitivity
+
+The model already evaluates the passive signal-path transfer at six Hall-source resistance assumptions: 0, 50, 100, 150, 200 and 300 Ω. The resistor-noise report now propagates those same analysis points through the R1/R2 in-band and alias-folded noise transfers.
+
+This is an isolated, report-only sensitivity calculation. It holds the Stage 1 candidate values (680 Ω / 680 Ω, 3.3 nF / 3.3 nF), 25 °C resistor temperature, ADS9324 1.0 MΩ typical input resistance, 10 pF typical input capacitance, typical digitized ADS9324 response and 96 kSPS capture rate fixed. The six source-resistance points are not TI minimum/typical/maximum values, an electrical tolerance, or a production distribution. The actual DRV5055 output resistance remains unspecified and the 100 Ω nominal value remains an unsupported model assumption.
+
+At 96 kSPS, the combined and per-source sampled-noise results are:
+
+| Hall-source resistance analysis point | Combined in-band RMS | Combined aliased RMS | Combined sampled total RMS | R1 sampled total RMS | R2 sampled total RMS |
+|---:|---:|---:|---:|---:|---:|
+| 0 Ω | 0.68786 µV | 0.12283 µV | 0.69874 µV | 0.48532 µV | 0.50270 µV |
+| 50 Ω | 0.68151 µV | 0.12001 µV | 0.69200 µV | 0.47972 µV | 0.49872 µV |
+| 100 Ω | 0.67528 µV | 0.11748 µV | 0.68542 µV | 0.47425 µV | 0.49486 µV |
+| 150 Ω | 0.66918 µV | 0.11522 µV | 0.67903 µV | 0.46891 µV | 0.49112 µV |
+| 200 Ω | 0.66321 µV | 0.11319 µV | 0.67280 µV | 0.46370 µV | 0.48749 µV |
+| 300 Ω | 0.65170 µV | 0.10971 µV | 0.66087 µV | 0.45365 µV | 0.48057 µV |
+
+The combined sampled-total span across these analysis points is 0.03788 µV RMS, or 5.53% of the 100 Ω nominal result. Increasing the modeled source resistance decreases the transfer of the two passive-resistor noise sources in this network; it does not establish that a real sensor has any particular resistance.
+
+The DRV5055 is an active Hall sensor. Its output resistance is not automatically an independent passive resistor at thermal equilibrium, and no separate Johnson-noise term is added. A sensor-output noise spectrum or validated output-stage noise model would be needed before assigning an additional source. Nominal captures remain unchanged at the 100 Ω assumption; no source-resistance value is randomly sampled.
+
+This sweep remains separate from the ADS9324 response-envelope and input-resistance sensitivities. The maximum-throughput/96 kSPS response reuse and 500 kHz alias-integration limit still apply.
+
+## 7. ADC SNR and quantization — avoid double counting
 
 TI's ADS9324 single-ended SNR table provides a total measured SNR value, not a component split between converter analog noise, reference noise and quantization. The existing 85.5 dB minimum / 87 dB typical values at −0.1 dBFS and 1 kHz therefore remain total SNR-equivalent noise references.
 
@@ -141,7 +164,7 @@ For the 87 dB typical case, the total SNR-equivalent input noise is about 156.12
 
 Do not add the total SNR-equivalent noise and a second independent full quantization-noise source. The model injects the residual only, then lets the explicit quantizer contribute its own conversion error.
 
-## 7. Reference noise and interference
+## 8. Reference noise and interference
 
 TI's ADS9324 datasheet recommends reference bypassing to filter internal reference noise, but does not specify a reference-noise density or integrated-noise value that supports an independent stochastic model. No separate reference-noise term is invented. The measured ADC SNR is retained as the aggregate converter-noise reference at its published condition; it is not reinterpreted as a reference-noise spectrum.
 
@@ -149,7 +172,7 @@ No calibrated pickup-interference spectrum is available. Deterministic ambient-f
 
 Hall sensor noise remains a separate input-referred sensor source. Resistor thermal noise is separate from it. ADC measured-noise equivalent and quantization are split as above. The report keeps each component identifiable and retains unresolved reference/interference terms explicitly.
 
-## 8. Validation and limitations
+## 9. Validation and limitations
 
 Deterministic tests verify:
 
@@ -161,5 +184,6 @@ Deterministic tests verify:
 6. Quadrature reconciliation of total ADS9324 SNR-equivalent noise with the quantization and residual Gaussian terms.
 7. Report fields for resistor assumptions, reference-noise status and unmodelled interference.
 8. ADS9324 0.8/1.0/1.2 MΩ input-resistance sensitivity for R1/R2 in-band, aliased and sampled-total noise, without crossing the separate temperature-drift projection.
+9. Six-point Hall-source resistance sensitivity for R1/R2 and combined in-band, aliased and sampled-total noise, while preserving the unsupported 100 Ω nominal assumption and excluding an unsupported Hall-output noise term.
 
 This is a mathematical noise model using nominal candidate values and a typical ADC response curve digitized only through 500 kHz; it is not a SPICE noise analysis, resistor selection, tolerance/yield analysis, reference-noise characterization, complete out-of-range alias closure, bench measurement or total system noise guarantee.
