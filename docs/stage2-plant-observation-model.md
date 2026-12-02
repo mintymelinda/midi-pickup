@@ -161,7 +161,7 @@ The monitor remains an ADC observation of the sensor rail, not a precision refer
 
 The supply-ratiometry model above makes the Hall output and sensitivity scale with `V5_SENSOR`; the AIN10 section makes that supply measurable. This increment tests the missing link: whether the *quantized* AIN10 value can be used to compensate per-channel field estimates.
 
-A per-channel reference calibration is made at 5.0 V using two synthetic field-equivalent captures (0 mT and 1 mT). For each channel, the ADC-reconstructed output difference defines its calibrated sensitivity and the zero-field capture defines its offset. This calibration is an analysis fixture only; it does not prescribe how a finished pickup obtains a known 0 mT or 1 mT reference field.
+A per-channel reference calibration is made at 5.0 V using two synthetic field-equivalent captures (0 mT and 10 mT). The wider separation reduces the influence of 16-bit quantization on the calibrated slope. For each channel, the ADC-reconstructed output difference divided by 10 mT defines its calibrated sensitivity and the zero-field capture defines its offset. This calibration is an analysis fixture only; it does not prescribe how a finished pickup obtains known 0 mT and 10 mT reference fields.
 
 The live rail estimate is the reconstructed AIN10 voltage divided by the loaded divider ratio:
 
