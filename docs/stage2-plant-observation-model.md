@@ -481,3 +481,27 @@ case because the ADS9324 model retains its fixed ±5 V input range.
 This policy separates expected stress evidence from unexplained clipping. It
 does not excuse clipping in nominal or musical-amplitude captures and does not
 claim the real sensor or ADC behaves exactly like the simplified rail models.
+
+
+## 15. Function defaults and named analysis-grid inputs
+
+The field-level provenance register also inventories every default argument on
+public Stage 2 model functions. This includes default capture sample rate and
+length, candidate sensor variant, RNG seeds, supply/ratiometry defaults, ADC SNR,
+noise enable flags, channel-stress bounds, and passive-noise integration grid
+settings. Each default records units, evidence class, source and limitation.
+If a public function gains, loses or renames a default argument, report
+generation fails until its provenance metadata is reconciled.
+
+Study inputs that were previously anonymous local tuples are now named module
+constants: field-envelope points, supply corners, headroom stress endpoints,
+amplitude scales, spatial Gaussian-width sweep, Hall source-resistance analysis
+points, resistor-match tolerance scales, and the Stage 1 AIN10 divider / return
+resistance candidates. The temperature sensitivity grid is also named. All of
+these named values are added to the same machine-checked provenance register.
+
+This closes the current dataclass/constant/function-default inventory gap, but
+it does not claim that every numeric literal in algorithm bodies is a model
+input. Constants such as 1/2, pi, array dimensions and numerical method
+coefficients must still be separated from physical/model inputs in the final
+Stage 2 parameter-boundary audit.
