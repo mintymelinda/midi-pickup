@@ -1,6 +1,6 @@
 # Stage 3 — Hall return policy and ADC input-load sensitivity
 
-**Status:** 54-case behavioural SPICE comparison implemented; exact-head ngspice CI is the acceptance gate.  
+**Status: Planned increment.** The comparison design is documented here; implementation is being developed on a separate, unmerged branch. No 54-case simulator result or return-policy decision has been accepted on `main` yet.  
 **Stack:** This increment follows the 30-case Hall AFE component/source sweep in [PR #115](https://github.com/mintymelinda/midi-pickup/pull/115).  
 **Authority:** [Stage 3 tolerance sensitivity guide](stage3-hall-afe-tolerance-sensitivity.md), [Stage 3 nine-channel SPICE guide](stage3-nine-channel-spice.md), [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -64,7 +64,7 @@ python -m unittest discover -s signal_processing -p 'test_hall_afe_return_load_s
 python signal_processing/hall_afe_return_load_spice.py --output-dir artifacts/hall-afe-return-load-spice
 ```
 
-The evidence artifact contains 54 rendered netlists, ngspice logs, AC/transient traces and `hall-afe-return-load-report.json` with every input-load/return-policy combination.
+When the implementation passes exact-head CI, its evidence artifact is expected to contain 54 rendered netlists, ngspice logs, AC/transient traces and `hall-afe-return-load-report.json` with every input-load/return-policy combination.
 
 ## Limitations
 
