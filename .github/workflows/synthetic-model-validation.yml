@@ -12,6 +12,7 @@ on:
       - "docs/stage3-hall-afe-tolerance-sensitivity.md"
       - "docs/stage3-hall-afe-return-load-sensitivity.md"
       - "docs/stage3-ads9324-differential-input.md"
+      - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -30,6 +31,7 @@ on:
       - "docs/stage3-hall-afe-tolerance-sensitivity.md"
       - "docs/stage3-hall-afe-return-load-sensitivity.md"
       - "docs/stage3-ads9324-differential-input.md"
+      - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "signal_processing/requirements.txt"
@@ -102,6 +104,12 @@ jobs:
 
       - name: Generate Hall return-policy and ADC input-load evidence
         run: python signal_processing/hall_afe_return_load_spice.py --output-dir artifacts/hall-afe-return-load-spice
+
+      - name: Run ADS9324 input-resistance temperature regression
+        run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_input_resistance_temperature_spice.py' --verbose
+
+      - name: Generate ADS9324 input-resistance temperature evidence
+        run: python signal_processing/hall_afe_input_resistance_temperature_spice.py --output-dir artifacts/hall-afe-input-resistance-temperature-spice
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -522,5 +530,13 @@ jobs:
         with:
           name: hall-afe-return-load-spice
           path: artifacts/hall-afe-return-load-spice/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 input-resistance temperature evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hall-afe-input-resistance-temperature-spice
+          path: artifacts/hall-afe-input-resistance-temperature-spice/
           if-no-files-found: error
           retention-days: 30
