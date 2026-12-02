@@ -26,6 +26,7 @@ Implemented capabilities:
 - ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical scenarios (85.5/87 dB), with the total SNR-equivalent noise decomposed from the explicit ideal quantizer term to avoid double-counting.
 - Separate R1/R2 Johnson–Nyquist noise sources, each propagated through the loaded passive network and digitized ADS9324 response; sampled captures return the two noise arrays independently with bounded alias folding through 500 kHz.
 - Lower/typical/upper resistor-noise report sensitivity estimates using the ADS9324 pointwise channel-overlay envelope widened by the estimated ±0.5 dB digitization uncertainty; nominal captures remain typical-only.
+- ADS9324 0.8/1.0/1.2 MΩ input-resistance sensitivity in the resistor-noise budget, with the 10 pF typical input capacitance and 25 °C reference condition held fixed.
 - A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
 
 The Stage 2 capture returns intermediate arrays, not just ADC codes: string motion, spatial matrix, magnetic field at each sensor, Hall output, filtered sensor output, AFE output, ten assigned ADC values, quantized codes and all clipping/range masks.
@@ -203,7 +204,9 @@ The current 680 Ω / 680 Ω Stage 1 passive ladder includes independent Johnson�
 
 At the default 25 °C / 96 kSPS point, the typical baseband-only model is 0.46969 µV RMS (R1), 0.48517 µV RMS (R2) and 0.67528 µV RMS combined. Bounded alias folds add 0.06563 µV RMS, 0.09745 µV RMS and 0.11748 µV RMS respectively, for sampled totals of 0.47425 µV RMS (R1), 0.49486 µV RMS (R2) and 0.68542 µV RMS combined per channel. These are calculated results, not measured noise.
 
-The report now calculates a separate response-sensitivity envelope from the ADS9324 Figure 6-33 pointwise channel overlay, widened by the estimated ±0.5 dB manual digitization uncertainty. The combined sampled-total resistor-noise estimates are 0.63541 µV RMS (lower), 0.68542 µV RMS (typical) and 0.73841 µV RMS (upper). These are graph-read sensitivity calculations, not TI guaranteed min/max limits or confidence bounds. The lower/upper estimates do not alter the nominal capture, which continues to use the typical curve. The 500 kHz response limit leaves higher-frequency aliasing open.
+The report calculates a response-sensitivity envelope from the ADS9324 Figure 6-33 pointwise channel overlay, widened by the estimated ±0.5 dB manual digitization uncertainty. Combined sampled-total resistor-noise estimates are 0.63541 µV RMS (lower), 0.68542 µV RMS (typical) and 0.73841 µV RMS (upper). These are graph-read sensitivity calculations, not TI guaranteed min/max limits or confidence bounds. The nominal capture remains typical-only.
+
+The ADC input-resistance sensitivity now separately evaluates the ADS9324 0.8 MΩ minimum, 1.0 MΩ typical and 1.2 MΩ maximum at 25 °C with the typical response curve. Combined sampled-total resistor noise is 0.68523 / 0.68542 / 0.68555 µV RMS respectively. The 0.00032 µV span (about 0.047% of typical) is a calculated corner effect for the current nominal AFE, not a total noise range. The 10–30 ppm/°C input-resistance drift remains a separate projection and is not crossed with the min/max resistance values. The 500 kHz response limit leaves higher-frequency aliasing open.
 
 The ADS9324 reference-noise recommendation is documented, but the datasheet does not provide a reference-noise density or integrated value suitable for a separate stochastic source; none is invented. External interference remains unmodelled until a calibrated spectrum exists. Full equations, assumptions and limitations are in [the Stage 2 noise model](stage2-noise-model.md).
 
