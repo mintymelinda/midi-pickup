@@ -148,6 +148,7 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "STAGE2_REFERENCE_MUTE_TIME_S": _meta("assumed", "s", "Declared deterministic first-string mute event", "Synthetic mute timing, not a measured note-release envelope."),
     "STAGE2_REFERENCE_MUTE_DAMPING_TIME_S": _meta("assumed", "s", "Declared deterministic first-string mute event", "Synthetic mute damping duration, not a measured release time."),
     "STAGE2_REFERENCE_PHASE_STEP_RAD_PER_STRING": _meta("assumed", "rad/string", "Declared deterministic seven-string reference fixture", "Synthetic relative initial phase spacing; not measured instrument phase."),
+    "STAGE2_REFERENCE_FREQUENCY_RATE_HZ_PER_S": _meta("assumed", "Hz/s", "Declared deterministic seven-string reference fixture", "The reference chord uses no pitch glide; explicit ramp scenarios are tested separately."),
     "STAGE2_REFERENCE_HARMONIC_COUNT": _meta("assumed", "harmonics", "Declared deterministic seven-string reference fixture", "Eight-mode synthetic reference scenario, not a physical upper bound on string modes."),
     "STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS": _meta("assumed", "relative scale interval", "Declared deterministic channel bandwidth stress envelope", "±10% is a synthetic stress interval, not a DRV5055 min/max bandwidth specification."),
     "STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S": _meta("assumed", "s interval", "Declared deterministic additional channel-delay stress envelope", "0–2 µs is additional modeled spread beyond the 10 µs typical delay; not a published part distribution."),
