@@ -113,7 +113,7 @@ Deliverables:
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
 - [x] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (completed; PR #88 merged; see [noise-model record](stage2-noise-model.md))
 - [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed; PR #88 merged; reference noise and interference remain explicitly unmodelled)
-- [ ] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (in progress; PR #91, stacked on PR #90)
+- [ ] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (pending approval; PR #91 CI passed run 46797140113; stacked on PR #90)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -143,7 +143,7 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Keep the first-order sensor response labelled as a proxy: TI provides a 20 kHz typical sensing-bandwidth value but no internal frequency-response curve or min/max bandwidth/delay limits in Rev C.
    - Acceptance: the effective per-channel delay is exposed in capture/report results, deterministic tests verify base-plus-extra semantics, and the source/limitations are included in the Stage 2 review package. Do not invent a DRV5055 phase or magnitude curve.
 
-5. **Include bounded R1/R2 thermal-noise alias folding in the sampled capture (in progress; PR #91, stacked on PR #90).**
+5. **Include bounded R1/R2 thermal-noise alias folding in the sampled capture (pending approval; PR #91 CI passed run 46797140113; stacked on PR #90).**
    - Include independent out-of-band analog noise bands in the sampled baseband PSD by adding transfer powers to the in-band source response.
    - Preserve separate baseband-only, aliased and sampled-total RMS contributions for each resistor and the combined result.
    - Stop at the 500 kHz digitized ADS9324 response limit; do not extrapolate beyond it.
