@@ -74,3 +74,11 @@ units, an evidence class, source and limitation. Report generation fails when
 coverage is incomplete, and CI asserts catalogue completeness and unique
 parameter identifiers. The catalogue distinguishes datasheet-derived limits
 from typical/plot-derived values and from calculated or assumed inputs.
+
+
+The validation report also contains a clipping-disposition audit covering
+every Hall-output, signal ADC and monitor ADC clipping counter. All nominal,
+supply, monitor, amplitude, ratiometric compensation and calibration captures
+must remain unclipped; only the explicitly overdriven ±42 mT headroom stress
+may clip, with the one expected ADC-limited 5.5 V positive-field case called
+out separately.
