@@ -164,6 +164,13 @@ jobs:
           assert len(stage2["temperature_compensation"]["cases"]) == 96
           assert stage2["temperature_compensation"]["quiescent_temperature_drift_voltage_limit_at_5v"] == 0.05
           assert stage2["temperature_compensation"]["limitations"]
+          noise_envelope = stage2["passive_resistor_noise"]["adc_response_sensitivity_envelope"]
+          assert noise_envelope["status"] == "approximate_plot_read_sensitivity_not_guaranteed_device_limits"
+          assert noise_envelope["capture_uses"] == "typical"
+          for source in ("r1", "r2", "combined"):
+              for metric in ("in_band_noise_rms_v", "aliased_output_noise_rms_v", "sampled_total_output_noise_rms_v"):
+                  assert noise_envelope["estimates"]["lower"][source][metric] <= noise_envelope["estimates"]["typical"][source][metric]
+                  assert noise_envelope["estimates"]["typical"][source][metric] <= noise_envelope["estimates"]["upper"][source][metric]
           ads_load = stage2["ads9324_input_load"]
           assert ads_load["input_resistance_ohm"] == {
               "minimum": 800_000.0,
