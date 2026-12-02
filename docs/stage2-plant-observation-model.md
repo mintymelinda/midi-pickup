@@ -176,6 +176,14 @@ The generated report sweeps Hall source resistance at 0/50/100/150/200/300 Ω, i
 
 The report separately checks the AIN10 monitor pair: its 10 kΩ / 10 kΩ positive divider has a 5.00 kΩ nominal external Thevenin resistance, compared with the 4.99 kΩ negative return (nominal difference +10 Ω). Its 10 kΩ, 10 kΩ and 4.99 kΩ values are independently swept at ±1%, giving 27 tolerance cases and a P−M range of −89.9 to +109.9 Ω.
 
+| AIN10 tolerance corner result | Value |
+|---|---:|
+| Cases | 27 |
+| Minimum P−M mismatch | −89.9 Ω |
+| Maximum P−M mismatch | +109.9 Ω |
+| Nominal mismatch | +10 Ω |
+| Nominal mismatch relative to M leg | +0.2004% |
+
 These are **external DC Thevenin-resistance comparisons**. At DC, the P-leg shunt capacitors are open, so the Hall P source is Rsource+R1+R2. The 1% resistor tolerance is the current Stage 1 design assumption, not a claim about a selected part or production lot. The ADS9324 internal input network is not reinterpreted as an external M-leg resistor; its 1 MΩ input and 10 pF positive-path loading remain represented in the existing signal-path model.
 
 This sweep does not model ADS9324 PGA bias current, offset versus source impedance, internal clamp impedance, frequency-dependent common-mode conversion or broadband P/M source-impedance matching. It therefore quantifies how close the external DC resistances are, but it does not convert that mismatch into an invented millivolt offset or CMRR figure. Those require a sourced device model or measured data.
