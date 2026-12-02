@@ -170,6 +170,24 @@ jobs:
           assert all(case["hall_linear_fraction"] == 1.0 for case in amplitude["cases"])
           assert all(case["hall_output_rail_clip_count"] == 0 for case in amplitude["cases"])
           assert all(case["adc_clip_count"] == 0 for case in amplitude["cases"])
+          rail_monitor = stage2["sensor_rail_monitor"]
+          assert rail_monitor["status"] == "synthetic_loaded_divider_capture_and_adc_quantization_verified"
+          assert rail_monitor["divider"]["ideal_unloaded_ratio"] == 0.5
+          assert len(rail_monitor["cases"]) == 9
+          assert {
+              value: sum(case["sensor_supply_v"] == value for case in rail_monitor["cases"])
+              for value in (4.5, 5.0, 5.5)
+          } == {4.5: 3, 5.0: 3, 5.5: 3}
+          assert {
+              case["adc_input_resistance_ohm_at_25c"]
+              for case in rail_monitor["cases"]
+          } == {800000.0, 1000000.0, 1200000.0}
+          assert all(case["loaded_divider_ratio"] < 0.5 for case in rail_monitor["cases"])
+          assert all(case["monitor_adc_clipped_count"] == 0 for case in rail_monitor["cases"])
+          assert all(
+              abs(case["monitor_reconstruction_error_v"]) < 10.0 / (1 << 16) / 2.0
+              for case in rail_monitor["cases"]
+          )
           supply = stage2["drv5055_supply_ratiometry"]
           assert supply["recommended_supply_range_v"] == [4.5, 5.5]
           assert supply["reference_supply_v"] == 5.0
