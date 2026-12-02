@@ -558,3 +558,14 @@ These are a combination of product/model assumptions, datasheet reference
 conditions, reference-based stress settings, numerical guards and a unit
 conversion. They are not all physical sensor parameters; the evidence class
 and limitation fields preserve those differences.
+
+
+## 18. Explicit logical channel architecture
+
+The Stage 2 report now exposes a top-level `channel_architecture` record:
+seven independent string sources, nine Hall observations (seven string
+positions plus two outer references), and ten active single-ended ADC channels
+(nine Hall channels plus the AIN10 V5_SENSOR rail monitor). The observation
+count is calculated from the string and outer-reference counts. These are
+logical signal/channel assignments only; they do not release a physical ADC
+part, package or wiring implementation.
