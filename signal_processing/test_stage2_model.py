@@ -148,6 +148,12 @@ def _function_numeric_literal_inventory(tree):
     return {name: dict(counts) for name, counts in inventory.items()}
 
 
+def _assert_function_literal_inventory_is_approved(test_case, module_name, observed):
+    test_case.assertEqual(
+        observed,
+        APPROVED_FUNCTION_SCALAR_COUNTS[module_name],
+        msg=f"Unreviewed function-body scalar literal inventory in {module_name}",
+    )
 
 
 FREQUENCIES = (61.735, 82.407, 110.0, 146.832, 195.998, 246.942, 329.628)
@@ -1359,11 +1365,7 @@ class Stage2StudyTests(unittest.TestCase):
             tree = ast.parse(inspect.getsource(module))
             module_name = module.__name__
             function_literals = _function_numeric_literal_inventory(tree)
-            self.assertEqual(
-                function_literals,
-                APPROVED_FUNCTION_SCALAR_COUNTS[module_name],
-                msg=f"Unreviewed function-body scalar literal inventory in {module_name}",
-            )
+            _assert_function_literal_inventory_is_approved(self, module_name, function_literals)
             for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
                 numeric_grids = []
                 for node in ast.walk(function):
@@ -1385,8 +1387,9 @@ class Stage2StudyTests(unittest.TestCase):
             "    return static_bias_mt\n"
         )
         observed = _function_numeric_literal_inventory(synthetic_input)
-        approved = APPROVED_FUNCTION_SCALAR_COUNTS["stage2_model"].get("synthetic_model_input", {})
-        self.assertNotEqual(observed.get("synthetic_model_input", {}), approved)
+        self.assertIn("synthetic_model_input", observed)
+        with self.assertRaises(AssertionError):
+            _assert_function_literal_inventory_is_approved(self, "stage2_model", observed)
 
     def test_channel_variation_and_capture_defaults_share_registered_constants(self):
         variation_defaults = inspect.signature(generate_channel_variations).parameters
