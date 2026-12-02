@@ -74,6 +74,40 @@ jobs:
       - name: Build single Stage 2 plant and Hall observation review package
         run: python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
 
+      - name: Verify Stage 2 review package is self-contained
+        run: |
+          python - <<'PY'
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          package = Path("artifacts/stage2-plant-observation-review-package.zip")
+          with tempfile.TemporaryDirectory() as temporary:
+              with ZipFile(package) as archive:
+                  archive.extractall(temporary)
+              extracted = Path(temporary)
+              source = extracted / "source"
+              assert (source / "requirements.txt").is_file()
+              for pattern in ("test_stage2_model.py", "test_magnetic_temperature.py"):
+                  subprocess.run(
+                      [
+                          sys.executable,
+                          "-m",
+                          "unittest",
+                          "discover",
+                          "--start-directory",
+                          "source",
+                          "--pattern",
+                          pattern,
+                          "--verbose",
+                      ],
+                      cwd=extracted,
+                      check=True,
+                  )
+          PY
+
       - name: Enforce model-report sanity checks
         run: |
           python - <<'PY'
