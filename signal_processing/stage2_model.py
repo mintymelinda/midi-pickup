@@ -1463,7 +1463,9 @@ def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
 
 def run_stage2_study() -> dict:
     """Generate variant, field-envelope, spatial-kernel and capture diagnostics."""
-    design_field_candidates = (18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
+    # Field magnitudes at string height measured on a commercial pickup provide
+    # a useful scale reference; they are not a measurement of this design.
+    design_field_candidates = (6.0, 8.0, 10.0, 15.0, 18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
     variant_results = []
     scenarios = build_reference_string_scenarios()
     for name in ("A2", "A3", "A4"):
@@ -1475,7 +1477,7 @@ def run_stage2_study() -> dict:
             sample_count=24_000,
             random_seed=20261201,
             variation_seed=0x5055,
-            static_bias_mt=(0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0, 0.0, 0.0),
+            static_bias_mt=8.0,
             ambient_field_mt=0.10,
         )
         q_step_v = 10.0 / 65_536.0
@@ -1820,6 +1822,43 @@ def run_stage2_study() -> dict:
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
         "sample_rate_hz": 96_000,
         "sample_count_per_capture": 24_000,
+        "magnetic_bias_reference": {
+            "status": "reference_based_working_assumption_not_product_measurement",
+            "source": "K&J Magnetics, Neodymium Electric Guitar Pickups, last updated 2024-12-31",
+            "source_url": "https://www.kjmagnetics.com/blog/neodymium-guitar-pickups",
+            "reported_string_height_field_gauss": {
+                "observed_typical_low": 60.0,
+                "observed_typical_high": 100.0,
+                "highest_observed_in_sample": 150.0,
+            },
+            "converted_field_mt": {
+                "observed_typical_range": [6.0, 10.0],
+                "highest_observed_in_sample": 15.0,
+            },
+            "working_nominal_bias_mt": 8.0,
+            "working_bias_range_mt": [6.0, 10.0],
+            "higher_reference_stress_mt": 15.0,
+            "conservative_design_field_stress_mt": 36.0,
+            "capture_nominal_bias_mt": 8.0,
+            "capture_ambient_field_mt": 0.10,
+            "limitations": [
+                "The source reports measurements above a different commercial pickup at string height; it is a practical scale reference, not a measurement at this design's Hall die or magnet geometry.",
+                "The 8 mT nominal and 6–10 mT working range are provisional modeling assumptions selected from that reference; the 15 mT value is the highest reported in that small sample, not a universal maximum.",
+                "The ±36 mT field remains a conservative design stress point and is not inferred from the reference pickup measurements.",
+            ],
+        },
+        "string_field_amplitude": {
+            "status": "synthetic_magnetic_observation_input_not_displacement_calibration",
+            "reference_case_peak_amplitude_mt_by_string": [
+                max((pluck.amplitude_mt for pluck in scenario.plucks), default=0.0)
+                for scenario in scenarios
+            ],
+            "stress_amplitude_scales": [0.5, 1.0, 2.0],
+            "limitations": [
+                "Pluck amplitudes are already expressed as magnetic-field-equivalent synthetic inputs in mT.",
+                "The scale sweep is a sensitivity fixture; no millimetre-to-mT transfer function is claimed.",
+            ],
+        },
         "sensor_variants": variant_results,
         "drv5055_sensor_response": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Section 5.5",
@@ -1957,9 +1996,9 @@ def run_stage2_study() -> dict:
         },
         "sensor_power_budget": nine_sensor_current_budget,
         "assumption_register": {
-            "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
+            "magnetic_static_bias_mt": "The report uses an 8 mT nominal bias with 6–10 mT working corners, selected as a provisional scale reference from K&J Magnetics measurements of 60–100 gauss at string height; 15 mT is the highest value reported in that sample. The 36 mT value remains a separate conservative design stress. None is a measurement of this design.",
             "spatial_kernel": "Gaussian lateral response proxy with adjustable sigma; not a magnetostatic solution or measured sensor-to-string sensitivity map.",
-            "string_motion_amplitude_mt": "Pluck amplitudes are synthetic stress inputs in mT, not calibrated displacement-to-field measurements.",
+            "string_motion_amplitude_mt": "The reference chord uses 0.25–0.42 mT magnetic-field-equivalent pluck inputs, with 0.5×/1×/2× stress scales reported. These are explicit synthetic inputs, not a calibrated displacement-to-field transfer.",
             "channel_bandwidth_scale": "±10% deterministic stress range around TI's 20 kHz typical sensing bandwidth; TI publishes no min/max frequency-response curve or per-device bandwidth distribution.",
             "channel_extra_delay_us": "0–2 µs additional deterministic channel-to-channel delay stress on top of TI's 10 µs typical propagation delay; the spread is not a published per-device tolerance.",
             "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
@@ -1970,14 +2009,14 @@ def run_stage2_study() -> dict:
             "temperature": "DRV5055A magnetic temperature-compensation min/typ/max and TI's typical NdFeB/ferrite residual-induction coefficients feed a first-order model. Actual magnet grade/temperature and sensor-to-magnet thermal gradients remain unknown.",
         },
         "limitations": [
-            "The default spatial Gaussian is only a tunable crosstalk stress proxy; actual field maps require real magnet/string/sensor geometry, material properties and magnetostatic simulation or measurements.",
-            "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, not a physical calibration.",
+            "The default spatial Gaussian is only a tunable crosstalk stress proxy. A replaceable 9×7 matrix is supported; magnetostatic FEA or measurements improve physical fidelity but are not required to run the declared synthetic spatial-kernel sweep.",
+            "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, now stress-scaled at 0.5×/1×/2×; physical displacement calibration remains a non-blocking evidence improvement.",
             "The pluck-position harmonic shape follows an ideal point-pluck string displacement series and omits stiffness inharmonicity, bridge/nut boundary loss, body coupling and pick mechanics.",
             "Attack, modal decay, muting and sympathetic resonator constants are synthetic scenarios, not measured string envelopes.",
             "Per-channel bandwidth scale, extra phase delay and noise multipliers are stress assumptions rather than datasheet min/max distributions. TI's 10 µs typical DRV5055 propagation delay is applied as a common base; the frequency-response shape remains a first-order proxy because the datasheet provides no response curve.",
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
             "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
-            "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",
+            "The 100 Ω Hall source-resistance baseline remains an explicit engineering assumption. The 0–300 Ω noise/transfer sensitivity is modeled; vendor clarification or impedance measurement is a non-blocking evidence improvement.",
             "The ADS9324 is represented by its 16-bit ±5 V quantizer, digitized typical low-bandwidth magnitude response, separate scalar 6.2 µs phase delay, and Gaussian-equivalent SNR scenarios. The response plots are typical at 25 °C and maximum throughput; the 64/96/128 kSPS comparisons are not throughput characterization. No frequency-dependent phase curve, causal ADC filter, internal reference-noise spectrum, distortion, SAR macromodel, conversion sequencer or 24-bit serial-interface timing is modeled. The measured SNR total is decomposed into approximate ideal quantization and residual Gaussian terms to avoid double counting the quantizer.",
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],
