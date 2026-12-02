@@ -382,6 +382,15 @@ def run_hall_afe_input_resistance_temperature_study(
             "input_capacitance_typical_f": 10e-12,
             "source": "TI ADS9324 SBASB22 December 2025, section 5.5, page 7",
         },
+        "acceptance_tolerances": {
+            "operating_point_voltage_error_v": MAX_DC_ERROR_V,
+            "selectable_hall_return_mismatch_fraction": (
+                MAX_ADJUSTABLE_HALL_RETURN_MISMATCH_FRACTION
+            ),
+            "selectable_monitor_return_mismatch_fraction": (
+                MAX_ADJUSTABLE_MONITOR_RETURN_MISMATCH_FRACTION
+            ),
+        },
         "thermal_model": {
             "reference_resistance_ohm": ADS9324_INPUT_RESISTANCE_TYPICAL_OHM,
             "reference_temperature_c": 25.0,
