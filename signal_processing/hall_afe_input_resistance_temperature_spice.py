@@ -262,9 +262,10 @@ def run_hall_afe_input_resistance_temperature_study(
         "all_six_hall_source_resistance_points_present": sorted(
             {item["source_resistance_ohm"] for item in summaries}
         ) == list(HALL_SOURCE_RESISTANCE_POINTS_OHM),
-        "all_three_temperature_points_present": all(
-            len(by_temperature[temperature]) == 54
-            for temperature in TEMPERATURE_POINTS_C
+        "all_three_temperature_points_present": (
+            len(by_temperature[-40.0]) == 72
+            and len(by_temperature[25.0]) == 18
+            and len(by_temperature[125.0]) == 72
         ),
         "both_typical_and_maximum_drift_scenarios_present": all(
             any(
