@@ -1,6 +1,6 @@
 # Stage 2 — Synthetic Plant and Hall Observation Model
 
-**Status:** Stage 2 synthetic model baseline implemented; the current proposal includes the consolidated source-level input-boundary audit. Exact-head validation for the final branch revision and post-merge `main` verification remain required before Stage 2 closes. Physical FEA, bench measurements and instrument calibration are explicitly non-blocking evidence improvements.  
+**Status:** The merged Stage 2 baseline is validated on `main`; the proposed source-level input-boundary audit is pending approval. Its exact-head CI, 73 extracted tests and 20-entry review-package manifest audit pass. The candidate expands provenance from 173 to 211 records. Re-run the complete Stage 2 exit gate on `main` after merge before closing Stage 2 or starting Stage 3. Physical FEA, bench measurements and instrument calibration are explicitly non-blocking evidence improvements.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [machine-readable Stage 1 interface](../hardware/schematics/stage1-electrical-interface.json).  
 **Model implementation:** [`stage2_model.py`](../signal_processing/stage2_model.py).  
 **Reproducible study:** [`stage2_model_study.py`](../signal_processing/stage2_model_study.py).  
