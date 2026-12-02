@@ -111,7 +111,7 @@ Deliverables:
 - [ ] Replace the DRV5055 first-order sensor-filter approximation with sourced vendor transfer data or measurements. (pending)
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
 - [ ] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (pending approval; PR #88 CI passed; see [noise-model record](stage2-noise-model.md))
-- [ ] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (in progress on `stage2/passive-resistor-thermal-noise`)
+- [ ] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (pending approval; PR #88 CI passed; reference noise and interference remain explicitly unmodelled)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
