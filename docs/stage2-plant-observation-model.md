@@ -85,8 +85,12 @@ separate records because they use shorter captures and distinct noise settings.
 The calibration records its 512-sample capture, 256-sample settled slice and
 nine explicit channel-variation corners. It disables sensor, resistor and ADC
 noise and supplies those nine variations directly, so neither RNG seed is
-consumed by the calibration fixture. The other capture groups record the seeds
-they actually use. The reference oscillator fixture itself is deterministic
+consumed by the calibration fixture. Supply/monitor sweeps disable noise but
+still generate their channel-variation corners from the recorded variation
+seed. The bipolar field-headroom fixture supplies an explicit worst-case
+variation array and consumes neither seed. The amplitude sweep disables noise
+but retains the channel-variation seed. The other capture groups record the
+seeds they actually use. The reference oscillator fixture itself is deterministic
 and does not consume an RNG. The nominal captures pass the exact spatial and
 analog-path instances whose parameters are serialized in the report.
 
