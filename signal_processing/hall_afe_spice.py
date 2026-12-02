@@ -324,9 +324,17 @@ def run_hall_afe_spice_study(
     if version_result.returncode != 0 or "ngspice" not in version_text.lower():
         raise RuntimeError(f"Unable to identify ngspice version:\n{version_text}")
     version_line = next(
-        (line.strip() for line in version_text.splitlines() if line.strip()),
-        "unknown",
+        (
+            line.strip()
+            for line in version_text.splitlines()
+            if "ngspice-" in line.lower()
+        ),
+        None,
     )
+    if version_line is None:
+        raise RuntimeError(
+            f"ngspice version output did not contain a version identifier:\\n{version_text}"
+        )
 
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
