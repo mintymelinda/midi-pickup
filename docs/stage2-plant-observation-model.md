@@ -24,7 +24,7 @@ Implemented capabilities:
 - The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
 - Independent sensor-noise and ADC-noise controls with deterministic seeds.
 - ADS9324 single-ended, low-bandwidth, ±5 V SNR minimum/typical scenarios (85.5/87 dB), with the total SNR-equivalent noise decomposed from the explicit ideal quantizer term to avoid double-counting.
-- Separate R1/R2 Johnson–Nyquist noise sources, each propagated through the loaded passive network and digitized ADS9324 response; sampled captures return the two noise arrays independently.
+- Separate R1/R2 Johnson–Nyquist noise sources, each propagated through the loaded passive network and digitized ADS9324 response; sampled captures return the two noise arrays independently with bounded alias folding through 500 kHz.
 - A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
 
 The Stage 2 capture returns intermediate arrays, not just ADC codes: string motion, spatial matrix, magnetic field at each sensor, Hall output, filtered sensor output, AFE output, ten assigned ADC values, quantized codes and all clipping/range masks.
@@ -198,9 +198,9 @@ TI's DRV5055 Rev C Section 5.5 gives 20 kHz typical sensing bandwidth and 10 µs
 
 ### Passive resistor noise and component accounting
 
-The current 680 Ω / 680 Ω Stage 1 passive ladder now includes independent Johnson–Nyquist noise sources for R1 and R2. Each source uses the one-sided PSD (4k_BTR), the explicit default 25 °C resistor temperature, and its own source-to-ADC-input transfer through the loaded RC network and digitized ADS9324 response. The assumed 100 Ω Hall source impedance is still unsupported and is not assigned a separate thermal-noise contribution. The capture exposes the R1 and R2 noise arrays separately; the report integrates their output contribution through the 96 kSPS Nyquist band.
+The current 680 Ω / 680 Ω Stage 1 passive ladder includes independent Johnson–Nyquist noise sources for R1 and R2. Each source uses the one-sided PSD (4k_BTR), the explicit default 25 °C resistor temperature, and its own source-to-ADC-input transfer through the loaded RC network and digitized ADS9324 response. The sampled PSD includes independent alias folds from analog frequencies above the 96 kSPS Nyquist frequency through the 500 kHz response-data limit. The report keeps in-band and aliased RMS components separate. Reusing the typical maximum-throughput ADC curve at 96 kSPS is a sensitivity assumption, and analog noise above 500 kHz remains excluded. The assumed 100 Ω Hall source impedance is still unsupported and is not assigned a separate thermal-noise contribution.
 
-The model calculates approximately 0.47 µV RMS from R1 and 0.49 µV RMS from R2 at the default 25 °C / 96 kSPS point, about 0.68 µV RMS combined per channel. This is a calculated candidate-model result, not measured noise. Out-of-band alias folding is not yet modeled.
+At the default 25 °C / 96 kSPS point, the baseband-only model remains 0.46969 µV RMS (R1), 0.48517 µV RMS (R2) and 0.67528 µV RMS combined. Bounded alias folds add 0.06563 µV RMS, 0.09745 µV RMS and 0.11748 µV RMS respectively, for sampled totals of 0.47425 µV RMS, 0.49486 µV RMS and 0.68542 µV RMS combined per channel. These are calculated results, not measured noise; the 500 kHz response limit leaves higher-frequency aliasing open.
 
 The ADS9324 reference-noise recommendation is documented, but the datasheet does not provide a reference-noise density or integrated value suitable for a separate stochastic source; none is invented. External interference remains unmodelled until a calibrated spectrum exists. Full equations, assumptions and limitations are in [the Stage 2 noise model](stage2-noise-model.md).
 

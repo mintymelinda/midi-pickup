@@ -360,6 +360,34 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         self.assertTrue(np.all(np.abs(h_r1) <= 1.0))
         self.assertTrue(np.all(np.abs(h_r2) <= 1.0))
 
+    def test_resistor_noise_alias_fold_matches_continuous_supported_band(self):
+        path = Stage2AnalogPath()
+        baseband = np.linspace(0.0, 48_000.0, 16_385)
+        h1_base, h2_base = path.resistor_noise_transfer_responses(baseband)
+        alias1, alias2 = path.resistor_noise_alias_power_spectra(baseband, 96_000)
+        psd1 = 4.0 * 1.380649e-23 * 298.15 * 680.0
+        psd2 = psd1
+        sampled_variance_1 = np.trapezoid(
+            psd1 * (np.abs(h1_base) ** 2 + alias1), baseband
+        )
+        sampled_variance_2 = np.trapezoid(
+            psd2 * (np.abs(h2_base) ** 2 + alias2), baseband
+        )
+        analog_frequency = np.linspace(0.0, 500_000.0, 262_145)
+        h1_analog, h2_analog = path.resistor_noise_transfer_responses(
+            analog_frequency
+        )
+        analog_variance_1 = np.trapezoid(
+            psd1 * np.abs(h1_analog) ** 2, analog_frequency
+        )
+        analog_variance_2 = np.trapezoid(
+            psd2 * np.abs(h2_analog) ** 2, analog_frequency
+        )
+        self.assertAlmostEqual(sampled_variance_1 / analog_variance_1, 1.0, delta=0.002)
+        self.assertAlmostEqual(sampled_variance_2 / analog_variance_2, 1.0, delta=0.002)
+        with self.assertRaises(ValueError):
+            path.resistor_noise_alias_power_spectra(np.asarray([0.0]), 1_000_002)
+
     def test_passive_resistor_noise_budget_is_separate_and_temperature_bounded(self):
         reference = passive_resistor_noise_budget(sample_rate_hz=96_000)
         hot = passive_resistor_noise_budget(
@@ -383,6 +411,36 @@ class ChannelVariationAndAnalogPathTests(unittest.TestCase):
         self.assertAlmostEqual(
             hot["combined_output_noise_rms_v"]
             / reference["combined_output_noise_rms_v"],
+            math.sqrt((85.0 + 273.15) / (25.0 + 273.15)),
+            places=10,
+        )
+        self.assertAlmostEqual(
+            reference["r1"]["aliased_output_noise_rms_v"],
+            0.06562642164077978e-6,
+            delta=1e-12,
+        )
+        self.assertAlmostEqual(
+            reference["r2"]["aliased_output_noise_rms_v"],
+            0.09744577592941364e-6,
+            delta=1e-12,
+        )
+        self.assertAlmostEqual(
+            reference["combined_aliased_output_noise_rms_v"],
+            0.11748406897898496e-6,
+            delta=1e-12,
+        )
+        self.assertAlmostEqual(
+            reference["combined_sampled_total_output_noise_rms_v"],
+            0.6854241916687868e-6,
+            delta=1e-12,
+        )
+        self.assertGreater(
+            reference["combined_sampled_total_output_noise_rms_v"],
+            reference["combined_output_noise_rms_v"],
+        )
+        self.assertAlmostEqual(
+            hot["combined_sampled_total_output_noise_rms_v"]
+            / reference["combined_sampled_total_output_noise_rms_v"],
             math.sqrt((85.0 + 273.15) / (25.0 + 273.15)),
             places=10,
         )
@@ -705,6 +763,15 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(resistor_noise["r1"]["resistance_ohm"], 680.0)
         self.assertEqual(resistor_noise["r2"]["resistance_ohm"], 680.0)
         self.assertGreater(resistor_noise["combined_output_noise_rms_v"], 0.0)
+        self.assertGreater(resistor_noise["combined_aliased_output_noise_rms_v"], 0.0)
+        self.assertGreater(
+            resistor_noise["combined_sampled_total_output_noise_rms_v"],
+            resistor_noise["combined_output_noise_rms_v"],
+        )
+        self.assertEqual(
+            resistor_noise["modeled_analog_frequency_range_hz"],
+            [0.0, 500_000.0],
+        )
         self.assertEqual(
             resistor_noise["adc_reference_noise"]["status"],
             "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",

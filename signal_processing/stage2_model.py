@@ -769,6 +769,53 @@ class Stage2AnalogPath:
         adc_response = adc_magnitude * adc_delay
         return h_r1 * adc_response, h_r2 * adc_response
 
+    def resistor_noise_alias_power_spectra(
+        self,
+        baseband_frequency_hz: np.ndarray | Sequence[float],
+        sample_rate_hz: int,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return out-of-band R1/R2 noise transfer power folded into baseband.
+
+        Independent analog noise bands alias incoherently, so transfer powers
+        add. Aliases are included only through the 500 kHz limit of the
+        digitized ADS9324 response; no response is extrapolated beyond it.
+        """
+        frequency = np.asarray(baseband_frequency_hz, dtype=np.float64)
+        if frequency.ndim == 0:
+            frequency = frequency.reshape(1)
+        if frequency.ndim != 1 or not np.all(np.isfinite(frequency)):
+            raise ValueError("baseband frequencies must be a finite one-dimensional array")
+        if np.any(frequency < 0.0):
+            raise ValueError("baseband frequencies must be non-negative")
+        if not isinstance(sample_rate_hz, int) or sample_rate_hz <= 0:
+            raise ValueError("sample_rate_hz must be a positive integer")
+        nyquist_hz = sample_rate_hz / 2.0
+        maximum_analog_frequency_hz = float(
+            ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]
+        )
+        if nyquist_hz > maximum_analog_frequency_hz:
+            raise ValueError("sample-rate Nyquist exceeds the digitized ADS9324 response range")
+        if np.any(frequency > nyquist_hz + 1e-9):
+            raise ValueError("baseband frequencies must not exceed Nyquist")
+
+        alias_r1_power = np.zeros_like(frequency)
+        alias_r2_power = np.zeros_like(frequency)
+        maximum_fold = int(math.ceil(maximum_analog_frequency_hz / sample_rate_hz))
+        for fold in range(1, maximum_fold + 1):
+            for folded_frequency in (
+                fold * sample_rate_hz - frequency,
+                fold * sample_rate_hz + frequency,
+            ):
+                in_range = folded_frequency <= maximum_analog_frequency_hz
+                if not np.any(in_range):
+                    continue
+                h_r1, h_r2 = self.resistor_noise_transfer_responses(
+                    folded_frequency[in_range]
+                )
+                alias_r1_power[in_range] += np.abs(h_r1) ** 2
+                alias_r2_power[in_range] += np.abs(h_r2) ** 2
+        return alias_r1_power, alias_r2_power
+
     def frequency_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
         """Loaded passive path × digitized ADC magnitude × scalar bulk delay.
 
@@ -824,51 +871,93 @@ def passive_resistor_noise_budget(
     sample_rate_hz: int = 96_000,
     integration_points: int = 16_385,
 ) -> dict:
-    """Integrate the two passive resistors' Johnson noise to the ADC input.
+    """Integrate in-band and bounded alias-folded R1/R2 Johnson noise.
 
-    Uses one-sided thermal-noise PSD 4 k T R and the exact loaded RC source
-    transfer functions. Integration is limited to the sampled Nyquist band;
-    out-of-band alias folding is explicitly not included.
+    The sampled PSD includes the baseband response plus independent analog
+    noise bands folded from above Nyquist. Alias terms stop at the 500 kHz
+    limit of the digitized ADS9324 typical magnitude data; no response is
+    extrapolated beyond that point.
     """
     analog_path = path or Stage2AnalogPath()
-    if sample_rate_hz <= 0:
-        raise ValueError("sample_rate_hz must be positive")
+    if not isinstance(sample_rate_hz, int) or sample_rate_hz <= 0:
+        raise ValueError("sample_rate_hz must be a positive integer")
     if not isinstance(integration_points, int) or integration_points < 2:
         raise ValueError("integration_points must be an integer of at least two")
     nyquist_hz = sample_rate_hz / 2.0
-    if nyquist_hz > ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]:
+    maximum_analog_frequency_hz = float(
+        ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1]
+    )
+    if nyquist_hz > maximum_analog_frequency_hz:
         raise ValueError("sample-rate Nyquist exceeds the digitized ADC response range")
+
     temperature_k = analog_path.passive_resistor_temperature_c + 273.15
     frequencies = np.linspace(0.0, nyquist_hz, integration_points)
     h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(frequencies)
-    r1_psd = 4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r1_ohm
-    r2_psd = 4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r2_ohm
-    r1_variance = float(np.trapezoid(r1_psd * np.abs(h_r1) ** 2, frequencies))
-    r2_variance = float(np.trapezoid(r2_psd * np.abs(h_r2) ** 2, frequencies))
+    alias_r1_power, alias_r2_power = (
+        analog_path.resistor_noise_alias_power_spectra(frequencies, sample_rate_hz)
+    )
+    r1_psd = (
+        4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r1_ohm
+    )
+    r2_psd = (
+        4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r2_ohm
+    )
+    r1_in_band_variance = float(
+        np.trapezoid(r1_psd * np.abs(h_r1) ** 2, frequencies)
+    )
+    r2_in_band_variance = float(
+        np.trapezoid(r2_psd * np.abs(h_r2) ** 2, frequencies)
+    )
+    r1_alias_variance = float(
+        np.trapezoid(r1_psd * alias_r1_power, frequencies)
+    )
+    r2_alias_variance = float(
+        np.trapezoid(r2_psd * alias_r2_power, frequencies)
+    )
+    r1_sampled_variance = r1_in_band_variance + r1_alias_variance
+    r2_sampled_variance = r2_in_band_variance + r2_alias_variance
+
     return {
         "sample_rate_hz": sample_rate_hz,
         "integration_bandwidth_hz": nyquist_hz,
         "integration_frequency_range_hz": [0.0, nyquist_hz],
+        "alias_frequency_range_hz": [nyquist_hz, maximum_analog_frequency_hz],
+        "modeled_analog_frequency_range_hz": [0.0, maximum_analog_frequency_hz],
+        "digitized_adc_response_limit_hz": maximum_analog_frequency_hz,
         "resistor_temperature_c": analog_path.passive_resistor_temperature_c,
         "r1": {
             "resistance_ohm": analog_path.r1_ohm,
             "one_sided_open_circuit_psd_v2_per_hz": r1_psd,
-            "output_noise_rms_v": math.sqrt(max(r1_variance, 0.0)),
+            "output_noise_rms_v": math.sqrt(max(r1_in_band_variance, 0.0)),
+            "in_band_noise_rms_v": math.sqrt(max(r1_in_band_variance, 0.0)),
+            "aliased_output_noise_rms_v": math.sqrt(max(r1_alias_variance, 0.0)),
+            "sampled_total_output_noise_rms_v": math.sqrt(max(r1_sampled_variance, 0.0)),
         },
         "r2": {
             "resistance_ohm": analog_path.r2_ohm,
             "one_sided_open_circuit_psd_v2_per_hz": r2_psd,
-            "output_noise_rms_v": math.sqrt(max(r2_variance, 0.0)),
+            "output_noise_rms_v": math.sqrt(max(r2_in_band_variance, 0.0)),
+            "in_band_noise_rms_v": math.sqrt(max(r2_in_band_variance, 0.0)),
+            "aliased_output_noise_rms_v": math.sqrt(max(r2_alias_variance, 0.0)),
+            "sampled_total_output_noise_rms_v": math.sqrt(max(r2_sampled_variance, 0.0)),
         },
-        "combined_output_noise_rms_v": math.sqrt(max(r1_variance + r2_variance, 0.0)),
-        "combination": "independent resistor sources combined in power (root-sum-square)",
+        "combined_output_noise_rms_v": math.sqrt(
+            max(r1_in_band_variance + r2_in_band_variance, 0.0)
+        ),
+        "combined_aliased_output_noise_rms_v": math.sqrt(
+            max(r1_alias_variance + r2_alias_variance, 0.0)
+        ),
+        "combined_sampled_total_output_noise_rms_v": math.sqrt(
+            max(r1_sampled_variance + r2_sampled_variance, 0.0)
+        ),
+        "combination": "independent resistor sources and aliased bands combined in power (root-sum-square)",
         "limitations": [
             "Only R1/R2 Johnson noise is included; the assumed Hall source resistance is not assigned a separate thermal-noise contribution.",
-            "Integration ends at Nyquist; out-of-band noise aliasing is not modeled.",
+            "Alias folding reuses the digitized typical ADS9324 maximum-throughput response as a 96 kSPS sensitivity reference, not a characterized 96 kSPS response.",
+            "Analog noise above the 500 kHz digitized-response limit is excluded rather than extrapolated.",
             "Resistor excess noise, voltage coefficient, tolerance distribution and temperature coefficient are not modeled.",
         ],
     }
-
 
 @dataclass(frozen=True)
 class Stage2CaptureResult:
@@ -1231,6 +1320,11 @@ def simulate_stage2_capture(
             work_count, d=1.0 / sample_rate_hz
         )
         h_r1, h_r2 = path.resistor_noise_transfer_responses(noise_frequencies)
+        alias_r1_power, alias_r2_power = (
+            path.resistor_noise_alias_power_spectra(noise_frequencies, sample_rate_hz)
+        )
+        sampled_r1_magnitude = np.sqrt(np.abs(h_r1) ** 2 + alias_r1_power)
+        sampled_r2_magnitude = np.sqrt(np.abs(h_r2) ** 2 + alias_r2_power)
         temperature_k = path.passive_resistor_temperature_c + 273.15
         r1_psd = (
             4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * path.r1_ohm
@@ -1240,10 +1334,10 @@ def simulate_stage2_capture(
         )
         for channel in range(9):
             passive_r1_noise[channel] = _generate_filtered_thermal_noise(
-                r1_psd, h_r1, sample_rate_hz, sample_count, rng
+                r1_psd, sampled_r1_magnitude, sample_rate_hz, sample_count, rng
             )
             passive_r2_noise[channel] = _generate_filtered_thermal_noise(
-                r2_psd, h_r2, sample_rate_hz, sample_count, rng
+                r2_psd, sampled_r2_magnitude, sample_rate_hz, sample_count, rng
             )
         afe += passive_r1_noise + passive_r2_noise
 
@@ -1620,7 +1714,8 @@ def run_stage2_study() -> dict:
                 "R1 and R2 are each nominally 680 Ω in the current Stage 1 candidate; the source impedance remains an unsupported 100 Ω assumption and is not assigned an independent resistor-noise source.",
                 "The 25 °C default resistor-noise temperature is explicit and configurable through Stage2AnalogPath.passive_resistor_temperature_c; it is independent of the sensor/magnet and ADC input-impedance temperatures.",
                 "Each resistor is modeled as an independent series Johnson-noise source and propagated through its own nodal transfer function, including the loaded two-pole passive network and the digitized ADS9324 response.",
-                "The report integrates only 0 Hz through the 96 kSPS Nyquist frequency; out-of-band noise aliasing is not included.",
+                "The sampled-noise PSD includes independent alias folds through the 500 kHz digitized ADS9324 response limit.",
+                "Reusing the typical maximum-throughput ADS9324 response at 96 kSPS is a sensitivity reference, not a characterized 96 kSPS response; analog noise above 500 kHz is excluded rather than extrapolated.",
             ],
             "adc_reference_noise": {
                 "status": "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
