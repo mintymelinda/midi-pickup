@@ -16,7 +16,6 @@ from typing import Sequence
 
 import numpy as np
 
-from hall_afe_design import PassiveChannelFilter
 from magnetic_temperature import (
     MagnetThermalScenario,
     TemperatureResponse,
@@ -732,8 +731,34 @@ class Stage2AnalogPath:
         )
         return lower, upper
 
+    def adc_low_bandwidth_noise_sensitivity_db(
+        self,
+        frequency_hz: np.ndarray | float,
+        *,
+        response_sensitivity: str = "typical",
+    ) -> np.ndarray:
+        """Return typical or estimated lower/upper ADC magnitude for noise studies.
+
+        The lower and upper curves use the pointwise Figure 6-33 channel
+        envelope, widened by the estimated ±0.5 dB manual digitization error.
+        These are sensitivity estimates, not guaranteed device limits or
+        single-channel transfer functions.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        if response_sensitivity == "typical":
+            return self.adc_low_bandwidth_magnitude_db(frequency)
+        lower, upper = self.adc_low_bandwidth_channel_envelope_db(frequency)
+        if response_sensitivity == "lower":
+            return lower - ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB
+        if response_sensitivity == "upper":
+            return upper + ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB
+        raise ValueError("response_sensitivity must be typical, lower or upper")
+
     def resistor_noise_transfer_responses(
-        self, frequency_hz: np.ndarray | float
+        self,
+        frequency_hz: np.ndarray | float,
+        *,
+        response_sensitivity: str = "typical",
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return R1/R2 Johnson-noise source-to-ADC-input transfer functions.
 
@@ -760,7 +785,9 @@ class Stage2AnalogPath:
         h_r1 = g1 * g2 / denominator
         h_r2 = g2 * (g1 + s * c1) / denominator
         adc_magnitude = 10.0 ** (
-            self.adc_low_bandwidth_magnitude_db(frequency) / 20.0
+            self.adc_low_bandwidth_noise_sensitivity_db(
+                frequency, response_sensitivity=response_sensitivity
+            ) / 20.0
         )
         adc_delay = np.exp(
             -1j * 2.0 * np.pi * frequency
@@ -773,6 +800,8 @@ class Stage2AnalogPath:
         self,
         baseband_frequency_hz: np.ndarray | Sequence[float],
         sample_rate_hz: int,
+        *,
+        response_sensitivity: str = "typical",
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return out-of-band R1/R2 noise transfer power folded into baseband.
 
@@ -810,7 +839,8 @@ class Stage2AnalogPath:
                 if not np.any(in_range):
                     continue
                 h_r1, h_r2 = self.resistor_noise_transfer_responses(
-                    folded_frequency[in_range]
+                    folded_frequency[in_range],
+                    response_sensitivity=response_sensitivity,
                 )
                 alias_r1_power[in_range] += np.abs(h_r1) ** 2
                 alias_r2_power[in_range] += np.abs(h_r2) ** 2
@@ -870,6 +900,7 @@ def passive_resistor_noise_budget(
     *,
     sample_rate_hz: int = 96_000,
     integration_points: int = 16_385,
+    response_sensitivity: str = "typical",
 ) -> dict:
     """Integrate in-band and bounded alias-folded R1/R2 Johnson noise.
 
@@ -892,9 +923,14 @@ def passive_resistor_noise_budget(
 
     temperature_k = analog_path.passive_resistor_temperature_c + 273.15
     frequencies = np.linspace(0.0, nyquist_hz, integration_points)
-    h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(frequencies)
+    h_r1, h_r2 = analog_path.resistor_noise_transfer_responses(
+        frequencies, response_sensitivity=response_sensitivity
+    )
     alias_r1_power, alias_r2_power = (
-        analog_path.resistor_noise_alias_power_spectra(frequencies, sample_rate_hz)
+        analog_path.resistor_noise_alias_power_spectra(
+            frequencies, sample_rate_hz,
+            response_sensitivity=response_sensitivity,
+        )
     )
     r1_psd = (
         4.0 * BOLTZMANN_CONSTANT_J_PER_K * temperature_k * analog_path.r1_ohm
@@ -924,6 +960,7 @@ def passive_resistor_noise_budget(
         "alias_frequency_range_hz": [nyquist_hz, maximum_analog_frequency_hz],
         "modeled_analog_frequency_range_hz": [0.0, maximum_analog_frequency_hz],
         "digitized_adc_response_limit_hz": maximum_analog_frequency_hz,
+        "adc_response_sensitivity": response_sensitivity,
         "resistor_temperature_c": analog_path.passive_resistor_temperature_c,
         "r1": {
             "resistance_ohm": analog_path.r1_ohm,
@@ -953,7 +990,8 @@ def passive_resistor_noise_budget(
         "combination": "independent resistor sources and aliased bands combined in power (root-sum-square)",
         "limitations": [
             "Only R1/R2 Johnson noise is included; the assumed Hall source resistance is not assigned a separate thermal-noise contribution.",
-            "Alias folding reuses the digitized typical ADS9324 maximum-throughput response as a 96 kSPS sensitivity reference, not a characterized 96 kSPS response.",
+            "Alias folding reuses the digitized ADS9324 maximum-throughput typical-characteristics response as a 96 kSPS sensitivity reference, not a characterized 96 kSPS response.",
+            "The lower/upper response-sensitivity modes use the pointwise Figure 6-33 channel overlay widened by the estimated ±0.5 dB manual digitization uncertainty; they are not guaranteed device limits or individual channel transfer functions.",
             "Analog noise above the 500 kHz digitized-response limit is excluded rather than extrapolated.",
             "Resistor excess noise, voltage coefficient, tolerance distribution and temperature coefficient are not modeled.",
         ],
@@ -1533,6 +1571,53 @@ def run_stage2_study() -> dict:
     resistor_noise_budget = passive_resistor_noise_budget(
         path, sample_rate_hz=96_000
     )
+    resistor_noise_lower = passive_resistor_noise_budget(
+        path, sample_rate_hz=96_000, response_sensitivity="lower"
+    )
+    resistor_noise_upper = passive_resistor_noise_budget(
+        path, sample_rate_hz=96_000, response_sensitivity="upper"
+    )
+
+    def noise_sensitivity_values(budget: dict) -> dict:
+        def rms_fields(source: dict) -> dict:
+            return {
+                "in_band_noise_rms_v": source["in_band_noise_rms_v"],
+                "aliased_output_noise_rms_v": source["aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": source["sampled_total_output_noise_rms_v"],
+            }
+
+        return {
+            "r1": rms_fields(budget["r1"]),
+            "r2": rms_fields(budget["r2"]),
+            "combined": {
+                "in_band_noise_rms_v": budget["combined_output_noise_rms_v"],
+                "aliased_output_noise_rms_v": budget["combined_aliased_output_noise_rms_v"],
+                "sampled_total_output_noise_rms_v": budget["combined_sampled_total_output_noise_rms_v"],
+            },
+        }
+
+    resistor_noise_budget["adc_response_sensitivity_envelope"] = {
+        "status": "approximate_plot_read_sensitivity_not_guaranteed_device_limits",
+        "source": "TI ADS9324 SBASB22 Figure 6-33 pointwise typical-channel overlay envelope",
+        "digitization_uncertainty_db_estimate": ADS9324_LOW_BW_DIGITIZATION_UNCERTAINTY_DB,
+        "method": {
+            "lower": "pointwise channel-overlay minimum minus 0.5 dB digitization uncertainty",
+            "typical": "digitized Figure 6-32 ±5 V typical response",
+            "upper": "pointwise channel-overlay maximum plus 0.5 dB digitization uncertainty",
+        },
+        "capture_uses": "typical",
+        "estimates": {
+            "lower": noise_sensitivity_values(resistor_noise_lower),
+            "typical": noise_sensitivity_values(resistor_noise_budget),
+            "upper": noise_sensitivity_values(resistor_noise_upper),
+        },
+        "limitations": [
+            "The pointwise channel envelope can be formed by different channels at different frequencies; it is not a single measured channel response.",
+            "The ±0.5 dB uncertainty is an engineering estimate for graph reading, not a TI tolerance.",
+            "The typical ADS9324 graph is specified at maximum throughput; all modes remain sensitivity calculations for the 96 kSPS model.",
+            "No response is inferred above the 500 kHz digitized data limit.",
+        ],
+    }
     adc_quantization_noise_rms = ads9324_quantization_noise_rms_v()
     adc_input_load_sweep = []
     input_load_frequencies_hz = (1_000.0, 8_000.0, 20_000.0, 48_000.0)
