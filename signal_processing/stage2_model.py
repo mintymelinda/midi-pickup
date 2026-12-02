@@ -27,6 +27,8 @@ from magnetic_temperature import build_temperature_compensation_sweep
 
 # TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
 # minimum linear magnetic sensing ranges identified by the datasheet footnote.
+DRV5055_PROPAGATION_DELAY_TYPICAL_S = 10e-6
+
 _DRV5055_VARIANTS = {
     "A2": {
         "sensitivity_v_per_mt": 0.050,
@@ -67,7 +69,7 @@ class DRV5055Variant:
     quiescent_typical_v_at_5v: float = 2.50
     quiescent_max_v_at_5v_25c: float = 2.57
     bandwidth_hz_typical: float = 20_000.0
-    propagation_delay_s_typical: float = 10e-6
+    propagation_delay_s_typical: float = DRV5055_PROPAGATION_DELAY_TYPICAL_S
     input_noise_density_mt_sqrt_hz_typical: float = 0.000130
     integrated_input_noise_pp_mt_typical: float = 0.12
     output_min_v: float = 0.2
@@ -85,6 +87,7 @@ class DRV5055Variant:
             self.sensitivity_max_v_per_mt,
             self.linear_field_range_mt_minimum_at_25c,
             self.bandwidth_hz_typical,
+            self.propagation_delay_s_typical,
             self.input_noise_density_mt_sqrt_hz_typical,
             self.integrated_input_noise_pp_mt_typical,
             self.supply_nominal_v,
@@ -470,8 +473,9 @@ def generate_channel_variations(
     """Create reproducible corner-stress values; this is not a yield sampler.
 
     Quiescent and sensitivity bounds are datasheet-derived at 5 V and 25 °C.
-    Bandwidth, channel delay spread, and channel noise multipliers are explicit
-    engineering stress assumptions until device-to-device data are available.
+    Bandwidth and noise multipliers are engineering stress assumptions.
+    extra_delay_s_bounds represents additional channel-to-channel delay spread
+    beyond the variant's datasheet 10 µs typical propagation-delay metric.
     """
     if channel_count < 1:
         raise ValueError("channel_count must be positive")
@@ -875,6 +879,7 @@ class Stage2CaptureResult:
     magnetic_field_mt: np.ndarray
     hall_voltage_v: np.ndarray
     sensor_filtered_voltage_v: np.ndarray
+    sensor_total_delay_s: np.ndarray
     passive_resistor_r1_noise_v: np.ndarray
     passive_resistor_r2_noise_v: np.ndarray
     afe_voltage_v: np.ndarray
@@ -1080,7 +1085,11 @@ def simulate_stage2_capture(
 ) -> Stage2CaptureResult:
     """Simulate seven strings through spatial Hall observations and the Stage 1 path.
 
-    The AFE and ADC path uses the current Stage 1 candidates: 680 Ω/680 Ω and
+    The DRV5055 path uses a first-order 20 kHz typical-bandwidth proxy and
+    applies TI's 10 µs typical propagation delay plus an explicit assumed
+    0–2 µs additional channel-delay stress. TI does not publish a sensor
+    frequency-response curve or min/max propagation-delay limits. The AFE
+    and ADC path uses the current Stage 1 candidates: 680 Ω/680 Ω and
     3.3 nF/3.3 nF per sensor, 1 MΩ ADS9324 input, a digitized typical
     low-bandwidth magnitude response plus the separate 6.2 µs typical bulk
     phase delay, single-ended ±5 V and 16-bit quantization. The ADC magnitude
@@ -1143,7 +1152,8 @@ def simulate_stage2_capture(
         variant.bandwidth_hz_typical
         * np.asarray([item.bandwidth_scale for item in variations])
     )
-    delay = np.asarray([item.extra_delay_s for item in variations])
+    extra_delay = np.asarray([item.extra_delay_s for item in variations])
+    delay = variant.propagation_delay_s_typical + extra_delay
     noise_scale = np.asarray([item.noise_density_scale for item in variations])
 
     hall_unclipped = quiescent_voltage[:, None] + sensitivity[:, None] * fields
@@ -1267,6 +1277,7 @@ def simulate_stage2_capture(
         magnetic_field_mt=fields,
         hall_voltage_v=hall_voltage,
         sensor_filtered_voltage_v=sensor_filtered,
+        sensor_total_delay_s=delay,
         passive_resistor_r1_noise_v=passive_r1_noise,
         passive_resistor_r2_noise_v=passive_r2_noise,
         afe_voltage_v=afe,
@@ -1370,7 +1381,10 @@ def run_stage2_study() -> dict:
                         variant.bandwidth_hz_typical * v.bandwidth_scale
                         for v in capture.channel_variations
                     ),
+                    "extra_delay_us_min": min(v.extra_delay_s for v in capture.channel_variations) * 1e6,
                     "extra_delay_us_max": max(v.extra_delay_s for v in capture.channel_variations) * 1e6,
+                    "sensor_total_delay_us_min": float(np.min(capture.sensor_total_delay_s)) * 1e6,
+                    "sensor_total_delay_us_max": float(np.max(capture.sensor_total_delay_s)) * 1e6,
                     "noise_scale_min": min(v.noise_density_scale for v in capture.channel_variations),
                     "noise_scale_max": max(v.noise_density_scale for v in capture.channel_variations),
                 },
@@ -1521,10 +1535,25 @@ def run_stage2_study() -> dict:
     return {
         "status": "completed",
         "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
-        "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, Stage 1 passive AFE and ADS9324 quantizer",
+        "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
         "sample_rate_hz": 96_000,
         "sample_count_per_capture": 24_000,
         "sensor_variants": variant_results,
+        "drv5055_sensor_response": {
+            "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Section 5.5",
+            "specified_sensing_bandwidth_hz_typical": drv5055_variant("A2").bandwidth_hz_typical,
+            "specified_propagation_delay_s_typical": drv5055_variant("A2").propagation_delay_s_typical,
+            "channel_extra_delay_assumption_s": [0.0, 2.0e-6],
+            "modeled_signal_path": "first-order 20 kHz typical-bandwidth proxy followed by 10 µs typical scalar propagation delay and a separate 0–2 µs assumed per-channel delay stress",
+            "frequency_response_curve_available_in_datasheet": False,
+            "bandwidth_min_max_limits_published": False,
+            "propagation_delay_min_max_limits_published": False,
+            "model_notes": [
+                "TI specifies a 20 kHz typical sensing bandwidth and 10 µs typical delay from a change in magnetic field to a change in output.",
+                "The datasheet does not provide a magnitude/phase frequency-response curve or minimum/maximum bandwidth/delay distribution; the first-order sensor filter shape remains a proxy, not a validated vendor transfer function.",
+                "The 10 µs typical propagation delay is applied as the base delay to every Hall channel. The additional 0–2 µs channel-to-channel spread is an engineering stress assumption, not a TI specification.",
+            ],
+        },
         "temperature_compensation": temperature_compensation,
         "field_envelope_sweep": field_sweep,
         "spatial_response_proxy_sweep": spatial_sweep,
@@ -1648,8 +1677,8 @@ def run_stage2_study() -> dict:
             "magnetic_static_bias_mt": "The report fixture uses explicit small sensor-to-sensor bias values; the physical magnet/string bias field is unknown.",
             "spatial_kernel": "Gaussian lateral response proxy with adjustable sigma; not a magnetostatic solution or measured sensor-to-string sensitivity map.",
             "string_motion_amplitude_mt": "Pluck amplitudes are synthetic stress inputs in mT, not calibrated displacement-to-field measurements.",
-            "channel_bandwidth_scale": "±10% deterministic stress range; no part-to-part bandwidth distribution was found.",
-            "channel_extra_delay_us": "0–2 µs deterministic stress range; not a published per-device tolerance.",
+            "channel_bandwidth_scale": "±10% deterministic stress range around TI's 20 kHz typical sensing bandwidth; TI publishes no min/max frequency-response curve or per-device bandwidth distribution.",
+            "channel_extra_delay_us": "0–2 µs additional deterministic channel-to-channel delay stress on top of TI's 10 µs typical propagation delay; the spread is not a published per-device tolerance.",
             "channel_noise_scale": "0.8–1.2 stress multiplier; no production noise distribution assumed.",
             "hall_source_resistance_ohm": "100 Ω nominal remains unsupported; a 0–300 Ω model sweep is included.",
             "hall_noise": "Noise samples are shaped with a one-pole spectrum and normalized to TI's 130 nT/√Hz × √20 kHz integrated-noise expression; this is not a measured noise spectrum.",
@@ -1662,7 +1691,7 @@ def run_stage2_study() -> dict:
             "String displacement-to-magnetic-field conversion is not known. Pluck amplitude in mT is a scenario parameter, not a physical calibration.",
             "The pluck-position harmonic shape follows an ideal point-pluck string displacement series and omits stiffness inharmonicity, bridge/nut boundary loss, body coupling and pick mechanics.",
             "Attack, modal decay, muting and sympathetic resonator constants are synthetic scenarios, not measured string envelopes.",
-            "Per-channel bandwidth, extra phase delay and noise multipliers are stress assumptions rather than datasheet min/max distributions.",
+            "Per-channel bandwidth scale, extra phase delay and noise multipliers are stress assumptions rather than datasheet min/max distributions. TI's 10 µs typical DRV5055 propagation delay is applied as a common base; the frequency-response shape remains a first-order proxy because the datasheet provides no response curve.",
             "DRV5055 A2/A3/A4 sensitivities and minimum linear field ranges are Rev C datasheet values at 5 V and 25 °C; no suffix is selected.",
             "The DRV5055 current table and current-vs-temperature graph disagree; the sensor rail budget remains unclosed.",
             "The 100 Ω Hall output resistance remains unsupported. The 0–300 Ω sweep is sensitivity analysis, not a claimed output-impedance range.",

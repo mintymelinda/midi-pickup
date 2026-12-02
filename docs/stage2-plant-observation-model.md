@@ -18,7 +18,7 @@ Implemented capabilities:
 - Nine sensor positions using the 10.2 mm concept pitch, with a tunable spatial response matrix.
 - A Gaussian spatial-response proxy for controlled sensitivity studies, plus a direct 9×7 matrix input for future measured or FEA-derived maps.
 - DRV5055A2, A3 and A4 5 V parameter sets using TI Rev C values.
-- Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation.
+- Reproducible per-channel quiescent-offset, sensitivity, bandwidth, delay and noise stress variation, with TI's 10 µs typical DRV5055 propagation delay applied as a common base before extra delay stress.
 - Static magnetic bias and time-varying common or sensor-specific ambient field.
 - Sensor field-linearity and output-rail clipping diagnostics.
 - The Stage 1 680 Ω / 680 Ω, 3.3 nF / 3.3 nF passive path, ADS9324 typical low-bandwidth magnitude response digitized from Figures 6-32/6-33, separate scalar 6.2 µs phase delay and 16-bit ±5 V quantizer.
@@ -99,7 +99,7 @@ Common modeled datasheet values:
 - Ratiometric output with approximately (V_{CC}/2) quiescent level.
 - 2.43–2.57 V quiescent output at 5 V and 25 °C.
 - 20 kHz typical sensing bandwidth.
-- 10 µs typical propagation-delay metric.
+- 10 µs typical propagation-delay metric from a change in magnetic field to a change in OUT.
 - 130 nT/√Hz typical input-referred RMS noise density at 5 V.
 - 0.12 mTpp typical input-referred integrated noise using TI's (B_{ND}	imes6.6	imessqrt{20	ext{ kHz}}) expression.
 - Linear output range of 0.2 V to (V_{CC}-0.2) V.
@@ -133,11 +133,11 @@ Each of nine channels can vary independently:
 |---|---:|---|
 | Quiescent fraction | 2.43–2.57 V at 5 V (0.486–0.514) | TI min/max at 25 °C |
 | Sensitivity | Variant-specific datasheet min/max | TI min/max at 5 V, 25 °C |
-| Bandwidth scale | 0.90–1.10 of 20 kHz typical | Assumed stress range |
-| Extra channel delay | 0–2 µs | Assumed stress range |
+| Bandwidth scale | 0.90–1.10 of the 20 kHz typical bandwidth input | Assumed stress range; no TI min/max bandwidth or response curve |
+| Extra channel delay | 0–2 µs beyond the 10 µs typical base delay | Assumed channel-spread stress; not a TI tolerance |
 | Noise-density scale | 0.80–1.20 | Assumed stress range |
 
-The generated variation set is deterministic for a given seed. Uniform sampling inside a min/max interval is a **corner-stress generator**, not a statistical manufacturing distribution, yield forecast or claim that the parameters are uniformly distributed.
+The generated variation set is deterministic for a given seed. The 10 µs TI typical propagation delay is added to each channel's separately generated 0–2 µs extra-delay stress; the stress range is not a TI device limit. Uniform sampling inside a min/max interval is a **corner-stress generator**, not a statistical manufacturing distribution, yield forecast or claim that the parameters are uniformly distributed. See [the DRV5055 sensor-response limits note](drv5055-sensor-response-limits.md).
 
 ## 6. Magnet and sensor temperature response
 
@@ -180,7 +180,7 @@ The Stage 2 capture runs at 96 kSPS by default and retains the Stage 1 candidate
 The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](https://www.ti.com/lit/ds/symlink/ads9324.pdf): input resistance is 0.8 MΩ minimum, 1 MΩ typical and 1.2 MΩ maximum; input capacitance is 10 pF typical; input-impedance thermal drift is 10 ppm/°C typical and 30 ppm/°C maximum. The input-resistance extrema are used as 25 °C corner inputs; thermal drift is projected separately so the broad resistance corners are not double-counted with the temperature coefficient.
 
 1. Nine DC-coupled DRV5055 Hall outputs at the selected 5 V supply.
-2. Per-channel first-order sensor bandwidth approximation, with channel-specific bandwidth and additional delay variation.
+2. Per-channel first-order 20 kHz typical-bandwidth sensor proxy, followed by TI's 10 µs typical propagation delay plus a separately assumed 0–2 µs channel-delay spread. The 20 kHz value is a bandwidth parameter; the one-pole transfer shape is not validated by a TI frequency-response curve.
 3. Two-node passive RC ladder: 680 Ω, 680 Ω, 3.3 nF and 3.3 nF. The 100 Ω Hall source resistance remains an unsupported assumption.
 4. ADS9324 input loading represented by the datasheet 0.8–1.2 MΩ resistance range (1.0 MΩ typical) and 10 pF typical AINP capacitance; the 10–30 ppm/°C input-resistance drift is projected separately. The low-bandwidth ADC magnitude response is digitized from TI Figures 6-32/6-33, with a separate 6.2 µs typical phase delay.
 5. ADS9324 85.5 dB minimum / 87 dB typical total SNR-equivalent noise at its published single-ended test conditions; the approximate quantizer contribution is separated from the residual Gaussian term before the explicit 16-bit ±5 V quantization. The model's 96 kSPS use is not a datasheet-characterized throughput point.
@@ -189,6 +189,12 @@ The ADS9324 load values come from [TI ADS9324 datasheet SBASB22, Section 5.5](ht
 The passive ladder is converted to a discrete biquad using the bilinear transform. The final RC node includes the ADS9324's typical 10 pF input capacitance in parallel with its input resistance. The study reports 0.8 MΩ, 1.0 MΩ and 1.2 MΩ input-resistance cases, and separately projects the datasheet's 10 ppm/°C typical / 30 ppm/°C maximum impedance drift from the 25 °C reference at −40 °C and 125 °C. The 0.8–1.2 MΩ resistance corners are not multiplied by the full thermal-drift extrema because doing so could double-count the resistance specification. This is still a lumped shunt-load approximation, not a component-level SPICE simulation. The DRV5055 sensing response remains a first-order approximation. The ADS9324 low-bandwidth magnitude is a manually digitized typical curve with ±0.5 dB estimated plot-reading uncertainty; its scalar phase delay is applied separately and its offline FFT implementation is not a causal streaming filter. See [the ADS9324 response digitization record](ads9324-low-bandwidth-response.md).
 
 The 10 assigned ADC conversion values (nine sensors plus monitor) are returned by the Stage 2 capture. The ADS9324's 16-channel mode and 24-bit serial packets are defined in Stage 1; this Stage 2 model does not simulate serializer framing or controller DMA timing.
+
+### DRV5055 response and timing limits
+
+The capture now applies TI's 10 µs typical propagation delay from a change in magnetic field to a change in OUT as a common base delay to all nine channels. The deterministic per-channel stress adds another 0–2 µs. Effective total delays are exposed in `Stage2CaptureResult.sensor_total_delay_s` and in the report. The extra range is an engineering stress input, not a TI tolerance.
+
+TI's DRV5055 Rev C Section 5.5 gives 20 kHz typical sensing bandwidth and 10 µs typical propagation delay; no min/max limits for either are specified. The Section 5.7 figures do not contain an internal magnitude/phase frequency-response curve. Therefore, the existing first-order sensor low-pass remains a proxy with its bandwidth parameter set to the 20 kHz typical value, not a validated vendor transfer function. The one-pole shape, its phase response and ±10% channel bandwidth scaling remain assumptions until actual response data or measurements are available. Details are in [the DRV5055 sensor-response limits note](drv5055-sensor-response-limits.md).
 
 ### Passive resistor noise and component accounting
 
@@ -209,7 +215,7 @@ The model applies the magnitude response as an offline zero-phase FFT block oper
 - The DRV5055A2/A3/A4 output resistance remains unknown. The Stage 1 nominal 100 Ω value is not a TI output-resistance specification. The generated study sweeps 0, 50, 100, 150, 200 and 300 Ω so the sensitivity of the RC path is explicit.
 - The 5 V operating-current table says 3 mA typical / 5 mA maximum per device, while the typical-current graph is approximately 6.1 mA near room temperature. For nine sensors those imply 27 mA table-typical, 45 mA table-maximum and 54.9 mA graph-typical. The regulator budget remains open pending TI clarification.
 - The current ±36 mT design envelope is not a measured magnetic field. Static magnet bias and dynamic string motion must be modeled separately once the magnetic circuit is known.
-- Per-channel sensitivity, offset, bandwidth, noise, orientation and phase mismatch are stress parameters. No production distribution is inferred.
+- Per-channel sensitivity, offset, bandwidth, noise, orientation and phase mismatch are stress parameters. No production distribution is inferred. The TI 10 µs typical propagation delay is applied as a base; the one-pole sensor frequency-response shape and 0–2 µs additional channel-delay spread remain explicit assumptions.
 - Spatial response is not a physical field map. A measured or FEA-derived 9×7 map remains required before claiming isolation or ambient-reference performance.
 - String-motion amplitude in mT is not calibrated against displacement, pluck force or playing style.
 
