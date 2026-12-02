@@ -161,6 +161,8 @@ jobs:
           assert hall["channel_map"]["sensor_channel_count"] == 9
           assert hall["channel_map"]["active_channel_count"] == 10
           assert hall["adc"]["candidate"] == "ADS9324"
+          assert hall["adc"]["input_capacitance_f_typical"] == 10e-12
+          assert hall["passive_filter"]["adc_input_capacitance_f"] == 10e-12
           assert hall["sampling_and_transport"]["sample_rate_hz"] == 96000
           assert all(hall["acceptance_checks"].values())
           assert hall["passive_filter"]["tolerance_sweep"]["passband_loss_8khz_worst_db"] <= 2.0
