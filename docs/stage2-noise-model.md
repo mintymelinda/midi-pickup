@@ -1,0 +1,116 @@
+# Stage 2 Noise Model — Passive AFE and ADC Accounting
+
+**Status:** Stage 2 synthetic noise-model increment; physical noise validation remains open.  
+**Authority:** [Synthetic validation roadmap](synthetic-validation-roadmap.md) and [Stage 2 plant/observation model](stage2-plant-observation-model.md).  
+**Implementation:** \`signal_processing/stage2_model.py\`.
+
+## 1. Scope
+
+This increment adds two independent Johnson–Nyquist noise sources for the two nominal 680 Ω resistors in the Stage 1 passive two-pole network. It propagates each source through the loaded circuit to the ADC input using a source-specific transfer function, including the ADC input resistance/capacitance and the digitized typical ADS9324 low-bandwidth magnitude response.
+
+The default passive resistor temperature is 25 °C and is independently configurable through \`Stage2AnalogPath.passive_resistor_temperature_c\`. This is not inferred from Hall-die, magnet or ADC input-impedance temperature. R1 and R2 use the current 680 Ω nominal candidate values; resistor tolerance, temperature coefficient, excess noise and layout coupling are not assigned unsupported values.
+
+## 2. Johnson-noise model
+
+The one-sided open-circuit thermal-noise voltage PSD for a resistor is:
+
+\[
+S_{v,R}(f)=4k_BTR\quad [V^2/Hz]
+\]
+
+where \(k_B=1.380649\times10^{-23}\,J/K\), \(T\) is absolute resistor temperature, and \(R\) is the individual resistor value. Each resistor is represented by its own independent series noise source. The assumed 100 Ω Hall source resistance remains an unsupported, noiseless source-impedance assumption; it is not silently assigned a separate thermal-noise term.
+
+For the two-node loaded passive ladder, define:
+
+- \(g_1=1/(R_{source}+R_1)\), where \(R_{source}\) is still the assumed 100 Ω Hall output resistance;
+- \(g_2=1/R_2\);
+- \(g_L=1/R_{ADC}\);
+- \(C_{2T}=C_2+C_{ADC}\);
+- \(s=j2\pi f\).
+
+The common network denominator is:
+
+\[
+D(s)=D_0+D_1s+D_2s^2
+\]
+
+\[
+D_0=g_1g_2+g_1g_L+g_2g_L
+\]
+
+\[
+D_1=(g_1+g_2)C_{2T}+C_1(g_2+g_L),\qquad
+D_2=C_1C_{2T}
+\]
+
+The transfer functions from each resistor's own series noise source to the ADC input, before the ADS9324 internal response, are:
+
+\[
+H_{R1}(s)=\frac{g_1g_2}{D(s)}
+\]
+
+\[
+H_{R2}(s)=\frac{g_2(g_1+sC_1)}{D(s)}
+\]
+
+Both are then multiplied by the digitized typical ADS9324 magnitude response and the separately specified 6.2 µs scalar bulk delay. The two source transfers are not interchangeable above DC: R2 noise is injected between the RC nodes and is shaped differently from R1 noise at the input branch.
+
+The in-band output variance is integrated independently for each source:
+
+\[
+\sigma_{R_i}^2=\int_0^{f_s/2}4k_BTR_i\,|H_{Ri}(f)|^2\,df
+\]
+
+The independent contributions are then combined by root-sum-square, not by adding RMS values.
+
+At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ ADC-input assumptions, the calculated per-channel R1 and R2 contributions are approximately 0.47 µV RMS and 0.49 µV RMS respectively, or about 0.68 µV RMS combined over the 0–48 kHz sampled Nyquist band. These are calculated model outputs, not measured noise.
+
+## 3. Sampled noise injection
+
+For each resistor and each of the nine Hall channels, the model generates an independent white Gaussian sequence with one-sided PSD \(4k_BTR\), shapes it with that resistor's loaded source-to-ADC transfer function in the frequency domain, and uses padded blocks to reduce circular-boundary contamination.
+
+The two resulting arrays are returned separately in \`Stage2CaptureResult\` as \`passive_resistor_r1_noise_v\` and \`passive_resistor_r2_noise_v\`. The combined resistor noise is added to the ADC-input capture before the ADC SNR residual and 16-bit quantizer. Disabling \`include_resistor_noise\` provides a deterministic no-resistor-noise control.
+
+The integration and generated blocks are limited to the sampled Nyquist band. Out-of-band resistor noise that aliases into the sampled band is not included in this increment. The Stage 2 ADC response table is bounded to 500 kHz; requesting resistor-noise capture above a 1 MSPS sample rate is rejected rather than extrapolated.
+
+## 4. ADC SNR and quantization — avoid double counting
+
+TI's ADS9324 single-ended SNR table provides a total measured SNR value, not a component split between converter analog noise, reference noise and quantization. The existing 85.5 dB minimum / 87 dB typical values at −0.1 dBFS and 1 kHz therefore remain total SNR-equivalent noise references.
+
+The ideal 16-bit ±5 V quantizer is already explicitly applied by the simulation. Its uniform-error approximation is:
+
+\[
+\Delta=\frac{10V}{2^{16}}=152.6\,\mu V,\qquad
+\sigma_q=\frac{\Delta}{\sqrt{12}}\approx44.05\,\mu V
+\]
+
+To avoid counting that term twice, the injected Gaussian ADC residual is calculated as:
+
+\[
+\sigma_{ADC,residual}=
+\sqrt{\sigma_{SNR,total}^2-\sigma_q^2}
+\]
+
+For the 87 dB typical case, the total SNR-equivalent input noise is about 156.12 µV RMS; the residual Gaussian injection is about 149.78 µV RMS, with the ideal quantizer contributing its separate approximate 44.05 µV RMS. This quadrature decomposition is an engineering approximation because TI does not publish a component-level noise split and the deterministic quantization error is not guaranteed to be independent of every finite signal block.
+
+Do not add the total SNR-equivalent noise and a second independent full quantization-noise source. The model injects the residual only, then lets the explicit quantizer contribute its own conversion error.
+
+## 5. Reference noise and interference
+
+TI's ADS9324 datasheet recommends reference bypassing to filter internal reference noise, but does not specify a reference-noise density or integrated-noise value that supports an independent stochastic model. No separate reference-noise term is invented. The measured ADC SNR is retained as the aggregate converter-noise reference at its published condition; it is not reinterpreted as a reference-noise spectrum.
+
+No calibrated pickup-interference spectrum is available. Deterministic ambient-field scenarios remain explicit disturbance/signal fixtures, not a fabricated stochastic interference model. Interference is therefore reported as not injected in this increment.
+
+Hall sensor noise remains a separate input-referred sensor source. Resistor thermal noise is separate from it. ADC measured-noise equivalent and quantization are split as above. The report keeps each component identifiable and retains unresolved reference/interference terms explicitly.
+
+## 6. Validation and limitations
+
+Deterministic tests verify:
+
+1. The distinct R1/R2 transfer functions, including equal DC transfer and frequency-dependent divergence.
+2. Correct \(4k_BTR\) PSD, 0–Nyquist integration bounds, root-sum-square combination and \(\sqrt{T}\) scaling.
+3. Reproducible independent sampled R1 and R2 noise arrays and correct addition to the ADC-input capture.
+4. Quadrature reconciliation of total ADS9324 SNR-equivalent noise with the quantization and residual Gaussian terms.
+5. Report fields for resistor assumptions, reference-noise status and unmodelled interference.
+
+This is a mathematical noise model using nominal candidate values and datasheet-bounded ADC response; it is not a SPICE noise analysis, resistor selection, tolerance/yield analysis, reference-noise characterization, alias-noise closure, bench measurement or total system noise guarantee. The model does not close Stage 2's magnetic field-map, Hall source-impedance, magnetic-bias, string-field calibration or channel/temperature variation evidence gaps.
