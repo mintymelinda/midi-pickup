@@ -1519,7 +1519,7 @@ def simulate_stage2_capture(
     # Use the same datasheet-bounded ADS9324 input load as the nine signal inputs.
     adc_input_resistance = path.effective_adc_input_resistance_ohm
     divider_bottom_loaded = 1.0 / (
-        1.0 / 10_000.0 + 1.0 / adc_input_resistance
+        1.0 / STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM + 1.0 / adc_input_resistance
     )
     monitor_ratio = divider_bottom_loaded / (STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM + divider_bottom_loaded)
     monitor = np.full(
@@ -1637,6 +1637,7 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
     """
     resistor_scales = STAGE2_MATCHING_RESISTOR_TOLERANCE_SCALES
     hall_source_points_ohm = STAGE2_HALL_SOURCE_RESISTANCE_ANALYSIS_POINTS_OHM
+    nominal_hall_path = Stage2AnalogPath()
     hall_cases = []
     hall_by_source_resistance = []
     for source_ohm in hall_source_points_ohm:
@@ -1645,14 +1646,14 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
             for r2_scale in resistor_scales:
                 for match_scale in resistor_scales:
                     positive_source_ohm = (
-                        source_ohm + 680.0 * r1_scale + 680.0 * r2_scale
+                        source_ohm + nominal_hall_path.r1_ohm * r1_scale + nominal_hall_path.r2_ohm * r2_scale
                     )
                     negative_source_ohm = STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM * match_scale
                     difference_ohm = positive_source_ohm - negative_source_ohm
                     case = {
                         "hall_source_resistance_analysis_point_ohm": source_ohm,
-                        "r1_ohm": 680.0 * r1_scale,
-                        "r2_ohm": 680.0 * r2_scale,
+                        "r1_ohm": nominal_hall_path.r1_ohm * r1_scale,
+                        "r2_ohm": nominal_hall_path.r2_ohm * r2_scale,
                         "r_match_ohm": negative_source_ohm,
                         "positive_external_thevenin_ohm": positive_source_ohm,
                         "negative_external_thevenin_ohm": negative_source_ohm,
@@ -1663,8 +1664,8 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
                     hall_cases.append(case)
         nominal = next(
             case for case in group
-            if case["r1_ohm"] == 680.0
-            and case["r2_ohm"] == 680.0
+            if case["r1_ohm"] == nominal_hall_path.r1_ohm
+            and case["r2_ohm"] == nominal_hall_path.r2_ohm
             and case["r_match_ohm"] == STAGE2_HALL_NEGATIVE_MATCH_RESISTANCE_OHM
         )
         hall_by_source_resistance.append({
@@ -1711,8 +1712,8 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
         "method": "Compare external Thevenin source resistance at AINnP with the external return resistance at AINnM. At DC the shunt capacitors are open; the ADS9324 internal input network, bias current and offset are not reverse-engineered.",
         "component_resistor_tolerance_percent_assumption": 1.0,
         "hall_channel": {
-            "r1_nominal_ohm": 680.0,
-            "r2_nominal_ohm": 680.0,
+            "r1_nominal_ohm": nominal_hall_path.r1_ohm,
+            "r2_nominal_ohm": nominal_hall_path.r2_ohm,
             "r_match_nominal_ohm": 1_470.0,
             "hall_source_resistance_analysis_points_ohm": list(hall_source_points_ohm),
             "nominal_source_resistance_required_for_exact_match_ohm": 110.0,
@@ -1724,8 +1725,8 @@ def build_ads9324_source_impedance_matching_sweep() -> dict:
             "corner_cases": hall_cases,
         },
         "ain10_monitor": {
-            "divider_top_nominal_ohm": 10_000.0,
-            "divider_bottom_nominal_ohm": 10_000.0,
+            "divider_top_nominal_ohm": STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM,
+            "divider_bottom_nominal_ohm": STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM,
             "r_match_nominal_ohm": 4_990.0,
             "nominal_positive_thevenin_ohm": 5_000.0,
             "nominal_negative_thevenin_ohm": 4_990.0,
@@ -2124,7 +2125,7 @@ def run_stage2_study() -> dict:
         )
         effective_rin = monitor_path.effective_adc_input_resistance_ohm
         divider_bottom_loaded = 1.0 / (
-            1.0 / 10_000.0 + 1.0 / effective_rin
+            1.0 / STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM + 1.0 / effective_rin
         )
         monitor_ratio = divider_bottom_loaded / (STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM + divider_bottom_loaded)
         for sensor_supply_v in STAGE2_SUPPLY_CORNER_VALUES_V:
@@ -2153,8 +2154,8 @@ def run_stage2_study() -> dict:
                 "sensor_supply_v": sensor_supply_v,
                 "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
                 "effective_adc_input_resistance_ohm": effective_rin,
-                "divider_top_resistance_ohm": 10_000.0,
-                "divider_bottom_resistance_ohm": 10_000.0,
+                "divider_top_resistance_ohm": STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM,
+                "divider_bottom_resistance_ohm": STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM,
                 "loaded_divider_bottom_resistance_ohm": divider_bottom_loaded,
                 "loaded_divider_ratio": monitor_ratio,
                 "expected_monitor_input_voltage_v": expected_monitor_v,
@@ -2217,7 +2218,7 @@ def run_stage2_study() -> dict:
         )
         effective_rin = compensation_path.effective_adc_input_resistance_ohm
         divider_bottom_loaded = 1.0 / (
-            1.0 / 10_000.0 + 1.0 / effective_rin
+            1.0 / STAGE2_AIN10_DIVIDER_BOTTOM_RESISTANCE_OHM + 1.0 / effective_rin
         )
         monitor_ratio = divider_bottom_loaded / (STAGE2_AIN10_DIVIDER_TOP_RESISTANCE_OHM + divider_bottom_loaded)
         # Per-channel two-point calibration at the 5 V reference. These
@@ -2586,7 +2587,7 @@ def run_stage2_study() -> dict:
     # The existing 0–300 Ω points are deterministic sensitivity analysis, not a
     # vendor tolerance. Recompute only the passive-resistor noise transfers;
     # do not invent a separate noise source for the active Hall output stage.
-    hall_source_resistance_points_ohm = (0.0, 50.0, 100.0, 150.0, 200.0, 300.0)
+    hall_source_resistance_points_ohm = STAGE2_HALL_SOURCE_RESISTANCE_ANALYSIS_POINTS_OHM
     hall_source_resistance_cases = []
     for source_resistance_ohm in hall_source_resistance_points_ohm:
         source_path = replace(
@@ -2703,7 +2704,7 @@ def run_stage2_study() -> dict:
             "legacy_first_order_comparison_db": list(first_order_db),
         })
     source_impedance_sweep = []
-    for source_resistance in (0.0, 50.0, 100.0, 150.0, 200.0, 300.0):
+    for source_resistance in STAGE2_HALL_SOURCE_RESISTANCE_ANALYSIS_POINTS_OHM:
         trial = Stage2AnalogPath(source_resistance_ohm_assumption=source_resistance)
         response = trial.frequency_response(np.asarray(frequencies))
         source_impedance_sweep.append(
@@ -2951,7 +2952,7 @@ def run_stage2_study() -> dict:
                 max((pluck.amplitude_mt for pluck in scenario.plucks), default=0.0)
                 for scenario in scenarios
             ],
-            "stress_amplitude_scales": [0.5, 1.0, 2.0],
+            "stress_amplitude_scales": list(STAGE2_STRING_AMPLITUDE_STRESS_SCALES),
             "cases": string_field_amplitude_sweep,
             "limitations": [
                 "Pluck amplitudes are already expressed as magnetic-field-equivalent synthetic inputs in mT.",
@@ -3005,7 +3006,7 @@ def run_stage2_study() -> dict:
             "calibration_sample_count": compensation_sample_count,
             "calibration_field_points_mt": [0.0, 10.0],
             "settled_samples_used": int(compensation_sample_count - settled_slice.start),
-            "sensor_supply_cases_v": [4.5, 5.0, 5.5],
+            "sensor_supply_cases_v": list(STAGE2_SUPPLY_CORNER_VALUES_V),
             "adc_input_resistance_cases_ohm": [
                 ADS9324_INPUT_RESISTANCE_MIN_OHM,
                 ADS9324_INPUT_RESISTANCE_TYP_OHM,
