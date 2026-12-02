@@ -898,6 +898,10 @@ class Stage2SupplyRatiometryTests(unittest.TestCase):
                 self.assertTrue(np.all(capture.positive_linear_field_limit_mt < 42.0))
                 self.assertFalse(np.all(capture.hall_in_linear_range))
                 self.assertTrue(np.any(capture.hall_output_rail_clipped))
+                if supply == 4.5:
+                    self.assertFalse(np.any(capture.adc_clipped))
+                else:
+                    self.assertTrue(np.any(capture.adc_clipped))
 
 
 
@@ -953,6 +957,48 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(bias_reference["working_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["capture_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["conservative_design_field_stress_mt"], 36.0)
+        supply = report["drv5055_supply_ratiometry"]
+        self.assertEqual(supply["recommended_supply_range_v"], [4.5, 5.5])
+        self.assertEqual(
+            supply["sensitivity_ratiometry_error_fraction_min_typ_max"],
+            [-0.025, 0.0, 0.025],
+        )
+        self.assertEqual(
+            supply["quiescent_ratiometry_error_fraction_typical_stress"],
+            [-0.002, 0.0, 0.002],
+        )
+        self.assertIn("not a min/max", supply["quiescent_ratiometry_error_status"])
+        self.assertEqual(len(supply["cases"]), 19)
+        supply_cases = supply["cases"]
+        self.assertEqual(
+            {value: sum(case["sensor_supply_v"] == value for case in supply_cases)
+             for value in (4.5, 5.0, 5.5)},
+            {4.5: 9, 5.0: 1, 5.5: 9},
+        )
+        nominal_supply = next(case for case in supply_cases if case["sensor_supply_v"] == 5.0)
+        self.assertEqual(nominal_supply["sensitivity_ratiometry_error_fraction"], 0.0)
+        self.assertEqual(nominal_supply["quiescent_ratiometry_error_fraction"], 0.0)
+        self.assertEqual(nominal_supply["relative_sensitivity_scale_vs_5v"], 1.0)
+        self.assertEqual(nominal_supply["relative_quiescent_scale_vs_5v"], 1.0)
+        self.assertTrue(all(case["hall_linear_fraction"] == 1.0 for case in supply_cases))
+        self.assertTrue(all(case["hall_output_rail_clip_count"] == 0 for case in supply_cases))
+        self.assertTrue(all(case["adc_clip_count"] == 0 for case in supply_cases))
+        low_sensitivity_corner = next(
+            case for case in supply_cases
+            if case["sensor_supply_v"] == 4.5
+            and case["sensitivity_ratiometry_error_fraction"] == 0.025
+            and case["quiescent_ratiometry_error_fraction"] == 0.002
+        )
+        high_sensitivity_corner = next(
+            case for case in supply_cases
+            if case["sensor_supply_v"] == 5.5
+            and case["sensitivity_ratiometry_error_fraction"] == -0.025
+            and case["quiescent_ratiometry_error_fraction"] == -0.002
+        )
+        self.assertAlmostEqual(low_sensitivity_corner["relative_sensitivity_scale_vs_5v"], 0.8775)
+        self.assertAlmostEqual(high_sensitivity_corner["relative_sensitivity_scale_vs_5v"], 1.1275)
+        self.assertAlmostEqual(low_sensitivity_corner["relative_quiescent_scale_vs_5v"], 0.8982)
+        self.assertAlmostEqual(high_sensitivity_corner["relative_quiescent_scale_vs_5v"], 1.1022)
         amplitude = report["string_field_amplitude"]
         self.assertEqual(
             amplitude["status"],
