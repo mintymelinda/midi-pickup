@@ -2097,7 +2097,10 @@ def run_stage2_study() -> dict:
     supply_ratiometry_sweep = []
     for sensor_supply_v in STAGE2_SUPPLY_CORNER_VALUES_V:
         # At the 5 V reference point SRE and QRE are zero by definition.
-        if sensor_supply_v == STAGE2_CALIBRATION_REFERENCE_SUPPLY_V:
+        if math.isclose(
+            sensor_supply_v, STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
+            abs_tol=STAGE2_SUPPLY_REFERENCE_EQUALITY_TOLERANCE_V,
+        ):
             ratiometry_cases = ((0.0, 0.0),)
         else:
             ratiometry_cases = tuple(
@@ -2381,7 +2384,10 @@ def run_stage2_study() -> dict:
         if np.any(calibration_sensitivity_v_per_mt <= 0.0):
             raise AssertionError("per-channel 5 V calibration must produce positive sensitivity")
         for sensor_supply_v in STAGE2_SUPPLY_CORNER_VALUES_V:
-            if sensor_supply_v == STAGE2_CALIBRATION_REFERENCE_SUPPLY_V:
+            if math.isclose(
+            sensor_supply_v, STAGE2_CALIBRATION_REFERENCE_SUPPLY_V,
+            abs_tol=STAGE2_SUPPLY_REFERENCE_EQUALITY_TOLERANCE_V,
+        ):
                 ratiometry_cases = ((STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION),)
             else:
                 ratiometry_cases = tuple(
