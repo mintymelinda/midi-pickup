@@ -726,6 +726,65 @@ class Stage2CaptureTests(unittest.TestCase):
             )
 
 
+class Stage2OperatingPointTests(unittest.TestCase):
+    def test_a2_bipolar_36mt_stress_passes_at_quiescent_and_sensitivity_corners(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        for field_bias_mt, quiescent_fraction in ((36.0, 0.514), (-36.0, 0.486)):
+            with self.subTest(field_bias_mt=field_bias_mt):
+                variation = HallChannelVariation(
+                    quiescent_fraction=quiescent_fraction,
+                    sensitivity_scale=1.05,
+                    bandwidth_scale=1.10,
+                    extra_delay_s=2e-6,
+                    noise_density_scale=1.20,
+                )
+                capture = simulate_stage2_capture(
+                    scenarios,
+                    sample_rate_hz=96_000,
+                    sample_count=4_800,
+                    sensor_variant="A2",
+                    channel_variations=(variation,) * 9,
+                    static_bias_mt=field_bias_mt,
+                    ambient_field_mt=0.0,
+                    include_sensor_noise=False,
+                    include_resistor_noise=False,
+                    include_adc_noise=False,
+                )
+                self.assertTrue(np.all(capture.hall_in_linear_range))
+                self.assertFalse(np.any(capture.hall_output_rail_clipped))
+                self.assertFalse(np.any(capture.adc_clipped))
+                self.assertTrue(np.all(np.isfinite(capture.adc_input_voltage_v)))
+                self.assertTrue(np.all(capture.sensor_total_delay_s == 12e-6))
+
+    def test_common_mode_ambient_field_is_present_in_all_nine_observations(self):
+        sample_rate = 48_000
+        sample_count = 8_192
+        time_s = np.arange(sample_count, dtype=np.float64) / sample_rate
+        ambient = 1.0 * np.sin(2.0 * math.pi * 60.0 * time_s)
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        common = dict(
+            scenarios=scenarios,
+            sample_rate_hz=sample_rate,
+            sample_count=sample_count,
+            static_bias_mt=0.0,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        with_ambient = simulate_stage2_capture(
+            **common, ambient_field_mt=ambient
+        )
+        without_ambient = simulate_stage2_capture(
+            **common, ambient_field_mt=0.0
+        )
+        observed_delta = with_ambient.magnetic_field_mt - without_ambient.magnetic_field_mt
+        expected = np.broadcast_to(ambient[None, :], (9, sample_count))
+        np.testing.assert_allclose(observed_delta, expected, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(
+            observed_delta[0], observed_delta[8], rtol=0.0, atol=1e-12
+        )
+
+
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
