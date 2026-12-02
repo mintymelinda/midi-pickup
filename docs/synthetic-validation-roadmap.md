@@ -115,7 +115,7 @@ Deliverables:
 - [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed; PR #88 merged; reference noise and interference remain explicitly unmodelled)
 - [x] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (completed; PR #91 merged; post-merge main CI passed run 46799891718)
 - [ ] Quantify R1/R2 noise-budget sensitivity to the ADS9324 pointwise channel-overlay envelope and ±0.5 dB digitization estimate, while keeping nominal captures typical-only and the envelope explicitly non-guaranteed. (pending approval; PR #92 CI passed; stacked predecessor)
-- [ ] Propagate ADS9324 0.8/1.0/1.2 MΩ input-resistance min/typ/max through the R1/R2 in-band and alias-folded noise budget; keep 10 pF typical capacitance, 25 °C reference, typical ADC response, and separate input-resistance temperature drift explicit. (in progress; PR #93, stacked on PR #92)
+- [ ] Propagate ADS9324 0.8/1.0/1.2 MΩ input-resistance min/typ/max through the R1/R2 in-band and alias-folded noise budget; keep 10 pF typical capacitance, 25 °C reference, typical ADC response, and separate input-resistance temperature drift explicit. (pending approval; PR #93 CI passed run 46801460550; stacked on PR #92)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -160,7 +160,7 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Make the Stage 2 review ZIP's included Stage 2 test suite runnable from the extracted package by removing unused external imports, packaging pinned numerical requirements, and testing the extracted package in CI.
    - Acceptance: lower ≤ typical ≤ upper for each R1/R2 and combined noise metric, nominal sampled captures remain unchanged, and the extracted ZIP passes its included Stage 2 tests.
 
-7. **Propagate ADS9324 input-resistance corners through the resistor-noise budget (in progress; PR #93, stacked on PR #92).**
+7. **Propagate ADS9324 input-resistance corners through the resistor-noise budget (pending approval; PR #93 CI passed run 46801460550; stacked on PR #92).**
    - Recompute the R1/R2 and combined in-band, aliased and sampled-total noise at the ADS9324 0.8 MΩ minimum, 1.0 MΩ typical and 1.2 MΩ maximum input resistance.
    - Hold the 10 pF typical input capacitance, 25 °C resistor temperature, nominal RC values, 100 Ω assumed Hall source resistance and typical ADS9324 response fixed so the effect of input resistance is isolated.
    - Keep the input-resistance 10 ppm/°C typical / 30 ppm/°C maximum drift projection separate; do not cross it with the full input-resistance min/max values.
