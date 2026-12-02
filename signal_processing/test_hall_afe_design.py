@@ -1,5 +1,7 @@
 import unittest
 
+import numpy as np
+
 from hall_afe_design import (
     ADS9324Candidate,
     HallA2Candidate,
@@ -83,6 +85,30 @@ class PassiveFilterTests(unittest.TestCase):
     def test_filter_return_impedance_is_matched_to_within_one_percent(self):
         design = HallAFEArchitecture()
         self.assertLess(design.filter.return_match_error_fraction(), 0.01)
+
+    def test_ads9324_input_capacitance_is_included_in_afe_transfer(self):
+        design = HallAFEArchitecture()
+        frequencies = np.asarray([1_000.0, 10_000.0, 100_000.0])
+        loaded_filter = design.filter.transfer(
+            frequencies,
+            source_resistance_ohm=design.sensor.source_resistance_ohm_assumption,
+            load_resistance_ohm=design.adc.input_resistance_ohm,
+            load_capacitance_f=design.adc.input_capacitance_f,
+        )
+        unloaded_filter = design.filter.transfer(
+            frequencies,
+            source_resistance_ohm=design.sensor.source_resistance_ohm_assumption,
+            load_resistance_ohm=design.adc.input_resistance_ohm,
+        )
+        hall_pole = 1.0 / (1.0 + 1j * frequencies / design.sensor.bandwidth_hz)
+        adc_pole = 1.0 / (1.0 + 1j * frequencies / design.adc.low_bandwidth_hz)
+        expected = hall_pole * loaded_filter * adc_pole
+        np.testing.assert_allclose(design.transfer(frequencies), expected, rtol=1e-12, atol=1e-14)
+        self.assertLess(abs(loaded_filter[-1]), abs(unloaded_filter[-1]))
+
+    def test_negative_adc_load_capacitance_is_rejected(self):
+        with self.assertRaises(ValueError):
+            PassiveChannelFilter().transfer(10_000.0, load_capacitance_f=-1e-12)
 
     def test_filter_group_delay_is_a_small_explicit_budget_item(self):
         design = HallAFEArchitecture()
