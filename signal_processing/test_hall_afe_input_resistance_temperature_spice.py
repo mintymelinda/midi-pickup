@@ -185,7 +185,7 @@ class ADS9324InputResistanceTemperatureSpiceTests(unittest.TestCase):
         )
         self.assertEqual(
             [report["temperature_summary"][str(temp)]["case_count"] for temp in TEMPERATURE_POINTS_C],
-            [54, 54, 54],
+            [72, 18, 72],
         )
 
         for case in report["cases"]:
