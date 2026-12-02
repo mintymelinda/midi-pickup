@@ -88,7 +88,34 @@ class PassiveFilterTests(unittest.TestCase):
         design = HallAFEArchitecture()
         self.assertLess(design.filter.return_match_error_fraction(), 0.01)
 
-    def test_ads9324_input_capacitance_is_included_in_afe_transfer(self):
+    def test_ads9324_digitized_magnitude_and_scalar_delay_are_separate(self):
+        design = HallAFEArchitecture()
+        frequencies = np.asarray([1_000.0, 10_000.0, 25_500.0])
+        adc_response = design.adc_response(frequencies)
+        expected_magnitude_db = np.asarray([0.0, -0.10, -3.0])
+        np.testing.assert_allclose(
+            20.0 * np.log10(np.abs(adc_response)),
+            expected_magnitude_db,
+            atol=1e-12,
+        )
+        expected_scalar_phase = (
+            -2.0 * np.pi * frequencies * design.adc.low_bandwidth_phase_delay_s
+        )
+        np.testing.assert_allclose(
+            np.unwrap(np.angle(adc_response)),
+            expected_scalar_phase,
+            atol=1e-12,
+        )
+        np.testing.assert_allclose(
+            design.transfer(frequencies),
+            design.passive_transfer(frequencies) * adc_response,
+            rtol=1e-13,
+            atol=1e-15,
+        )
+        with self.assertRaises(ValueError):
+            design.adc_response(500_001.0)
+
+    def test_ads9324_input_capacitance_is_included_in_external_passive_transfer(self):
         design = HallAFEArchitecture()
         frequencies = np.asarray([1_000.0, 10_000.0, 100_000.0])
         loaded_filter = design.filter.transfer(
@@ -103,9 +130,13 @@ class PassiveFilterTests(unittest.TestCase):
             load_resistance_ohm=design.adc.input_resistance_ohm,
         )
         hall_pole = 1.0 / (1.0 + 1j * frequencies / design.sensor.bandwidth_hz)
-        adc_pole = 1.0 / (1.0 + 1j * frequencies / design.adc.low_bandwidth_hz)
-        expected = hall_pole * loaded_filter * adc_pole
-        np.testing.assert_allclose(design.transfer(frequencies), expected, rtol=1e-12, atol=1e-14)
+        expected = hall_pole * loaded_filter
+        np.testing.assert_allclose(
+            design.passive_transfer(frequencies),
+            expected,
+            rtol=1e-12,
+            atol=1e-14,
+        )
         self.assertLess(abs(loaded_filter[-1]), abs(unloaded_filter[-1]))
 
     def test_negative_adc_load_capacitance_is_rejected(self):
