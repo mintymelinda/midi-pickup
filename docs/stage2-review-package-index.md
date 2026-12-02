@@ -99,3 +99,8 @@ The parameter register includes the fixed 7-string / 9-observation / 2-reference
 architecture, ten active ADC-channel allocation, 0/10 mT synthetic calibration
 points, 5 V calibration reference, reference magnetic-field stress values,
 modal/Nyquist numerical guards and Celsius-to-Kelvin conversion constant.
+
+
+The report also carries an explicit logical channel-architecture record
+showing seven strings, nine Hall observations, two outer references and ten
+active ADC channels including the AIN10 sensor-rail monitor.
