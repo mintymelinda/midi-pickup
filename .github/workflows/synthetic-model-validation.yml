@@ -176,6 +176,7 @@ jobs:
           assert clipping["unexplained_clip_counter_count"] == 0
           assert len(clipping["intentional_headroom_stress_cases"]) == 4
           assert sum(item["adc_clip_count"] > 0 for item in clipping["intentional_headroom_stress_cases"]) == 1
+          provenance = stage2["parameter_provenance"]
           assert provenance["status"] == "complete"
           assert provenance["record_count"] == len(provenance["parameter_records"])
           assert provenance["dataclass_field_count"] > 65
