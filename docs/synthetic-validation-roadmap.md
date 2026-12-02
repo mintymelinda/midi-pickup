@@ -104,7 +104,7 @@ Deliverables:
 - [ ] Machine-checked provenance for all Stage 2 input dataclass fields, public constants and public function defaults, with units, evidence class, source and limitation. (pending approval; candidate register contains 211 records)
 - [ ] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals that differ from the exact reviewed per-function inventory; a regression proves that a model input cannot pass merely because its value appears in a formula. (pending approval)
 - [x] Fail-closed disposition for every Hall-output, signal-ADC and monitor-ADC clipping counter; only the declared headroom-overdrive cases may clip.
-- [ ] Same-runtime report regeneration is byte-identical for the candidate revision. (pending approval; exact-head CI passed)
+- [ ] Same-runtime report regeneration is byte-identical for the candidate revision under the workflow's pinned Python/NumPy runtime. (pending approval; exact-head CI passed)
 - [ ] Rebuild the review archive from this exact branch revision, run its extracted test suites and verify every manifest size/SHA-256 digest. (pending approval; exact-head CI passed, 73 extracted tests passed, and all 20 manifest entries match)
 
 **Stage 2 exit gate**
