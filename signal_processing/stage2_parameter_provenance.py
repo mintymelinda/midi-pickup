@@ -191,21 +191,35 @@ def build_parameter_provenance_report(
     capture_configuration: dict[str, Any],
 ) -> dict[str, Any]:
     """Build complete field/constant inventory and fail closed on omissions."""
-    stage_classes = (
-        "DRV5055Variant",
-        "PluckEvent",
-        "MuteEvent",
-        "StringScenario",
-        "SympatheticResonance",
-        "SpatialHallArrayModel",
-        "HallChannelVariation",
-        "Stage2AnalogPath",
+    excluded_dataclasses = {
+        "Stage2CaptureResult": "Capture output arrays and diagnostics, not model input parameters.",
+        "TemperatureResponse": "Derived temperature-model output, not a configurable input scenario.",
+    }
+    stage_class_names = sorted(
+        name for name, candidate in stage2_namespace.items()
+        if isinstance(candidate, type)
+        and is_dataclass(candidate)
+        and candidate.__module__ == stage2_namespace.get("__name__")
     )
-    temperature_classes = ("MagnetThermalScenario",)
-    class_sources = (
-        [(name, stage2_namespace[name], stage2_namespace, True) for name in stage_classes]
-        + [(name, temperature_namespace[name], temperature_namespace, True) for name in temperature_classes]
+    temperature_class_names = sorted(
+        name for name, candidate in temperature_namespace.items()
+        if isinstance(candidate, type)
+        and is_dataclass(candidate)
+        and candidate.__module__ == temperature_namespace.get("__name__")
     )
+    class_sources = []
+    for name in stage_class_names:
+        if name not in excluded_dataclasses:
+            class_sources.append((name, stage2_namespace[name], stage2_namespace, True))
+    for name in temperature_class_names:
+        if name not in excluded_dataclasses:
+            class_sources.append((name, temperature_namespace[name], temperature_namespace, True))
+    known_class_names = set(CLASS_FIELD_METADATA) | set(excluded_dataclasses)
+    discovered_class_names = set(stage_class_names) | set(temperature_class_names)
+    missing_class_metadata = sorted(discovered_class_names - known_class_names)
+    stale_class_metadata = sorted(set(CLASS_FIELD_METADATA) - discovered_class_names)
+    missing.extend(f"{name}:dataclass_not_catalogued" for name in missing_class_metadata)
+    missing.extend(f"{name}:catalogued_dataclass_not_found" for name in stale_class_metadata)
     fixture_strings = reference_fixture.get("strings", [])
     capture_shared = capture_configuration.get("shared_effective_parameters", {})
     variations_by_variant = capture_shared.get("resolved_channel_variations_by_sensor_variant", {})
@@ -329,6 +343,7 @@ def build_parameter_provenance_report(
         "dataclass_field_count": sum(record["kind"] == "dataclass_field" for record in records),
         "module_constant_count": sum(record["kind"] == "module_constant" for record in records),
         "classification_counts": counts,
+        "excluded_output_dataclasses": excluded_dataclasses,
         "parameter_records": records,
         "limitations": [
             "The register inventories the public input fields of the named Stage 2 model dataclasses and public uppercase constants in stage2_model.py and magnetic_temperature.py; it does not claim to list every local intermediate variable in algorithms.",
