@@ -405,7 +405,7 @@ def run_hall_afe_spice_study(
             "The two 680 ohm / 3.3 nF passive sections include the 1 Mohm / 10 pF ADS9324 input load.",
             "The SPICE deck stops at the loaded AINP-AINM pins. The TI-manually-digitized typical ±5 V magnitude curve is applied offline using the shared Stage 2 response model; its 6.2 us typical phase-delay datum is applied separately as scalar bulk delay. TI does not publish a frequency-resolved phase curve.",
             "The 1.47 kohm negative-input return is present as a single-ended source-matching path.",
-            "Typical propagation-delay and phase-delay figures are not added as extra pure delays in this reference cell.",
+            "The Hall sensor 10 us typical propagation delay is not added to this reference cell. The ADC 6.2 us typical phase-delay datum is applied separately as scalar bulk delay; TI does not publish a frequency-resolved phase curve.",
             "Sensor noise, ADC noise, quantization, reference noise, parasitics, device stability, serial framing and physical magnetic behaviour are not simulated by this deck.",
         ],
         "acceptance_tolerances": {
