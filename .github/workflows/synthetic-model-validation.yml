@@ -168,7 +168,14 @@ jobs:
           stage2 = json.loads(Path("artifacts/stage2-plant-observation-study.json").read_text())
           assert stage2["status"] == "completed"
           assert stage2["evidence_class"] == "datasheet_bounded_and_synthetic_stage2_model"
-          provenance = stage2["parameter_provenance"]
+          clipping = stage2["clipping_disposition"]
+          assert clipping["status"] == "complete_expected_clipping_only"
+          assert clipping["counter_count"] == 193
+          assert clipping["zero_clip_counter_count"] == 188
+          assert clipping["intentional_nonzero_clip_counter_count"] == 5
+          assert clipping["unexplained_clip_counter_count"] == 0
+          assert len(clipping["intentional_headroom_stress_cases"]) == 4
+          assert sum(item["adc_clip_count"] > 0 for item in clipping["intentional_headroom_stress_cases"]) == 1
           assert provenance["status"] == "complete"
           assert provenance["record_count"] == len(provenance["parameter_records"])
           assert provenance["dataclass_field_count"] > 65
