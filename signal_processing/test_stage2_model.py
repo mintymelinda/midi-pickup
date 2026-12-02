@@ -924,6 +924,40 @@ class Stage2SupplyRatiometryTests(unittest.TestCase):
 
 
 
+class Stage2SensorRailMonitorTests(unittest.TestCase):
+    def test_loaded_ain10_divider_tracks_sensor_supply_and_adc_input_resistance(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        lsb_v = 10.0 / (1 << 16)
+        expected_ratios = []
+        for adc_input_resistance in (800_000.0, 1_000_000.0, 1_200_000.0):
+            path = Stage2AnalogPath(adc_input_resistance_ohm=adc_input_resistance)
+            bottom_loaded = 1.0 / (1.0 / 10_000.0 + 1.0 / path.effective_adc_input_resistance_ohm)
+            expected_ratio = bottom_loaded / (10_000.0 + bottom_loaded)
+            expected_ratios.append(expected_ratio)
+            for supply in (4.5, 5.0, 5.5):
+                with self.subTest(adc_input_resistance=adc_input_resistance, supply=supply):
+                    capture = simulate_stage2_capture(
+                        scenarios,
+                        sample_rate_hz=48_000,
+                        sample_count=256,
+                        sensor_supply_v=supply,
+                        analog_path=path,
+                        static_bias_mt=8.0,
+                        ambient_field_mt=0.0,
+                        include_sensor_noise=False,
+                        include_resistor_noise=False,
+                        include_adc_noise=False,
+                    )
+                    monitor = capture.adc_input_voltage_v[9]
+                    reconstructed = capture.adc_reconstructed_voltage_v[9]
+                    np.testing.assert_allclose(monitor, supply * expected_ratio, rtol=0.0, atol=1e-12)
+                    self.assertLess(float(np.max(np.abs(reconstructed - supply * expected_ratio))), lsb_v / 2.0 + 1e-12)
+                    self.assertFalse(np.any(capture.adc_clipped[9]))
+                    self.assertEqual(capture.adc_codes.shape, (10, 256))
+        self.assertLess(expected_ratios[0], expected_ratios[1])
+        self.assertLess(expected_ratios[1], expected_ratios[2])
+
+
 
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
@@ -976,6 +1010,39 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(bias_reference["working_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["capture_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["conservative_design_field_stress_mt"], 36.0)
+        rail_monitor = report["sensor_rail_monitor"]
+        self.assertEqual(
+            rail_monitor["status"],
+            "synthetic_loaded_divider_capture_and_adc_quantization_verified",
+        )
+        self.assertEqual(rail_monitor["divider"]["ideal_unloaded_ratio"], 0.5)
+        self.assertEqual(len(rail_monitor["cases"]), 9)
+        monitor_cases = rail_monitor["cases"]
+        self.assertEqual(
+            {value: sum(case["sensor_supply_v"] == value for case in monitor_cases)
+             for value in (4.5, 5.0, 5.5)},
+            {4.5: 3, 5.0: 3, 5.5: 3},
+        )
+        for case in monitor_cases:
+            self.assertLess(case["loaded_divider_ratio"], 0.5)
+            self.assertAlmostEqual(
+                case["monitor_input_voltage_mean_v"],
+                case["expected_monitor_input_voltage_v"],
+                places=12,
+            )
+            self.assertLess(abs(case["monitor_reconstruction_error_v"]), 10.0 / (1 << 16) / 2.0)
+            self.assertEqual(case["monitor_adc_clipped_count"], 0)
+        for supply_value in (4.5, 5.0, 5.5):
+            ordered = [
+                case["loaded_divider_ratio"]
+                for case in monitor_cases
+                if case["sensor_supply_v"] == supply_value
+            ]
+            self.assertEqual(ordered, sorted(ordered))
+        self.assertEqual(
+            {case["adc_input_resistance_ohm_at_25c"] for case in monitor_cases},
+            {800_000.0, 1_000_000.0, 1_200_000.0},
+        )
         supply = report["drv5055_supply_ratiometry"]
         self.assertEqual(supply["recommended_supply_range_v"], [4.5, 5.5])
         self.assertEqual(
