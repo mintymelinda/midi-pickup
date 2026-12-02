@@ -82,3 +82,9 @@ supply, monitor, amplitude, ratiometric compensation and calibration captures
 must remain unclipped; only the explicitly overdriven ±42 mT headroom stress
 may clip, with the one expected ADC-limited 5.5 V positive-field case called
 out separately.
+
+
+The machine-readable report now inventories public function default parameters
+and named Stage 2 analysis grids in addition to dataclass fields and module
+constants. The register fails closed if a public function gains or loses a
+default parameter without corresponding evidence metadata.
