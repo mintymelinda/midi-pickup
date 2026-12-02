@@ -417,6 +417,9 @@ class Stage2CaptureTests(unittest.TestCase):
         first = simulate_stage2_capture(scenarios, **kwargs)
         second = simulate_stage2_capture(scenarios, **kwargs)
         self.assertEqual(first.adc_codes.shape, (10, 2_048))
+        self.assertEqual(first.sensor_total_delay_s.shape, (9,))
+        self.assertTrue(np.all(first.sensor_total_delay_s >= 10e-6))
+        self.assertTrue(np.all(first.sensor_total_delay_s <= 12e-6))
         self.assertEqual(first.string_motion_mt.shape, (7, 2_048))
         self.assertEqual(first.magnetic_field_mt.shape, (9, 2_048))
         np.testing.assert_array_equal(first.adc_codes, second.adc_codes)
@@ -588,7 +591,7 @@ class Stage2CaptureTests(unittest.TestCase):
             HallChannelVariation(quiescent_fraction=0.5 + index * 0.001,
                                  sensitivity_scale=1.0,
                                  bandwidth_scale=1.0,
-                                 extra_delay_s=index * 1e-6,
+                                 extra_delay_s=index * 0.25e-6,
                                  noise_density_scale=1.0)
             for index in range(9)
         )
@@ -601,6 +604,11 @@ class Stage2CaptureTests(unittest.TestCase):
         )
         q = capture.sensor_filtered_voltage_v[:, 0]
         self.assertGreater(float(np.ptp(q)), 0.0)
+        np.testing.assert_allclose(
+            capture.sensor_total_delay_s,
+            10e-6 + np.arange(9, dtype=np.float64) * 0.25e-6,
+            atol=1e-15,
+        )
 
     def test_invalid_ambient_shape_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -629,6 +637,14 @@ class Stage2StudyTests(unittest.TestCase):
         )
         self.assertEqual(len(report["field_envelope_sweep"]), 30)
         self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
+        sensor_response = report["drv5055_sensor_response"]
+        self.assertEqual(sensor_response["specified_sensing_bandwidth_hz_typical"], 20_000.0)
+        self.assertEqual(sensor_response["specified_propagation_delay_s_typical"], 10e-6)
+        self.assertEqual(sensor_response["channel_extra_delay_assumption_s"], [0.0, 2.0e-6])
+        self.assertFalse(sensor_response["frequency_response_curve_available_in_datasheet"])
+        self.assertFalse(sensor_response["bandwidth_min_max_limits_published"])
+        self.assertFalse(sensor_response["propagation_delay_min_max_limits_published"])
+        self.assertTrue(sensor_response["model_notes"])
         adc_load = report["ads9324_input_load"]
         self.assertEqual(
             adc_load["input_resistance_ohm"],
