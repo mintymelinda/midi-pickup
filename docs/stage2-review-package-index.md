@@ -1,7 +1,7 @@
 # Stage 2 Plant and Hall Observation — Review Package
 
 **Package:** `stage2-plant-observation-review-package.zip`  
-**Model status:** Deterministic plant/sensor-observation baseline; the current proposal includes the completed source-level input-boundary audit. Exact-head CI for the final revision and post-merge `main` verification remain required before Stage 2 closes. Physical FEA, bench calibration and field-map replacement are non-blocking evidence improvements.  
+**Model status:** The merged deterministic plant/sensor-observation baseline is validated on `main`. The proposed input-boundary audit is pending approval; its exact-head CI, 73 extracted tests and all 20 package manifest entries pass. The candidate provenance register contains 211 entries versus 173 on `main`. Re-run the complete Stage 2 exit gate on `main` after merge before Stage 2 closes. Physical FEA, bench calibration and field-map replacement are non-blocking evidence improvements.  
 **Hardware status:** Builds on the merged Stage 1 logical interface. No hardware revision is released.
 
 ## Recommended reading order
