@@ -785,6 +785,123 @@ class Stage2OperatingPointTests(unittest.TestCase):
         )
 
 
+class Stage2SupplyRatiometryTests(unittest.TestCase):
+    def test_supply_voltage_and_ratiometry_errors_scale_quiescent_and_sensitivity(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        variation = HallChannelVariation(
+            quiescent_fraction=0.5,
+            sensitivity_scale=1.0,
+            bandwidth_scale=1.0,
+            extra_delay_s=0.0,
+            noise_density_scale=1.0,
+        )
+        common = dict(
+            scenarios=scenarios,
+            sample_rate_hz=48_000,
+            sample_count=256,
+            sensor_variant="A2",
+            channel_variations=(variation,) * 9,
+            static_bias_mt=1.0,
+            ambient_field_mt=0.0,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        low = simulate_stage2_capture(
+            **common,
+            sensor_supply_v=4.5,
+            sensitivity_ratiometry_error_fraction=0.025,
+            quiescent_ratiometry_error_fraction=0.002,
+        )
+        high = simulate_stage2_capture(
+            **common,
+            sensor_supply_v=5.5,
+            sensitivity_ratiometry_error_fraction=-0.025,
+            quiescent_ratiometry_error_fraction=-0.002,
+        )
+        self.assertAlmostEqual(low.quiescent_voltage_v[0], 0.5 * 4.5 * 0.998, places=12)
+        self.assertAlmostEqual(
+            low.sensitivity_v_per_mt[0],
+            0.050 * (4.5 / 5.0) * 0.975,
+            places=12,
+        )
+        self.assertAlmostEqual(high.quiescent_voltage_v[0], 0.5 * 5.5 * 1.002, places=12)
+        self.assertAlmostEqual(
+            high.sensitivity_v_per_mt[0],
+            0.050 * (5.5 / 5.0) * 1.025,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            low.hall_voltage_v[0, 0],
+            low.quiescent_voltage_v[0] + low.sensitivity_v_per_mt[0],
+            places=10,
+        )
+        self.assertAlmostEqual(
+            high.hall_voltage_v[0, 0],
+            high.quiescent_voltage_v[0] + high.sensitivity_v_per_mt[0],
+            places=10,
+        )
+        self.assertTrue(np.all(low.hall_in_linear_range))
+        self.assertTrue(np.all(high.hall_in_linear_range))
+        self.assertTrue(np.all(low.positive_linear_field_limit_mt < 42.0))
+        self.assertTrue(np.all(high.positive_linear_field_limit_mt < 42.0))
+
+    def test_supply_corner_rejects_sre_outside_ti_min_max_and_nonzero_errors_at_5v(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensitivity_ratiometry_error_fraction=0.026,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.0,
+                sensitivity_ratiometry_error_fraction=0.001,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.0,
+                quiescent_ratiometry_error_fraction=0.001,
+            )
+
+    def test_supply_corner_field_headroom_flags_sensor_and_adc_limits(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        variation = HallChannelVariation(
+            quiescent_fraction=0.514,
+            sensitivity_scale=1.05,
+            bandwidth_scale=1.0,
+            extra_delay_s=0.0,
+            noise_density_scale=1.0,
+        )
+        for supply in (4.5, 5.5):
+            with self.subTest(supply=supply):
+                capture = simulate_stage2_capture(
+                    scenarios,
+                    sample_rate_hz=48_000,
+                    sample_count=256,
+                    sensor_variant="A2",
+                    channel_variations=(variation,) * 9,
+                    static_bias_mt=42.0,
+                    ambient_field_mt=0.0,
+                    sensor_supply_v=supply,
+                    sensitivity_ratiometry_error_fraction=-0.025,
+                    quiescent_ratiometry_error_fraction=-0.002,
+                    include_sensor_noise=False,
+                    include_resistor_noise=False,
+                    include_adc_noise=False,
+                )
+                self.assertTrue(np.all(capture.positive_linear_field_limit_mt < 42.0))
+                self.assertFalse(np.all(capture.hall_in_linear_range))
+                self.assertTrue(np.any(capture.hall_output_rail_clipped))
+
+
+
+
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
