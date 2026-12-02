@@ -1256,12 +1256,11 @@ class Stage2StudyTests(unittest.TestCase):
             numeric_grids = []
             for node in ast.walk(function):
                 if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
-                    if all(
-                        isinstance(item, ast.Constant)
-                        and isinstance(item.value, (int, float))
-                        and not isinstance(item.value, bool)
-                        for item in node.elts
-                    ):
+                    try:
+                        values = [ast.literal_eval(item) for item in node.elts]
+                    except (ValueError, TypeError, SyntaxError):
+                        continue
+                    if all(type(value) in (int, float) for value in values):
                         numeric_grids.append(node.lineno)
             self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
 
