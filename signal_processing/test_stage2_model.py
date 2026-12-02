@@ -754,7 +754,7 @@ class Stage2OperatingPointTests(unittest.TestCase):
                 self.assertFalse(np.any(capture.hall_output_rail_clipped))
                 self.assertFalse(np.any(capture.adc_clipped))
                 self.assertTrue(np.all(np.isfinite(capture.adc_input_voltage_v)))
-                self.assertTrue(np.all(capture.sensor_total_delay_s == 12e-6))
+                np.testing.assert_allclose(capture.sensor_total_delay_s, 12e-6, rtol=0.0, atol=1e-15)
 
     def test_common_mode_ambient_field_is_present_in_all_nine_observations(self):
         sample_rate = 48_000
@@ -820,6 +820,19 @@ class Stage2StudyTests(unittest.TestCase):
             [0.42, 0.38, 0.35, 0.33, 0.30, 0.28, 0.25],
         )
         self.assertEqual(amplitude["stress_amplitude_scales"], [0.5, 1.0, 2.0])
+        amplitude_cases = amplitude["cases"]
+        self.assertEqual([case["amplitude_scale"] for case in amplitude_cases], [0.5, 1.0, 2.0])
+        self.assertEqual(
+            [case["hall_linear_fraction"] for case in amplitude_cases],
+            [1.0, 1.0, 1.0],
+        )
+        self.assertTrue(all(case["hall_output_rail_clip_count"] == 0 for case in amplitude_cases))
+        self.assertTrue(all(case["adc_clip_count"] == 0 for case in amplitude_cases))
+        dynamic_peaks = [case["peak_abs_dynamic_field_mt"] for case in amplitude_cases]
+        self.assertLess(dynamic_peaks[0], dynamic_peaks[1])
+        self.assertLess(dynamic_peaks[1], dynamic_peaks[2])
+        self.assertAlmostEqual(dynamic_peaks[1] / dynamic_peaks[0], 2.0, delta=1e-10)
+        self.assertAlmostEqual(dynamic_peaks[2] / dynamic_peaks[1], 2.0, delta=1e-10)
         self.assertTrue(all(6.0 <= item["simulated_field_min_mt"] < 10.0 for item in report["sensor_variants"]))
         self.assertTrue(all(6.0 < item["simulated_field_max_mt"] <= 10.0 for item in report["sensor_variants"]))
         self.assertTrue(all(item["hall_output_rail_clip_count"] == 0 for item in report["sensor_variants"]))
