@@ -117,7 +117,7 @@ This remains an ideal schematic-level behavioural reference:
 - The unstimulated-channel check proves only that the ideal netlist has no unintended direct cross-connection. It does not measure or predict physical crosstalk or PCB coupling.
 - The fixed q/s corner fixture is not a channel-yield model.
 - The 100 Ω Hall source impedance remains an explicit assumption.
-- Component resistor/capacitor tolerance sweeps are the next circuit increment; this cell uses nominal values.
+- Component resistor/capacitor tolerance sweeps are covered separately by [the 30-case Hall AFE tolerance study](stage3-hall-afe-tolerance-sensitivity.md); this nine-channel rail-envelope cell uses nominal component values.
 - No physical magnetic field solution, displacement calibration, bench validation or PCB release is claimed.
 
 ## Next increment
