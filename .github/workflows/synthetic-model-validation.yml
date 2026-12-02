@@ -171,6 +171,12 @@ jobs:
               for metric in ("in_band_noise_rms_v", "aliased_output_noise_rms_v", "sampled_total_output_noise_rms_v"):
                   assert noise_envelope["estimates"]["lower"][source][metric] <= noise_envelope["estimates"]["typical"][source][metric]
                   assert noise_envelope["estimates"]["typical"][source][metric] <= noise_envelope["estimates"]["upper"][source][metric]
+          input_load_noise = stage2["passive_resistor_noise"]["adc_input_resistance_sensitivity"]
+          assert input_load_noise["status"] == "datasheet_input_resistance_corner_sensitivity_only"
+          assert [case["adc_input_resistance_ohm"] for case in input_load_noise["cases"]] == [800_000.0, 1_000_000.0, 1_200_000.0]
+          assert [case["case"] for case in input_load_noise["cases"]] == ["minimum", "typical", "maximum"]
+          input_load_totals = [case["combined"]["sampled_total_output_noise_rms_v"] for case in input_load_noise["cases"]]
+          assert input_load_totals[0] <= input_load_totals[1] <= input_load_totals[2]
           ads_load = stage2["ads9324_input_load"]
           assert ads_load["input_resistance_ohm"] == {
               "minimum": 800_000.0,
