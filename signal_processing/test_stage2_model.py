@@ -882,6 +882,80 @@ class Stage2StudyTests(unittest.TestCase):
             "reported separately",
             " ".join(input_resistance_sensitivity["limitations"]),
         )
+        hall_source_sensitivity = resistor_noise["hall_source_resistance_sensitivity"]
+        source_points = [0.0, 50.0, 100.0, 150.0, 200.0, 300.0]
+        self.assertEqual(
+            hall_source_sensitivity["status"],
+            "assumed_source_impedance_sensitivity_only_not_datasheet_range",
+        )
+        self.assertEqual(hall_source_sensitivity["analysis_points_ohm"], source_points)
+        self.assertEqual(
+            hall_source_sensitivity["capture_uses_source_resistance_ohm_assumed"],
+            100.0,
+        )
+        self.assertEqual(hall_source_sensitivity["sample_rate_hz"], 96_000)
+        self.assertEqual(hall_source_sensitivity["adc_response_sensitivity"], "typical")
+        self.assertEqual(
+            [case["hall_source_resistance_ohm_assumed"] for case in hall_source_sensitivity["cases"]],
+            source_points,
+        )
+        self.assertEqual(
+            [case["is_nominal_capture_assumption"] for case in hall_source_sensitivity["cases"]],
+            [False, False, True, False, False, False],
+        )
+        expected_combined_totals_v = [
+            0.6987448326357574e-6,
+            0.6919966276096078e-6,
+            0.6854241916687867e-6,
+            0.6790271082430706e-6,
+            0.6728036618820717e-6,
+            0.6608662622933792e-6,
+        ]
+        for case, expected in zip(
+            hall_source_sensitivity["cases"], expected_combined_totals_v
+        ):
+            self.assertAlmostEqual(
+                case["combined"]["sampled_total_output_noise_rms_v"],
+                expected,
+                delta=1e-12,
+            )
+        for source in ("r1", "r2", "combined"):
+            for metric in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                values = [case[source][metric] for case in hall_source_sensitivity["cases"]]
+                self.assertTrue(
+                    all(values[i] >= values[i + 1] for i in range(len(values) - 1)),
+                    f"{source} {metric} should not increase with the tested source-resistance points",
+                )
+        nominal_source_case = next(
+            case for case in hall_source_sensitivity["cases"]
+            if case["hall_source_resistance_ohm_assumed"] == 100.0
+        )
+        for source in ("r1", "r2", "combined"):
+            for metric in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                base_metric = {
+                    "r1": resistor_noise["r1"],
+                    "r2": resistor_noise["r2"],
+                    "combined": {
+                        "in_band_noise_rms_v": resistor_noise["combined_output_noise_rms_v"],
+                        "aliased_output_noise_rms_v": resistor_noise["combined_aliased_output_noise_rms_v"],
+                        "sampled_total_output_noise_rms_v": resistor_noise["combined_sampled_total_output_noise_rms_v"],
+                    },
+                }[source][metric]
+                self.assertAlmostEqual(
+                    nominal_source_case[source][metric], base_metric, places=15
+                )
+        self.assertTrue(
+            any("no applicable source-noise spectrum" in item
+                for item in hall_source_sensitivity["limitations"])
+        )
         self.assertEqual(
             resistor_noise["adc_reference_noise"]["status"],
             "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
