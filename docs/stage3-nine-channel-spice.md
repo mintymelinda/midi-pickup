@@ -1,6 +1,6 @@
 # Stage 3 — Nine-channel Hall AFE and AIN10 SPICE validation
 
-**Status:** Nine-channel behavioural SPICE implementation in progress; exact-head ngspice CI is the acceptance gate.  
+**Status: Validated on exact PR head (2026-12-02).** ngspice 42 exact-head CI run `46963656066` passed all nine Hall observations, AIN10 and three supply cases. The downloaded 13-file evidence archive passed ZIP integrity and its report records all acceptance checks as true.  
 **Stack:** This increment is based on the one-channel reference cell in [PR #113](https://github.com/mintymelinda/midi-pickup/pull/113), which passed exact-head ngspice 42 validation.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -79,6 +79,14 @@ For every supply case it checks:
 
 Channel 1 additionally performs a 10 Hz–100 kHz AC comparison and an 8 kHz transient amplitude comparison against the analytical model. The other eight Hall observations and AIN10 must remain within 0.1 µV peak-to-peak during the channel 1 transient.
 
+The measured exact-head results are:
+
+- Worst absolute Hall ADC-node DC disagreement across nine channels and three supplies: **0.50 µV**.
+- Worst AIN10 loaded-divider disagreement: **0.41 µV**; expected ratio 0.4975124 with a 1 MΩ input load.
+- Channel 1 maximum AC magnitude disagreement: **7.21×10⁻⁸ dB**; phase disagreement: **5.36×10⁻⁷°**.
+- Channel 1 transient amplitude disagreement: **0.0084%** worst case.
+- Unstimulated Hall channels and AIN10 transient ripple: **0 V peak-to-peak** in the ideal netlist.
+
 The tolerances are software cross-check bounds for this behavioural circuit, not hardware specifications:
 - Operating-point agreement: 2 µV.
 - AC magnitude disagreement: 0.02 dB.
@@ -114,4 +122,4 @@ This remains an ideal schematic-level behavioural reference:
 
 ## Next increment
 
-Once this nine-channel cell passes exact-head CI, add resistor ±1%, capacitor ±5%, and Hall source-resistance sensitivity corners. Keep each channel's ADC identity and source path independent. PCB, footprint, placement, routing and fabrication remain out of scope.
+The nine-channel nominal-value cell is validated. The next increment is resistor ±1%, capacitor ±5%, and Hall source-resistance sensitivity corners. Each tolerance case must be propagated consistently through the ngspice deck and the analytical reference, then compared at all nine ADC-positive nodes plus AIN10 across all three sensor-supply points. Keep each channel's ADC identity and source path independent. PCB, footprint, placement, routing and fabrication remain out of scope.
