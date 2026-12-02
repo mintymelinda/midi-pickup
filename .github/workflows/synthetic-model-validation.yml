@@ -183,7 +183,9 @@ jobs:
           assert nominal_capture["channel_variation_seed"] == 0x5055
           assert capture["supply_and_monitor_sweeps"]["sample_count"] == 4_800
           assert capture["ratiometric_calibration"]["sample_count"] == 512
-          assert capture["ratiometric_calibration"]["random_seed"] == 1
+          assert capture["ratiometric_calibration"]["random_seed"] is None
+          assert capture["ratiometric_calibration"]["channel_variation_seed"] is None
+          assert "explicit nine-channel" in capture["ratiometric_calibration"]["channel_variation_source"]
           assert capture["ratiometric_calibration"]["field_points_mt"] == [0.0, 10.0]
           assert [item["variant"] for item in stage2["sensor_variants"]] == ["A2", "A3", "A4"]
           assert len(stage2["field_envelope_sweep"]) == 42
