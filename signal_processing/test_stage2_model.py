@@ -35,6 +35,9 @@ from stage2_model import (
     STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ,
     STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ,
     STAGE2_CHANNEL_VARIATION_SEED,
+    STAGE2_DEFAULT_RANDOM_SEED,
+    STAGE2_NOISE_INTEGRATION_POINTS,
+    STAGE2_REPORT_DECIMAL_PLACES,
     STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS,
     STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S,
     STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS,
@@ -1231,6 +1234,10 @@ class Stage2StudyTests(unittest.TestCase):
             "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_HZ),
             "stage2_model.STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ": list(STAGE2_ADC_CAPTURE_RATE_COMPARISON_FREQUENCIES_HZ),
             "stage2_model.STAGE2_AIN10_ADC_CHANNEL_INDEX": STAGE2_AIN10_ADC_CHANNEL_INDEX,
+            "stage2_model.STAGE2_DEFAULT_RANDOM_SEED": STAGE2_DEFAULT_RANDOM_SEED,
+            "stage2_model.STAGE2_NOISE_INTEGRATION_POINTS": STAGE2_NOISE_INTEGRATION_POINTS,
+            "stage2_model.STAGE2_REPORT_DECIMAL_PLACES": STAGE2_REPORT_DECIMAL_PLACES,
+            "magnetic_temperature.REFERENCE_SUPPLY_V": 5.0,
         }
         for parameter_id, expected in expected_values.items():
             with self.subTest(parameter_id=parameter_id):
@@ -1251,20 +1258,36 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(power["nine_sensor_graph_typical_ma_near_25c"], STAGE2_SENSOR_OBSERVATION_COUNT * 6.1)
         self.assertTrue(power["status"].startswith("unresolved_conflicting_datasheet"))
 
-    def test_model_functions_do_not_hide_inline_numeric_grids(self):
-        module = inspect.getmodule(run_stage2_study)
-        tree = ast.parse(inspect.getsource(module))
-        for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
-            numeric_grids = []
-            for node in ast.walk(function):
-                if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
-                    try:
-                        values = [ast.literal_eval(item) for item in node.elts]
-                    except (ValueError, TypeError, SyntaxError):
-                        continue
-                    if all(type(value) in (int, float) for value in values):
-                        numeric_grids.append(node.lineno)
-            self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
+    def test_model_functions_do_not_hide_inline_numeric_grids_or_unclassified_scalars(self):
+        # These literals are mathematical/operator identities and unit-conversion
+        # factors only: 0/1 identity, 1/2 weighting and phase factors, 3 independent
+        # resistor corners, 4*k*T*R, 10/20 dB conversion, sqrt(12) quantization RMS,
+        # 100 percent conversion, 1,000 gauss-to-mT and 1,000,000 unit scaling.
+        # Model inputs, stress corners, grids, seeds, channel counts, supply points
+        # and report controls must be named and provenance-registered instead.
+        approved_formula_literals = {0, 0.5, 1, 2, 3, 4, 10, 12, 20, 100, 1_000, 1_000_000}
+        for module in (inspect.getmodule(run_stage2_study), inspect.getmodule(MagnetThermalScenario)):
+            tree = ast.parse(inspect.getsource(module))
+            for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+                numeric_grids = []
+                unclassified_scalars = []
+                for node in ast.walk(function):
+                    if isinstance(node, (ast.Tuple, ast.List)) and len(node.elts) >= 3:
+                        try:
+                            values = [ast.literal_eval(item) for item in node.elts]
+                        except (ValueError, TypeError, SyntaxError):
+                            values = []
+                        if values and all(type(value) in (int, float) for value in values):
+                            numeric_grids.append(node.lineno)
+                    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+                        if node.value not in approved_formula_literals:
+                            unclassified_scalars.append((node.lineno, node.value))
+                self.assertEqual(numeric_grids, [], msg=f"Uncatalogued inline numeric grid in {function.name}")
+                self.assertEqual(
+                    unclassified_scalars,
+                    [],
+                    msg=f"Unclassified numeric literals in {function.name}: {unclassified_scalars}",
+                )
 
     def test_channel_variation_and_capture_defaults_share_registered_constants(self):
         variation_defaults = inspect.signature(generate_channel_variations).parameters
@@ -1272,8 +1295,11 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(variation_defaults["bandwidth_scale_bounds"].default, STAGE2_CHANNEL_BANDWIDTH_SCALE_BOUNDS)
         self.assertEqual(variation_defaults["extra_delay_s_bounds"].default, STAGE2_CHANNEL_EXTRA_DELAY_BOUNDS_S)
         self.assertEqual(variation_defaults["noise_scale_bounds"].default, STAGE2_CHANNEL_NOISE_DENSITY_SCALE_BOUNDS)
+        self.assertEqual(inspect.signature(passive_resistor_noise_budget).parameters["integration_points"].default, STAGE2_NOISE_INTEGRATION_POINTS)
+        self.assertEqual(STAGE2_REPORT_DECIMAL_PLACES, 12)
 
         capture_defaults = inspect.signature(simulate_stage2_capture).parameters
+        self.assertEqual(capture_defaults["random_seed"].default, STAGE2_DEFAULT_RANDOM_SEED)
         self.assertEqual(capture_defaults["static_bias_mt"].default, STAGE2_ZERO_STATIC_BIAS_MT)
         self.assertEqual(capture_defaults["ambient_field_mt"].default, STAGE2_ZERO_AMBIENT_FIELD_MT)
         self.assertEqual(capture_defaults["sensitivity_ratiometry_error_fraction"].default, STAGE2_ZERO_RATIOMETRY_ERROR_FRACTION)
