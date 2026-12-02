@@ -140,8 +140,8 @@ The Stage 1 contract assigns AIN10 to `V5_SENSOR` through a nominal 10 kΩ / 10 
 
 The loaded divider is:
 
-- (R_B' = 10,kOmega parallel R_{IN})
-- (V_{AIN10} = V_{5_SENSOR}	imes R_B'/(10,kOmega+R_B'))
+- `R_B_loaded = 10 kΩ || R_IN`
+- `V_AIN10 = V5_SENSOR × R_B_loaded / (10 kΩ + R_B_loaded)`
 
 The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5.5 V sensor supply, for nine report cases. The input capacitance is not a DC load, so the 10 pF term does not alter the divider's DC ratio. The 16-bit ±5 V quantizer does apply; reconstructed monitor voltage must be within half an LSB (76.3 µV) of the ideal loaded-divider voltage, with no monitor-channel ADC clipping.
 
@@ -152,6 +152,7 @@ The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5
 | 1.2 MΩ | 9.9174 kΩ | 0.497925311 | 2.240664 V | 2.489627 V | 2.738589 V |
 
 The monitor remains an ADC observation of the sensor rail, not a precision reference. The synthetic baseline does not yet include divider-resistor tolerance, monitor calibration error, or an independent sensor-rail noise spectrum. Those are explicit limitations, not reasons to omit a deterministic nominal/corner check.
+
 The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
 
 At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
