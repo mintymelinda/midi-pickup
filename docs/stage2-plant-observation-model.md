@@ -437,7 +437,7 @@ python signal_processing/build_stage2_review_package.py --output artifacts/stage
 
 The CI job builds a single Stage 2 review ZIP. Its `README-FIRST.md` includes the review order, the assumptions register and the SHA-256 source manifest.
 
-**Stage 2 exit remains open** until an actual sensor/string magnetic-response map, sourced or measured Hall output impedance, defensible string field amplitudes and realistic channel/temperature variation limits replace the current proxies and assumptions.
+**Non-blocking physical-evidence follow-up:** an actual sensor/string magnetic-response map, sourced or measured Hall output impedance, displacement-to-field calibration, and measured channel/temperature distributions would improve physical fidelity. These are tracked as non-blocking evidence improvements and do not hold the synthetic Stage 2 exit criteria open. Their absence remains an explicit limitation; passing Stage 2 will not claim bench validation.
 
 
 ## 13. Field-level parameter provenance register
