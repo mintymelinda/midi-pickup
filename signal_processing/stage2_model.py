@@ -1564,6 +1564,123 @@ def build_reference_string_scenarios() -> tuple[StringScenario, ...]:
     return tuple(scenarios)
 
 
+
+def build_ads9324_source_impedance_matching_sweep() -> dict:
+    """Quantify external AINnP/AINnM DC source-resistance matching.
+
+    This is a DC Thevenin-resistance comparison for the Stage 1 candidate;
+    the two positive-side capacitors are open at DC. It does not model the
+    ADS9324 internal PGA bias current, offset voltage, clamp impedance or
+    frequency-dependent common-mode rejection.
+    """
+    resistor_scales = (0.99, 1.0, 1.01)
+    hall_source_points_ohm = (0.0, 50.0, 100.0, 150.0, 200.0, 300.0)
+    hall_cases = []
+    hall_by_source_resistance = []
+    for source_ohm in hall_source_points_ohm:
+        group = []
+        for r1_scale in resistor_scales:
+            for r2_scale in resistor_scales:
+                for match_scale in resistor_scales:
+                    positive_source_ohm = (
+                        source_ohm + 680.0 * r1_scale + 680.0 * r2_scale
+                    )
+                    negative_source_ohm = 1_470.0 * match_scale
+                    difference_ohm = positive_source_ohm - negative_source_ohm
+                    case = {
+                        "hall_source_resistance_analysis_point_ohm": source_ohm,
+                        "r1_ohm": 680.0 * r1_scale,
+                        "r2_ohm": 680.0 * r2_scale,
+                        "r_match_ohm": negative_source_ohm,
+                        "positive_external_thevenin_ohm": positive_source_ohm,
+                        "negative_external_thevenin_ohm": negative_source_ohm,
+                        "positive_minus_negative_ohm": difference_ohm,
+                        "mismatch_percent_of_negative_leg": 100.0 * difference_ohm / negative_source_ohm,
+                    }
+                    group.append(case)
+                    hall_cases.append(case)
+        nominal = next(
+            case for case in group
+            if case["r1_ohm"] == 680.0
+            and case["r2_ohm"] == 680.0
+            and case["r_match_ohm"] == 1_470.0
+        )
+        hall_by_source_resistance.append({
+            "hall_source_resistance_analysis_point_ohm": source_ohm,
+            "case_count": len(group),
+            "nominal_positive_external_thevenin_ohm": nominal["positive_external_thevenin_ohm"],
+            "nominal_negative_external_thevenin_ohm": nominal["negative_external_thevenin_ohm"],
+            "nominal_mismatch_ohm": nominal["positive_minus_negative_ohm"],
+            "nominal_mismatch_percent_of_negative_leg": nominal["mismatch_percent_of_negative_leg"],
+            "corner_mismatch_min_ohm": min(case["positive_minus_negative_ohm"] for case in group),
+            "corner_mismatch_max_ohm": max(case["positive_minus_negative_ohm"] for case in group),
+        })
+
+    ain10_cases = []
+    for divider_top_scale in resistor_scales:
+        for divider_bottom_scale in resistor_scales:
+            for match_scale in resistor_scales:
+                divider_top_ohm = 10_000.0 * divider_top_scale
+                divider_bottom_ohm = 10_000.0 * divider_bottom_scale
+                positive_source_ohm = (
+                    divider_top_ohm * divider_bottom_ohm
+                    / (divider_top_ohm + divider_bottom_ohm)
+                )
+                negative_source_ohm = 4_990.0 * match_scale
+                difference_ohm = positive_source_ohm - negative_source_ohm
+                ain10_cases.append({
+                    "divider_top_ohm": divider_top_ohm,
+                    "divider_bottom_ohm": divider_bottom_ohm,
+                    "r_match_ohm": negative_source_ohm,
+                    "positive_external_thevenin_ohm": positive_source_ohm,
+                    "negative_external_thevenin_ohm": negative_source_ohm,
+                    "positive_minus_negative_ohm": difference_ohm,
+                    "mismatch_percent_of_negative_leg": 100.0 * difference_ohm / negative_source_ohm,
+                })
+    ain10_nominal = next(
+        case for case in ain10_cases
+        if case["divider_top_ohm"] == 10_000.0
+        and case["divider_bottom_ohm"] == 10_000.0
+        and case["r_match_ohm"] == 4_990.0
+    )
+    return {
+        "status": "external_dc_thevenin_source_matching_sensitivity_only_not_ads9324_internal_pga_model",
+        "datasheet_reference": "TI ADS9324 SBASB22 Rev December 2025, Sections 7.3.1 and 7.3.3, Figures 7-1 and 7-3",
+        "method": "Compare external Thevenin source resistance at AINnP with the external return resistance at AINnM. At DC the shunt capacitors are open; the ADS9324 internal input network, bias current and offset are not reverse-engineered.",
+        "component_resistor_tolerance_percent_assumption": 1.0,
+        "hall_channel": {
+            "r1_nominal_ohm": 680.0,
+            "r2_nominal_ohm": 680.0,
+            "r_match_nominal_ohm": 1_470.0,
+            "hall_source_resistance_analysis_points_ohm": list(hall_source_points_ohm),
+            "nominal_source_resistance_required_for_exact_match_ohm": 110.0,
+            "case_count": len(hall_cases),
+            "cases_per_source_resistance": 27,
+            "nominal_mismatch_at_100_ohm_source_ohm": hall_by_source_resistance[2]["nominal_mismatch_ohm"],
+            "nominal_mismatch_at_100_ohm_source_percent": hall_by_source_resistance[2]["nominal_mismatch_percent_of_negative_leg"],
+            "summary_by_source_resistance": hall_by_source_resistance,
+            "corner_cases": hall_cases,
+        },
+        "ain10_monitor": {
+            "divider_top_nominal_ohm": 10_000.0,
+            "divider_bottom_nominal_ohm": 10_000.0,
+            "r_match_nominal_ohm": 4_990.0,
+            "nominal_positive_thevenin_ohm": 5_000.0,
+            "nominal_negative_thevenin_ohm": 4_990.0,
+            "nominal_mismatch_ohm": ain10_nominal["positive_minus_negative_ohm"],
+            "nominal_mismatch_percent_of_negative_leg": ain10_nominal["mismatch_percent_of_negative_leg"],
+            "case_count": len(ain10_cases),
+            "cases": ain10_cases,
+        },
+        "limitations": [
+            "The 0/50/100/150/200/300 Ω Hall source values are analysis points, not a sourced DRV5055 output-resistance range; 100 Ω remains an unsupported nominal assumption.",
+            "The ±1% resistor tolerance is the Stage 1 design assumption, not a claim about a selected component part or production lot.",
+            "This sweep checks external DC Thevenin matching only. TI recommends matching source impedance to reduce offset contribution, but no ADS9324 input-bias-current or offset-versus-source-impedance transfer is invented here.",
+            "Frequency-dependent matching, differential common-mode conversion, ADC clamp behavior, and the PGA internal differential transfer are not represented by this DC resistance comparison.",
+            "The 1 MΩ ADC input resistance and 10 pF input capacitance remain in the existing positive-path load model; they are not reinterpreted as an external M-leg matching resistor.",
+        ],
+    }
+
 def run_stage2_study() -> dict:
     """Generate variant, field-envelope, spatial-kernel and capture diagnostics."""
     # Field magnitudes at string height measured on a commercial pickup provide
@@ -1571,6 +1688,7 @@ def run_stage2_study() -> dict:
     design_field_candidates = (6.0, 8.0, 10.0, 15.0, 18.0, 27.0, 36.0, 40.0, 42.0, 60.0, 84.0, 85.0, 100.0, 169.0)
     variant_results = []
     scenarios = build_reference_string_scenarios()
+    differential_source_matching = build_ads9324_source_impedance_matching_sweep()
     for name in ("A2", "A3", "A4"):
         variant = drv5055_variant(name)
         capture = simulate_stage2_capture(
@@ -2412,6 +2530,7 @@ def run_stage2_study() -> dict:
                 "Monitor voltage is quantized by the ADS9324 model but no independent monitor-channel calibration or sensor-rail noise spectrum is invented.",
             ],
         },
+        "differential_source_impedance_matching": differential_source_matching,
         "ain10_ratiometric_field_compensation": {
             "status": "synthetic_per_channel_reference_calibration_and_quantized_monitor_compensation_tested",
             "reference_supply_v": 5.0,

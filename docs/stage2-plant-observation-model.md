@@ -157,6 +157,38 @@ The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5
 | 1.2 MΩ | 9.9174 kΩ | 0.497925311 | 2.240664 V | 2.489627 V | 2.738589 V |
 
 The monitor remains an ADC observation of the sensor rail, not a precision reference. The synthetic baseline does not yet include divider-resistor tolerance, monitor calibration error, or an independent sensor-rail noise spectrum. Those are explicit limitations, not reasons to omit a deterministic nominal/corner check.
+### ADS9324 differential input source-impedance matching
+
+The ADS9324 digitizes `AINnP − AINnM`. TI's SBASB22 Rev December 2025 shows a 1 MΩ input path on each pin and recommends matching the external source impedance on AINnP with an equivalent resistance on AINnM to cancel offset contribution from external resistance (Section 7.3.1, Figure 7-1; Section 7.3.3, Figure 7-3).
+
+The Stage 1 Hall channel currently has a nominal positive-leg DC Thevenin resistance of `100 Ω + 680 Ω + 680 Ω = 1.46 kΩ` and a negative-leg return resistor of `1.47 kΩ`. The nominal difference is −10 Ω (P minus M), or −0.6803% relative to the M leg. Exact nominal balance occurs at a Hall source resistance of 110 Ω. Since 100 Ω is an unsupported Hall source-resistance assumption, this small nominal mismatch alone is not evidence that the physical channels will be matched.
+
+The generated report sweeps Hall source resistance at 0/50/100/150/200/300 Ω, independently combining R1, R2 and R_MATCH at 0.99×/1.00×/1.01×. This produces 162 corner cases (27 per source-resistance analysis point).
+
+| Hall source resistance analysis point | Nominal P source | M return | P−M nominal | P−M tolerance corners |
+|---:|---:|---:|---:|---:|
+| 0 Ω | 1.36 kΩ | 1.47 kΩ | −110 Ω | −138.3 to −81.7 Ω |
+| 50 Ω | 1.41 kΩ | 1.47 kΩ | −60 Ω | −88.3 to −31.7 Ω |
+| 100 Ω | 1.46 kΩ | 1.47 kΩ | −10 Ω | −38.3 to +18.3 Ω |
+| 150 Ω | 1.51 kΩ | 1.47 kΩ | +40 Ω | +11.7 to +68.3 Ω |
+| 200 Ω | 1.56 kΩ | 1.47 kΩ | +90 Ω | +61.7 to +118.3 Ω |
+| 300 Ω | 1.66 kΩ | 1.47 kΩ | +190 Ω | +161.7 to +218.3 Ω |
+
+The report separately checks the AIN10 monitor pair: its 10 kΩ / 10 kΩ positive divider has a 5.00 kΩ nominal external Thevenin resistance, compared with the 4.99 kΩ negative return (nominal difference +10 Ω). Its 10 kΩ, 10 kΩ and 4.99 kΩ values are independently swept at ±1%, giving 27 tolerance cases and a P−M range of −89.9 to +109.9 Ω.
+
+| AIN10 tolerance corner result | Value |
+|---|---:|
+| Cases | 27 |
+| Minimum P−M mismatch | −89.9 Ω |
+| Maximum P−M mismatch | +109.9 Ω |
+| Nominal mismatch | +10 Ω |
+| Nominal mismatch relative to M leg | +0.2004% |
+
+These are **external DC Thevenin-resistance comparisons**. At DC, the P-leg shunt capacitors are open, so the Hall P source is Rsource+R1+R2. The 1% resistor tolerance is the current Stage 1 design assumption, not a claim about a selected part or production lot. The ADS9324 internal input network is not reinterpreted as an external M-leg resistor; its 1 MΩ input and 10 pF positive-path loading remain represented in the existing signal-path model.
+
+This sweep does not model ADS9324 PGA bias current, offset versus source impedance, internal clamp impedance, frequency-dependent common-mode conversion or broadband P/M source-impedance matching. It therefore quantifies how close the external DC resistances are, but it does not convert that mismatch into an invented millivolt offset or CMRR figure. Those require a sourced device model or measured data.
+
+Source: [TI ADS9324 datasheet SBASB22 (December 2025)](https://www.ti.com/lit/ds/symlink/ads9324.pdf), Section 7.3.1 and Section 7.3.3, Figures 7-1 and 7-3.
 ### AIN10-based ratiometric field compensation
 
 The supply-ratiometry model above makes the Hall output and sensitivity scale with `V5_SENSOR`; the AIN10 section makes that supply measurable. This increment tests the missing link: whether the *quantized* AIN10 value can be used to compensate per-channel field estimates.
