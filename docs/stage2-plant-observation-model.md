@@ -27,7 +27,6 @@ Implemented capabilities:
 - Separate R1/R2 Johnson–Nyquist noise sources, each propagated through the loaded passive network and digitized ADS9324 response; sampled captures return the two noise arrays independently with bounded alias folding through 500 kHz.
 - Lower/typical/upper resistor-noise report sensitivity estimates using the ADS9324 pointwise channel-overlay envelope widened by the estimated ±0.5 dB digitization uncertainty; nominal captures remain typical-only.
 - ADS9324 0.8/1.0/1.2 MΩ input-resistance sensitivity in the resistor-noise budget, with 10 pF typical input capacitance and 25 °C reference held fixed.
-- ADS9324 0.8/1.0/1.2 MΩ input-resistance sensitivity in the resistor-noise budget, with the 10 pF typical input capacitance and 25 °C reference condition held fixed.
 - A repeatable A2/A3/A4 comparison and explicit field-envelope, spatial-kernel and source-impedance sweeps.
 
 The Stage 2 capture returns intermediate arrays, not just ADC codes: string motion, spatial matrix, magnetic field at each sensor, Hall output, filtered sensor output, AFE output, ten assigned ADC values, quantized codes and all clipping/range masks.
