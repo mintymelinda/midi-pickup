@@ -110,8 +110,8 @@ Deliverables:
 - [x] Add ADS9324 single-ended ±5 V low-bandwidth SNR minimum/typical cases (85.5/87 dB at -0.1 dBFS, 1 kHz) as distinct scalar Gaussian-equivalent noise scenarios, preserving the datasheet throughput-condition limitation. (completed; PR #85 reviewed against TI SBASB22 and CI passed)
 - [ ] Replace the DRV5055 first-order sensor-filter approximation with sourced vendor transfer data or measurements. (pending)
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
-- [x] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (completed in this increment; pending PR validation)
-- [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed in this increment; pending PR validation)
+- [ ] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (in progress on `stage2/passive-resistor-thermal-noise`)
+- [ ] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (in progress on `stage2/passive-resistor-thermal-noise`)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
