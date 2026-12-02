@@ -1702,6 +1702,61 @@ def run_stage2_study() -> dict:
                 "adc_hall_input_max_v": float(np.max(stress_capture.adc_input_voltage_v[:9])),
             })
 
+    sensor_rail_monitor_sweep = []
+    for adc_input_resistance_ohm in (
+        ADS9324_INPUT_RESISTANCE_MIN_OHM,
+        ADS9324_INPUT_RESISTANCE_TYP_OHM,
+        ADS9324_INPUT_RESISTANCE_MAX_OHM,
+    ):
+        monitor_path = Stage2AnalogPath(
+            adc_input_resistance_ohm=adc_input_resistance_ohm
+        )
+        effective_rin = monitor_path.effective_adc_input_resistance_ohm
+        divider_bottom_loaded = 1.0 / (
+            1.0 / 10_000.0 + 1.0 / effective_rin
+        )
+        monitor_ratio = divider_bottom_loaded / (10_000.0 + divider_bottom_loaded)
+        for sensor_supply_v in (4.5, 5.0, 5.5):
+            monitor_capture = simulate_stage2_capture(
+                scenarios,
+                sensor_variant="A2",
+                sample_rate_hz=96_000,
+                sample_count=4_800,
+                random_seed=20261201,
+                variation_seed=0x5055,
+                static_bias_mt=8.0,
+                ambient_field_mt=0.10,
+                sensor_supply_v=sensor_supply_v,
+                analog_path=monitor_path,
+                include_sensor_noise=False,
+                include_resistor_noise=False,
+                include_adc_noise=False,
+            )
+            monitor_input = monitor_capture.adc_input_voltage_v[9]
+            monitor_reconstructed = monitor_capture.adc_reconstructed_voltage_v[9]
+            monitor_codes = monitor_capture.adc_codes[9]
+            expected_monitor_v = sensor_supply_v * monitor_ratio
+            sensor_rail_monitor_sweep.append({
+                "sensor_supply_v": sensor_supply_v,
+                "adc_input_resistance_ohm_at_25c": adc_input_resistance_ohm,
+                "effective_adc_input_resistance_ohm": effective_rin,
+                "divider_top_resistance_ohm": 10_000.0,
+                "divider_bottom_resistance_ohm": 10_000.0,
+                "loaded_divider_bottom_resistance_ohm": divider_bottom_loaded,
+                "loaded_divider_ratio": monitor_ratio,
+                "expected_monitor_input_voltage_v": expected_monitor_v,
+                "monitor_input_voltage_min_v": float(np.min(monitor_input)),
+                "monitor_input_voltage_max_v": float(np.max(monitor_input)),
+                "monitor_input_voltage_mean_v": float(np.mean(monitor_input)),
+                "monitor_reconstructed_voltage_mean_v": float(np.mean(monitor_reconstructed)),
+                "monitor_reconstruction_error_v": float(
+                    np.mean(monitor_reconstructed) - expected_monitor_v
+                ),
+                "monitor_adc_code_min": int(np.min(monitor_codes)),
+                "monitor_adc_code_max": int(np.max(monitor_codes)),
+                "monitor_adc_clipped_count": int(np.count_nonzero(monitor_capture.adc_clipped[9])),
+            })
+
     temperature_compensation = build_temperature_compensation_sweep()
 
     string_field_amplitude_sweep = []
@@ -2092,6 +2147,26 @@ def run_stage2_study() -> dict:
             ],
         },
         "temperature_compensation": temperature_compensation,
+        "sensor_rail_monitor": {
+            "status": "synthetic_loaded_divider_capture_and_adc_quantization_verified",
+            "signal": "AIN10 / V5_SENSOR monitor",
+            "divider": {
+                "top_resistance_ohm": 10_000.0,
+                "bottom_resistance_ohm": 10_000.0,
+                "ideal_unloaded_ratio": 0.5,
+            },
+            "adc_input_resistance_ohm": {
+                "minimum": ADS9324_INPUT_RESISTANCE_MIN_OHM,
+                "typical": ADS9324_INPUT_RESISTANCE_TYP_OHM,
+                "maximum": ADS9324_INPUT_RESISTANCE_MAX_OHM,
+            },
+            "cases": sensor_rail_monitor_sweep,
+            "limitations": [
+                "The 10 kΩ / 10 kΩ divider uses the Stage 1 nominal values; divider-resistor tolerance and calibration error are not included in this increment.",
+                "ADS9324 input resistance is applied as a DC load across the divider bottom resistor; the 10 pF input capacitance is not a DC loading term.",
+                "Monitor voltage is quantized by the ADS9324 model but no independent monitor-channel calibration or sensor-rail noise spectrum is invented.",
+            ],
+        },
         "drv5055_supply_ratiometry": {
             "datasheet_reference": "TI DRV5055 SBAS640C Rev C, June 2026, Sections 5.6 and 6.3.4, Equations 3 and 4",
             "recommended_supply_range_v": [4.5, 5.5],

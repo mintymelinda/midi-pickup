@@ -128,7 +128,31 @@ TI DRV5055 Rev C specifies a recommended 5 V supply range of 4.5–5.5 V and exp
 
 The sweep uses the reference 8 mT static bias plus 0.1 mT common ambient field and deterministic reference-string excitation. It reports the applied SRE/QRE, relative quiescent/sensitivity scale, actual min/max output and field headroom, and separate Hall/ADC clipping counts. A companion four-capture field stress uses ±42 mT with the adverse quiescent and sensitivity corners at both 4.5 V and 5.5 V. It records the cases where the Hall output interval clips while the ADS9324 remains in range, and the +42 mT / 5.5 V case where both the Hall output and the fixed ±5 V ADC input clip. The ±0.2% QRE points are typical-only stress cases; no correlation between the SRE, QRE, 5 V sensitivity extrema and other per-channel corners is inferred.
 
-At the 42 mT bipolar stress, the report records the following deterministic outcomes (nine channels × 4,800 samples = 43,200 decisions per capture):\n\n| Supply | Field bias | Hall output rail clips | ADC clips | Result |\n|---:|---:|---:|---:|---|\n| 4.5 V | −42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 4.5 V | +42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output high-rail limited; ADC remains in range |\n| 5.5 V | −42 mT | 34,811 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 5.5 V | +42 mT | 40,205 / 43,200 | 43,200 / 43,200 | Hall output clips and the ADC input exceeds its ±5 V range |\n\nThe 5.5 V, +42 mT case reaches the 5.3 V DRV5055 output ceiling, which is above the ADS9324's +5 V single-ended input limit. This is exactly why the model counts the two clipping stages independently. These are deterministic stress outcomes under the deliberately combined SRE/QRE/sensitivity/quiescent corners, not a claim about a physical unit's statistical failure rate.\nSource: [TI DRV5055 Rev C datasheet, SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), Sections 5.6 and 6.3.4, Equations 3 and 4 (June 2026).
+At the 42 mT bipolar stress, the report records the following deterministic outcomes (nine channels × 4,800 samples = 43,200 decisions per capture):
+
+| Supply | Field bias | Hall output rail clips | ADC clips | Result |\n|---:|---:|---:|---:|---|\n| 4.5 V | −42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 4.5 V | +42 mT | 43,200 / 43,200 | 0 / 43,200 | Hall output high-rail limited; ADC remains in range |\n| 5.5 V | −42 mT | 34,811 / 43,200 | 0 / 43,200 | Hall output low-rail limited; ADC remains in range |\n| 5.5 V | +42 mT | 40,205 / 43,200 | 43,200 / 43,200 | Hall output clips and the ADC input exceeds its ±5 V range |
+
+The 5.5 V, +42 mT case reaches the 5.3 V DRV5055 output ceiling, which is above the ADS9324's +5 V single-ended input limit. This is exactly why the model counts the two clipping stages independently. These are deterministic stress outcomes under the deliberately combined SRE/QRE/sensitivity/quiescent corners, not a claim about a physical unit's statistical failure rate.
+Source: [TI DRV5055 Rev C datasheet, SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), Sections 5.6 and 6.3.4, Equations 3 and 4 (June 2026).
+### Sensor-rail monitor observability
+
+The Stage 1 contract assigns AIN10 to `V5_SENSOR` through a nominal 10 kΩ / 10 kΩ divider. The Stage 2 capture now exercises this actual channel through the ADS9324 input-resistance load and 16-bit quantizer, rather than treating the monitor as only a signal name.
+
+The loaded divider is:
+
+- `R_B_loaded = 10 kΩ || R_IN`
+- `V_AIN10 = V5_SENSOR × R_B_loaded / (10 kΩ + R_B_loaded)`
+
+The sweep uses the ADS9324 0.8/1.0/1.2 MΩ input-resistance corners at 4.5/5.0/5.5 V sensor supply, for nine report cases. The input capacitance is not a DC load, so the 10 pF term does not alter the divider's DC ratio. The 16-bit ±5 V quantizer does apply; reconstructed monitor voltage must be within half an LSB (76.3 µV) of the ideal loaded-divider voltage, with no monitor-channel ADC clipping.
+
+| ADS9324 input resistance | Loaded lower resistor | Loaded ratio | AIN10 at 4.5 V | AIN10 at 5.0 V | AIN10 at 5.5 V |
+|---:|---:|---:|---:|---:|---:|
+| 0.8 MΩ | 9.8765 kΩ | 0.496894410 | 2.236025 V | 2.484472 V | 2.732919 V |
+| 1.0 MΩ | 9.9010 kΩ | 0.497512438 | 2.238806 V | 2.487562 V | 2.736318 V |
+| 1.2 MΩ | 9.9174 kΩ | 0.497925311 | 2.240664 V | 2.489627 V | 2.738589 V |
+
+The monitor remains an ADC observation of the sensor rail, not a precision reference. The synthetic baseline does not yet include divider-resistor tolerance, monitor calibration error, or an independent sensor-rail noise spectrum. Those are explicit limitations, not reasons to omit a deterministic nominal/corner check.
+
 The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
 
 At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
