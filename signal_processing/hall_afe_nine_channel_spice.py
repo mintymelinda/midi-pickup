@@ -444,6 +444,7 @@ def _run_supply_case(
         },
         "checks": checks,
         "ac_comparison": {
+            "comparison_scope": "AINP-AINM differential pin; Hall and external passive AFE only; TI internal ADC phase curve is not published",
             "frequency_points": int(frequency_hz.size),
             "max_abs_magnitude_error_db": magnitude_error_db,
             "max_abs_phase_error_deg": maximum_phase_error_deg,
