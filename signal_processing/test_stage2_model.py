@@ -794,6 +794,32 @@ class Stage2StudyTests(unittest.TestCase):
             ["A2", "A3", "A4"],
         )
         self.assertEqual(len(report["field_envelope_sweep"]), 42)
+        field_cases = {
+            (case["variant"], case["field_envelope_mt"]): case
+            for case in report["field_envelope_sweep"]
+        }
+        for field_mt in (6.0, 8.0, 10.0, 15.0, 36.0):
+            for variant_name in ("A2", "A3", "A4"):
+                self.assertTrue(field_cases[(variant_name, field_mt)]["within_sensor_linear_range"])
+                self.assertTrue(field_cases[(variant_name, field_mt)]["within_sensor_output_rails"])
+        a2_36 = field_cases[("A2", 36.0)]
+        self.assertEqual(a2_36["sensor_linear_range_margin_mt"], 6.0)
+        self.assertAlmostEqual(a2_36["output_min_v_corner"], 0.54, places=12)
+        self.assertAlmostEqual(a2_36["output_max_v_corner"], 4.46, places=12)
+        a2_42 = field_cases[("A2", 42.0)]
+        self.assertEqual(a2_42["sensor_linear_range_margin_mt"], 0.0)
+        self.assertTrue(a2_42["within_sensor_linear_range"])
+        self.assertTrue(a2_42["within_sensor_output_rails"])
+        self.assertFalse(field_cases[("A2", 60.0)]["within_sensor_linear_range"])
+        self.assertFalse(field_cases[("A2", 60.0)]["within_sensor_output_rails"])
+        a3_85 = field_cases[("A3", 85.0)]
+        self.assertTrue(a3_85["within_sensor_linear_range"])
+        self.assertTrue(a3_85["within_sensor_output_rails"])
+        a4_169 = field_cases[("A4", 169.0)]
+        self.assertTrue(a4_169["within_sensor_linear_range"])
+        self.assertFalse(a4_169["within_sensor_output_rails"])
+        self.assertAlmostEqual(a4_169["output_min_v_corner"], 0.1992, places=12)
+        self.assertAlmostEqual(a4_169["output_max_v_corner"], 4.8008, places=12)
         self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
         bias_reference = report["magnetic_bias_reference"]
         self.assertEqual(
