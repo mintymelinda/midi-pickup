@@ -75,7 +75,29 @@ The two resulting arrays are returned separately in \`Stage2CaptureResult\` as \
 
 The report preserves the baseband-only contribution separately from the aliased contribution. Alias folding uses the digitized ADS9324 typical magnitude response from its maximum-throughput plot through 500 kHz. Reusing that curve for 96 kSPS is a sensitivity reference, not a guaranteed or characterized 96 kSPS response. Analog noise above 500 kHz is excluded rather than extrapolated, so full wideband alias closure remains open. A requested sample rate whose Nyquist exceeds 500 kHz is rejected.
 
-## 4. ADC SNR and quantization — avoid double counting
+## 4. ADS9324 response-envelope sensitivity
+
+The nominal resistor-noise report and sampled capture use the digitized typical ADS9324 magnitude curve. The report now also computes a lower and upper *sensitivity estimate* for the resistor-noise budget:
+
+- **Lower estimate:** pointwise approximate Figure 6-33 channel-envelope minimum, reduced by the estimated 0.5 dB graph-digitization uncertainty.
+- **Typical estimate:** the digitized Figure 6-32 ±5 V typical response.
+- **Upper estimate:** pointwise approximate Figure 6-33 channel-envelope maximum, increased by the estimated 0.5 dB graph-digitization uncertainty.
+
+The low/high estimates are not guaranteed ADC limits, production min/max data, confidence intervals, or individual physical channel models. The pointwise channel envelope can be formed by different channels at different frequencies, and the ±0.5 dB widening is an engineering estimate for plot reading and trace thickness. No statistical distribution is inferred. The actual synthetic capture remains on the typical response; these are report-only sensitivity calculations.
+
+At the default 96 kSPS, 25 °C, 680 Ω / 680 Ω and 1 MΩ input assumptions, the combined resistor-noise estimates are:
+
+| ADC response case | In-band RMS | Aliased RMS | Sampled total RMS |
+|---|---:|---:|---:|
+| Lower sensitivity estimate | 0.62652 µV | 0.10592 µV | 0.63541 µV |
+| Typical response | 0.67528 µV | 0.11748 µV | 0.68542 µV |
+| Upper sensitivity estimate | 0.72682 µV | 0.13031 µV | 0.73841 µV |
+
+Per-source sampled-total estimates are R1 = 0.43998 / 0.47425 / 0.51048 µV RMS and R2 = 0.45843 / 0.49486 / 0.53353 µV RMS for lower / typical / upper response cases. The typical curve remains the source of the nominal capture arrays and the primary reported baseband/alias values.
+
+This response sensitivity still reuses the ADS9324 maximum-throughput typical-characteristics curve for the 96 kSPS model; it does not characterize the ADC response at 96 kSPS. It remains limited to the digitized response through 500 kHz. Frequencies above 500 kHz are excluded, not extrapolated.
+
+## 5. ADC SNR and quantization — avoid double counting
 
 TI's ADS9324 single-ended SNR table provides a total measured SNR value, not a component split between converter analog noise, reference noise and quantization. The existing 85.5 dB minimum / 87 dB typical values at −0.1 dBFS and 1 kHz therefore remain total SNR-equivalent noise references.
 
@@ -97,7 +119,7 @@ For the 87 dB typical case, the total SNR-equivalent input noise is about 156.12
 
 Do not add the total SNR-equivalent noise and a second independent full quantization-noise source. The model injects the residual only, then lets the explicit quantizer contribute its own conversion error.
 
-## 5. Reference noise and interference
+## 6. Reference noise and interference
 
 TI's ADS9324 datasheet recommends reference bypassing to filter internal reference noise, but does not specify a reference-noise density or integrated-noise value that supports an independent stochastic model. No separate reference-noise term is invented. The measured ADC SNR is retained as the aggregate converter-noise reference at its published condition; it is not reinterpreted as a reference-noise spectrum.
 
@@ -105,15 +127,16 @@ No calibrated pickup-interference spectrum is available. Deterministic ambient-f
 
 Hall sensor noise remains a separate input-referred sensor source. Resistor thermal noise is separate from it. ADC measured-noise equivalent and quantization are split as above. The report keeps each component identifiable and retains unresolved reference/interference terms explicitly.
 
-## 6. Validation and limitations
+## 7. Validation and limitations
 
 Deterministic tests verify:
 
 1. The distinct R1/R2 transfer functions, including equal DC transfer and frequency-dependent divergence.
 2. Correct 4k_BTR PSD, separate in-band and alias-folded contributions, root-sum-square combination and square-root temperature scaling.
 3. Reconciliation of alias-summed sampled power with direct continuous-frequency integration over the supported 0–500 kHz response band.
-3. Reproducible independent sampled R1 and R2 noise arrays and correct addition to the ADC-input capture.
-4. Quadrature reconciliation of total ADS9324 SNR-equivalent noise with the quantization and residual Gaussian terms.
-5. Report fields for resistor assumptions, reference-noise status and unmodelled interference.
+4. Reproducible independent sampled R1 and R2 noise arrays and correct addition to the ADC-input capture.
+5. Ordered lower/typical/upper ADS9324 response-sensitivity calculations, with plot-reading and channel-envelope limits preserved.
+6. Quadrature reconciliation of total ADS9324 SNR-equivalent noise with the quantization and residual Gaussian terms.
+7. Report fields for resistor assumptions, reference-noise status and unmodelled interference.
 
 This is a mathematical noise model using nominal candidate values and a typical ADC response curve digitized only through 500 kHz; it is not a SPICE noise analysis, resistor selection, tolerance/yield analysis, reference-noise characterization, complete out-of-range alias closure, bench measurement or total system noise guarantee.
