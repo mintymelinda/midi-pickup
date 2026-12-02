@@ -1990,6 +1990,17 @@ def run_stage2_study() -> dict:
             abs(case["monitor_supply_estimation_error_v"])
             for case in ratiometric_field_compensation_cases
         ),
+        "max_abs_5v_reference_field_error_mt": max(
+            case["monitor_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+            if case["sensor_supply_v"] == 5.0
+        ),
+        "minimum_nonreference_error_reduction_factor": min(
+            case["uncorrected_field_error_max_abs_mt"]
+            / case["monitor_compensated_field_error_max_abs_mt"]
+            for case in ratiometric_field_compensation_cases
+            if case["sensor_supply_v"] != 5.0
+        ),
     }
     temperature_compensation = build_temperature_compensation_sweep()
 
