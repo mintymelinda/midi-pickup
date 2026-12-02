@@ -113,7 +113,8 @@ Deliverables:
 - [x] Replace the ADS9324 first-order low-bandwidth pole with the digitized typical magnitude response, separate phase delay and reproducible channel-envelope model. (completed; PR #87 merged and CI passed)
 - [x] Add Johnson–Nyquist thermal noise for the two passive-filter resistors, propagated separately through the loaded network with explicit 25 °C default temperature and nominal resistance assumptions. (completed; PR #88 merged; see [noise-model record](stage2-noise-model.md))
 - [x] Separate measured ADS9324 SNR-equivalent total noise from the explicit quantizer contribution, and report reference-noise/interference gaps without inventing spectra. (completed; PR #88 merged; reference noise and interference remain explicitly unmodelled)
-- [ ] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (pending approval; PR #91 CI passed run 46797140113; stacked on PR #90)
+- [x] Include bounded alias folding of R1/R2 thermal noise above Nyquist using the digitized ADS9324 typical response through 500 kHz; preserve the maximum-throughput/96 kSPS and above-500 kHz limitations. (completed; PR #91 merged; post-merge main CI passed run 46799891718)
+- [ ] Quantify R1/R2 noise-budget sensitivity to the ADS9324 pointwise channel-overlay envelope and ±0.5 dB digitization estimate, while keeping nominal captures typical-only and the envelope explicitly non-guaranteed. (in progress; PR #92)
 - [ ] Add pickup attack, mute, re-articulation and sympathetic response distributions calibrated from physical instrument captures.
 
 ### Stage 2 execution order
@@ -143,14 +144,22 @@ The following order is authoritative. Do not start Stage 3 while any Stage 2 exi
    - Keep the first-order sensor response labelled as a proxy: TI provides a 20 kHz typical sensing-bandwidth value but no internal frequency-response curve or min/max bandwidth/delay limits in Rev C.
    - Acceptance: the effective per-channel delay is exposed in capture/report results, deterministic tests verify base-plus-extra semantics, and the source/limitations are included in the Stage 2 review package. Do not invent a DRV5055 phase or magnitude curve.
 
-5. **Include bounded R1/R2 thermal-noise alias folding in the sampled capture (pending approval; PR #91 CI passed run 46797140113; stacked on PR #90).**
+5. **Include bounded R1/R2 thermal-noise alias folding in the sampled capture (completed; PR #91 merged; post-merge main CI passed).**
    - Include independent out-of-band analog noise bands in the sampled baseband PSD by adding transfer powers to the in-band source response.
    - Preserve separate baseband-only, aliased and sampled-total RMS contributions for each resistor and the combined result.
    - Stop at the 500 kHz digitized ADS9324 response limit; do not extrapolate beyond it.
    - Label reuse of the maximum-throughput typical response in the 96 kSPS model as a sensitivity assumption, not a guaranteed device response.
    - Acceptance: deterministic tests reconcile alias-summed sampled power with direct continuous-frequency integration across the supported band, and sampled captures use the alias-summed spectrum.
 
-6. **Close or explicitly retain the Hall-source and physical-observation evidence gaps.**
+6. **Quantify ADC response uncertainty in the resistor-noise budget (in progress; PR #92).**
+   - Keep typical response as the nominal capture path; add separate report-only lower/upper estimates from the pointwise Figure 6-33 channel overlay widened by the estimated ±0.5 dB digitization uncertainty.
+   - Preserve per-source and combined in-band, alias-folded and sampled-total RMS values for all three response cases.
+   - Label the channel envelope as a pointwise plot-read estimate, not a single channel response or TI guaranteed min/max limit; do not infer a statistical distribution.
+   - Add deterministic ordering/value tests and validate the generated report.
+   - Make the Stage 2 review ZIP's included Stage 2 test suite runnable from the extracted package by removing unused external imports, packaging pinned numerical requirements, and testing the extracted package in CI.
+   - Acceptance: lower ≤ typical ≤ upper for each R1/R2 and combined noise metric, nominal sampled captures remain unchanged, and the extracted ZIP passes its included Stage 2 tests.
+
+7. **Close or explicitly retain the Hall-source and physical-observation evidence gaps.**
    - The DRV5055 Rev C datasheet does not specify a 100 Ω output resistance. Keep 100 Ω labelled as an assumption and the existing sweep as sensitivity analysis until TI provides a sourced value or a measurement is supplied.
    - Replace the Gaussian 9×7 response proxy, assumed magnetic bias and mT string-motion inputs only when an actual geometry-based FEA export or measured response/calibration data is available.
    - Replace the ±10% bandwidth scale, 0–2 µs additional channel-delay spread and 0.80–1.20 noise stress ranges only when sourced limits or measured channel/temperature data support the replacement.
