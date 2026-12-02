@@ -785,6 +785,146 @@ class Stage2OperatingPointTests(unittest.TestCase):
         )
 
 
+class Stage2SupplyRatiometryTests(unittest.TestCase):
+    def test_supply_voltage_and_ratiometry_errors_scale_quiescent_and_sensitivity(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        variation = HallChannelVariation(
+            quiescent_fraction=0.5,
+            sensitivity_scale=1.0,
+            bandwidth_scale=1.0,
+            extra_delay_s=0.0,
+            noise_density_scale=1.0,
+        )
+        common = dict(
+            scenarios=scenarios,
+            sample_rate_hz=48_000,
+            sample_count=256,
+            sensor_variant="A2",
+            channel_variations=(variation,) * 9,
+            static_bias_mt=1.0,
+            ambient_field_mt=0.0,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        low = simulate_stage2_capture(
+            **common,
+            sensor_supply_v=4.5,
+            sensitivity_ratiometry_error_fraction=0.025,
+            quiescent_ratiometry_error_fraction=0.002,
+        )
+        high = simulate_stage2_capture(
+            **common,
+            sensor_supply_v=5.5,
+            sensitivity_ratiometry_error_fraction=-0.025,
+            quiescent_ratiometry_error_fraction=-0.002,
+        )
+        self.assertAlmostEqual(low.quiescent_voltage_v[0], 0.5 * 4.5 * 0.998, places=12)
+        self.assertAlmostEqual(
+            low.sensitivity_v_per_mt[0],
+            0.050 * (4.5 / 5.0) * 0.975,
+            places=12,
+        )
+        self.assertAlmostEqual(high.quiescent_voltage_v[0], 0.5 * 5.5 * 1.002, places=12)
+        self.assertAlmostEqual(
+            high.sensitivity_v_per_mt[0],
+            0.050 * (5.5 / 5.0) * 1.025,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            low.hall_voltage_v[0, 0],
+            low.quiescent_voltage_v[0] + low.sensitivity_v_per_mt[0],
+            places=10,
+        )
+        self.assertAlmostEqual(
+            high.hall_voltage_v[0, 0],
+            high.quiescent_voltage_v[0] + high.sensitivity_v_per_mt[0],
+            places=10,
+        )
+        self.assertTrue(np.all(low.hall_in_linear_range))
+        self.assertTrue(np.all(high.hall_in_linear_range))
+        np.testing.assert_allclose(low.positive_linear_field_limit_mt, 42.0)
+        np.testing.assert_allclose(high.positive_linear_field_limit_mt, 42.0)
+
+    def test_supply_corner_rejects_sre_outside_ti_min_max_and_nonzero_errors_at_5v(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensitivity_ratiometry_error_fraction=0.026,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.0,
+                sensitivity_ratiometry_error_fraction=0.001,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.0,
+                quiescent_ratiometry_error_fraction=0.001,
+            )
+
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                quiescent_ratiometry_error_fraction=0.0021,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=4.49,
+            )
+        with self.assertRaises(ValueError):
+            simulate_stage2_capture(
+                scenarios,
+                sample_count=128,
+                sensor_supply_v=5.51,
+            )
+
+    def test_supply_corner_field_headroom_flags_sensor_and_adc_limits(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        variation = HallChannelVariation(
+            quiescent_fraction=0.514,
+            sensitivity_scale=1.05,
+            bandwidth_scale=1.0,
+            extra_delay_s=0.0,
+            noise_density_scale=1.0,
+        )
+        for supply in (4.5, 5.5):
+            with self.subTest(supply=supply):
+                capture = simulate_stage2_capture(
+                    scenarios,
+                    sample_rate_hz=48_000,
+                    sample_count=256,
+                    sensor_variant="A2",
+                    channel_variations=(variation,) * 9,
+                    static_bias_mt=42.0,
+                    ambient_field_mt=0.0,
+                    sensor_supply_v=supply,
+                    sensitivity_ratiometry_error_fraction=-0.025,
+                    quiescent_ratiometry_error_fraction=-0.002,
+                    include_sensor_noise=False,
+                    include_resistor_noise=False,
+                    include_adc_noise=False,
+                )
+                self.assertTrue(np.all(capture.positive_linear_field_limit_mt < 42.0))
+                self.assertFalse(np.all(capture.hall_in_linear_range))
+                self.assertTrue(np.any(capture.hall_output_rail_clipped))
+                if supply == 4.5:
+                    self.assertFalse(np.any(capture.adc_clipped))
+                else:
+                    self.assertTrue(np.any(capture.adc_clipped))
+
+
+
+
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
@@ -836,6 +976,76 @@ class Stage2StudyTests(unittest.TestCase):
         self.assertEqual(bias_reference["working_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["capture_nominal_bias_mt"], 8.0)
         self.assertEqual(bias_reference["conservative_design_field_stress_mt"], 36.0)
+        supply = report["drv5055_supply_ratiometry"]
+        self.assertEqual(supply["recommended_supply_range_v"], [4.5, 5.5])
+        self.assertEqual(
+            supply["sensitivity_ratiometry_error_fraction_min_typ_max"],
+            [-0.025, 0.0, 0.025],
+        )
+        self.assertEqual(
+            supply["quiescent_ratiometry_error_fraction_typical_stress"],
+            [-0.002, 0.0, 0.002],
+        )
+        self.assertIn("not a min/max", supply["quiescent_ratiometry_error_status"])
+        self.assertEqual(len(supply["cases"]), 19)
+        field_stress = supply["field_headroom_stress_cases"]
+        self.assertEqual(len(field_stress), 4)
+        stress_by_case = {
+            (case["sensor_supply_v"], case["field_polarity"]): case
+            for case in field_stress
+        }
+        self.assertEqual(set(stress_by_case), {
+            (4.5, -1), (4.5, 1), (5.5, -1), (5.5, 1)
+        })
+        for case in field_stress:
+            self.assertGreater(case["hall_output_rail_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, 1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, -1)]["hall_output_rail_clip_count"], 43_200)
+        self.assertEqual(stress_by_case[(4.5, 1)]["hall_output_rail_clip_count"], 43_200)
+        self.assertEqual(stress_by_case[(5.5, -1)]["hall_output_rail_clip_count"], 34_811)
+        self.assertEqual(stress_by_case[(5.5, 1)]["hall_output_rail_clip_count"], 40_205)
+        self.assertEqual(stress_by_case[(4.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(4.5, 1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(5.5, -1)]["adc_clip_count"], 0)
+        self.assertEqual(stress_by_case[(5.5, 1)]["adc_clip_count"], 43_200)
+        self.assertEqual(
+            stress_by_case[(4.5, 1)]["quiescent_fraction_corner"],
+            drv5055_variant("A2").quiescent_ratio_max_at_25c,
+        )
+        self.assertEqual(
+            stress_by_case[(4.5, -1)]["quiescent_fraction_corner"],
+            drv5055_variant("A2").quiescent_ratio_min_at_25c,
+        )
+        supply_cases = supply["cases"]
+        self.assertEqual(
+            {value: sum(case["sensor_supply_v"] == value for case in supply_cases)
+             for value in (4.5, 5.0, 5.5)},
+            {4.5: 9, 5.0: 1, 5.5: 9},
+        )
+        nominal_supply = next(case for case in supply_cases if case["sensor_supply_v"] == 5.0)
+        self.assertEqual(nominal_supply["sensitivity_ratiometry_error_fraction"], 0.0)
+        self.assertEqual(nominal_supply["quiescent_ratiometry_error_fraction"], 0.0)
+        self.assertEqual(nominal_supply["relative_sensitivity_scale_vs_5v"], 1.0)
+        self.assertEqual(nominal_supply["relative_quiescent_scale_vs_5v"], 1.0)
+        self.assertTrue(all(case["hall_linear_fraction"] == 1.0 for case in supply_cases))
+        self.assertTrue(all(case["hall_output_rail_clip_count"] == 0 for case in supply_cases))
+        self.assertTrue(all(case["adc_clip_count"] == 0 for case in supply_cases))
+        low_sensitivity_corner = next(
+            case for case in supply_cases
+            if case["sensor_supply_v"] == 4.5
+            and case["sensitivity_ratiometry_error_fraction"] == 0.025
+            and case["quiescent_ratiometry_error_fraction"] == 0.002
+        )
+        high_sensitivity_corner = next(
+            case for case in supply_cases
+            if case["sensor_supply_v"] == 5.5
+            and case["sensitivity_ratiometry_error_fraction"] == -0.025
+            and case["quiescent_ratiometry_error_fraction"] == -0.002
+        )
+        self.assertAlmostEqual(low_sensitivity_corner["relative_sensitivity_scale_vs_5v"], 0.8775)
+        self.assertAlmostEqual(high_sensitivity_corner["relative_sensitivity_scale_vs_5v"], 1.1275)
+        self.assertAlmostEqual(low_sensitivity_corner["relative_quiescent_scale_vs_5v"], 0.8982)
+        self.assertAlmostEqual(high_sensitivity_corner["relative_quiescent_scale_vs_5v"], 1.1022)
         amplitude = report["string_field_amplitude"]
         self.assertEqual(
             amplitude["status"],
