@@ -2751,6 +2751,13 @@ def run_stage2_study() -> dict:
     report = {
         "status": "completed",
         "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
+        "channel_architecture": {
+            "string_count": STAGE2_STRING_COUNT,
+            "hall_observation_count": STAGE2_SENSOR_OBSERVATION_COUNT,
+            "outer_reference_observation_count": STAGE2_OUTER_REFERENCE_SENSOR_COUNT,
+            "active_adc_channel_count": STAGE2_ACTIVE_ADC_CHANNEL_COUNT,
+            "active_adc_channel_definition": "nine independent Hall observations plus the AIN10 V5_SENSOR rail monitor",
+        },
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
         "sample_rate_hz": STAGE2_CAPTURE_SAMPLE_RATE_HZ,
         "sample_count_per_capture": STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT,
