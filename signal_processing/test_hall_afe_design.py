@@ -49,6 +49,8 @@ class HallSensorAndAdcRangeTests(unittest.TestCase):
         self.assertEqual(design.adc.snr_db_typical, 87.0)
         report = run_hall_afe_study(design)
         self.assertEqual(report["adc"]["snr_db_typical"], 87.0)
+        self.assertEqual(report["adc"]["input_capacitance_f_typical"], 10e-12)
+        self.assertEqual(report["passive_filter"]["adc_input_capacitance_f"], 10e-12)
         self.assertIn("single-ended", report["adc"]["snr_test_condition"])
 
     def test_adc_lsb_and_magnetic_quantum_are_explicit(self):
