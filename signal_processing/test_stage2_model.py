@@ -1057,6 +1057,14 @@ class Stage2StudyTests(unittest.TestCase):
     def test_report_exposes_complete_reference_fixture_and_capture_seeds(self):
         report = run_stage2_study()
         fixture = report["reference_string_fixture"]
+        architecture = report["channel_architecture"]
+        self.assertEqual(architecture, {
+            "string_count": 7,
+            "hall_observation_count": 9,
+            "outer_reference_observation_count": 2,
+            "active_adc_channel_count": 10,
+            "active_adc_channel_definition": "nine independent Hall observations plus the AIN10 V5_SENSOR rail monitor",
+        })
         self.assertEqual(
             fixture["status"],
             "declared_synthetic_fixture_not_measured_instrument_distribution",
