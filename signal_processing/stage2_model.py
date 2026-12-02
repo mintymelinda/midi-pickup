@@ -1159,6 +1159,49 @@ def _quantize_ads9324(
     return codes, reconstructed, clipped
 
 
+def estimate_sensor_supply_from_monitor_voltage(
+    monitor_voltage_v: np.ndarray | float, loaded_divider_ratio: float
+) -> np.ndarray:
+    """Infer V5_SENSOR from a quantized AIN10 voltage and calibrated ratio."""
+    ratio = float(loaded_divider_ratio)
+    if not math.isfinite(ratio) or not 0.0 < ratio < 1.0:
+        raise ValueError("loaded divider ratio must be finite and between zero and one")
+    monitor = np.asarray(monitor_voltage_v, dtype=np.float64)
+    if not np.all(np.isfinite(monitor)) or np.any(monitor <= 0.0):
+        raise ValueError("monitor voltage must be finite and positive")
+    return monitor / ratio
+
+
+def compensate_ratiometric_hall_field(
+    measured_hall_voltage_v: np.ndarray | float,
+    estimated_sensor_supply_v: np.ndarray | float,
+    calibrated_zero_field_voltage_v: np.ndarray | float,
+    calibrated_sensitivity_v_per_mt: np.ndarray | float,
+    *,
+    reference_supply_v: float = 5.0,
+) -> np.ndarray:
+    """Convert Hall voltages using per-channel reference calibration and live rail.
+
+    The zero-field voltage and sensitivity are calibrated at reference_supply_v.
+    Both scale with the estimated sensor rail; the helper therefore subtracts
+    the scaled quiescent value and divides by the scaled sensitivity. The
+    estimate inherits any SRE/QRE residuals and monitor calibration error.
+    """
+    if not math.isfinite(reference_supply_v) or reference_supply_v <= 0.0:
+        raise ValueError("reference supply must be finite and positive")
+    measured, supply, zero, sensitivity = np.broadcast_arrays(
+        np.asarray(measured_hall_voltage_v, dtype=np.float64),
+        np.asarray(estimated_sensor_supply_v, dtype=np.float64),
+        np.asarray(calibrated_zero_field_voltage_v, dtype=np.float64),
+        np.asarray(calibrated_sensitivity_v_per_mt, dtype=np.float64),
+    )
+    if not all(np.all(np.isfinite(item)) for item in (measured, supply, zero, sensitivity)):
+        raise ValueError("ratiometric compensation inputs must be finite")
+    if np.any(supply <= 0.0) or np.any(sensitivity <= 0.0):
+        raise ValueError("estimated supply and calibrated sensitivity must be positive")
+    supply_scale = supply / reference_supply_v
+    return (measured - zero * supply_scale) / (sensitivity * supply_scale)
+
 def _ambient_array(
     ambient_field_mt: np.ndarray | float, sample_count: int
 ) -> np.ndarray:
