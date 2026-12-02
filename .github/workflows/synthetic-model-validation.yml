@@ -177,6 +177,16 @@ jobs:
           assert supply["quiescent_ratiometry_error_fraction_typical_stress"] == [-0.002, 0.0, 0.002]
           assert "typical only" in supply["quiescent_ratiometry_error_status"]
           assert len(supply["cases"]) == 19
+          field_stress = {
+              (case["sensor_supply_v"], case["field_polarity"]): case
+              for case in supply["field_headroom_stress_cases"]
+          }
+          assert set(field_stress) == {(4.5, -1), (4.5, 1), (5.5, -1), (5.5, 1)}
+          assert all(case["hall_output_rail_clip_count"] > 0 for case in field_stress.values())
+          assert field_stress[(4.5, 1)]["adc_clip_count"] == 0
+          assert field_stress[(5.5, 1)]["adc_clip_count"] > 0
+          assert field_stress[(4.5, -1)]["adc_clip_count"] == 0
+          assert field_stress[(5.5, -1)]["adc_clip_count"] == 0
           assert {
               value: sum(case["sensor_supply_v"] == value for case in supply["cases"])
               for value in (4.5, 5.0, 5.5)
