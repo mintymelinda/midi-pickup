@@ -112,6 +112,8 @@ Common modeled datasheet values:
 
 The A2/A3/A4 sensitivity and field ranges are datasheet values, not choices made by the model. A2 retains more voltage sensitivity; A3 provides substantially more field range for the current unverified ±36 mT envelope; A4 is a high-field fallback with lower voltage sensitivity. **No suffix is selected by Stage 2.**
 
+The synthetic field-envelope corner table checks both the datasheet linear-field limit and the modelled output-rail interval (0.2 V to 4.8 V) independently. Under the current independent worst-case sensitivity/quiescent combination, A2 passes ±36 mT with 6 mT field margin and 0.54–4.46 V output corners; it reaches zero linear-field margin at ±42 mT while remaining inside the output interval. A3 passes its ±85 mT linear-field endpoint with a narrow 0.203–4.797 V output envelope. A4's ±169 mT linear-field endpoint is flagged as a slight output-envelope excursion (0.1992–4.8008 V) when independent sensitivity and quiescent extremes are combined. That 0.8 mV excursion is a conservative model corner, not evidence that all datasheet extrema co-occur or a revised TI limit; it is retained as a diagnostic instead of silently declaring the whole endpoint usable.
+
 At ±36 mT, linear-range margin is 6 mT for A2, 49 mT for A3 and 133 mT for A4. This is only a margin against the current assumed envelope; it does not establish the actual field at any sensor.
 
 ### Noise and conversion scale
