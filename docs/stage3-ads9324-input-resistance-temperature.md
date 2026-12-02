@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 input-resistance temperature sensitivity
 
-**Status: Implementation in progress on a feature branch.** The 162-case runner and regression are not yet validated or merged.  
+**Status: Validated on exact PR head (2026-12-02).** Pinned ngspice 42 run `46982964163` passed all 162 cases and the complete repository workflow. The downloaded 649-entry evidence archive is ZIP-integrity clean.  
 **Stack:** This increment follows the validated ADS9324 differential-input model in [PR #117](https://github.com/mintymelinda/midi-pickup/pull/117).  
 **Authority:** TI ADS9324 SBASB22 (December 2025), §5.5 *Electrical Characteristics*, page 7; the existing [return/load study](stage3-hall-afe-return-load-sensitivity.md); and [Stage 3 differential-input guide](stage3-ads9324-differential-input.md).
 
@@ -58,6 +58,28 @@ This produces **162 complete nine-channel + AIN10 ngspice cases** at the 5.0 V r
 
 The selectable return calculation is recomputed from the actual drifted resistance on every case. The fixed return policies remain fixed.
 
+## Exact-head results
+
+The downloaded `hall-afe-input-resistance-temperature-spice` artifact contains 649 files (162 netlists, 162 simulator logs, 162 AC traces, 162 transient traces and the report), passes ZIP integrity, and has report status `passed`; all 11 top-level checks are true.
+
+| Temperature | R_IN values simulated | Worst Hall DC error | Worst AIN10 DC error | Worst composite transient error |
+|---:|---:|---:|---:|---:|
+| −40°C | 998.05–1001.95 kΩ | 0.494 µV | 0.275 µV | 0.11895% |
+| 25°C | 1000.00 kΩ | 0.469 µV | 0.189 µV | 0.11785% |
+| +125°C | 997.00–1003.00 kΩ | 0.496 µV | 0.447 µV | 0.11949% |
+
+All 162 Hall and AIN10 DC comparisons are within 2 µV; all inherited passive-pin AC, composite transient, channel independence, input-range and common-mode checks pass.
+
+The largest return mismatch by policy across the thermal matrix is:
+
+| Return policy | Maximum Hall mismatch | Maximum AIN10 mismatch |
+|---|---:|---:|
+| Existing fixed 1.47 kΩ / 4.99 kΩ | 11.4458% | 0.3005% |
+| Nominal fixed 1.46 kΩ / 4.98 kΩ | 12.0482% | 0.0995% |
+| Selectable nearest 10 Ω | 0% | 0.0995% |
+
+The selectable Hall return remains matched by construction to the assumed source path; this is not evidence that an actual per-channel trim network is required. The existing fixed return still has the lower worst-case Hall Thevenin mismatch of the two fixed options in this model. No CMRR or differential-error conclusion follows from this metric.
+
 ## Acceptance checks
 
 Each case checks:
@@ -89,4 +111,4 @@ The evidence artifact contains the 162 rendered netlists, ngspice logs, AC/trans
 
 ## Next increment
 
-After this ADC input-load sensitivity passes, examine the documented ADS9324 gain/offset thermal drift and the Hall sensor/magnet temperature model as separate effects. Preserve the distinct device temperatures and evidence classes; do not assume the pickup, magnet and ADC are isothermal.
+Next, examine the documented ADS9324 gain/offset thermal drift and the Hall sensor/magnet temperature model as separate effects. Preserve the distinct device temperatures and evidence classes; do not assume the pickup, magnet and ADC are isothermal.
