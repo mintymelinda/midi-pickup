@@ -27,6 +27,11 @@ from magnetic_temperature import build_temperature_compensation_sweep
 # TI DRV5055 Rev C values at VCC=5 V and TA=25 C. The linear ranges are the
 # minimum linear magnetic sensing ranges identified by the datasheet footnote.
 DRV5055_PROPAGATION_DELAY_TYPICAL_S = 10e-6
+DRV5055_SUPPLY_MIN_V = 4.5
+DRV5055_SUPPLY_MAX_V = 5.5
+DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN = -0.025
+DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX = 0.025
+DRV5055_QUIESCENT_RATIOMETRY_ERROR_TYPICAL = 0.002
 
 _DRV5055_VARIANTS = {
     "A2": {
@@ -1016,6 +1021,13 @@ class Stage2CaptureResult:
     hall_in_linear_range: np.ndarray
     hall_output_rail_clipped: np.ndarray
     adc_clipped: np.ndarray
+    quiescent_voltage_v: np.ndarray
+    sensitivity_v_per_mt: np.ndarray
+    negative_linear_field_limit_mt: np.ndarray
+    positive_linear_field_limit_mt: np.ndarray
+    sensor_supply_v: float
+    sensitivity_ratiometry_error_fraction: float
+    quiescent_ratiometry_error_fraction: float
     channel_variations: tuple[HallChannelVariation, ...]
     temperature_response: TemperatureResponse
     sensor_variant: str
@@ -1205,6 +1217,8 @@ def simulate_stage2_capture(
     thermal_scenario: MagnetThermalScenario | None = None,
     analog_path: Stage2AnalogPath | None = None,
     sensor_supply_v: float = 5.0,
+    sensitivity_ratiometry_error_fraction: float = 0.0,
+    quiescent_ratiometry_error_fraction: float = 0.0,
     adc_snr_db: float = ADS9324_SINGLE_ENDED_5V_LOW_BW_SNR_TYP_DB,
     include_sensor_noise: bool = True,
     include_resistor_noise: bool = True,
@@ -1230,8 +1244,27 @@ def simulate_stage2_capture(
         raise ValueError("exactly seven string scenarios are required")
     if sample_rate_hz <= 0 or sample_count < 1:
         raise ValueError("sample rate and sample count must be positive")
-    if not 4.5 <= sensor_supply_v <= 5.5:
+    if not math.isfinite(sensor_supply_v) or not (
+        DRV5055_SUPPLY_MIN_V <= sensor_supply_v <= DRV5055_SUPPLY_MAX_V
+    ):
         raise ValueError("DRV5055 5 V operating range is 4.5 V to 5.5 V")
+    if (
+        not math.isfinite(sensitivity_ratiometry_error_fraction)
+        or not DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MIN
+        <= sensitivity_ratiometry_error_fraction
+        <= DRV5055_SENSITIVITY_RATIOMETRY_ERROR_MAX
+    ):
+        raise ValueError("DRV5055 sensitivity ratiometry error must be within ±2.5%")
+    if (
+        not math.isfinite(quiescent_ratiometry_error_fraction)
+        or abs(quiescent_ratiometry_error_fraction) >= 1.0
+    ):
+        raise ValueError("quiescent ratiometry error must be finite and less than 100%")
+    if math.isclose(sensor_supply_v, 5.0, abs_tol=1e-12) and (
+        sensitivity_ratiometry_error_fraction != 0.0
+        or quiescent_ratiometry_error_fraction != 0.0
+    ):
+        raise ValueError("5 V is the ratiometry reference; both ratiometry errors must be zero")
     if not math.isfinite(adc_snr_db) or adc_snr_db <= 0:
         raise ValueError("ADC SNR must be finite and positive")
 
@@ -1266,12 +1299,19 @@ def simulate_stage2_capture(
     )
 
     q = np.asarray([item.quiescent_fraction for item in variations])
+    # TI DRV5055 Rev C Section 6.3.4: quiescent voltage and sensitivity
+    # scale linearly with VCC. QRE is specified as ±0.2% typical (not min/max).
+    supply_ratio = sensor_supply_v / variant.supply_nominal_v
     quiescent_voltage = (
-        q * sensor_supply_v
+        q * sensor_supply_v * (1.0 - quiescent_ratiometry_error_fraction)
         + thermal_response.quiescent_drift_fraction * sensor_supply_v
     )
+    # SRE is specified min/max ±2.5% relative to the 5 V sensitivity.
+    # SRE = 1 - [S(VCC)/S(5V)]/[VCC/5V].
     sensitivity = (
         variant.sensitivity_v_per_mt
+        * supply_ratio
+        * (1.0 - sensitivity_ratiometry_error_fraction)
         * thermal_response.sensor_sensitivity_factor
         * np.asarray([item.sensitivity_scale for item in variations])
     )
@@ -1284,11 +1324,23 @@ def simulate_stage2_capture(
     noise_scale = np.asarray([item.noise_density_scale for item in variations])
 
     hall_unclipped = quiescent_voltage[:, None] + sensitivity[:, None] * fields
-    hall_in_linear_range = (
-        np.abs(fields) <= variant.linear_field_range_mt_minimum_at_25c
-    )
     output_min = variant.output_min_v
     output_max = sensor_supply_v - variant.output_headroom_v
+    # Retain the 5 V datasheet BL limit as an independent cap. At other supply
+    # voltages, the tighter channel-specific field headroom comes from the
+    # scaled quiescent voltage, sensitivity and VL output interval.
+    negative_linear_field_limit = np.minimum(
+        variant.linear_field_range_mt_minimum_at_25c,
+        np.maximum(0.0, (quiescent_voltage - output_min) / sensitivity),
+    )
+    positive_linear_field_limit = np.minimum(
+        variant.linear_field_range_mt_minimum_at_25c,
+        np.maximum(0.0, (output_max - quiescent_voltage) / sensitivity),
+    )
+    hall_in_linear_range = (
+        (fields >= -negative_linear_field_limit[:, None])
+        & (fields <= positive_linear_field_limit[:, None])
+    )
     hall_output_rail_clipped = (hall_unclipped < output_min) | (
         hall_unclipped > output_max
     )
@@ -1419,6 +1471,13 @@ def simulate_stage2_capture(
         hall_in_linear_range=hall_in_linear_range,
         hall_output_rail_clipped=hall_output_rail_clipped,
         adc_clipped=adc_clipped,
+        quiescent_voltage_v=quiescent_voltage,
+        sensitivity_v_per_mt=sensitivity,
+        negative_linear_field_limit_mt=negative_linear_field_limit,
+        positive_linear_field_limit_mt=positive_linear_field_limit,
+        sensor_supply_v=sensor_supply_v,
+        sensitivity_ratiometry_error_fraction=sensitivity_ratiometry_error_fraction,
+        quiescent_ratiometry_error_fraction=quiescent_ratiometry_error_fraction,
         channel_variations=variations,
         temperature_response=thermal_response,
         sensor_variant=variant.name,
