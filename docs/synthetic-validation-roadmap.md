@@ -88,6 +88,8 @@ Deliverables:
 
 ## Stage 2 — Synthetic plant and sensor observation model
 
+**Status: Complete on `main` (2026-12-02).** The post-merge exit gate passed against merge commit `33e7e58`; the exact-main CI run, 211-record provenance report, clipping audit, review archive and extracted tests were independently checked.
+
 **Goal:** Build deterministic, evidence-labelled synthetic inputs for seven strings and the nine Hall observations, then prove the model/report package is reproducible and internally consistent.
 
 **Checklist**
@@ -101,23 +103,27 @@ Deliverables:
 - [x] Nine Hall observations plus AIN10 V5_SENSOR monitor: loaded divider, ADC input-load corners, supply-ratiometry, synthetic 0/10 mT calibration, and monitor-based field reconstruction.
 - [x] Source-specific R1/R2 Johnson-noise and bounded alias analysis; six-point Hall-source-resistance sensitivity and independent resistor matching corners. The 100 Ω Hall-source value remains an assumption, not a TI specification.
 - [x] Effective capture settings, reference fixture, resolved spatial matrix, channel variations, random/noise seeds, thermal settings and ADC SNR are serialized from the objects actually used by captures.
-- [ ] Machine-checked provenance for all Stage 2 input dataclass fields, public constants and public function defaults, with units, evidence class, source and limitation. (pending approval; candidate register contains 211 records)
-- [ ] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals that differ from the exact reviewed per-function inventory; a regression proves that a model input cannot pass merely because its value appears in a formula. (pending approval)
+- [x] Machine-checked provenance for all Stage 2 input dataclass fields, public constants and public function defaults, with units, evidence class, source and limitation. (completed on `main`; 211 unique records: 69 fields, 109 public constants and 33 function defaults)
+- [x] Numeric-boundary regression checks reject inline numeric grids and function-body scalar literals that differ from the exact reviewed per-function inventory; a regression invokes the same assertion and rejects a model input that reuses a formula value. (completed on `main`)
 - [x] Fail-closed disposition for every Hall-output, signal-ADC and monitor-ADC clipping counter; only the declared headroom-overdrive cases may clip.
-- [ ] Same-runtime report regeneration is byte-identical for the candidate revision under the workflow's pinned Python/NumPy runtime. (pending approval; exact-head CI passed)
-- [ ] Rebuild the review archive from this exact branch revision, run its extracted test suites and verify every manifest size/SHA-256 digest. (pending approval; exact-head CI passed, 73 extracted tests passed, and all 20 manifest entries match)
+- [x] Same-runtime report regeneration is byte-identical under the workflow's pinned Python/NumPy runtime. (completed on `main`; post-merge CI passed)
+- [x] Rebuild the review archive from the merged `main` revision, run its extracted test suites and verify every manifest size/SHA-256 digest. (completed; 20/20 manifest entries match and 64 model + 9 temperature tests pass)
 
 **Stage 2 exit gate**
 
-- [ ] Every active plant/observation input is named, configurable and evidence-labelled as assumed, calculated or datasheet-derived; the candidate register contains 211 records. (pending approval; current `main` has 173 records)
+- [x] Every active plant/observation input is named, configurable and evidence-labelled as assumed, calculated or datasheet-derived; the `main` register contains 211 records (69 fields, 109 constants, 33 function defaults).
 - [x] Deterministic nominal and declared stress tests pass on the merged baseline, including channel/supply/field/temperature/noise corners and the 7-string / 9-observation / 2-reference / 10-active-ADC mapping. (main validation passed)
-- [ ] Verify the candidate revision in CI: model tests, byte-identical report regeneration, package self-containment, extracted tests and all manifest digests. (pending approval; exact-head CI and independent package audit passed)
+- [x] Verify the merged `main` revision in CI: model tests, byte-identical report regeneration, package self-containment, extracted tests and all manifest digests. (completed; all post-merge workflow steps passed)
 - [x] All 193 clipping counters have explicit disposition: 188 required-zero, five intentional headroom-overdrive counters, zero unexplained.
-- [ ] Re-run the complete exit gate on `main` after approval and merge. Stage 3 remains blocked until that post-merge verification passes.
+- [x] Re-run the complete exit gate on `main` after approval and merge. Post-merge verification passed on 2026-12-02; Stage 3 is now unblocked.
 
 **Non-blocking evidence follow-ups:** Physical/FEA field-map replacement, real sensor frequency-response and source-impedance measurements, displacement-to-field calibration, production-lot distributions, bench validation, and resolution of the DRV5055 current table/graph discrepancy. These improve confidence but are not prerequisites for the synthetic Stage 2 exit.
 
 ## Stage 3 — Circuit schematic and SPICE co-validation
+
+**Status: Active.** Stage 2 is complete on merged `main`; the next phase is analytical and SPICE co-validation of the existing schematic-level candidate. PCB, footprint, placement, routing and physical fabrication work remain out of scope.
+
+**Next increment:** Create a version-pinned, executable SPICE deck for one repeated Hall channel: bounded DRV5055 behavioral output source, explicitly assumed 100 Ω source impedance, two 680 Ω / 3.3 nF RC sections, the ADS9324 1 MΩ / 10 pF input load, and the 1.47 kΩ single-ended return path. Validate operating point, AC magnitude/phase and transient response against the existing `hall_afe_design.py` calculations, then extend the validated cell to nine observations and the AIN10 monitor. Keep the Hall and ADC device models behavioural unless a vendor macromodel is available and supported; do not imply a behavioral source proves device noise or stability.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
