@@ -37,7 +37,7 @@ The project will finish and synthetically validate the circuit and end-to-end si
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model plus the offline harmonic-state regression. It uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model, the offline harmonic-state regression, and the one-channel Hall AFE behavioural SPICE reference cell. The workflow pins ngspice 42 from Ubuntu 24.04, compares the SPICE operating points, AC response and transient amplitude against the analytical model, and uploads the simulator netlists/logs/data/report as a separate artifact. It also uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
 
 Run locally:
 
