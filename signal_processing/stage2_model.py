@@ -2521,7 +2521,7 @@ def run_stage2_study() -> dict:
         "nine_sensor_graph_typical_ma_near_25c": 54.9,
         "status": "unresolved_conflicting_datasheet_representations_do_not_close_regulator_budget",
     }
-    return {
+    report = {
         "status": "completed",
         "evidence_class": "datasheet_bounded_and_synthetic_stage2_model",
         "model_scope": "seven plucked-string sources, nine spatial Hall observations, per-channel variation, DRV5055 typical propagation delay, Stage 1 passive AFE and ADS9324 quantizer",
@@ -2991,3 +2991,17 @@ def run_stage2_study() -> dict:
             "No SPICE vendor macromodel, schematic ERC, PCB, firmware timing, physical sensor measurement or bench validation is included.",
         ],
     }
+
+    # Build the register from the live module namespaces and the exact fixture
+    # and capture configuration returned above. The helper fails closed when
+    # any public dataclass input or uppercase model constant lacks metadata.
+    import magnetic_temperature as thermal_parameter_module
+    from stage2_parameter_provenance import build_parameter_provenance_report
+
+    report["parameter_provenance"] = build_parameter_provenance_report(
+        globals(),
+        vars(thermal_parameter_module),
+        reference_fixture=report["reference_string_fixture"],
+        capture_configuration=report["capture_configuration"],
+    )
+    return report
