@@ -726,6 +726,65 @@ class Stage2CaptureTests(unittest.TestCase):
             )
 
 
+class Stage2OperatingPointTests(unittest.TestCase):
+    def test_a2_bipolar_36mt_stress_passes_at_quiescent_and_sensitivity_corners(self):
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        for field_bias_mt, quiescent_fraction in ((36.0, 0.514), (-36.0, 0.486)):
+            with self.subTest(field_bias_mt=field_bias_mt):
+                variation = HallChannelVariation(
+                    quiescent_fraction=quiescent_fraction,
+                    sensitivity_scale=1.05,
+                    bandwidth_scale=1.10,
+                    extra_delay_s=2e-6,
+                    noise_density_scale=1.20,
+                )
+                capture = simulate_stage2_capture(
+                    scenarios,
+                    sample_rate_hz=96_000,
+                    sample_count=4_800,
+                    sensor_variant="A2",
+                    channel_variations=(variation,) * 9,
+                    static_bias_mt=field_bias_mt,
+                    ambient_field_mt=0.0,
+                    include_sensor_noise=False,
+                    include_resistor_noise=False,
+                    include_adc_noise=False,
+                )
+                self.assertTrue(np.all(capture.hall_in_linear_range))
+                self.assertFalse(np.any(capture.hall_output_rail_clipped))
+                self.assertFalse(np.any(capture.adc_clipped))
+                self.assertTrue(np.all(np.isfinite(capture.adc_input_voltage_v)))
+                np.testing.assert_allclose(capture.sensor_total_delay_s, 12e-6, rtol=0.0, atol=1e-15)
+
+    def test_common_mode_ambient_field_is_present_in_all_nine_observations(self):
+        sample_rate = 48_000
+        sample_count = 8_192
+        time_s = np.arange(sample_count, dtype=np.float64) / sample_rate
+        ambient = 1.0 * np.sin(2.0 * math.pi * 60.0 * time_s)
+        scenarios = tuple(silent_scenario(frequency) for frequency in FREQUENCIES)
+        common = dict(
+            scenarios=scenarios,
+            sample_rate_hz=sample_rate,
+            sample_count=sample_count,
+            static_bias_mt=0.0,
+            include_sensor_noise=False,
+            include_resistor_noise=False,
+            include_adc_noise=False,
+        )
+        with_ambient = simulate_stage2_capture(
+            **common, ambient_field_mt=ambient
+        )
+        without_ambient = simulate_stage2_capture(
+            **common, ambient_field_mt=0.0
+        )
+        observed_delta = with_ambient.magnetic_field_mt - without_ambient.magnetic_field_mt
+        expected = np.broadcast_to(ambient[None, :], (9, sample_count))
+        np.testing.assert_allclose(observed_delta, expected, rtol=0.0, atol=1e-12)
+        np.testing.assert_allclose(
+            observed_delta[0], observed_delta[8], rtol=0.0, atol=1e-12
+        )
+
+
 class Stage2StudyTests(unittest.TestCase):
     def test_stage2_study_has_all_three_sensor_variants_and_explicit_limitations(self):
         report = run_stage2_study()
@@ -734,8 +793,75 @@ class Stage2StudyTests(unittest.TestCase):
             [item["variant"] for item in report["sensor_variants"]],
             ["A2", "A3", "A4"],
         )
-        self.assertEqual(len(report["field_envelope_sweep"]), 30)
+        self.assertEqual(len(report["field_envelope_sweep"]), 42)
+        field_cases = {
+            (case["variant"], case["field_envelope_mt"]): case
+            for case in report["field_envelope_sweep"]
+        }
+        for field_mt in (6.0, 8.0, 10.0, 15.0, 36.0):
+            for variant_name in ("A2", "A3", "A4"):
+                self.assertTrue(field_cases[(variant_name, field_mt)]["within_sensor_linear_range"])
+                self.assertTrue(field_cases[(variant_name, field_mt)]["within_sensor_output_rails"])
+        a2_36 = field_cases[("A2", 36.0)]
+        self.assertEqual(a2_36["sensor_linear_range_margin_mt"], 6.0)
+        self.assertAlmostEqual(a2_36["output_min_v_corner"], 0.54, places=12)
+        self.assertAlmostEqual(a2_36["output_max_v_corner"], 4.46, places=12)
+        a2_42 = field_cases[("A2", 42.0)]
+        self.assertEqual(a2_42["sensor_linear_range_margin_mt"], 0.0)
+        self.assertTrue(a2_42["within_sensor_linear_range"])
+        self.assertTrue(a2_42["within_sensor_output_rails"])
+        self.assertFalse(field_cases[("A2", 60.0)]["within_sensor_linear_range"])
+        self.assertFalse(field_cases[("A2", 60.0)]["within_sensor_output_rails"])
+        a3_85 = field_cases[("A3", 85.0)]
+        self.assertTrue(a3_85["within_sensor_linear_range"])
+        self.assertTrue(a3_85["within_sensor_output_rails"])
+        a4_169 = field_cases[("A4", 169.0)]
+        self.assertTrue(a4_169["within_sensor_linear_range"])
+        self.assertFalse(a4_169["within_sensor_output_rails"])
+        self.assertAlmostEqual(a4_169["output_min_v_corner"], 0.1992, places=12)
+        self.assertAlmostEqual(a4_169["output_max_v_corner"], 4.8008, places=12)
         self.assertEqual(len(report["spatial_response_proxy_sweep"]), 5)
+        bias_reference = report["magnetic_bias_reference"]
+        self.assertEqual(
+            bias_reference["status"],
+            "reference_based_working_assumption_not_product_measurement",
+        )
+        self.assertEqual(bias_reference["reported_string_height_field_gauss"], {
+            "observed_typical_low": 60.0,
+            "observed_typical_high": 100.0,
+            "highest_observed_in_sample": 150.0,
+        })
+        self.assertEqual(bias_reference["converted_field_mt"]["observed_typical_range"], [6.0, 10.0])
+        self.assertEqual(bias_reference["converted_field_mt"]["highest_observed_in_sample"], 15.0)
+        self.assertEqual(bias_reference["working_nominal_bias_mt"], 8.0)
+        self.assertEqual(bias_reference["capture_nominal_bias_mt"], 8.0)
+        self.assertEqual(bias_reference["conservative_design_field_stress_mt"], 36.0)
+        amplitude = report["string_field_amplitude"]
+        self.assertEqual(
+            amplitude["status"],
+            "synthetic_magnetic_observation_input_not_displacement_calibration",
+        )
+        self.assertEqual(
+            amplitude["reference_case_peak_amplitude_mt_by_string"],
+            [0.42, 0.38, 0.35, 0.33, 0.30, 0.28, 0.25],
+        )
+        self.assertEqual(amplitude["stress_amplitude_scales"], [0.5, 1.0, 2.0])
+        amplitude_cases = amplitude["cases"]
+        self.assertEqual([case["amplitude_scale"] for case in amplitude_cases], [0.5, 1.0, 2.0])
+        self.assertEqual(
+            [case["hall_linear_fraction"] for case in amplitude_cases],
+            [1.0, 1.0, 1.0],
+        )
+        self.assertTrue(all(case["hall_output_rail_clip_count"] == 0 for case in amplitude_cases))
+        self.assertTrue(all(case["adc_clip_count"] == 0 for case in amplitude_cases))
+        dynamic_peaks = [case["peak_abs_dynamic_field_mt"] for case in amplitude_cases]
+        self.assertLess(dynamic_peaks[0], dynamic_peaks[1])
+        self.assertLess(dynamic_peaks[1], dynamic_peaks[2])
+        self.assertAlmostEqual(dynamic_peaks[1] / dynamic_peaks[0], 2.0, delta=1e-10)
+        self.assertAlmostEqual(dynamic_peaks[2] / dynamic_peaks[1], 2.0, delta=1e-10)
+        self.assertTrue(all(6.0 <= item["simulated_field_min_mt"] < 10.0 for item in report["sensor_variants"]))
+        self.assertTrue(all(6.0 < item["simulated_field_max_mt"] <= 10.0 for item in report["sensor_variants"]))
+        self.assertTrue(all(item["hall_output_rail_clip_count"] == 0 for item in report["sensor_variants"]))
         sensor_response = report["drv5055_sensor_response"]
         self.assertEqual(sensor_response["specified_sensing_bandwidth_hz_typical"], 20_000.0)
         self.assertEqual(sensor_response["specified_propagation_delay_s_typical"], 10e-6)
