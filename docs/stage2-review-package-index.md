@@ -93,3 +93,9 @@ default parameter without corresponding evidence metadata.
 The Stage 2 report's provenance section also catalogs every public model
 function default and each named analysis-grid constant. It fails closed when
 a default parameter is added or removed without a matching evidence entry.
+
+
+The parameter register includes the fixed 7-string / 9-observation / 2-reference
+architecture, ten active ADC-channel allocation, 0/10 mT synthetic calibration
+points, 5 V calibration reference, reference magnetic-field stress values,
+modal/Nyquist numerical guards and Celsius-to-Kelvin conversion constant.
