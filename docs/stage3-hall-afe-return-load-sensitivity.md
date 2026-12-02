@@ -8,7 +8,7 @@
 
 The preceding sweep found that the existing 1.47 kΩ negative return is close to the positive-path Thevenin resistance only near the assumed 100 Ω Hall output resistance. This increment compares three return policies while varying the ADC input resistance used on all ten active observation/monitor inputs.
 
-The input-resistance values 0.8/1.0/1.2 MΩ are deliberately chosen engineering sensitivity points around the 1 MΩ nominal model assumption. They are **not claimed to be ADS9324 guaranteed minimum/typical/maximum datasheet values**. Input capacitance remains at the declared 10 pF assumption.
+The TI ADS9324 datasheet, SBASB22 (December 2025), §5.5 *Electrical Characteristics*, page 7, specifies input resistance as **0.8 MΩ minimum, 1.0 MΩ typical and 1.2 MΩ maximum** across all input ranges. The same table specifies **10 pF typical input capacitance**. This sweep uses the published input-resistance limits/typical value and holds capacitance at its typical value. See the [TI ADS9324 datasheet](https://www.ti.com/lit/ds/symlink/ads9324.pdf).
 
 ## 54 circuit cases
 
