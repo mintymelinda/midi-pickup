@@ -1107,7 +1107,16 @@ class Stage2StudyTests(unittest.TestCase):
         })
         sweeps = capture["supply_and_monitor_sweeps"]
         self.assertEqual(sweeps["sample_count"], 4_800)
-        self.assertEqual(sweeps["random_seed"], nominal["random_seed"])
+        self.assertIsNone(sweeps["random_seed"])
+        self.assertEqual(sweeps["channel_variation_seed"], nominal["channel_variation_seed"])
+        self.assertFalse(any(sweeps["noise_enabled"].values()))
+        headroom = capture["field_headroom_stress"]
+        self.assertEqual(headroom["field_bias_mt"], [-42.0, 42.0])
+        self.assertIsNone(headroom["channel_variation_seed"])
+        self.assertIn("explicit worst-case", headroom["channel_variation_source"])
+        amplitude_stress = capture["string_amplitude_stress"]
+        self.assertEqual(amplitude_stress["field_amplitude_scales"], [0.5, 1.0, 2.0])
+        self.assertEqual(amplitude_stress["channel_variation_seed"], nominal["channel_variation_seed"])
         calibration = capture["ratiometric_calibration"]
         self.assertEqual(calibration["sample_count"], 512)
         self.assertIsNone(calibration["random_seed"])
