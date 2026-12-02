@@ -191,6 +191,8 @@ def build_parameter_provenance_report(
     capture_configuration: dict[str, Any],
 ) -> dict[str, Any]:
     """Build complete field/constant inventory and fail closed on omissions."""
+    records: list[dict[str, Any]] = []
+    missing: list[str] = []
     excluded_dataclasses = {
         "Stage2CaptureResult": "Capture output arrays and diagnostics, not model input parameters.",
         "TemperatureResponse": "Derived temperature-model output, not a configurable input scenario.",
@@ -228,8 +230,6 @@ def build_parameter_provenance_report(
     spatial = reference_fixture.get("spatial_observation_model", {}).get("parameters", {})
     thermal = capture_shared.get("thermal_scenario", {})
 
-    records: list[dict[str, Any]] = []
-    missing: list[str] = []
     for class_name, cls, namespace, active in class_sources:
         if not is_dataclass(cls):
             missing.append(f"{class_name}:not_a_dataclass")
