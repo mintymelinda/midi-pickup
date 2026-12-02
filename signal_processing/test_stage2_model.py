@@ -813,6 +813,33 @@ class Stage2StudyTests(unittest.TestCase):
             resistor_noise["modeled_analog_frequency_range_hz"],
             [0.0, 500_000.0],
         )
+        response_envelope = resistor_noise["adc_response_sensitivity_envelope"]
+        self.assertEqual(
+            response_envelope["status"],
+            "approximate_plot_read_sensitivity_not_guaranteed_device_limits",
+        )
+        self.assertEqual(response_envelope["capture_uses"], "typical")
+        estimates = response_envelope["estimates"]
+        self.assertEqual(set(estimates), {"lower", "typical", "upper"})
+        for source in ("r1", "r2", "combined"):
+            for field in (
+                "in_band_noise_rms_v",
+                "aliased_output_noise_rms_v",
+                "sampled_total_output_noise_rms_v",
+            ):
+                self.assertLessEqual(
+                    estimates["lower"][source][field],
+                    estimates["typical"][source][field],
+                )
+                self.assertLessEqual(
+                    estimates["typical"][source][field],
+                    estimates["upper"][source][field],
+                )
+        self.assertAlmostEqual(
+            estimates["typical"]["combined"]["sampled_total_output_noise_rms_v"],
+            resistor_noise["combined_sampled_total_output_noise_rms_v"],
+            places=15,
+        )
         self.assertEqual(
             resistor_noise["adc_reference_noise"]["status"],
             "not_separately_modelled_no_sourced_spectral_or_integrated_noise_specification",
