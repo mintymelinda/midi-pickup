@@ -82,11 +82,13 @@ capture durations, random-noise seed, channel-variation seed, supply, field bias
 ambient field, noise enablement and the default `Stage2AnalogPath` values.
 Supply/monitor sweeps and the synthetic 0/10 mT ratiometric calibration have
 separate records because they use shorter captures and distinct noise settings.
-The calibration records its 512-sample capture, 256-sample settled slice,
-9-channel variation corners and deterministic seed values. The seed semantics
-are explicit: `random_seed` controls injected stochastic noise;
-`channel_variation_seed` controls deterministic channel variation; the
-reference oscillator fixture itself does not consume an RNG.
+The calibration records its 512-sample capture, 256-sample settled slice and
+nine explicit channel-variation corners. It disables sensor, resistor and ADC
+noise and supplies those nine variations directly, so neither RNG seed is
+consumed by the calibration fixture. The other capture groups record the seeds
+they actually use. The reference oscillator fixture itself is deterministic
+and does not consume an RNG. The nominal captures pass the exact spatial and
+analog-path instances whose parameters are serialized in the report.
 
 The metadata is generated from the scenario dataclasses and active study
 constants, not a separately maintained prose copy. Regression tests and CI
