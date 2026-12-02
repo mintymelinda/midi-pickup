@@ -505,3 +505,27 @@ it does not claim that every numeric literal in algorithm bodies is a model
 input. Constants such as 1/2, pi, array dimensions and numerical method
 coefficients must still be separated from physical/model inputs in the final
 Stage 2 parameter-boundary audit.
+
+
+## 16. Public function defaults and explicit analysis-grid inputs
+
+The report's parameter provenance inventory includes all default arguments on
+public functions in `stage2_model.py` and `magnetic_temperature.py`. This
+covers capture sample rate and length, candidate variant, noise source enables,
+random seeds, supply/ratiometry values, ADC SNR, channel variation bounds,
+noise integration grid controls and other public helper defaults. If a public
+function gains, loses or changes a default without a matching provenance record,
+report generation fails.
+
+Previously local analysis-grid inputs are named module constants, including
+field-envelope candidates, supply/headroom corners, amplitude scales, spatial
+Gaussian sigma sweep, Hall source-resistance points, resistor-matching tolerance
+scales, AIN10 divider/matching resistors and the thermal sweep grid. Those
+constants are included in the same evidence register.
+
+The final PR #109 review report contains 161 records: 69 dataclass fields,
+59 public constants and 33 public function defaults. These records classify
+inputs by evidence type and explain units, source and limitation. The inventory
+does not yet assert every scalar in algorithm bodies is a model input; the
+remaining numeric-boundary audit separates model inputs from mathematical
+coefficients, fixed transform values and implementation/index mechanics.
