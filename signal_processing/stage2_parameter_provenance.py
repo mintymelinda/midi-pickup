@@ -131,6 +131,9 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "STAGE2_PRIMARY_CAPTURE_SAMPLE_COUNT": _meta("assumed", "samples", "Declared Stage 2 synthetic-capture configuration", "24,000 samples gives a 250 ms capture at 96 kSPS."),
     "STAGE2_SWEEP_CAPTURE_SAMPLE_COUNT": _meta("assumed", "samples", "Declared Stage 2 sweep fixture configuration", "4,800 samples gives a 50 ms sweep capture at 96 kSPS."),
     "STAGE2_RANDOM_SEED": _meta("assumed", "integer seed", "Declared deterministic synthetic-noise seed", "Seed is reproducibility metadata, not a physical noise parameter."),
+    "STAGE2_DEFAULT_RANDOM_SEED": _meta("assumed", "integer seed", "Standalone Stage 2 capture API default", "Seed is reproducibility metadata, not a physical noise parameter."),
+    "STAGE2_NOISE_INTEGRATION_POINTS": _meta("assumed", "frequency-grid points", "Default passive-resistor-noise numerical integration grid", "Grid density controls numerical convergence, not analog circuit physics."),
+    "STAGE2_REPORT_DECIMAL_PLACES": _meta("assumed", "decimal places", "Declared precision for rounded report-only sensitivity ratios", "Formatting precision only; does not affect the simulated signal or physical accuracy."),
     "STAGE2_CHANNEL_VARIATION_SEED": _meta("assumed", "integer seed", "Declared deterministic channel-corner seed", "Seed selects repeatable stress values; it is not a production distribution."),
     "STAGE2_NOMINAL_STATIC_BIAS_MT": _meta("assumed", "mT", "Reference-based 8 mT study bias from published commercial-pickup measurements", "Provisional scale reference; not a measurement of this design."),
     "STAGE2_NOMINAL_AMBIENT_FIELD_MT": _meta("assumed", "mT", "Declared ambient-field synthetic fixture", "Deterministic test disturbance, not a measured installation spectrum."),
@@ -221,6 +224,7 @@ STAGE2_CONSTANT_METADATA: dict[str, dict[str, str]] = {
 
 TEMPERATURE_CONSTANT_METADATA: dict[str, dict[str, str]] = {
     "REFERENCE_TEMPERATURE_C": _meta("datasheet-derived", "°C", "TI DRV5055 Rev C reference temperature for thermal-characteristic data", "Reference point for first-order ratios; not a measured pickup temperature."),
+    "REFERENCE_SUPPLY_V": _meta("datasheet-derived", "V", "TI DRV5055 Rev C nominal 5 V reference condition", "Reference voltage for the synthetic quiescent temperature-drift illustration; not a measured sensor rail."),
     "OPERATING_TEMPERATURE_MIN_C": _meta("datasheet-derived", "°C", "TI DRV5055 Rev C recommended operating temperature range", "Sensor operating range; not proof of magnet-grade performance over the same range."),
     "OPERATING_TEMPERATURE_MAX_C": _meta("datasheet-derived", "°C", "TI DRV5055 Rev C recommended operating temperature range", "Sensor operating range; not proof of magnet-grade performance over the same range."),
     "SENSOR_COMPENSATION_MIN_PERCENT_PER_C": _meta("datasheet-derived", "%/°C", "TI DRV5055 Rev C Table 5-6 / Section 6.3.6", "Minimum A-variant sensitivity-temperature compensation coefficient."),
