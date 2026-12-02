@@ -59,7 +59,7 @@ The AC phase limit applies only to the external pin network. It is not an accept
 
 ## Limitations
 
-This is not a TI DRV5055 or ADS9324 vendor SPICE macromodel. The converter's switched differential input, dynamic acquisition settling, internal filter state, reset/startup, sample-rate dependence and frequency-resolved phase are not represented. The typical plotted magnitude was characterized by TI at its published test conditions (including maximum throughput); it does not prove the same shape at every selected sample rate. The input model remains a resistive/capacitive pin-load approximation, not a transistor-level or switched-capacitor ADC input.
+This is not a TI DRV5055 or ADS9324 vendor SPICE macromodel. The converter's switched differential input, dynamic acquisition settling, internal filter state, reset/startup, sample-rate dependence and frequency-resolved phase are not represented. The typical plotted magnitude was characterized by TI at its published test conditions (including maximum throughput); it does not prove the same shape at every selected sample rate. The input model remains a resistive/capacitive pin-load approximation, not a transistor-level or switched-capacitor ADC input. The Hall AFE sensor-noise ENBW calculation is capped at the digitized 500 kHz upper limit; noise and alias contributions above that limit are explicitly left unmodelled rather than extrapolating the ADC curve.
 
 No ADC CMRR, input-referred common-mode error, gain error, production channel spread, physical crosstalk or bench performance is inferred from these simulations. No physical design or PCB release is implied.
 
