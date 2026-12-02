@@ -182,6 +182,9 @@ jobs:
           assert nominal_capture["random_seed"] == 20_261_201
           assert nominal_capture["channel_variation_seed"] == 0x5055
           assert capture["supply_and_monitor_sweeps"]["sample_count"] == 4_800
+          assert capture["supply_and_monitor_sweeps"]["random_seed"] is None
+          assert capture["field_headroom_stress"]["field_bias_mt"] == [-42.0, 42.0]
+          assert capture["string_amplitude_stress"]["field_amplitude_scales"] == [0.5, 1.0, 2.0]
           assert capture["ratiometric_calibration"]["sample_count"] == 512
           assert capture["ratiometric_calibration"]["random_seed"] is None
           assert capture["ratiometric_calibration"]["channel_variation_seed"] is None
