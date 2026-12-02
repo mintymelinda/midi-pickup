@@ -12,7 +12,10 @@ from typing import Iterable
 
 import numpy as np
 
-from stage2_model import Stage2AnalogPath
+from stage2_model import (
+    ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ,
+    Stage2AnalogPath,
+)
 
 
 @dataclass(frozen=True)
@@ -429,8 +432,17 @@ class HallAFEArchitecture:
         }
 
     def noise_budget(self) -> dict[str, float]:
-        """Integrate the vendor input-noise density through the analog chain."""
-        frequencies = np.geomspace(0.1, max(2_000_000.0, self.sample_rate_hz * 20.0), 50_000)
+        """Integrate sensor noise only over the digitized ADS9324 response range.
+
+        The TI magnitude digitization ends at 500 kHz. Do not extrapolate it
+        above the published plot merely to retain the former 2 MHz one-pole
+        integration range. The returned ENBW is explicitly band-limited; noise
+        above the digitized range and its alias contribution remain unmodelled.
+        """
+        maximum_digitized_hz = float(ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1])
+        requested_upper_hz = max(2_000_000.0, self.sample_rate_hz * 20.0)
+        integration_upper_hz = min(requested_upper_hz, maximum_digitized_hz)
+        frequencies = np.geomspace(0.1, integration_upper_hz, 50_000)
         magnitude_squared = np.abs(self.transfer(frequencies)) ** 2
         enbw_hz = float(np.trapezoid(magnitude_squared, frequencies))
         sensor_noise_rms_mt = (
@@ -447,6 +459,10 @@ class HallAFEArchitecture:
         )
         return {
             "analog_noise_equivalent_bandwidth_hz": enbw_hz,
+            "noise_integration_upper_frequency_hz": integration_upper_hz,
+            "noise_above_digitized_adc_response_is_unmodelled": float(
+                requested_upper_hz > maximum_digitized_hz
+            ),
             "hall_sensor_noise_rms_mt_estimate": sensor_noise_rms_mt,
             "hall_sensor_noise_pp_mt_estimate": sensor_noise_pp_mt,
             "hall_sensor_noise_pp_mv_estimate": sensor_noise_pp_mt * self.sensor.sensitivity_v_per_mt * 1000.0,
@@ -620,6 +636,7 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "Sensor bandwidth is represented by a first-order pole. The ADC low-bandwidth magnitude uses the manually digitized TI typical ±5 V curve with estimated ±0.5 dB digitization uncertainty; the separate typical 6.2 us phase-delay value is a scalar bulk delay only, not a frequency-resolved phase curve.",
             "The passive RC ladder is an exact two-node linear small-signal model, but component parasitics and PCB coupling are excluded.",
             "The 100 ohm Hall output resistance is an explicit modeling assumption and must be swept until the source impedance is characterized.",
+            "Sensor-noise ENBW integration is truncated at 500 kHz, the upper edge of the digitized TI typical magnitude curve; noise/alias contributions above that frequency are not extrapolated or included.",
             "ADC SNR-derived noise is a typical full-scale estimate; actual noise at the selected conversion rate and input range requires datasheet-condition reconciliation.",
             "The outer sensors are modeled as independent observations; ambient-field spatial response and magnetic coupling are not yet physically identified.",
             "The 5 V sensor rail monitor includes a 1 MΩ input-loading correction in the reported divider ratio; resistor tolerance and ADC input-resistance uncertainty remain to be swept.",
