@@ -104,7 +104,7 @@
     "per_sensor_local_decoupling_min_uF": 0.01,
     "candidate_local_decoupling_uF": 0.1,
     "output_drive_limit_ma": 1,
-    "current_budget_issue": "Rev C table: 3 mA typical / 5 mA maximum at 5 V; typical current graph is approximately 6.1 mA near room temperature. Carry both until TI clarifies.",
+    "current_budget_issue": "Unresolved DRV5055 Rev C conflict: Table 5-5 lists 3 mA typical / 5 mA maximum at 5.0 V and 2 mA typical / 4 mA maximum at 3.3 V (B = 0 mT), while Figure 5-13 visually reads approximately 5.8–6.5 mA at 5 V and 5.3–6.0 mA at 3.3 V over the plotted temperature points. Keep the table and graph as separate evidence scenarios; do not average or select a regulator current rating.",
     "output_resistance_ohm": null,
     "output_resistance_status": "unresolved; 100 ohm is only the current model assumption and is not a sourced DRV5055 output-resistance specification",
     "wire_fault_detection": {
@@ -133,6 +133,61 @@
       },
       "selection_status": "20 kΩ is only a calculated candidate that classifies a high-impedance sensor output within 150 mV of VCC at all modeled 4.5–5.5 V sensor rails after the 1 MΩ ADC input and 1.36 kΩ AFE path are included; no value is selected",
       "limitations": "The application section is not warranted by TI; the output resistance is still an assumed 100 Ω, and transient/cable/ESD/hot-plug behaviour is not modelled."
+    },
+    "current_budget_evidence": {
+      "status": "pending approval in PR #123; unresolved Rev C table versus typical-graph conflict",
+      "sensor_count": 9,
+      "table_scenarios": {
+        "5.0V": {
+          "test_condition": "B = 0 mT",
+          "typical_ma": 3,
+          "maximum_ma": 5,
+          "array_typical_ma": 27,
+          "array_maximum_ma": 45
+        },
+        "3.3V": {
+          "test_condition": "B = 0 mT",
+          "typical_ma": 2,
+          "maximum_ma": 4,
+          "array_typical_ma": 18,
+          "array_maximum_ma": 36
+        }
+      },
+      "figure_5_13_approximate_points": [
+        {
+          "supply_v": 5,
+          "temperature_c": -40,
+          "current_ma_approx": 5.8
+        },
+        {
+          "supply_v": 5,
+          "temperature_c": 20,
+          "current_ma_approx": 6.1
+        },
+        {
+          "supply_v": 5,
+          "temperature_c": 120,
+          "current_ma_approx": 6.5
+        },
+        {
+          "supply_v": 3.3,
+          "temperature_c": -40,
+          "current_ma_approx": 5.3
+        },
+        {
+          "supply_v": 3.3,
+          "temperature_c": 20,
+          "current_ma_approx": 5.6
+        },
+        {
+          "supply_v": 3.3,
+          "temperature_c": 120,
+          "current_ma_approx": 6
+        }
+      ],
+      "graph_point_status": "visual reads rounded to 0.1 mA; typical-characteristics estimates, not limits",
+      "source": "TI DRV5055 Rev C SBAS640C Table 5-5 page 5; Figure 5-13 page 9; Revision History page 20",
+      "selection_status": "No sensor current limit, 5 V regulator rating, rail margin or thermal budget selected; no table/graph average or blend created."
     }
   },
   "analog_front_end": {
