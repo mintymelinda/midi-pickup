@@ -1,6 +1,6 @@
 # Stage 3 — DRV5055 sensor-side wire-fault pull-up and headroom study
 
-**Status: Implementation in progress on `stage3/drv5055-wire-fault-diagnostics`, stacked on PR #121.** This increment evaluates TI's DRV5055 wire-break application guidance against the current nine-channel Hall AFE and ADS9324 input load. The pull-up value and sensor suffix remain unselected.
+**Status: Implementation in progress in draft PR #122 on `stage3/drv5055-wire-fault-diagnostics`, following merged PR #121.** This increment evaluates TI's DRV5055 wire-break application guidance against the current nine-channel Hall AFE and ADS9324 input load. The pull-up value and sensor suffix remain unselected.
 
 **Datasheet authority:** TI DRV5055 SBAS640C Rev C, revised June 2026, §5.3, §5.6, §7.1.2 and §7.1.4, Figure 7-1 and Table 7-1 ([official data sheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf)). The application section explicitly states that application material is not part of the component specification and is not warranted by TI.
 
