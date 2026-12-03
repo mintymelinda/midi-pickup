@@ -713,7 +713,7 @@ def build_passive_rc_temperature_report() -> dict[str, Any]:
         "x7r_full_independent_corner_matrix_present": scenario_count // 2 == expected_per_dielectric,
         "both_x7r_and_c0g_benchmarks_present": scenario_count == 2 * expected_per_dielectric,
         "all_response_frequencies_present": len(frequencies) == 6,
-        "all_gain_and_phase_sensitivities_are_finite": (
+        "all_gain_and_phase_sensitivities_are_finite": bool(
             np.all(np.isfinite(gain_max)) and np.all(np.isfinite(phase_max))
         ),
         "all_resistances_and_capacitances_remain_positive": (
