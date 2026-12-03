@@ -81,6 +81,10 @@ class CadenceAndLatencyTests(unittest.TestCase):
         self.assertEqual(report["status"], "passed")
         self.assertIsNone(report["candidate"]["selected_filter_mode"])
         self.assertTrue(all(report["acceptance_checks"].values()))
+        self.assertIn("four_lane_data_only_transfer_lower_bound_is_less_than_output_period", report["acceptance_checks"])
+        self.assertIn("osr8_data_ready_delay_is_less_than_output_frame_period", report["acceptance_checks"])
+        self.assertLess(report["engineering_findings"]["osr8_data_ready_delay_us"], 1_000_000.0 / 96_000.0)
+        self.assertFalse("four_lane_96ksps_readout_fits_output_period" in report["acceptance_checks"])
         self.assertTrue(report["design_decisions_not_made"])
         self.assertTrue(report["limitations"])
 
