@@ -63,7 +63,7 @@ def build_drv5055_supply_current_report(
     for supply_v, values in TABLE_CURRENT_MA.items():
         for statistic in ("typical", "maximum"):
             per_sensor_ma = values[statistic]
-            array_ma = per_sensor_ma * sensor_count
+            array_ma = round(per_sensor_ma * sensor_count, 6)
             table_scenarios.append(
                 {
                     "supply_v": supply_v,
@@ -85,7 +85,7 @@ def build_drv5055_supply_current_report(
         table_max_ma = TABLE_CURRENT_MA[supply_v]["maximum"]
         for point in points:
             per_sensor_ma = point["current_ma"]
-            array_ma = per_sensor_ma * sensor_count
+            array_ma = round(per_sensor_ma * sensor_count, 6)
             graph_row = {
                 "supply_v": supply_v,
                 "temperature_c": point["temperature_c"],
@@ -107,9 +107,9 @@ def build_drv5055_supply_current_report(
                     "graph_current_ma_approx": per_sensor_ma,
                     "table_max_current_ma": table_max_ma,
                     "per_sensor_graph_minus_table_max_ma": per_sensor_ma - table_max_ma,
-                    "array_graph_minus_table_max_ma": (
-                        per_sensor_ma - table_max_ma
-                    ) * sensor_count,
+                    "array_graph_minus_table_max_ma": round(
+                        (per_sensor_ma - table_max_ma) * sensor_count, 6
+                    ),
                     "graph_is_above_table_max": per_sensor_ma > table_max_ma,
                 }
             )
@@ -124,8 +124,8 @@ def build_drv5055_supply_current_report(
         **pullup,
         "zero_field_assumption": True,
         "per_sensor_current_ma": external_pullup_current_ma,
-        "array_current_ma": external_pullup_current_ma * sensor_count,
-        "array_power_mw": pullup["supply_v"] * external_pullup_current_ma * sensor_count,
+        "array_current_ma": round(external_pullup_current_ma * sensor_count, 6),
+        "array_power_mw": round(pullup["supply_v"] * external_pullup_current_ma * sensor_count, 6),
         "included_in_datasheet_icc": False,
         "status": "sensitivity_only; no pull-up selected",
     }
@@ -210,8 +210,9 @@ def build_drv5055_supply_current_report(
             "Table 5-5 lists 3 mA typical / 5 mA maximum at 5.0 V and 2 mA typical / "
             "4 mA maximum at 3.3 V, both at B = 0 mT. Figure 5-13 visually plots typical "
             "current around 5.8–6.5 mA at 5 V and 5.3–6.0 mA at 3.3 V over its shown "
-            "temperature axis. These are different evidence classes. The study preserves "
-            "both; it does not decide which is authoritative."
+            "temperature axis. These are different evidence classes. The graph points are "
+            "typical-curve visual estimates, not limits. The study preserves both; it does "
+            "not decide which is authoritative."
         ),
         "decisions_not_made": [
             "No DRV5055 current limit is selected from the conflicting table and graph.",
