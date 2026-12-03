@@ -151,13 +151,13 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Add independent R1/R2 Johnson-noise temperature integration. (completed)
 - [x] Validate the exact feature head, archive the report, inspect every acceptance check, and repeat the validation on merged `main`. (completed; runs #259 and #262)
 
-**Ninth increment (in progress):** Evaluate ADS9324 single-ended open-wire-safe mode against ordinary single-ended mode and the TI Table 7-4 RPD candidates (2.5/5/7.5/10 kΩ). Model the connected Hall-channel DC attenuation and AINP/AINM Thevenin balance with the existing 100 Ω assumed Hall source plus 680 Ω + 680 Ω filter path and 1 MΩ ADC input. Also quantify the consequence of applying those pull-downs to the 10 kΩ/10 kΩ AIN10 divider, without assuming they belong there. Verify the external connected/disconnected resistor networks and monitor loading in ngspice. Keep the ADC mode and RPD unselected; the internal ADC clamp/PGA/open-wire code mechanism is represented only by TI's published data-sheet statements, not a fabricated macromodel. See [the ADS9324 open-wire study](stage3-ads9324-open-wire.md).
+**Ninth increment (pending approval in PR #121):** Evaluate ADS9324 single-ended open-wire-safe mode against ordinary single-ended mode and the TI Table 7-4 RPD candidates (2.5/5/7.5/10 kΩ). Model the connected Hall-channel DC attenuation and AINP/AINM Thevenin balance with the existing 100 Ω assumed Hall source plus 680 Ω + 680 Ω filter path and 1 MΩ ADC input. Also quantify the consequence of applying those pull-downs to the 10 kΩ/10 kΩ AIN10 divider, without assuming they belong there. Verify the external connected/disconnected resistor networks and monitor loading in ngspice. Keep the ADC mode and RPD unselected; the internal ADC clamp/PGA/open-wire code mechanism is represented only by TI's published data-sheet statements, not a fabricated macromodel. See [the ADS9324 open-wire study](stage3-ads9324-open-wire.md).
 
-- [ ] Record TI's open-wire-safe and single-ended mode configuration and all four Table 7-4 code-increment rows without using the ambiguous Hi-Z row. (in progress)
-- [ ] Quantify Hall connected-signal attenuation and positive/negative input Thevenin mismatch for no RPD and all four candidate RPD values. (in progress)
-- [ ] Quantify AIN10 divider loading as a warning-only comparison; do not add a monitor pull-down by assumption. (in progress)
-- [ ] Cross-check connected Hall, disconnected Hall and AIN10 resistor networks against analytical DC values in ngspice. (in progress)
-- [ ] Document channel-invalid handling and all boundaries between external-network simulation and datasheet-only internal ADC behaviour. (in progress)
+- [ ] Record TI's open-wire-safe and single-ended mode configuration and all four Table 7-4 code-increment rows without using the ambiguous Hi-Z row. (pending approval)
+- [ ] Quantify Hall connected-signal attenuation and positive/negative input Thevenin mismatch for no RPD and all four candidate RPD values. (pending approval)
+- [ ] Quantify AIN10 divider loading as a warning-only comparison; do not add a monitor pull-down by assumption. (pending approval)
+- [ ] Cross-check connected Hall, disconnected Hall and AIN10 resistor networks against analytical DC values in ngspice. (pending approval)
+- [ ] Document channel-invalid handling and all boundaries between external-network simulation and datasheet-only internal ADC behaviour. (pending approval)
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
