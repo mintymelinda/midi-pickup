@@ -41,7 +41,8 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
             for value in (
                 row["minimum_sensor_out_v"],
                 row["maximum_sensor_out_v"],
-                row["minimum_fault_threshold_margin_v"],
+                row["minimum_sensor_out_threshold_margin_v"],
+                row["minimum_receiver_ainp_threshold_margin_v"],
             )
         ))
 
@@ -55,7 +56,15 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
         )
         self.assertEqual(summary["20000"]["supply_case_count"], 5)
         self.assertGreater(summary["20000"]["minimum_high_fault_margin_v"], 0.0)
+        self.assertGreater(summary["20000"]["minimum_sensor_out_high_fault_margin_v"], 0.0)
+        self.assertTrue(summary["20000"]["sensor_out_high_fault_at_every_supply"])
         self.assertLess(summary["20000"]["maximum_short_to_ground_pullup_current_a"], 1e-3)
+        for supply_v in SUPPLY_POINTS_V:
+            sample = self.report["driver_high_impedance_detection_by_supply_and_pullup"][f"{supply_v:g}/20000"]
+            self.assertLess(sample["adc_ainp_v"], sample["sensor_out_pin_v"])
+            self.assertEqual(sample["sensor_out_classification"], "high_fault")
+            self.assertEqual(sample["receiver_ainp_classification"], "high_fault")
+            self.assertGreater(sample["receiver_ainp_high_fault_margin_v"], 0.0)
         self.assertFalse(summary["33000"]["high_impedance_detected_at_every_supply"])
 
     def test_fault_table_distinguishes_rail_faults_and_receiver_side_wire_open(self):
@@ -67,7 +76,12 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
         self.assertEqual(faults["gnd_disconnect"], "high_fault")
         self.assertEqual(faults["vcc_short_to_out"], "high_fault")
         self.assertEqual(faults["gnd_short_to_out"], "low_fault")
-        self.assertEqual(faults["out_wire_open_at_receiver"], "low_fault")
+        receiver_faults = self.report["receiver_fault_classification"]
+        self.assertEqual(receiver_faults["vcc_disconnect"], "low_fault")
+        self.assertEqual(receiver_faults["gnd_disconnect"], "high_fault")
+        self.assertEqual(receiver_faults["vcc_short_to_out"], "high_fault")
+        self.assertEqual(receiver_faults["gnd_short_to_out"], "low_fault")
+        self.assertEqual(receiver_faults["out_wire_open_at_receiver"], "low_fault")
 
     def test_independent_headroom_result_exposes_a2_risk_without_releasing_a3(self):
         headroom = self.report["headroom_by_variant_and_field_envelope"]
