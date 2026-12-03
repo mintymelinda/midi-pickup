@@ -346,10 +346,12 @@ def build_drv5055_wire_fault_report(
                 _pullup_key(pullup): {
                     "case_count": 0,
                     "clipped_case_count": 0,
-                    "normal_fault_threshold_violations": 0,
+                    "normal_sensor_out_threshold_violations": 0,
+                    "normal_receiver_ainp_threshold_violations": 0,
                     "minimum_sensor_out_v": float("inf"),
                     "maximum_sensor_out_v": float("-inf"),
-                    "minimum_fault_threshold_margin_v": float("inf"),
+                    "minimum_sensor_out_threshold_margin_v": float("inf"),
+                    "minimum_receiver_ainp_threshold_margin_v": float("inf"),
                     "maximum_sensor_output_current_a": 0.0,
                     "maximum_pullup_current_a": 0.0,
                     "maximum_abs_adc_shift_vs_no_pullup_v": 0.0,
@@ -406,14 +408,28 @@ def build_drv5055_wire_fault_report(
                     entry = headroom[variant][str(field_limit)][_pullup_key(pullup)]
                     entry["case_count"] += 1
                     entry["clipped_case_count"] += int(clipped)
-                    margin = min(
+                    sensor_out_margin = min(
                         row["sensor_out_pin_v"] - WIRE_FAULT_THRESHOLD_V,
                         supply_v - WIRE_FAULT_THRESHOLD_V - row["sensor_out_pin_v"],
                     )
-                    entry["minimum_fault_threshold_margin_v"] = min(
-                        entry["minimum_fault_threshold_margin_v"], margin
+                    receiver_ainp_margin = min(
+                        row["adc_ainp_v"] - WIRE_FAULT_THRESHOLD_V,
+                        supply_v - WIRE_FAULT_THRESHOLD_V - row["adc_ainp_v"],
                     )
-                    entry["normal_fault_threshold_violations"] += int(margin <= 0.0)
+                    entry["minimum_sensor_out_threshold_margin_v"] = min(
+                        entry["minimum_sensor_out_threshold_margin_v"],
+                        sensor_out_margin,
+                    )
+                    entry["minimum_receiver_ainp_threshold_margin_v"] = min(
+                        entry["minimum_receiver_ainp_threshold_margin_v"],
+                        receiver_ainp_margin,
+                    )
+                    entry["normal_sensor_out_threshold_violations"] += int(
+                        sensor_out_margin <= 0.0
+                    )
+                    entry["normal_receiver_ainp_threshold_violations"] += int(
+                        receiver_ainp_margin <= 0.0
+                    )
                     entry["minimum_sensor_out_v"] = min(
                         entry["minimum_sensor_out_v"], row["sensor_out_pin_v"]
                     )
@@ -458,7 +474,8 @@ def build_drv5055_wire_fault_report(
                 for metric in (
                     "minimum_sensor_out_v",
                     "maximum_sensor_out_v",
-                    "minimum_fault_threshold_margin_v",
+                    "minimum_sensor_out_threshold_margin_v",
+                    "minimum_receiver_ainp_threshold_margin_v",
                 ):
                     if not math.isfinite(entry[metric]):
                         raise RuntimeError(f"non-finite headroom metric: {variant}/{field_limit}/{pullup}")
@@ -471,11 +488,17 @@ def build_drv5055_wire_fault_report(
             driver_hiz[key] = {
                 **row,
                 "high_fault_threshold_v": supply_v - WIRE_FAULT_THRESHOLD_V,
-                "high_fault_margin_v": (
+                "sensor_out_high_fault_margin_v": (
                     row["sensor_out_pin_v"] - (supply_v - WIRE_FAULT_THRESHOLD_V)
                 ),
-                "classification": _fault_classification(
+                "receiver_ainp_high_fault_margin_v": (
+                    row["adc_ainp_v"] - (supply_v - WIRE_FAULT_THRESHOLD_V)
+                ),
+                "sensor_out_classification": _fault_classification(
                     row["sensor_out_pin_v"], supply_v
+                ),
+                "receiver_ainp_classification": _fault_classification(
+                    row["adc_ainp_v"], supply_v
                 ),
             }
 
@@ -487,18 +510,24 @@ def build_drv5055_wire_fault_report(
         ]
         pullup_fault_coverage[_pullup_key(pullup)] = {
             "supply_case_count": len(rows),
+            "sensor_out_high_fault_at_every_supply": all(
+                row["sensor_out_classification"] == "high_fault" for row in rows
+            ),
             "high_impedance_detected_at_every_supply": all(
-                row["classification"] == "high_fault" for row in rows
+                row["receiver_ainp_classification"] == "high_fault" for row in rows
             ),
             "detected_supply_points_v": [
                 supply_v for supply_v in SUPPLY_POINTS_V
-                if driver_hiz[f"{supply_v:g}/{_pullup_key(pullup)}"]["classification"] == "high_fault"
+                if driver_hiz[f"{supply_v:g}/{_pullup_key(pullup)}"]["receiver_ainp_classification"] == "high_fault"
             ],
             "minimum_high_fault_margin_v": min(
-                row["high_fault_margin_v"] for row in rows
+                row["receiver_ainp_high_fault_margin_v"] for row in rows
             ),
             "maximum_high_fault_margin_v": max(
-                row["high_fault_margin_v"] for row in rows
+                row["receiver_ainp_high_fault_margin_v"] for row in rows
+            ),
+            "minimum_sensor_out_high_fault_margin_v": min(
+                row["sensor_out_high_fault_margin_v"] for row in rows
             ),
             "maximum_short_to_ground_pullup_current_a": (
                 0.0 if pullup is None else max(SUPPLY_POINTS_V) / pullup
@@ -515,7 +544,10 @@ def build_drv5055_wire_fault_report(
         name: _fault_classification(voltage, max(SUPPLY_POINTS_V))
         for name, voltage in rail_faults.items()
     }
-    fault_classification["out_wire_open_at_receiver"] = "low_fault"
+    receiver_fault_classification = {
+        name: _fault_classification(row["adc_ainp_v"], max(SUPPLY_POINTS_V))
+        for name, row in _expected_spice_cases()["faults"].items()
+    }
 
     max_driver_current = max(
         entry["maximum_sensor_output_current_a"]
@@ -557,11 +589,27 @@ def build_drv5055_wire_fault_report(
                 if row["high_impedance_detected_at_every_supply"]
             ] == ["20000"]
         ),
-        "open_output_wire_at_receiver_is_detected_as_low_fault": (
-            fault_classification["out_wire_open_at_receiver"] == "low_fault"
+        "receiver_side_high_impedance_detection_uses_adc_ainp": (
+            all(
+                driver_hiz[f"{supply_v:g}/20000"]["receiver_ainp_classification"] == "high_fault"
+                for supply_v in SUPPLY_POINTS_V
+            )
+            and all(
+                driver_hiz[f"{supply_v:g}/20000"]["sensor_out_classification"] == "high_fault"
+                for supply_v in SUPPLY_POINTS_V
+            )
         ),
-        "normal_signal_corners_do_not_false_trigger_rail_fault_threshold": all(
-            entry["normal_fault_threshold_violations"] == 0
+        "open_output_wire_at_receiver_is_detected_as_low_fault": (
+            receiver_fault_classification["out_wire_open_at_receiver"] == "low_fault"
+        ),
+        "normal_sensor_out_corners_do_not_false_trigger_rail_fault_threshold": all(
+            entry["normal_sensor_out_threshold_violations"] == 0
+            for variant in headroom.values()
+            for field in variant.values()
+            for entry in field.values()
+        ),
+        "normal_receiver_ainp_corners_do_not_false_trigger_rail_fault_threshold": all(
+            entry["normal_receiver_ainp_threshold_violations"] == 0
             for variant in headroom.values()
             for field in variant.values()
             for entry in field.values()
@@ -585,7 +633,8 @@ def build_drv5055_wire_fault_report(
             for metric in (
                 "minimum_sensor_out_v",
                 "maximum_sensor_out_v",
-                "minimum_fault_threshold_margin_v",
+                "minimum_sensor_out_threshold_margin_v",
+                "minimum_receiver_ainp_threshold_margin_v",
                 "maximum_sensor_output_current_a",
                 "maximum_pullup_current_a",
                 "maximum_abs_adc_shift_vs_no_pullup_v",
@@ -627,6 +676,7 @@ def build_drv5055_wire_fault_report(
         "driver_high_impedance_detection_by_supply_and_pullup": driver_hiz,
         "pullup_fault_coverage_summary": pullup_fault_coverage,
         "fault_table_classification": fault_classification,
+        "receiver_fault_classification": receiver_fault_classification,
         "maximum_sensor_output_current_a": max_driver_current,
         "maximum_short_to_ground_pullup_current_a": max_fault_current,
         "engineering_findings": {
@@ -643,7 +693,7 @@ def build_drv5055_wire_fault_report(
             },
             "wire_break_pullup": {
                 "robust_high_fault_candidate_ohm": 20_000,
-                "status": "20 kΩ is the only evaluated TI-recommended pull-up candidate that keeps the driver-high-impedance state within 150 mV of VCC over 4.5–5.5 V when the 1 MΩ ADC input and 1.36 kΩ AFE series path are included",
+                "status": "20 kΩ is the only evaluated TI-recommended pull-up candidate that keeps the receiver-side ADS9324 AINP within 150 mV of VCC at all 4.5–5.5 V supply points after the 1.36 kΩ AFE path and 1 MΩ ADC load; the sensor-side OUT node is also checked separately against TI's application guidance",
                 "caveat": "This is a calculated topology-specific candidate, not a component selection or a TI guaranteed fault threshold for this complete system.",
             },
             "startup": {
