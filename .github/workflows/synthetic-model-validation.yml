@@ -239,7 +239,7 @@ jobs:
           assert report["status"] == "passed"
           assert all(report["acceptance_checks"].values())
           assert report["candidate"]["output_rate_hz"] == 96_000
-          assert report["candidate"]["serial_read_time_us_at_max_sclk"] == 1.6
+          assert abs(report["candidate"]["serial_read_time_us_at_max_sclk"] - 1.6) < 1e-12
           block = {row["osr"]: row for row in report["block_average"]["target_rate_rows"]}
           assert block[8]["target_96ksps_supported"]
           assert block[8]["table_7_8_snr_db_if_published"] == 92.7
