@@ -146,10 +146,10 @@ With calibration held at 25°C, the largest modelled ADC-core offset is 3 mV, ma
 
 **Eighth increment (implementation on feature branch; CI acceptance pending):** Add an independent Hall sensor-rail/AIN10 monitor thermal model and passive R/C temperature sensitivity study. The implementation covers 524,288 rail/monitor cases, 288 sensor/magnet/quiescent-drift cases plus four 25°C SRE/QRE corners, 524,288 cases per X7R/C0G dielectric (1,048,576 total), and 64 independent R1/R2 Johnson-noise cases. It explicitly retains the 49 ppm/°C rail coefficient as a budget allocation, uses the loaded AIN10 divider ratio, and treats representative resistor/capacitor datasheets as benchmarks rather than selected BOM items. See [the Hall rail and passive temperature study](stage3-hall-rail-passive-temperature.md) and [its executable model](../signal_processing/hall_rail_passive_temperature.py).
 
-- [x] Add independent Hall rail, divider, sensor, magnet and ADC temperature axes with bounded rail-budget and AIN10 clipping checks. (implemented on feature branch; CI pending)
-- [x] Add separate sensor/magnet/STC/quiescent-drift cases without conflating SRE/QRE 25°C conditions with full-range temperature coefficients. (implemented on feature branch; CI pending)
-- [x] Compare X7R full-range capacitance envelope and C0G temperature coefficient without selecting either dielectric; independently sweep R1, R2, return resistor and ADC input temperatures. (implemented on feature branch; CI pending)
-- [x] Add independent R1/R2 Johnson-noise temperature integration. (implemented on feature branch; CI pending)
+- [x] Add independent Hall rail, divider, sensor, magnet and ADC temperature axes with bounded rail-budget and AIN10 clipping checks. (in progress)
+- [x] Add separate sensor/magnet/STC/quiescent-drift cases without conflating SRE/QRE 25°C conditions with full-range temperature coefficients. (in progress)
+- [x] Compare X7R full-range capacitance envelope and C0G temperature coefficient without selecting either dielectric; independently sweep R1, R2, return resistor and ADC input temperatures. (in progress)
+- [x] Add independent R1/R2 Johnson-noise temperature integration. (in progress)
 - [ ] Validate the new test and report generator on the exact PR head, archive the report, and independently inspect all acceptance checks before merge.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
