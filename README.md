@@ -1,7 +1,7 @@
 # MIDI Pickup
 
 **Product:** Seven-string polyphonic guitar-to-USB-MIDI with independent per-string pitch expression.  
-**Current development phase:** Schematic-level circuit definition and synthetic signal/circuit validation.  
+**Current development phase:** Stage 3 — schematic-level circuit and SPICE co-validation (synthetic-only; no physical design).  
 **Active hardware revision:** None. All previous Rev A and alternative PCB/assembly designs are obsolete and retained only as historical reference.
 
 ## Current direction
@@ -10,7 +10,7 @@ The physical strings are the oscillators. The nine-sensor Hall array observes se
 
 The project will finish and synthetically validate the circuit and end-to-end signal model before starting component-footprint, mechanical-fit, or PCB-layout work. No PCB geometry, placement, routing, panelization, fabrication, or physical hardware design is currently in scope.
 
-**Main-branch status:** The merged baseline on `main` includes the Stage 2 plant/observation model, deterministic sweeps, report generation, and 173 provenance records (69 input dataclass fields, 71 public constants and 33 callable defaults). Its clipping audit covers 193 counters: 188 required-zero, five intentional headroom-overdrive and zero unexplained. The current candidate expands the register to 211 records (69 fields, 109 constants and 33 defaults) and tightens the numeric-literal regression to an exact per-function inventory. Candidate exact-head CI, 73 extracted tests and all 20 review-package manifest checks pass; the change remains pending approval and is not yet part of `main`. Stage 2 remains open until the candidate is merged and its exit gate is re-run on `main`; Stage 3 remains blocked. These are synthetic/calculated results, not physical validation.
+**Main-branch status:** Stage 2 is complete on `main` at merge commit `33e7e58`. The post-merge synthetic workflow passed all steps; the Stage 2 report contains 211 provenance records and 193 classified clipping counters (188 required zero, five intentional headroom-overdrive, zero unexplained). The review ZIP passed integrity and all 20 manifest checks; its extracted suites passed 64 model and 9 temperature tests. The report retains the seven-string / nine-observation / two-reference / ten-active-ADC mapping. Stage 3 schematic-level and SPICE co-validation is now active. These are synthetic/calculated results, not physical validation.
 
 **Handoff requirement:** the `main` branch must always be independently handoff-ready for a new engineer. The [main-branch handoff standard](docs/main-branch-handoff-standard.md) defines the required project context, accurate status, actionable next work, and reproducible development/validation guidance. This is a continuous constraint on every merged change.
 

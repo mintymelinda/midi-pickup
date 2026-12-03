@@ -1,7 +1,7 @@
 # Stage 2 Plant and Hall Observation — Review Package
 
 **Package:** `stage2-plant-observation-review-package.zip`  
-**Model status:** The merged deterministic plant/sensor-observation baseline is validated on `main`. The proposed input-boundary audit is pending approval; its exact-head CI, 73 extracted tests and all 20 package manifest entries pass. The candidate provenance register contains 211 entries versus 173 on `main`. Re-run the complete Stage 2 exit gate on `main` after merge before Stage 2 closes. Physical FEA, bench calibration and field-map replacement are non-blocking evidence improvements.  
+**Model status:** Stage 2 synthetic validation is complete on `main` (merge commit `33e7e58`). The post-merge CI passed; the 211-record provenance register, 193-counter clipping audit and 7/9/2/10 logical channel architecture were verified. The review archive passes ZIP integrity and all 20 manifest checks; extracted tests pass 64 model + 9 temperature cases. This is synthetic/calculated evidence, not bench validation. Physical FEA, bench calibration and field-map replacement remain non-blocking evidence improvements. Stage 3 schematic/SPICE co-validation is active.  
 **Hardware status:** Builds on the merged Stage 1 logical interface. No hardware revision is released.
 
 ## Recommended reading order
@@ -81,7 +81,7 @@ sample-rate grids, pickup field-reference values, bipolar polarity cases, AIN10
 channel index, numerical FFT/equality controls, standalone capture seed, noise
 integration grid, report precision and thermal reference supply. Function
 defaults and report summaries reuse these declarations. Source regression tests
-reject inline numeric grids and changes to the exact, reviewed per-function
+reject inline numeric grids and enforce the exact, reviewed per-function
 scalar-literal inventory, including a regression for colliding model-input values.
 
 The report also classifies all Hall-output, signal-ADC and monitor-ADC clipping
