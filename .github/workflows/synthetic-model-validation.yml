@@ -10,6 +10,7 @@ on:
       - "docs/stage3-spice-reference-cell.md"
       - "docs/stage3-nine-channel-spice.md"
       - "docs/stage3-hall-afe-tolerance-sensitivity.md"
+      - "docs/stage3-hall-afe-return-load-sensitivity.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -26,6 +27,7 @@ on:
       - "docs/stage3-spice-reference-cell.md"
       - "docs/stage3-nine-channel-spice.md"
       - "docs/stage3-hall-afe-tolerance-sensitivity.md"
+      - "docs/stage3-hall-afe-return-load-sensitivity.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "signal_processing/requirements.txt"
@@ -92,6 +94,12 @@ jobs:
 
       - name: Generate Hall AFE tolerance and source-impedance evidence
         run: python signal_processing/hall_afe_tolerance_spice.py --output-dir artifacts/hall-afe-tolerance-spice
+
+      - name: Run Hall return-policy and ADC input-load regression
+        run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_return_load_spice.py' --verbose
+
+      - name: Generate Hall return-policy and ADC input-load evidence
+        run: python signal_processing/hall_afe_return_load_spice.py --output-dir artifacts/hall-afe-return-load-spice
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -504,5 +512,13 @@ jobs:
         with:
           name: hall-afe-tolerance-spice
           path: artifacts/hall-afe-tolerance-spice/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Hall return-policy and ADC input-load evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hall-afe-return-load-spice
+          path: artifacts/hall-afe-return-load-spice/
           if-no-files-found: error
           retention-days: 30
