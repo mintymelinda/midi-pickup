@@ -32,6 +32,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
     system = contract["system"]
     adc = contract["adc"]
     open_wire = adc["open_wire"]
+    wire_fault = hall["wire_fault_detection"]
     framing = adc["output_format"]
     channels = contract["adc_channel_map"]
     channel_numbers = [item["adc_channel"] for item in channels]
@@ -80,6 +81,33 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
         "serial_rate_is_36_864_mbps": framing["serial_payload_rate_bps"] == serialized_bits * sample_rate,
         "sclk_lower_bound_below_device_maximum": sclk_lower_bound_hz < sclk_max_hz,
         "maximum_sclk_read_time_fits_sample_period": read_time_at_max_s < sample_period_s,
+        "hall_wire_fault_source_and_topology_are_explicit": (
+            "TI DRV5055 Rev C" in wire_fault["source"]
+            and "application guidance" in wire_fault["source"]
+            and "not a guaranteed component specification" in wire_fault["source"]
+            and "sensor-side OUT node" in wire_fault["pullup_location"]
+            and "before the controller-side" in wire_fault["pullup_location"]
+        ),
+        "hall_wire_fault_guidance_limits_are_complete": (
+            wire_fault["recommended_pullup_range_ohm"] == [20000, 100000]
+            and wire_fault["evaluated_pullup_candidates_ohm"] == [20000, 33000, 47000, 68000, 100000]
+            and wire_fault["fault_threshold_within_rail_v"] == 0.15
+            and wire_fault["output_current_limit_a"] == 0.001
+        ),
+        "hall_wire_fault_scenarios_include_both_rail_and_receiver_open_cases": (
+            set(wire_fault["fault_scenarios"]) == {
+                "vcc_disconnect", "gnd_disconnect", "vcc_short_to_out",
+                "gnd_short_to_out", "out_wire_open_at_receiver"
+            }
+            and "near GND" in wire_fault["fault_scenarios"]["vcc_disconnect"]
+            and "near VCC" in wire_fault["fault_scenarios"]["gnd_disconnect"]
+            and "controller-side AIN input low" in wire_fault["fault_scenarios"]["out_wire_open_at_receiver"]
+        ),
+        "hall_wire_fault_pullup_remains_unselected": (
+            wire_fault["status"].startswith("in progress in PR #122")
+            and "no pull-up value selected" in wire_fault["status"]
+            and "no value is selected" in wire_fault["selection_status"]
+        ),
         "hall_decoupling_meets_datasheet_minimum": (
             hall["per_sensor_local_decoupling_min_uF"] >= 0.01
             and hall["candidate_local_decoupling_uF"] >= hall["per_sensor_local_decoupling_min_uF"]
