@@ -167,6 +167,14 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Cross-check all 24 normal, 30 high-impedance and five receiver-fault SPICE cases (118 scalar node comparisons) against the analytical external network. (completed)
 - [x] Document pull-up placement, invalid-channel semantics, startup timing limitations, model assumptions, application-guidance status and all unselected design decisions. (completed)
 
+**Eleventh increment (in progress on `stage3/drv5055-supply-current-budget`; proposed draft PR #123):** Reconcile the nine-sensor supply-current budget without pretending the conflicting DRV5055 Rev C evidence agrees. Preserve Table 5-5's tabulated values (5 V: 3 mA typical / 5 mA maximum; 3.3 V: 2 mA typical / 4 mA maximum; B = 0 mT) separately from approximate Figure 5-13 typical-curve readings (5 V: 5.8/6.1/6.5 mA at −40/20/120°C; 3.3 V: 5.3/5.6/6.0 mA). Calculate per-sensor and nine-sensor array current/power for both source scenarios. Keep the optional 20 kΩ zero-field external pull-up load separate from sensor ICC. Do not average or blend the sources, select a current limit, extrapolate the graph past 120°C, or size the 5 V regulator. Rev C revision history says the ICC parameter changed but does not resolve the Table 5-5 / Figure 5-13 difference. See [the DRV5055 supply-current study](stage3-drv5055-supply-current.md).
+
+- [ ] Record Rev C Table 5-5 current values, B = 0 mT conditions and source revision distinctly for 5 V and 3.3 V.
+- [ ] Retain Figure 5-13 as approximate typical-curve reads at −40/20/120°C for both supply curves; mark all values approximate and not limits.
+- [ ] Calculate the per-sensor and nine-sensor current and power budgets for table typical/maximum and graph-typical scenarios independently.
+- [ ] Quantify the optional zero-field 20 kΩ external pull-up load separately; do not include it in the datasheet ICC values or select the pull-up.
+- [ ] Add reproducible CI report generation, acceptance checks, artifact upload and current-budget handoff documentation without selecting a regulator rating.
+
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
 **Initial candidate added:** nine DRV5055A2 5 V Hall inputs, a uniform ADS9324 16-channel simultaneous ADC, nine identical two-pole passive RC paths, single-ended ±5 V conversion, a 5 V rail-monitor input, and 96 kSPS as the current sampling candidate. The exact values and limitations are documented in [the Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md) and tested by [hall_afe_design.py](../signal_processing/hall_afe_design.py).
