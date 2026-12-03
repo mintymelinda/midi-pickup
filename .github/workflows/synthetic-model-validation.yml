@@ -15,6 +15,7 @@ on:
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
+      - "docs/stage3-hall-rail-passive-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -85,6 +86,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_temperature_calibration.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_hall_rail_passive_temperature.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_rail_passive_temperature.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
@@ -174,6 +176,30 @@ jobs:
           assert report["adc_specification"]["internal_reference_drift_typical_ppm_per_c"] == 15.0
           assert report["adc_calibration_timing"]["free_running_wait_s_at_sample_rate"] > 1.0
           print("Stage 3 ADC calibration and independent temperature-domain matrix passed.")
+          PY
+
+      - name: Generate Stage 3 Hall rail and passive-component temperature report
+        run: python signal_processing/hall_rail_passive_temperature_study.py --report artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
+
+      - name: Verify Stage 3 Hall rail and passive-component temperature report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert all(report["acceptance_checks"].values())
+          assert report["rail_monitor"]["case_count"] == 524_288
+          assert report["sensor_ratiometry"]["case_count"] == 288
+          assert report["passive_rc"]["case_count_per_dielectric"] == 524_288
+          assert report["passive_rc"]["total_case_count"] == 1_048_576
+          assert report["resistor_johnson_noise"]["case_count"] == 64
+          assert report["design_decisions_not_made"]
+          print("Stage 3 Hall rail and passive-component temperature matrix passed.")
           PY
 
       - name: Generate offline harmonic-state research report
@@ -597,6 +623,14 @@ jobs:
         with:
           name: hall-afe-input-resistance-temperature-spice
           path: artifacts/hall-afe-input-resistance-temperature-spice/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 Hall rail and passive-component temperature evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-hall-rail-passive-temperature
+          path: artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
           if-no-files-found: error
           retention-days: 30
 
