@@ -58,6 +58,7 @@ class Stage1ElectricalContractTests(unittest.TestCase):
         self.assertEqual(wire_fault["evaluated_pullup_candidates_ohm"], [20000, 33000, 47000, 68000, 100000])
         self.assertEqual(wire_fault["fault_threshold_within_rail_v"], 0.15)
         self.assertIn("not a guaranteed component specification", wire_fault["source"])
+        self.assertTrue(wire_fault["status"].startswith("completed on main in PR #122"))
         self.assertIn("no pull-up value selected", wire_fault["status"])
         report = validate_stage1_contract(contract)
         self.assertTrue(report["checks"]["hall_wire_fault_source_and_topology_are_explicit"])
