@@ -13,6 +13,8 @@ on:
       - "docs/stage3-hall-afe-return-load-sensitivity.md"
       - "docs/stage3-ads9324-differential-input.md"
       - "docs/stage3-ads9324-input-resistance-temperature.md"
+      - "docs/stage3-ads9324-calibration-temperature.md"
+      - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -80,6 +82,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_harmonic_state_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_temperature_calibration.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -116,6 +119,31 @@ jobs:
 
       - name: Generate Hall AFE and ADS9324 candidate report
         run: python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
+
+      - name: Generate Stage 3 ADS9324 and magnetic temperature calibration report
+        run: python signal_processing/temperature_calibration_study.py --report artifacts/stage3-temperature-calibration/temperature-calibration-report.json
+
+      - name: Verify Stage 3 temperature calibration report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-temperature-calibration/temperature-calibration-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["case_count"] == 73_728
+          assert all(report["acceptance_checks"].values())
+          assert report["adc_specification"]["offset_drift_min_ppm_per_c"] == 1.0
+          assert report["adc_specification"]["offset_drift_max_ppm_per_c"] == 3.0
+          assert report["adc_specification"]["gain_drift_min_ppm_per_c"] == 0.8
+          assert report["adc_specification"]["gain_drift_max_ppm_per_c"] == 2.5
+          assert report["adc_specification"]["internal_reference_drift_typical_ppm_per_c"] == 15.0
+          assert report["adc_calibration_timing"]["free_running_wait_s_at_sample_rate"] > 1.0
+          print("Stage 3 ADC calibration and independent temperature-domain matrix passed.")
+          PY
 
       - name: Generate offline harmonic-state research report
         run: python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
@@ -538,5 +566,13 @@ jobs:
         with:
           name: hall-afe-input-resistance-temperature-spice
           path: artifacts/hall-afe-input-resistance-temperature-spice/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 ADS9324 and magnetic temperature calibration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-temperature-calibration
+          path: artifacts/stage3-temperature-calibration/temperature-calibration-report.json
           if-no-files-found: error
           retention-days: 30
