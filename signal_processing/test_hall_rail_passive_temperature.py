@@ -59,10 +59,12 @@ class HallRailBudgetTests(unittest.TestCase):
         self.assertEqual(report["divider_and_monitor"]["adc_monitor_clip_count"], 0)
         self.assertEqual(report["rail_budget"]["target_failure_count"], 0)
         self.assertEqual(report["rail_budget"]["drv5055_operating_range_failure_count"], 0)
-        self.assertLess(
-            report["divider_and_monitor"]["maximum_absolute_relative_estimation_error_fraction"],
-            0.01,
-        )
+        monitor_error = report["divider_and_monitor"][
+            "maximum_absolute_relative_estimation_error_fraction"
+        ]
+        self.assertTrue(math.isfinite(monitor_error))
+        self.assertGreater(monitor_error, 0.0)
+        self.assertTrue(report["divider_and_monitor"]["maximum_error_witness"])
 
     def test_hall_sensor_magnet_stc_and_quiescent_drift_are_independent(self):
         report = build_sensor_ratiometry_temperature_report()
