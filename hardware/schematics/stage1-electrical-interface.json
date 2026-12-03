@@ -150,9 +150,9 @@
     "channels": 16,
     "resolution_bits": 16,
     "max_sample_rate_sps_per_channel": 1000000,
-    "input_mode": "single-ended candidate; ordinary single-ended versus single-ended open-wire-safe mode remains under Stage 3 evaluation",
+    "input_mode": "single-ended",
     "open_wire": {
-      "status": "trade study active; no mode or pull-down value selected",
+      "status": "trade study active; single-ended open-wire-safe CM_RANGE selection and pull-down value not selected",
       "datasheet_section": "ADS9324 SBASB22 §7.3.7, Figure 7-7 and Table 7-4",
       "ordinary_single_ended_cm_range": "101b",
       "single_ended_open_wire_safe_cm_range": "110b",
