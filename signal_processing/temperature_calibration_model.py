@@ -629,5 +629,4 @@ def build_temperature_calibration_json(*, sample_rate_hz: int = 96_000) -> str:
         build_end_to_end_temperature_report(sample_rate_hz=sample_rate_hz),
         indent=2,
         sort_keys=True,
-    ) + "
-"
+    ) + "\n"
