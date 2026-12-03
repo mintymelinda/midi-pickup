@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 calibration, reference and Hall/magnet temperature response
 
-**Status: Implementation in progress.** The 73,728-case analytical model and regression are implemented on a feature branch; exact-head CI is the acceptance gate. No temperature/calibration result is accepted on main yet.  
+**Status: Validated and merged to main (2026-12-03).** PR #119 merged as `9cc321466b5eb992fd1f4f17624421e267fd1c88`; exact-head workflow run `47031716230` passed all steps and merge-commit-associated run `47032045476` also passed. The 73,728-case report has 14/14 acceptance checks true; its ZIP artifact passes integrity.  
 **Stack:** This increment follows the merged ADS9324 differential-input and R_IN temperature studies in PRs #117 and #118.  
 **Authority:** TI ADS9324 SBASB22 (December 2025), §5.5 pp.7–10 and §7.3.10; TI DRV5055 Rev C (June 2026), Table 5-6 and §7.1.2; existing [Hall/magnet temperature model](../signal_processing/magnetic_temperature.py).
 
@@ -38,27 +38,25 @@ Datasheet: [TI ADS9324 SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), 
 
 ## First-order ADC error equations
 
-For ADC temperature (T_A), calibration temperature (T_C), full-scale span (V_{FS}=10,V), and independent signs (s_O,s_G,s_Rin{-1,+1}):
+For ADC temperature \(T_A\), calibration temperature \(T_C\), full-scale span \(V_{FS}=10\,\mathrm{V}\), and independent signs \(s_O,s_G,s_R\in\{-1,+1\}\):
 
-[
-V_O(T_A)=s_O,TC_O,10^{-6}(T_A-T_C)V_{FS}
-]
+\[
+V_O(T_A)=s_O\,TC_O\,10^{-6}(T_A-T_C)V_{FS}
+\]
 
-[
-G_{ADC}(T_A)=1+s_G,TC_G,10^{-6}(T_A-T_C)
-]
+\[
+G_{ADC}(T_A)=1+s_G\,TC_G\,10^{-6}(T_A-T_C)
+\]
 
-[
-V_{REF}(T_A)=4.096left[1+s_R,15,10^{-6}(T_A-25^circ C)ight]
-]
+\[
+V_{REF}(T_A)=4.096\left[1+s_R\,15\,10^{-6}(T_A-25^\circ\mathrm{C})\right]
+\]
 
-[
-G_{REF}(T_A)=rac{4.096}{V_{REF}(T_A)}
-]
+\[
+G_{REF}(T_A)=\frac{4.096}{V_{REF}(T_A)}
+\]
 
-The model applies (G_{ADC}) and (G_{REF}) separately to the input-equivalent conversion. (TC_O) spans 1–3 ppm/°C and (TC_G) spans 0.8–2.5 ppm/°C. Internal-reference drift is not folded into (TC_G).
-
-The conversion is a static input-equivalent error model followed by the nominal 16-bit ±5 V quantizer. It is not a transistor-level ADC or a digital calibration algorithm implementation.
+The model applies \(G_{ADC}\) and \(G_{REF}\) separately to the input-equivalent conversion. \(TC_O\) spans 1–3 ppm/°C and \(TC_G\) spans 0.8–2.5 ppm/°C. Internal-reference drift is not folded into \(TC_G\).
 
 ## Calibration policy comparison
 
@@ -102,6 +100,24 @@ The deterministic sweep crosses:
 - Two ADC calibration policies.
 
 Total: **73,728 static operating-point cases**. Each case reports Hall/magnet output change, ADC offset contribution, ADC-core gain, internal reference voltage/scale, quantization, clipping, reconstructed voltage and field-equivalent error terms. The report keeps Hall/magnet error separate from ADC measurement error.
+
+## Exact-head and merge validation results
+
+The exact-head report produced by CI is **130,311,602 bytes uncompressed** (3,315,340-byte uploaded ZIP); ZIP integrity passes. Report status is `passed`, all 14 declared acceptance checks are true, and all 73,728 cases are present.
+
+| Metric | Calibration held at 25°C | ADC_CAL at operating temperature |
+|---|---:|---:|
+| Cases | 36,864 | 36,864 |
+| Maximum absolute ADC-core offset term | 3.000 mV | 0 mV (idealized reset) |
+| Maximum absolute combined ADC gain error | 1,752.63 ppm | 1,502.25 ppm |
+| Maximum absolute ADC measurement error (including quantization) | 8.442 mV | 4.681 mV |
+| Clipped cases in declared fixture | 0 | 0 |
+
+Across both policies, the maximum Hall/magnet output shift is 193.4 mV in the declared static bias fixture. This is kept independent of ADC measurement error. It is driven by the assumed typical magnet material coefficient and sensor STC corners; it is not a guaranteed magnet/sensor error bound.
+
+At the 96 kSPS candidate cadence, the free-running calibration wait is 1.0417 s. The single-shot mode wait is 125 ms. Both modes disconnect the external analog inputs while ADC_CAL runs.
+
+Exact-head CI: [run 47031716230](https://github.com/mintymelinda/midi-pickup/actions/runs/47031716230). Merge-commit-associated validation: [run 47032045476](https://github.com/mintymelinda/midi-pickup/actions/runs/47032045476). Both completed successfully, including the fast tests, all five existing SPICE regressions, report assertions, and Stage 1/Stage 2 package gates.
 
 ## Acceptance and evidence boundaries
 
