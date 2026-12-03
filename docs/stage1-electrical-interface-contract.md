@@ -84,7 +84,7 @@ The ADS9324 integrates an input clamp and analog front-end. This contract does n
 
 AIN10 uses a 10 kΩ / 10 kΩ divider from V5_SENSOR to GND. With the ADS9324's 1 MΩ input load the divider ratio is approximately 0.4975, not exactly 0.5. Calibration and resistor tolerance must retain that loading correction. If the rail monitor is invalid, downstream ratiometric correction is suppressed.
 
-The six unused channels are included in the 16-channel frame. The ADS9324 is documented as open-wire safe with near-zero output code for floating inputs; their use as diagnostic/reserved channels remains explicit, and their exact handling must be verified in the later register/schematic checks.
+The six unused channels are included in the 16-channel frame. TI specifies that both inputs left open remain within ±16 LSB of the 0 V reference code; this is distinct from a single-ended input with AINnM grounded, for which TI documents a pull-down resistor and a per-channel single-ended open-wire-safe mode (`CM_RANGE_AINn = 110b`). The ordinary single-ended mode is `101b`. The current Hall candidate has a 1.47 kΩ AINM return and no selected RPD, so neither mode nor pull-down value is released. See the [Stage 3 ADS9324 open-wire study](stage3-ads9324-open-wire.md).
 
 ### 3.2 The ten assigned observations require 16-channel mode
 
@@ -170,7 +170,7 @@ The controller turns each completed read into one aligned sixteen-channel frame.
 |---|---|
 | Reset detected or register readback mismatch | Invalidate frames; reinitialize; require a verified clean frame before resuming |
 | Missing DRDY or incomplete serial frame | Drop the whole frame; do not reuse stale samples |
-| ADC clipping or channel diagnostic | Preserve channel identity; mark the data invalid for estimator updates |
+| ADC clipping or channel diagnostic, including an asserted Hall open-wire diagnostic | Preserve channel identity; mark the observation invalid for estimator updates; the affected string state must not be updated from an invalid sample |
 | Sensor rail monitor outside calibrated range | Suppress ratiometric correction and flag capture invalid |
 | Hall field outside selected sensor's linear range | Mark that observation out of range; do not treat clipped output as a valid pitch waveform |
 | Controller reset or lost acquisition cadence | Mute event generation until configuration, alignment and valid frames are restored |
@@ -186,7 +186,7 @@ The active documents and the JSON contract distinguish datasheet limits, datashe
 5. Regulator/source topology and power integrity between the sensor and ADC supply branches.
 6. Controller SCLK, DRDY servicing, DMA/frame transfer and seven-channel DSP throughput at 96 kSPS.
 7. Reset pull-up/driver value and unused D0:D3 handling.
-8. Reserved-channel open-wire diagnostics and any need for explicit bias.
+8. ADS9324 input-mode selection and open-wire handling for the nine Hall channels; external RPD values, if any, must be evaluated against connected-signal loading and AINP/AINM source balance. Reserved-channel diagnostics remain a separate question.
 9. Detailed schematic ERC and SPICE/vendor-model co-validation (Stage 3).
 
 ## 8. Stage 1 review package

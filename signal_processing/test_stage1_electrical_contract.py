@@ -38,6 +38,19 @@ class Stage1ElectricalContractTests(unittest.TestCase):
         self.assertEqual(channel_mode["adc_num_sel"], "00b")
         self.assertIn("not 10", channel_mode["reason"])
 
+    def test_ads9324_open_wire_modes_and_rpd_candidates_are_explicit_but_unselected(self):
+        contract = load_stage1_contract()
+        open_wire = contract["adc"]["open_wire"]
+        self.assertEqual(open_wire["ordinary_single_ended_cm_range"], "101b")
+        self.assertEqual(open_wire["single_ended_open_wire_safe_cm_range"], "110b")
+        self.assertEqual(open_wire["pull_down_candidates_ohm"], [2500, 5000, 7500, 10000])
+        self.assertIn("CM_RANGE selection and pull-down value remain unselected", open_wire["status"])
+        report = validate_stage1_contract(contract)
+        self.assertTrue(report["checks"]["open_wire_modes_match_datasheet"])
+        self.assertTrue(report["checks"]["open_wire_pull_down_table_is_complete"])
+        self.assertTrue(report["checks"]["open_wire_mode_and_pull_down_remain_unselected"])
+        self.assertTrue(report["checks"]["open_wire_fault_response_preserves_channel_validity"])
+
     def test_ads9324_serial_framing_is_24_bits_per_channel_on_four_lanes(self):
         contract = load_stage1_contract()
         framing = contract["adc"]["output_format"]

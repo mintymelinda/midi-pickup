@@ -151,6 +151,36 @@
     "resolution_bits": 16,
     "max_sample_rate_sps_per_channel": 1000000,
     "input_mode": "single-ended",
+    "open_wire": {
+      "status": "pending approval in PR #121; CM_RANGE selection and pull-down value remain unselected",
+      "datasheet_section": "ADS9324 SBASB22 §7.3.7, Figure 7-7 and Table 7-4",
+      "ordinary_single_ended_cm_range": "101b",
+      "single_ended_open_wire_safe_cm_range": "110b",
+      "both_inputs_open_output_code": "within ±16 LSB of 0 V reference code",
+      "single_ended_grounded_ainm_requires_pull_down": true,
+      "pull_down_connection": "AINnP to GND",
+      "table_7_4_range_v_peak": 5,
+      "pull_down_candidates_ohm": [
+        2500,
+        5000,
+        7500,
+        10000
+      ],
+      "open_wire_safe_delta_code_lsb16": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "ordinary_single_ended_delta_code_lsb16": [
+        15,
+        30,
+        45,
+        60
+      ],
+      "selection_status": "all values and modes remain trade-study candidates; no external RPD is included in the current Hall or AIN10 path",
+      "limitation": "Table 7-4 single-ended test grounds AINnM; the candidate 1.47 kΩ return requires separate loading/balance analysis"
+    },
     "input_range_v_peak": 5,
     "single_ended_common_mode_limit_v": 2.5,
     "input_resistance_ohm_typical": 1000000,
@@ -182,7 +212,7 @@
         15,
         16
       ],
-      "unused_input_behavior": "ADS9324 is documented as open-wire safe with near-zero output code for floating inputs; retain those six channels as unassigned and identify their diagnostics in the frame parser"
+      "unused_input_behavior": "Both inputs open: TI specifies output within ±16 LSB of 0 V reference code. Single-ended open-wire-safe mode is a separate per-channel setting; reserved channel input handling remains unselected and must not be inferred from the both-inputs-open statement."
     },
     "output_format": {
       "conversion_resolution_bits": 16,
@@ -424,8 +454,8 @@
       "response": "drop the complete frame; never reuse stale samples as current data"
     },
     {
-      "fault": "ADC clipping or channel diagnostic fault",
-      "response": "preserve channel identity, flag the sample/frame and prevent invalid data from silently updating string state"
+      "fault": "ADC clipping or channel diagnostic fault, including an asserted Hall open-wire diagnostic",
+      "response": "preserve channel identity, flag the affected observation invalid and prevent invalid data from updating that channel state; open-wire detectability and threshold depend on the unselected ADC mode/RPD strategy"
     },
     {
       "fault": "V5_SENSOR monitor outside calibrated range",
@@ -449,7 +479,8 @@
     "Verify the controller can sustain 96 kSPS CONVST, DRDY interrupt service, four-lane 24-bit frame transfer and DSP timing with margin.",
     "Choose explicit reset pull-up/driver and unused D0-D3 handling in the later schematic while preserving their non-daisy-chain role.",
     "Establish transient/ESD/cable fault requirements before adding external clamps or filters.",
-    "Verify that the six reserved open-wire-safe inputs need no external bias under the exact selected device configuration.",
+    "Select and verify the per-channel ADS9324 open-wire strategy for AIN1–AIN9; compare 101b and 110b modes and Table 7-4 RPD candidates against connected-signal loading and source balance.",
+    "Verify whether the six reserved channels need any external bias under their exact selected input configuration; do not conflate their both-inputs-open condition with the single-ended Hall paths.",
     "Perform schematic ERC and component-level SPICE co-validation in Stage 3; this contract is not an ERC or SPICE result."
   ],
   "sources": {
