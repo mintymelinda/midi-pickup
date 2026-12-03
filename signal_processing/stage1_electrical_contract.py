@@ -110,7 +110,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
         ),
         "open_wire_mode_and_pull_down_remain_unselected": (
             open_wire["status"].startswith("trade study active")
-            and "no mode or pull-down value selected" in open_wire["status"]
+            and "CM_RANGE selection and pull-down value not selected" in open_wire["status"]
             and "no external RPD" in open_wire["selection_status"]
         ),
         "open_wire_fault_response_preserves_channel_validity": any(
