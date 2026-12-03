@@ -98,6 +98,11 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
         self.assertEqual(len(expected["faults"]), 5)
         self.assertIn("a2_low_none", expected["normal"])
         self.assertIn("5_5_20000", expected["high_impedance"])
+        self.assertIn("5_20000", expected["high_impedance"])
+        self.assertEqual(
+            {key.split("_", 2)[0] for key in expected["high_impedance"]},
+            {"4", "5"},
+        )
         self.assertIn("out_wire_open_at_receiver", expected["faults"])
 
     def test_spice_crosscheck_requires_all_118_node_measurements(self):
