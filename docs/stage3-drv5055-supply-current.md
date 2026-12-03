@@ -1,6 +1,6 @@
 # Stage 3 — DRV5055 Rev C supply-current discrepancy and nine-sensor rail budget
 
-**Status: Pending approval in PR #123; branch `stage3/drv5055-supply-current-budget`.** Exact PR-head run #352 passed all 50 workflow steps. The archived ZIP artifact passed integrity (SHA-256 `f448d6570409407ee52fa8ddabde7dd6e2ccb262c0b9ff6197ca22f841a514aa`); its JSON report passed 10/10 acceptance checks. This increment preserves two incompatible pieces of Rev C supply-current evidence as separate scenarios. It does not average them, decide which is authoritative, select a current limit, or size a regulator.
+**Status: Completed on `main` in merged PR #123 (`ad13cafa9126815c59cf17dc7200a4254933e0a4`).** Exact-head run #359 passed all 50 workflow steps; the current-budget artifact from run #352 passed ZIP integrity (SHA-256 `f448d6570409407ee52fa8ddabde7dd6e2ccb262c0b9ff6197ca22f841a514aa`) and its JSON report passed 10/10 checks. Post-merge main run #361 is in progress. This increment preserves two incompatible pieces of Rev C supply-current evidence as separate scenarios. It does not average them, decide which is authoritative, select a current limit, or size a regulator.
 
 ## Datasheet evidence
 
