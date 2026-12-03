@@ -137,7 +137,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
             and open_wire["ordinary_single_ended_delta_code_lsb16"] == [15, 30, 45, 60]
         ),
         "open_wire_mode_and_pull_down_remain_unselected": (
-            open_wire["status"].startswith("pending approval in PR #121")
+            open_wire["status"].startswith("completed on main in PR #121")
             and "CM_RANGE selection and pull-down value remain unselected" in open_wire["status"]
             and "no external RPD" in open_wire["selection_status"]
         ),
