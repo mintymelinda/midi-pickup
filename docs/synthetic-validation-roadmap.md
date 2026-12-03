@@ -159,6 +159,14 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [ ] Cross-check connected Hall, disconnected Hall and AIN10 resistor networks against analytical DC values in ngspice. (pending approval)
 - [ ] Document channel-invalid handling and all boundaries between external-network simulation and datasheet-only internal ADC behaviour. (pending approval)
 
+**Tenth increment (in progress; stacked branch `stage3/drv5055-wire-fault-diagnostics` on PR #121):** Evaluate the TI DRV5055 sensor-side OUT-to-VCC wire-break pull-up guidance against the current controller-side AFE/ADS9324 input load. Cross the A2/A3 sensitivity corners, sensor and magnet temperatures, supply, quiescent ratio/drift, magnet material, STC and ±36/±42 mT fields. Compare 20/33/47/68/100 kΩ values for normal signal loading, sensor OUT current, ADC AINP shift, fault-current budget, normal rail-fault margin and driver-high-impedance classification. Cross-check connected, high-impedance and receiver-side fault networks in ngspice. Keep the pull-up and sensor suffix unselected; the TI §7.1.4 material is application guidance, not a warranted specification. Preserve the discovered A2 clipping at the 36 mT design-envelope candidate as a design issue, not a passing sensor selection. See [the DRV5055 wire-fault study](stage3-drv5055-wire-fault.md).
+
+- [ ] Record TI's recommended pull-up range, 150 mV rail threshold, ±1 mA OUT current condition, and four Table 7-1 fault states while separating documented device-side indications from the inferred receiver-side cable-open state. (in progress)
+- [ ] Sweep independent sensor/magnet temperature, supply, QV, STC, sensitivity, material and field corners for both A2 and A3. Report A2 clipping witnesses and do not silently change the sensor suffix. (in progress)
+- [ ] Quantify connected-signal loading, output current, pull-up/short current, ADC input shift and high-impedance fault margin for all five pull-up candidates across the full supply range. (in progress)
+- [ ] Cross-check all 24 normal, 30 high-impedance and five receiver-fault SPICE cases (118 scalar node comparisons) against the analytical external network. (in progress)
+- [ ] Document pull-up placement, invalid-channel semantics, startup timing limitations, model assumptions, application-guidance status and all unselected design decisions. (in progress)
+
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
 **Initial candidate added:** nine DRV5055A2 5 V Hall inputs, a uniform ADS9324 16-channel simultaneous ADC, nine identical two-pole passive RC paths, single-ended ±5 V conversion, a 5 V rail-monitor input, and 96 kSPS as the current sampling candidate. The exact values and limitations are documented in [the Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md) and tested by [hall_afe_design.py](../signal_processing/hall_afe_design.py).
