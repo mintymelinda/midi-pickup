@@ -75,7 +75,7 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
         self.assertEqual(headroom["A3"]["36.0"]["none"]["clipped_case_count"], 0)
         self.assertIsNotNone(headroom["A2"]["36.0"]["none"]["clip_witness"])
         self.assertIn("A2 clips", self.report["engineering_findings"]["a2_36mt"]["status"])
-        self.assertIn("A3", self.report["engineering_findings"]["a3_36mt"]["status"])
+        self.assertIn("no output-limit clipping", self.report["engineering_findings"]["a3_36mt"]["status"])
         self.assertEqual(self.report["decisions_not_made"][0], "No DRV5055 suffix (A2/A3) is selected.")
 
     def test_report_does_not_select_a_pullup_or_claim_a_guaranteed_fault_threshold(self):
