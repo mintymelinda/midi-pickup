@@ -100,8 +100,11 @@ class DRV5055WireFaultStudyTests(unittest.TestCase):
         self.assertIn("5_5_20000", expected["high_impedance"])
         self.assertIn("5_20000", expected["high_impedance"])
         self.assertEqual(
-            {key.split("_", 2)[0] for key in expected["high_impedance"]},
-            {"4", "5"},
+            {
+                key for key in expected["high_impedance"]
+                if key.endswith("_20000")
+            },
+            {"4_5_20000", "4_95_20000", "5_20000", "5_05_20000", "5_5_20000"},
         )
         self.assertIn("out_wire_open_at_receiver", expected["faults"])
 
