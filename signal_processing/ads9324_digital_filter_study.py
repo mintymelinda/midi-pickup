@@ -13,7 +13,7 @@ from pathlib import Path
 
 TARGET_OUTPUT_RATE_HZ = 96_000.0
 MAX_CONVST_HZ = 1_000_000.0
-T_CONV_TYPICAL_S = 1.25e-6
+T_CONV_NO_OVERSAMPLING_MAX_S = 1.25e-6
 CHANNEL_COUNT = 16
 PACKET_BITS_PER_CHANNEL = 24
 SERIAL_LANES = 4
@@ -74,7 +74,7 @@ def _block_average_rows() -> list[dict]:
         supported = required_convst <= MAX_CONVST_HZ
         period = 1.0 / TARGET_OUTPUT_RATE_HZ
         input_period = 1.0 / required_convst if supported else None
-        t_conv = ((osr - 1) * input_period + T_CONV_TYPICAL_S) if supported else None
+        t_conv = ((osr - 1) * input_period + T_CONV_NO_OVERSAMPLING_MAX_S) if supported else None
         group_delay = ((osr - 1) * input_period / 2.0) if supported else None
         read_time = CHANNEL_COUNT * PACKET_BITS_PER_CHANNEL / SERIAL_LANES / MAX_SCLK_HZ
         rows.append({
@@ -236,7 +236,7 @@ def build_report() -> dict:
             ),
         },
         "timing_model": {
-            "datasheet_t_conv_typical_s": T_CONV_TYPICAL_S,
+            "datasheet_t_conv_no_oversampling_max_s": T_CONV_NO_OVERSAMPLING_MAX_S,
             "oversampling_t_conv_equation": "t_CONV = (OSR - 1) * t_CYC + 1.25 us",
             "block_average_group_delay_equation": "(OSR - 1) / (2 * F_CONVST)",
             "moving_average_group_delay_equation": "(N - 1) / (2 * Fs)",
