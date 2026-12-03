@@ -18,6 +18,16 @@ from stage2_model import (
 )
 
 
+ADS9324_INPUT_RESISTANCE_MIN_OHM = 800_000.0
+ADS9324_INPUT_RESISTANCE_TYPICAL_OHM = 1_000_000.0
+ADS9324_INPUT_RESISTANCE_MAX_OHM = 1_200_000.0
+ADS9324_INPUT_RESISTANCE_REFERENCE_TEMPERATURE_C = 25.0
+ADS9324_OPERATING_TEMPERATURE_MIN_C = -40.0
+ADS9324_OPERATING_TEMPERATURE_MAX_C = 125.0
+ADS9324_INPUT_RESISTANCE_TEMP_DRIFT_TYPICAL_PPM_PER_C = 10.0
+ADS9324_INPUT_RESISTANCE_TEMP_DRIFT_MAX_PPM_PER_C = 30.0
+
+
 @dataclass(frozen=True)
 class HallA2Candidate:
     """DRV5055A2 5 V candidate parameters from TI DRV5055 Rev C."""
@@ -135,6 +145,54 @@ class ADS9324Candidate:
             raise ValueError("ADC rate and range must be positive")
         if self.input_resistance_ohm <= 0 or self.low_bandwidth_hz <= 0:
             raise ValueError("ADC input resistance and bandwidth must be positive")
+
+    def input_resistance_with_temperature_drift(
+        self,
+        temperature_c: float,
+        *,
+        drift_ppm_per_c: float,
+        drift_sign: float,
+    ) -> float:
+        """Apply the published R_IN thermal drift to the 1 MΩ typical value.
+
+        TI SBASB22 §5.5 lists 0.8/1.0/1.2 MΩ min/typ/max over -40°C to
+        +125°C, plus separate 10 ppm/°C typical and 30 ppm/°C maximum
+        input-impedance drift. This calculation applies drift only to the
+        1 MΩ typical reference at 25°C. It rejects non-typical base values so
+        the full min/max envelope cannot be stacked with the drift allowance.
+        The table specifies drift magnitude, not direction, so callers model
+        both signs.
+        """
+        if not math.isclose(
+            self.input_resistance_ohm,
+            ADS9324_INPUT_RESISTANCE_TYPICAL_OHM,
+            rel_tol=0.0,
+            abs_tol=1e-9,
+        ):
+            raise ValueError(
+                "temperature drift must be applied to the 1 MΩ typical "
+                "reference, not stacked on the min/max input-resistance envelope"
+            )
+        if (
+            not math.isfinite(temperature_c)
+            or temperature_c < ADS9324_OPERATING_TEMPERATURE_MIN_C
+            or temperature_c > ADS9324_OPERATING_TEMPERATURE_MAX_C
+        ):
+            raise ValueError("ADC temperature must be within -40°C to +125°C")
+        if (
+            not math.isfinite(drift_ppm_per_c)
+            or drift_ppm_per_c < 0.0
+            or drift_ppm_per_c > ADS9324_INPUT_RESISTANCE_TEMP_DRIFT_MAX_PPM_PER_C
+        ):
+            raise ValueError("input-resistance drift must be within 0–30 ppm/°C")
+        if drift_sign not in (-1.0, 1.0):
+            raise ValueError("drift_sign must be -1 or +1")
+        delta_temperature_c = (
+            temperature_c - ADS9324_INPUT_RESISTANCE_REFERENCE_TEMPERATURE_C
+        )
+        return self.input_resistance_ohm * (
+            1.0 + drift_sign * drift_ppm_per_c * 1e-6 * delta_temperature_c
+        )
 
     @property
     def lsb_v(self) -> float:
