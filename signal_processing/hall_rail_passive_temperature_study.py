@@ -9,6 +9,14 @@ from pathlib import Path
 from hall_rail_passive_temperature import build_stage3_rail_passive_temperature_report
 
 
+def _json_default(value: object) -> object:
+    """Convert NumPy scalar values (including ``numpy.bool_``) to JSON types."""
+    item = getattr(value, "item", None)
+    if callable(item):
+        return item()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -23,7 +31,7 @@ def main() -> None:
     report = build_stage3_rail_passive_temperature_report()
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        json.dumps(report, indent=2, sort_keys=True, default=_json_default) + "\n",
         encoding="utf-8",
     )
     summary = {
@@ -49,7 +57,7 @@ def main() -> None:
         ),
         "report_path": str(args.report),
     }
-    print(json.dumps(summary, indent=2, sort_keys=True))
+    print(json.dumps(summary, indent=2, sort_keys=True, default=_json_default))
     if report["status"] != "passed":
         raise SystemExit(1)
 
