@@ -177,6 +177,14 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Quantify the optional zero-field 20 kΩ external pull-up load separately; do not include it in the datasheet ICC values or select the pull-up. (completed)
 - [x] Add reproducible CI report generation, acceptance checks, artifact upload and current-budget handoff documentation without selecting a regulator rating. (completed)
 
+**Twelfth increment (in progress on branch `stage3/ads9324-digital-filter-timing`):** Reconcile ADS9324 digital-filter cadence, response and latency with the 96 kSPS candidate. Keep block average, moving average and low-pass FIR as distinct filter paths. Quantify the block-average OSR/output-rate/SNR trade, moving-average frequency response and group delay, FIR decimation/cutoff/group delay, and four-lane readout time. OSR 8 can sustain 96 kSPS at 768 kHz CONVST with the published 92.7 dB Table 7-8 SNR point; OSR 16 and 32 cannot. OSR 10 is throughput-compatible but has no Table 7-8 SNR entry. A 32-point moving average at 96 kSPS has a 3 kHz first null, 161.46 µs group delay and approximately −19.61 dB response at 8 kHz. Preserve the unresolved FIR7 0.540 × FCONVST cutoff conflict; do not substitute a guessed 0.0540 value. No filter, OSR or ADC configuration is selected. See [the ADS9324 digital-filter cadence study](stage3-ads9324-digital-filter-cadence.md).
+
+- [ ] Keep the 96 kSPS output-rate assumption distinct from the prior 1 MSPS / OSR32 / 31.25 kSPS DSP benchmark. (in progress)
+- [ ] Calculate supported block-average OSR/cadence, use only published Table 7-8 SNR points, and expose conversion-ready and boxcar group-delay timing separately. (in progress)
+- [ ] Calculate moving-average response and group delay at the candidate sample rate; quantify harmonic attenuation without selecting a length. (in progress)
+- [ ] Compare published FIR decimation/cutoff/group-delay values at 96 kSPS output, and flag the FIR7 source inconsistency without guessing a correction. (in progress)
+- [ ] Verify the sixteen-channel, four-lane data-only transfer-time lower bound and add deterministic report assertions, regression tests and CI artifact upload. (in progress)
+
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
 **Initial candidate added:** nine DRV5055A2 5 V Hall inputs, a uniform ADS9324 16-channel simultaneous ADC, nine identical two-pole passive RC paths, single-ended ±5 V conversion, a 5 V rail-monitor input, and 96 kSPS as the current sampling candidate. The exact values and limitations are documented in [the Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md) and tested by [hall_afe_design.py](../signal_processing/hall_afe_design.py).
