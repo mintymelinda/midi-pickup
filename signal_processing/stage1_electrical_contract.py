@@ -110,7 +110,8 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
             and "no value is selected" in wire_fault["selection_status"]
         ),
         "hall_supply_current_table_and_graph_evidence_remain_separate": (
-            current_budget["sensor_count"] == 9
+            current_budget["status"].startswith("pending approval in PR #123")
+            and current_budget["sensor_count"] == 9
             and current_budget["table_scenarios"]["5.0V"]["typical_ma"] == 3.0
             and current_budget["table_scenarios"]["5.0V"]["maximum_ma"] == 5.0
             and current_budget["table_scenarios"]["5.0V"]["array_typical_ma"] == 27.0
