@@ -14,6 +14,7 @@ on:
       - "docs/stage3-ads9324-differential-input.md"
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
+      - "docs/stage3-hall-rail-passive-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -22,7 +23,7 @@ on:
       - "signal_processing/requirements.txt"
       - ".github/workflows/synthetic-model-validation.yml"
   push:
-    branches: [main]
+    branches: [main, "stage3/**"]
     paths:
       - "signal_processing/**"
       - "hardware/schematics/**"
@@ -34,6 +35,7 @@ on:
       - "docs/stage3-ads9324-differential-input.md"
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
+      - "docs/stage3-hall-rail-passive-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "signal_processing/requirements.txt"
@@ -83,6 +85,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_temperature_calibration.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_hall_rail_passive_temperature.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -122,6 +125,34 @@ jobs:
 
       - name: Generate Stage 3 ADS9324 and magnetic temperature calibration report
         run: python signal_processing/temperature_calibration_study.py --report artifacts/stage3-temperature-calibration/temperature-calibration-report.json
+
+      - name: Generate Stage 3 Hall rail and passive-RC temperature report
+        run: python signal_processing/hall_rail_passive_temperature_study.py --report artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
+
+      - name: Verify Stage 3 Hall rail and passive-RC temperature report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert all(report["acceptance_checks"].values())
+          assert report["rail_monitor"]["case_count"] == 524_288
+          assert report["passive_rc"]["total_case_count"] == 1_048_576
+          assert report["sensor_ratiometry"]["case_count"] == 288
+          assert report["resistor_johnson_noise"]["case_count"] == 64
+          assert report["rail_monitor"]["rail_budget"]["target_failure_count"] == 0
+          assert report["rail_monitor"]["divider_and_monitor"]["adc_monitor_clip_count"] == 0
+          assert report["passive_rc"]["component_benchmarks"]["X7R"]["temperature_change_fraction"] == 0.15
+          assert report["passive_rc"]["component_benchmarks"]["C0G"]["tcr_abs_max_ppm_per_c"] == 30.0
+          print("Stage 3 Hall rail, AIN10 monitor and passive-RC temperature matrices passed.")
+          PY
+
+
 
       - name: Verify Stage 3 temperature calibration report
         run: |
@@ -574,5 +605,13 @@ jobs:
         with:
           name: stage3-temperature-calibration
           path: artifacts/stage3-temperature-calibration/temperature-calibration-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 Hall rail and passive-RC temperature evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-hall-rail-passive-temperature
+          path: artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
           if-no-files-found: error
           retention-days: 30
