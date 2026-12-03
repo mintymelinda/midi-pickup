@@ -730,7 +730,7 @@ jobs:
 
       - name: Upload DRV5055 supply-current budget evidence
         uses: actions/upload-artifact@v4
-        with
+        with:
           name: stage3-drv5055-supply-current
           path: artifacts/stage3-drv5055-supply-current/
           if-no-files-found: error
