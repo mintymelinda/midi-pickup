@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 calibration, reference and Hall/magnet temperature response
 
-**Status:** 73,728-case analytical calibration/temperature study implemented; exact-head CI is the acceptance gate.  
+**Status: Implementation in progress.** The 73,728-case analytical model and regression are implemented on a feature branch; exact-head CI is the acceptance gate. No temperature/calibration result is accepted on main yet.  
 **Stack:** This increment follows the merged ADS9324 differential-input and R_IN temperature studies in PRs #117 and #118.  
 **Authority:** TI ADS9324 SBASB22 (December 2025), §5.5 pp.7–10 and §7.3.10; TI DRV5055 Rev C (June 2026), Table 5-6 and §7.1.2; existing [Hall/magnet temperature model](../signal_processing/magnetic_temperature.py).
 
