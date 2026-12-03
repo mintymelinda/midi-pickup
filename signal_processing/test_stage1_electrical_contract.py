@@ -44,7 +44,7 @@ class Stage1ElectricalContractTests(unittest.TestCase):
         self.assertEqual(open_wire["ordinary_single_ended_cm_range"], "101b")
         self.assertEqual(open_wire["single_ended_open_wire_safe_cm_range"], "110b")
         self.assertEqual(open_wire["pull_down_candidates_ohm"], [2500, 5000, 7500, 10000])
-        self.assertFalse(open_wire["status"].endswith("selected"))
+        self.assertIn("no mode or pull-down value selected", open_wire["status"])
         report = validate_stage1_contract(contract)
         self.assertTrue(report["checks"]["open_wire_modes_match_datasheet"])
         self.assertTrue(report["checks"]["open_wire_pull_down_table_is_complete"])
