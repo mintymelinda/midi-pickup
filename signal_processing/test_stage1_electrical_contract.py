@@ -69,7 +69,7 @@ class Stage1ElectricalContractTests(unittest.TestCase):
     def test_drv5055_current_table_and_graph_scenarios_remain_unresolved(self):
         contract = load_stage1_contract()
         current = contract["hall_sensor"]["current_budget_evidence"]
-        self.assertTrue(current["status"].startswith("pending approval in PR #123"))
+        self.assertTrue(current["status"].startswith("completed on main in PR #123"))
         self.assertEqual(current["sensor_count"], 9)
         self.assertEqual(current["table_scenarios"]["5.0V"]["array_typical_ma"], 27.0)
         self.assertEqual(current["table_scenarios"]["5.0V"]["array_maximum_ma"], 45.0)
