@@ -1,12 +1,4 @@
-
-
-      - name: Upload DRV5055 wire-fault pull-up evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: stage3-drv5055-wire-fault
-          path: artifacts/stage3-drv5055-wire-fault/
-          if-no-files-found: error
-          retention-days: 30name: Synthetic model validation
+name: Synthetic model validation
 
 on:
   pull_request:
@@ -46,7 +38,6 @@ on:
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
-      - "docs/stage3-ads9324-open-wire.md"
       - "docs/stage3-drv5055-wire-fault.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
@@ -695,5 +686,13 @@ jobs:
         with:
           name: stage3-ads9324-open-wire
           path: artifacts/stage3-ads9324-open-wire/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload DRV5055 wire-fault pull-up evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-drv5055-wire-fault
+          path: artifacts/stage3-drv5055-wire-fault/
           if-no-files-found: error
           retention-days: 30
