@@ -15,6 +15,8 @@ on:
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
+      - "docs/stage3-ads9324-open-wire.md"
+      - "docs/stage1-electrical-interface-contract.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -86,6 +88,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_temperature_calibration.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_rail_passive_temperature.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_open_wire_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -116,6 +119,33 @@ jobs:
 
       - name: Generate ADS9324 input-resistance temperature evidence
         run: python signal_processing/hall_afe_input_resistance_temperature_spice.py --output-dir artifacts/hall-afe-input-resistance-temperature-spice
+
+      - name: Generate ADS9324 open-wire pull-down SPICE evidence
+        run: python signal_processing/ads9324_open_wire_study.py --output-dir artifacts/stage3-ads9324-open-wire
+
+      - name: Verify ADS9324 open-wire pull-down report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-ads9324-open-wire/ads9324-open-wire-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert all(report["acceptance_checks"].values())
+          assert len(report["cases"]) == 5
+          assert [row["open_wire_safe_lsb16"] for row in report["datasheet"]["rpd_table"]] == [2, 4, 6, 8]
+          assert [row["single_ended_lsb16"] for row in report["datasheet"]["rpd_table"]] == [15, 30, 45, 60]
+          assert report["datasheet"]["single_ended_mode_cm_range"] == "101b"
+          assert report["datasheet"]["single_ended_open_wire_safe_mode_cm_range"] == "110b"
+          assert len(report["spice"]["checks"]) == 14
+          assert report["spice"]["maximum_absolute_dc_error_v"] <= report["spice"]["absolute_dc_tolerance_v"]
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("ADS9324 open-wire table, resistor-loading model and ngspice DC checks passed.")
+          PY
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -613,5 +643,14 @@ jobs:
         with:
           name: stage3-hall-rail-passive-temperature
           path: artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+
+      - name: Upload ADS9324 open-wire pull-down evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-ads9324-open-wire
+          path: artifacts/stage3-ads9324-open-wire/
           if-no-files-found: error
           retention-days: 30
