@@ -169,8 +169,11 @@ jobs:
           assert len(report["spice"]["checks"]) == 118
           assert report["spice"]["absolute_dc_tolerance_v"] == 2e-9
           assert report["spice"]["maximum_absolute_dc_error_v"] <= 2e-9
+          assert report["pullup_fault_coverage_summary"]["20000"]["sensor_out_high_fault_at_every_supply"]
           assert report["pullup_fault_coverage_summary"]["20000"]["high_impedance_detected_at_every_supply"]
           assert [key for key, value in report["pullup_fault_coverage_summary"].items() if value["high_impedance_detected_at_every_supply"]] == ["20000"]
+          assert report["receiver_fault_classification"]["out_wire_open_at_receiver"] == "low_fault"
+          assert report["driver_high_impedance_detection_by_supply_and_pullup"]["5.5/20000"]["receiver_ainp_classification"] == "high_fault"
           assert report["maximum_sensor_output_current_a"] < 1e-3
           assert report["maximum_short_to_ground_pullup_current_a"] < 1e-3
           assert report["engineering_findings"]["a2_36mt"]["clipped_case_count_no_pullup"] > 0
