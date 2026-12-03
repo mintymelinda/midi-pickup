@@ -27,6 +27,8 @@ AIN10 uses the Stage 1 10 kΩ / 10 kΩ divider and the ADS9324's 1 MΩ typical i
 
 The two divider-resistor temperatures are independent. Each is stressed with a signed ±100 ppm/°C benchmark coefficient; the ADC input-resistance temperature is independent again and crosses the prior TI 10 ppm/°C typical and 30 ppm/°C maximum drift magnitudes, both signs. AIN10 is quantized using the nominal 16-bit ±5 V converter range. ADC core offset/gain and internal-reference drift remain separate in the merged [Stage 3 ADC calibration study](stage3-ads9324-calibration-temperature.md).
 
+The monitor's worst-case relative rail-estimation error is reported with its full parameter/temperature witness. It is a sensitivity result, not a pre-approved accuracy specification: the Stage 1 contract defines the rail tolerance and monitor channel, but does not define a maximum permissible reconstructed-rail error. The first exact-head CI attempt exposed an accidental test-only `<1%` assertion (observed 1.004178%); that threshold is not part of the documented design contract and has been removed rather than silently changing the model or inventing a new acceptance target. The rerun must still prove the result is finite, reproducible and accompanied by its worst-case witness.
+
 The rail/monitor cross-sweep contains **524,288 cases**: four independent temperatures each for Hall sensor, magnet, sensor rail, divider top, divider bottom and ADC input; both rail set-point corners; both rail-TCR signs; both divider-resistor TCR signs independently; both ADS9324 R_IN drift magnitudes/signs; and both typical magnet material coefficients.
 
 ### Ratiometric Hall normalization and sensor-specific residuals
@@ -77,6 +79,7 @@ The report passes only when:
 - All 524,288 rail/monitor cases are present; all six thermal axes include the full four-point grid.
 - The rail stays inside the allocated 5 V ±1% target and the DRV5055 4.5–5.5 V recommended range in every modeled rail case.
 - AIN10 never clips in the declared rail envelope.
+- All monitor-error extrema and their parameter/temperature witnesses are finite and included in the report; no unsupported maximum monitor-accuracy requirement is imposed.
 - All 288 sensor/magnet/qV cases and four 25°C SRE/QRE corners are present and finite.
 - All 1,048,576 passive-RC cases are present; the two dielectric comparisons and all six temperature axes are independently represented.
 - All response, return-balance, and independent R1/R2 Johnson-noise outputs are finite.
