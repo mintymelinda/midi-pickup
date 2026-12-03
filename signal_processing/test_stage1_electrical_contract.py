@@ -66,6 +66,18 @@ class Stage1ElectricalContractTests(unittest.TestCase):
         self.assertTrue(report["checks"]["hall_wire_fault_scenarios_include_both_rail_and_receiver_open_cases"])
         self.assertTrue(report["checks"]["hall_wire_fault_pullup_remains_unselected"])
 
+    def test_drv5055_current_table_and_graph_scenarios_remain_unresolved(self):
+        contract = load_stage1_contract()
+        current = contract["hall_sensor"]["current_budget_evidence"]
+        self.assertEqual(current["sensor_count"], 9)
+        self.assertEqual(current["table_scenarios"]["5.0V"]["array_typical_ma"], 27.0)
+        self.assertEqual(current["table_scenarios"]["5.0V"]["array_maximum_ma"], 45.0)
+        self.assertEqual(len(current["figure_5_13_approximate_points"]), 6)
+        self.assertIn("not limits", current["graph_point_status"])
+        self.assertIn("No sensor current limit", current["selection_status"])
+        report = validate_stage1_contract(contract)
+        self.assertTrue(report["checks"]["hall_supply_current_table_and_graph_evidence_remain_separate"])
+
     def test_ads9324_serial_framing_is_24_bits_per_channel_on_four_lanes(self):
         contract = load_stage1_contract()
         framing = contract["adc"]["output_format"]
