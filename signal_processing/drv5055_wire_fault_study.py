@@ -50,7 +50,6 @@ SENSOR_OUTPUT_HEADROOM_V = 0.2
 WIRE_FAULT_THRESHOLD_V = 0.150
 SENSOR_OUTPUT_CURRENT_LIMIT_A = 1e-3
 SPICE_ABSOLUTE_TOLERANCE_V = 2e-9
-NO_PULLUP_SENTINEL_OHM = 1e18
 
 NORMAL_SPICE_CASES = (
     {"name": "a2_low", "variant": "A2", "supply_v": 4.5, "q_ratio": 0.476,
@@ -282,7 +281,7 @@ def run_spice_reference(
         None,
     )
     if version_line is None:
-        raise RuntimeError(f"ngspice version output has no version line:\\n{version_text}")
+        raise RuntimeError(f"ngspice version output has no version line:\n{version_text}")
 
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -506,7 +505,6 @@ def build_drv5055_wire_fault_report(
             ),
         }
 
-    path_ohm = FILTER_R1_OHM + FILTER_R2_OHM + ADC_INPUT_RESISTANCE_OHM
     rail_faults = {
         "vcc_disconnect": 0.0,
         "gnd_disconnect": max(SUPPLY_POINTS_V),
