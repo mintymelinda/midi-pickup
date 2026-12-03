@@ -104,7 +104,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
             and "controller-side AIN input low" in wire_fault["fault_scenarios"]["out_wire_open_at_receiver"]
         ),
         "hall_wire_fault_pullup_remains_unselected": (
-            wire_fault["status"].startswith("in progress in PR #122")
+            wire_fault["status"].startswith("completed on main in PR #122")
             and "no pull-up value selected" in wire_fault["status"]
             and "no value is selected" in wire_fault["selection_status"]
         ),
