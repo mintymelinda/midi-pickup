@@ -1,3 +1,4 @@
+import json
 import math
 import unittest
 
@@ -116,6 +117,10 @@ class HallRailBudgetTests(unittest.TestCase):
         self.assertEqual(report["passive_rc"]["total_case_count"], 1_048_576)
         self.assertEqual(report["sensor_ratiometry"]["case_count"], 288)
         self.assertEqual(report["resistor_johnson_noise"]["case_count"], 64)
+        # The full report is passed directly to the JSON artifact generator.
+        # This catches NumPy scalar/bool values that standard json.dumps rejects.
+        encoded = json.dumps(report, allow_nan=False)
+        self.assertGreater(len(encoded), 1000)
 
 
 if __name__ == "__main__":
