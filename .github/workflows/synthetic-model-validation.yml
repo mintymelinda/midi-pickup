@@ -240,6 +240,11 @@ jobs:
           assert all(report["acceptance_checks"].values())
           assert report["candidate"]["output_rate_hz"] == 96_000
           assert abs(report["candidate"]["serial_read_time_us_at_max_sclk"] - 1.6) < 1e-12
+          assert report["acceptance_checks"]["four_lane_data_only_transfer_lower_bound_is_less_than_output_period"]
+          assert report["acceptance_checks"]["osr8_data_ready_delay_is_less_than_output_frame_period"]
+          assert report["engineering_findings"]["osr8_data_ready_delay_us"] > 10.3
+          assert report["engineering_findings"]["osr8_data_ready_margin_before_next_frame_us"] < 0.1
+          assert "DRDY/data-hold read window" in report["limitations"][-2]
           block = {row["osr"]: row for row in report["block_average"]["target_rate_rows"]}
           assert block[8]["target_96ksps_supported"]
           assert block[8]["table_7_8_snr_db_if_published"] == 92.7
