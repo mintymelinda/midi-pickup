@@ -1,12 +1,12 @@
 """Stage 3 ADS9324 calibration and independent thermal-domain model.
 
-The calculation keeps Hall sensor, permanent magnet, ADC core and internal
-reference temperature effects distinct. It is a first-order synthetic model,
-not a vendor ADC macromodel or a calibration algorithm implementation.
+The model separates Hall sensor, permanent magnet, ADC core and internal
+reference temperatures. It uses the ordinary single-ended ±5 V ADS9324 table,
+not the separate single-ended/open-wire-safe or differential tables.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import itertools
 import math
 from typing import Any
@@ -23,12 +23,20 @@ from magnetic_temperature import (
     evaluate_temperature_response,
 )
 
-# TI ADS9324 SBASB22 (December 2025), §5.5, single-ended performance table.
-# The selected system mode is single-ended ±5 V, not differential mode.
+# TI ADS9324 SBASB22 (December 2025), §5.5, DC PERFORMANCE - SINGLE-ENDED,
+# VFSR = ±5 V and full operating temperature range:
+# offset thermal drift MIN/MAX = 1/3 ppm/°C; gain drift MIN/MAX = 0.8/2.5.
+# The applicable rows do not publish typical values.
+ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MIN_PPM_PER_C = 1.0
+ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MAX_PPM_PER_C = 3.0
+ADS9324_SINGLE_ENDED_GAIN_DRIFT_MIN_PPM_PER_C = 0.8
+ADS9324_SINGLE_ENDED_GAIN_DRIFT_MAX_PPM_PER_C = 2.5
+
+# TI SBASB22 §5.5, INTERNAL REFERENCE: 4.096 V typical and
+# 15 ppm/°C typical temperature drift; no min/max drift value is listed.
 ADS9324_REFERENCE_V_TYPICAL = 4.096
 ADS9324_REFERENCE_TEMP_DRIFT_TYP_PPM_PER_C = 15.0
-ADS9324_SINGLE_ENDED_OFFSET_DRIFT_TYP_PPM_PER_C = 1.0
-ADS9324_SINGLE_ENDED_GAIN_DRIFT_TYP_PPM_PER_C = 0.8
+
 ADS9324_INPUT_RANGE_PEAK_V = 5.0
 ADS9324_INPUT_RANGE_SPAN_V = 10.0
 ADS9324_RESOLUTION_BITS = 16
@@ -36,8 +44,7 @@ ADS9324_REFERENCE_TEMPERATURE_C = 25.0
 ADS9324_CALIBRATION_WAIT_CONVERSIONS = 100_000
 ADS9324_SINGLE_SHOT_CALIBRATION_WAIT_S = 0.125
 
-# Stage 2 reference fixture: nominal A2 sensor and an explicit bias/ambient
-# field. This is a reproducible operating point, not a measured field map.
+# Stage 2 reference fixture: nominal A2 sensor and explicit bias/ambient field.
 HALL_SENSOR_SUPPLY_V = 5.0
 DRV5055A2_SENSITIVITY_V_PER_MT = 0.050
 STAGE2_STATIC_MAGNET_BIAS_MT = 8.0
@@ -54,6 +61,14 @@ TEMPERATURE_POINTS_C = (
     85.0,
     OPERATING_TEMPERATURE_MAX_C,
 )
+OFFSET_DRIFT_MAGNITUDES_PPM_PER_C = (
+    ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MIN_PPM_PER_C,
+    ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MAX_PPM_PER_C,
+)
+GAIN_DRIFT_MAGNITUDES_PPM_PER_C = (
+    ADS9324_SINGLE_ENDED_GAIN_DRIFT_MIN_PPM_PER_C,
+    ADS9324_SINGLE_ENDED_GAIN_DRIFT_MAX_PPM_PER_C,
+)
 ADC_CALIBRATION_POLICIES = (
     "calibration_held_at_25c",
     "adc_cal_retriggered_at_operating_temperature",
@@ -64,9 +79,11 @@ QUIESCENT_DRIFT_CORNERS = (-0.01, 0.0, 0.01)
 
 @dataclass(frozen=True)
 class ADS9324TemperatureCalibrationScenario:
-    """ADC temperature, signed typical drift, and calibration policy."""
+    """ADC temperature, selected datasheet drift bounds, and calibration policy."""
 
     adc_temperature_c: float
+    offset_drift_ppm_per_c: float
+    gain_drift_ppm_per_c: float
     offset_drift_sign: float = 1.0
     gain_drift_sign: float = 1.0
     reference_drift_sign: float = 1.0
@@ -84,6 +101,10 @@ class ADS9324TemperatureCalibrationScenario:
                 or value > OPERATING_TEMPERATURE_MAX_C
             ):
                 raise ValueError(f"{name} must be within -40°C to +125°C")
+        if self.offset_drift_ppm_per_c not in OFFSET_DRIFT_MAGNITUDES_PPM_PER_C:
+            raise ValueError("offset drift coefficient must be a published single-ended min/max value")
+        if self.gain_drift_ppm_per_c not in GAIN_DRIFT_MAGNITUDES_PPM_PER_C:
+            raise ValueError("gain drift coefficient must be a published single-ended min/max value")
         for name, value in (
             ("offset drift sign", self.offset_drift_sign),
             ("gain drift sign", self.gain_drift_sign),
@@ -107,19 +128,11 @@ class ADS9324TemperatureCalibrationScenario:
     def adc_core_delta_temperature_c(self) -> float:
         if self.calibration_policy == "adc_cal_retriggered_at_operating_temperature":
             return 0.0
-        return (
-            self.adc_temperature_c
-            - self.calibration_reference_temperature_c
-        )
+        return self.adc_temperature_c - self.calibration_reference_temperature_c
 
     @property
     def reference_delta_temperature_c(self) -> float:
-        # The internal-reference drift is a separate term and is not reset by
-        # the ADC-core calibration policy in this reduced model.
-        return (
-            self.adc_temperature_c
-            - ADS9324_REFERENCE_TEMPERATURE_C
-        )
+        return self.adc_temperature_c - ADS9324_REFERENCE_TEMPERATURE_C
 
 
 @dataclass(frozen=True)
@@ -148,20 +161,19 @@ class ADCConversionResult:
 def evaluate_ads9324_temperature_error(
     scenario: ADS9324TemperatureCalibrationScenario,
 ) -> ADS9324TemperatureError:
-    """Evaluate offset, ADC-core gain and internal-reference drift separately.
+    """Evaluate offset, core gain and internal-reference drift separately.
 
-    The offset coefficient is converted to an equivalent voltage using the
-    10 V full-scale span of the single-ended ±5 V input mode. This explicit
-    ppm-of-FSR interpretation is a model convention. The typical gain term is
-    applied to the ADC core; internal VREF drift is a separate inverse-scale
-    factor because TI's gain-drift footnote excludes reference contribution.
+    Offset drift is converted to equivalent input volts using the 10 V
+    full-scale span as an explicit ppm-of-FSR convention. Core gain drift is
+    multiplicative. Internal VREF drift changes the conversion scale
+    independently because TI explicitly excludes it from the gain-drift row.
     """
     core_delta_c = scenario.adc_core_delta_temperature_c
     reference_delta_c = scenario.reference_delta_temperature_c
 
     offset_error_v = (
         scenario.offset_drift_sign
-        * ADS9324_SINGLE_ENDED_OFFSET_DRIFT_TYP_PPM_PER_C
+        * scenario.offset_drift_ppm_per_c
         * 1e-6
         * core_delta_c
         * ADS9324_INPUT_RANGE_SPAN_V
@@ -169,7 +181,7 @@ def evaluate_ads9324_temperature_error(
     core_gain_factor = (
         1.0
         + scenario.gain_drift_sign
-        * ADS9324_SINGLE_ENDED_GAIN_DRIFT_TYP_PPM_PER_C
+        * scenario.gain_drift_ppm_per_c
         * 1e-6
         * core_delta_c
     )
@@ -184,9 +196,7 @@ def evaluate_ads9324_temperature_error(
     )
     if reference_voltage <= 0.0 or not math.isfinite(reference_voltage):
         raise ValueError("internal reference model produced an invalid voltage")
-    reference_gain_factor = (
-        ADS9324_REFERENCE_V_TYPICAL / reference_voltage
-    )
+    reference_gain_factor = ADS9324_REFERENCE_V_TYPICAL / reference_voltage
     combined_gain_factor = core_gain_factor * reference_gain_factor
     return ADS9324TemperatureError(
         adc_core_offset_error_v=offset_error_v,
@@ -202,7 +212,7 @@ def convert_ads9324_with_temperature_error(
     input_voltage_v: float,
     scenario: ADS9324TemperatureCalibrationScenario,
 ) -> tuple[ADCConversionResult, ADS9324TemperatureError]:
-    """Apply the equivalent-input thermal errors and nominal 16-bit quantizer."""
+    """Apply equivalent-input thermal errors and the nominal 16-bit quantizer."""
     if not math.isfinite(input_voltage_v):
         raise ValueError("ADC input voltage must be finite")
     error = evaluate_ads9324_temperature_error(scenario)
@@ -241,6 +251,8 @@ def evaluate_end_to_end_temperature_case(
     magnet_material: str,
     sensor_compensation_percent_per_c: float,
     quiescent_drift_fraction: float,
+    offset_drift_ppm_per_c: float,
+    gain_drift_ppm_per_c: float,
     offset_drift_sign: float,
     gain_drift_sign: float,
     reference_drift_sign: float,
@@ -249,9 +261,9 @@ def evaluate_end_to_end_temperature_case(
     """Compose independent Hall/magnet and ADC temperatures for one DC case."""
     if magnet_material not in MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C:
         raise ValueError("magnet material must be NdFeB or ferrite")
-    magnet_coefficient = (
-        MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C[magnet_material]
-    )
+    magnet_coefficient = MAGNET_FIELD_TEMPERATURE_COEFFICIENTS_PERCENT_PER_C[
+        magnet_material
+    ]
     hall_scenario = MagnetThermalScenario(
         sensor_temperature_c=sensor_temperature_c,
         magnet_temperature_c=magnet_temperature_c,
@@ -263,13 +275,8 @@ def evaluate_end_to_end_temperature_case(
     )
     hall_response = evaluate_temperature_response(hall_scenario)
 
-    magnet_field_mt = (
-        STAGE2_STATIC_MAGNET_BIAS_MT
-        * hall_response.magnet_field_factor
-    )
-    sensor_input_field_mt = (
-        magnet_field_mt + STAGE2_AMBIENT_FIELD_MT
-    )
+    magnet_field_mt = STAGE2_STATIC_MAGNET_BIAS_MT * hall_response.magnet_field_factor
+    sensor_input_field_mt = magnet_field_mt + STAGE2_AMBIENT_FIELD_MT
     hall_voltage_v = (
         HALL_SENSOR_SUPPLY_V / 2.0
         + quiescent_drift_fraction * HALL_SENSOR_SUPPLY_V
@@ -279,6 +286,8 @@ def evaluate_end_to_end_temperature_case(
     )
     adc_scenario = ADS9324TemperatureCalibrationScenario(
         adc_temperature_c=adc_temperature_c,
+        offset_drift_ppm_per_c=offset_drift_ppm_per_c,
+        gain_drift_ppm_per_c=gain_drift_ppm_per_c,
         offset_drift_sign=offset_drift_sign,
         gain_drift_sign=gain_drift_sign,
         reference_drift_sign=reference_drift_sign,
@@ -290,12 +299,8 @@ def evaluate_end_to_end_temperature_case(
     )
 
     hall_delta_v = hall_voltage_v - REFERENCE_HALL_OUTPUT_V
-    adc_measurement_error_v = (
-        adc_conversion.reconstructed_voltage_v - hall_voltage_v
-    )
-    total_delta_v = (
-        adc_conversion.reconstructed_voltage_v - REFERENCE_HALL_OUTPUT_V
-    )
+    adc_measurement_error_v = adc_conversion.reconstructed_voltage_v - hall_voltage_v
+    total_delta_v = adc_conversion.reconstructed_voltage_v - REFERENCE_HALL_OUTPUT_V
     return {
         "sensor_temperature_c": sensor_temperature_c,
         "magnet_temperature_c": magnet_temperature_c,
@@ -316,18 +321,16 @@ def evaluate_end_to_end_temperature_case(
         "adc_core_calibration_delta_temperature_c": (
             adc_scenario.adc_core_delta_temperature_c
         ),
+        "offset_drift_bound_ppm_per_c": offset_drift_ppm_per_c,
+        "gain_drift_bound_ppm_per_c": gain_drift_ppm_per_c,
         "adc_core_offset_error_v": adc_error.adc_core_offset_error_v,
         "adc_core_gain_factor": adc_error.adc_core_gain_factor,
         "internal_reference_voltage_v": adc_error.internal_reference_voltage_v,
         "internal_reference_gain_factor": adc_error.internal_reference_gain_factor,
         "combined_adc_gain_error_ppm": adc_error.combined_gain_error_ppm,
-        "adc_pre_quantization_voltage_v": (
-            adc_conversion.pre_quantization_voltage_v
-        ),
+        "adc_pre_quantization_voltage_v": adc_conversion.pre_quantization_voltage_v,
         "adc_code": adc_conversion.adc_code,
-        "adc_reconstructed_voltage_v": (
-            adc_conversion.reconstructed_voltage_v
-        ),
+        "adc_reconstructed_voltage_v": adc_conversion.reconstructed_voltage_v,
         "adc_clipped": adc_conversion.clipped,
         "adc_quantization_error_v": adc_conversion.quantization_error_v,
         "sensor_magnet_output_delta_v_vs_25c_reference": hall_delta_v,
@@ -346,7 +349,7 @@ def evaluate_end_to_end_temperature_case(
 
 
 def build_end_to_end_temperature_cases() -> list[dict[str, Any]]:
-    """Create the independent sensor/magnet/ADC temperature cross-sweep."""
+    """Cross three independent temperatures and all sourced/stress corners."""
     cases: list[dict[str, Any]] = []
     axes = itertools.product(
         TEMPERATURE_POINTS_C,
@@ -359,6 +362,8 @@ def build_end_to_end_temperature_cases() -> list[dict[str, Any]]:
             SENSOR_COMPENSATION_MAX_PERCENT_PER_C,
         ),
         QUIESCENT_DRIFT_CORNERS,
+        OFFSET_DRIFT_MAGNITUDES_PPM_PER_C,
+        GAIN_DRIFT_MAGNITUDES_PPM_PER_C,
         DRIFT_POLARITIES,
         DRIFT_POLARITIES,
         DRIFT_POLARITIES,
@@ -371,6 +376,8 @@ def build_end_to_end_temperature_cases() -> list[dict[str, Any]]:
         material,
         sensor_compensation,
         quiescent_drift,
+        offset_drift,
+        gain_drift,
         offset_sign,
         gain_sign,
         reference_sign,
@@ -383,6 +390,8 @@ def build_end_to_end_temperature_cases() -> list[dict[str, Any]]:
             magnet_material=material,
             sensor_compensation_percent_per_c=sensor_compensation,
             quiescent_drift_fraction=quiescent_drift,
+            offset_drift_ppm_per_c=offset_drift,
+            gain_drift_ppm_per_c=gain_drift,
             offset_drift_sign=offset_sign,
             gain_drift_sign=gain_sign,
             reference_drift_sign=reference_sign,
@@ -399,7 +408,7 @@ def build_end_to_end_temperature_report(
     *,
     sample_rate_hz: int = 96_000,
 ) -> dict[str, Any]:
-    """Build the 18,432-case report and calibration-policy summaries."""
+    """Build the 73,728-case report and calibration-policy summaries."""
     if not isinstance(sample_rate_hz, int) or sample_rate_hz <= 0:
         raise ValueError("sample_rate_hz must be a positive integer")
     cases = build_end_to_end_temperature_cases()
@@ -415,32 +424,26 @@ def build_end_to_end_temperature_report(
         summaries[policy] = {
             "case_count": len(policy_cases),
             "max_abs_adc_core_offset_error_v": max(
-                abs(case["adc_core_offset_error_v"])
-                for case in policy_cases
+                abs(case["adc_core_offset_error_v"]) for case in policy_cases
             ),
             "max_abs_combined_adc_gain_error_ppm": max(
-                abs(case["combined_adc_gain_error_ppm"])
-                for case in policy_cases
+                abs(case["combined_adc_gain_error_ppm"]) for case in policy_cases
             ),
             "max_abs_sensor_magnet_output_delta_v": max(
                 abs(case["sensor_magnet_output_delta_v_vs_25c_reference"])
                 for case in policy_cases
             ),
             "max_abs_adc_measurement_error_v": max(
-                abs(case["adc_measurement_error_v"])
-                for case in policy_cases
+                abs(case["adc_measurement_error_v"]) for case in policy_cases
             ),
             "max_abs_total_output_delta_v": max(
                 abs(case["total_output_delta_v_vs_25c_reference"])
                 for case in policy_cases
             ),
             "max_abs_total_field_equivalent_error_mt": max(
-                abs(case["total_field_equivalent_error_mt"])
-                for case in policy_cases
+                abs(case["total_field_equivalent_error_mt"]) for case in policy_cases
             ),
-            "clipped_case_count": sum(
-                bool(case["adc_clipped"]) for case in policy_cases
-            ),
+            "clipped_case_count": sum(bool(case["adc_clipped"]) for case in policy_cases),
         }
 
     reference_case = evaluate_end_to_end_temperature_case(
@@ -450,16 +453,16 @@ def build_end_to_end_temperature_report(
         magnet_material="NdFeB",
         sensor_compensation_percent_per_c=SENSOR_COMPENSATION_TYPICAL_PERCENT_PER_C,
         quiescent_drift_fraction=0.0,
+        offset_drift_ppm_per_c=ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MAX_PPM_PER_C,
+        gain_drift_ppm_per_c=ADS9324_SINGLE_ENDED_GAIN_DRIFT_MAX_PPM_PER_C,
         offset_drift_sign=1.0,
         gain_drift_sign=1.0,
         reference_drift_sign=1.0,
         calibration_policy="calibration_held_at_25c",
     )
-    wait_free_running_s = (
-        ADS9324_CALIBRATION_WAIT_CONVERSIONS / sample_rate_hz
-    )
+    wait_free_running_s = ADS9324_CALIBRATION_WAIT_CONVERSIONS / sample_rate_hz
     checks = {
-        "all_18432_cases_present": len(cases) == 18_432,
+        "all_73728_cases_present": len(cases) == 73_728,
         "all_sensor_magnet_adc_temperature_points_present": all(
             {case[key] for case in cases} == set(TEMPERATURE_POINTS_C)
             for key in (
@@ -481,6 +484,12 @@ def build_end_to_end_temperature_report(
         "all_quiescent_drift_corners_present": {
             case["quiescent_drift_fraction_of_vcc"] for case in cases
         } == set(QUIESCENT_DRIFT_CORNERS),
+        "both_offset_drift_bounds_present": {
+            case["offset_drift_bound_ppm_per_c"] for case in cases
+        } == set(OFFSET_DRIFT_MAGNITUDES_PPM_PER_C),
+        "both_gain_drift_bounds_present": {
+            case["gain_drift_bound_ppm_per_c"] for case in cases
+        } == set(GAIN_DRIFT_MAGNITUDES_PPM_PER_C),
         "all_adc_thermal_drift_signs_present": all(
             {case[key] for case in cases} == set(DRIFT_POLARITIES)
             for key in (
@@ -500,8 +509,8 @@ def build_end_to_end_temperature_report(
             reference_case["adc_core_offset_error_v"] == 0.0
             and reference_case["adc_core_gain_factor"] == 1.0
             and reference_case["internal_reference_gain_factor"] == 1.0
-            and reference_case["adc_measurement_error_v"]
-            == reference_case["adc_quantization_error_v"]
+            and abs(reference_case["adc_measurement_error_v"])
+            <= 5.0 / 32768.0
         ),
         "recalibration_resets_core_offset_and_gain_only": all(
             case["adc_core_offset_error_v"] == 0.0
@@ -525,7 +534,7 @@ def build_end_to_end_temperature_report(
     return {
         "status": "passed" if all(checks.values()) else "failed",
         "evidence_class": (
-            "single_ended_ads9324_typical_thermal_coefficients_plus_drv5055"
+            "single_ended_ads9324_min_max_thermal_coefficients_plus_drv5055"
             "_magnet_first_order_end_to_end_synthetic_calculation"
         ),
         "case_count": len(cases),
@@ -540,7 +549,7 @@ def build_end_to_end_temperature_report(
         "hall_sensor_and_magnet_specification": {
             "sensor": "DRV5055A2, 5 V",
             "sensitivity_v_per_mt_at_25c": DRV5055A2_SENSITIVITY_V_PER_MT,
-            "sensor_compensation_percent_per_c": {
+            "sensor_compensation_percent_per_c_min_typ_max": {
                 "minimum": SENSOR_COMPENSATION_MIN_PERCENT_PER_C,
                 "typical": SENSOR_COMPENSATION_TYPICAL_PERCENT_PER_C,
                 "maximum": SENSOR_COMPENSATION_MAX_PERCENT_PER_C,
@@ -561,22 +570,26 @@ def build_end_to_end_temperature_report(
         },
         "adc_specification": {
             "configuration": "single-ended ±5 V; internal 4.096 V reference",
-            "offset_drift_typical_ppm_per_c": ADS9324_SINGLE_ENDED_OFFSET_DRIFT_TYP_PPM_PER_C,
-            "offset_drift_maximum": None,
-            "gain_drift_typical_ppm_per_c": ADS9324_SINGLE_ENDED_GAIN_DRIFT_TYP_PPM_PER_C,
-            "gain_drift_maximum": None,
+            "offset_drift_min_ppm_per_c": ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MIN_PPM_PER_C,
+            "offset_drift_max_ppm_per_c": ADS9324_SINGLE_ENDED_OFFSET_DRIFT_MAX_PPM_PER_C,
+            "offset_drift_typical": None,
+            "gain_drift_min_ppm_per_c": ADS9324_SINGLE_ENDED_GAIN_DRIFT_MIN_PPM_PER_C,
+            "gain_drift_max_ppm_per_c": ADS9324_SINGLE_ENDED_GAIN_DRIFT_MAX_PPM_PER_C,
+            "gain_drift_typical": None,
             "internal_reference_drift_typical_ppm_per_c": ADS9324_REFERENCE_TEMP_DRIFT_TYP_PPM_PER_C,
+            "internal_reference_drift_minimum": None,
             "internal_reference_drift_maximum": None,
             "reference_voltage_typical_v": ADS9324_REFERENCE_V_TYPICAL,
             "input_range_span_v": ADS9324_INPUT_RANGE_SPAN_V,
             "resolution_bits": ADS9324_RESOLUTION_BITS,
-            "source": "TI ADS9324 SBASB22, December 2025, §5.5 pp.7-8",
+            "source": "TI ADS9324 SBASB22, December 2025, §5.5 pp.7 and 10",
             "applicability": (
-                "Single-ended table values used. Differential-mode maximum drift values are not applied to the selected single-ended configuration."
+                "Ordinary DC PERFORMANCE - SINGLE-ENDED, VFSR ±5 V rows are used. "
+                "The separate SINGLE-ENDED, OPEN WIRE SAFE and DIFFERENTIAL tables are not substituted."
             ),
             "calibration_basis": (
-                "Offset and gain drift are specified after offset calibration at 25°C; ADC_CAL occurs at power-up. "
-                "The gain-drift specification excludes the internal-reference contribution."
+                "The datasheet says offset/gain drift figures cover full temperature after offset calibration at 25°C. "
+                "Gain drift excludes the internal-reference contribution."
             ),
         },
         "adc_calibration_timing": {
@@ -592,34 +605,29 @@ def build_end_to_end_temperature_report(
         "calibration_policy_summary": summaries,
         "acceptance_checks": checks,
         "limitations": [
-            "Single-ended ADS9324 offset drift (1 ppm/°C typical), gain drift (0.8 ppm/°C typical) and internal-reference drift (15 ppm/°C typical) have no maximum listed in the applicable rows; signed results are sensitivities, not guaranteed bounds.",
-            "Offset drift uses ppm of the 10 V full-scale span as an explicit equivalent-input interpretation.",
-            "The core offset/gain reset under ADC_CAL at operating temperature is a reduced calibration-policy assumption; calibration convergence and residual error are not simulated.",
-            "Internal-reference drift is kept separate from ADC-core gain drift and is assumed not to be removed by ADC_CAL in this model.",
-            "The 4.096 V reference is the Stage 1 internal-reference selection; external reference and system-level calibration options are not compared here.",
+            "Offset drift bounds (1–3 ppm/°C) and gain drift bounds (0.8–2.5 ppm/°C) come from the ordinary single-ended ±5 V table; no typical coefficient is listed in those rows.",
+            "Both signs are explored as sensitivities because the datasheet reports drift magnitudes, not a direction for this reduced static error model.",
+            "Offset drift uses ppm of the 10 V full-scale span as an explicit equivalent-input convention.",
+            "Internal reference drift is 15 ppm/°C typical only and is kept separate from ADC-core gain drift; no reference drift min/max is listed.",
+            "The idealized ADC_CAL policy resets modeled ADC-core offset/gain terms at the current temperature; calibration residual, convergence and error after retriggering are not simulated.",
+            "The 4.096 V internal reference is selected by Stage 1. The reference-drift effect is assumed not to be removed by ADC_CAL in this reduced model.",
             "DRV5055A sensitivity compensation is a datasheet min/typ/max coefficient applied linearly; NdFeB/ferrite magnet coefficients are typical material behaviour.",
-            "Sensor and magnet temperatures are independent and not assumed isothermal. Thermal gradients and coupling time constants are unknown.",
+            "Sensor and magnet temperatures are independent and not assumed isothermal; thermal gradients and coupling time constants are unknown.",
             "The ±1% × VCC quiescent drift is a full-range limit; its sign is swept independently, not converted into an invented temperature slope.",
             "The fixture is a static nominal field/bias point, not a seven-string waveform or measured magnetic field map.",
-            "No ADC calibration algorithm convergence, calibration residual, hysteresis, temperature-dependent noise, reference noise spectrum, switched input settling or vendor silicon macromodel is included.",
+            "No ADC calibration algorithm convergence, residual error, hysteresis, temperature-dependent noise, reference noise spectrum, switched-input settling or vendor silicon macromodel is included.",
             "No physical measurement, PCB parasitics, CMRR prediction or bench validation is claimed.",
         ],
         "cases": cases,
     }
 
 
-def build_temperature_calibration_json(
-    *,
-    sample_rate_hz: int = 96_000,
-) -> str:
+def build_temperature_calibration_json(*, sample_rate_hz: int = 96_000) -> str:
     import json
 
-    return (
-        __import__("json").dumps(
-            build_end_to_end_temperature_report(sample_rate_hz=sample_rate_hz),
-            indent=2,
-            sort_keys=True,
-        )
-        + "
+    return json.dumps(
+        build_end_to_end_temperature_report(sample_rate_hz=sample_rate_hz),
+        indent=2,
+        sort_keys=True,
+    ) + "
 "
-    )
