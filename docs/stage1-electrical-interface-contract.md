@@ -46,9 +46,17 @@ The present (pm 36 mathrm{mT}) field envelope is an unmeasured design assumption
 
 **Local supply bypass:** every DRV5055 requires a ceramic decoupling capacitor of at least 0.01 µF close to the device. This contract records 0.1 µF per sensor as the candidate value. It is a logical/electrical requirement, not a placement instruction. TI source: [DRV5055 Rev C datasheet, power supply recommendations](https://www.ti.com/lit/ds/symlink/drv5055.pdf).
 
+### 2.2 Sensor-side wire-break guidance (candidate, not selected)
+
+TI's DRV5055 Rev C §7.1.4 describes an output wire-break detection application circuit using a pull-up from OUT to VCC on the sensor side. The application section is explicitly guidance, not a warranted device specification. TI describes faults near the rails: output within 150 mV of GND or VCC is treated as a fault; VCC disconnect / OUT-to-GND faults resolve low, while GND disconnect / OUT-to-VCC faults resolve high. The suggested pull-up range is 20 kΩ–100 kΩ. The sensor output-current limit is carried as 1 mA in this candidate review.
+
+The resistor belongs at the sensor-side OUT node, before the controller-side cable/AFE. A break in the OUT wire between that pull-up and the receiver isolates the pull-up from the controller. The receiver-side ADS9324 input then falls low through the 680 Ω + 680 Ω filter path and the documented 1 MΩ input. This case is not the same as a high-impedance sensor OUT pin with the pull-up still attached.
+
+No pull-up is selected. The active Stage 3 study compares 20/33/47/68/100 kΩ across sensor supply, independent sensor/magnet temperature, A2/A3 sensitivity, field and quiescent corners. It quantifies connected signal loading, output/fault current, high-impedance classification and receiver-side AIN loading using a first-order external network. The ADC and DRV5055 silicon diagnostic behaviour is not recreated as a SPICE macromodel. See [Stage 3 DRV5055 wire-fault study](stage3-drv5055-wire-fault.md).
+
 **Unclosed rail budget:** the June 2026 Rev C datasheet's 5 V current table (3 mA typical / 5 mA maximum) conflicts with its typical-current graph (about 6.1 mA near room temperature). Do not size or close the 5 V sensor regulator from one of those values until TI clarifies it.
 
-### 2.2 One repeated analog path per Hall observation
+### 2.3 One repeated analog path per Hall observation
 
 Each `HALL_OUT_n` is DC-coupled into the same candidate two-pole passive network:
 
@@ -166,6 +174,8 @@ The controller turns each completed read into one aligned sixteen-channel frame.
 
 ### Fault behaviour
 
+An asserted DRV5055 rail-proximity/wire-break diagnostic invalidates that individual Hall observation. The affected string oscillator state must not be updated from the invalid sample; the other channels retain their independent identities. Detection thresholds and the meaning of a reported fault remain dependent on the as-yet-unselected sensor-side pull-up and the sensor's output state.
+
 | Fault | Required response |
 |---|---|
 | Reset detected or register readback mismatch | Invalidate frames; reinitialize; require a verified clean frame before resuming |
@@ -181,13 +191,14 @@ The active documents and the JSON contract distinguish datasheet limits, datashe
 
 1. DRV5055A2 versus A3; magnetic field envelope and magnet bias must be modelled first.
 2. DRV5055 supply-current discrepancy with TI; keep both datasheet interpretations in the budget.
-3. Actual Hall output impedance and its effect on RC response and the matching return.
-4. Final RC values, full noise budget, analog phase and external protection requirements.
-5. Regulator/source topology and power integrity between the sensor and ADC supply branches.
-6. Controller SCLK, DRDY servicing, DMA/frame transfer and seven-channel DSP throughput at 96 kSPS.
-7. Reset pull-up/driver value and unused D0:D3 handling.
-8. ADS9324 input-mode selection and open-wire handling for the nine Hall channels; external RPD values, if any, must be evaluated against connected-signal loading and AINP/AINM source balance. Reserved-channel diagnostics remain a separate question.
-9. Detailed schematic ERC and SPICE/vendor-model co-validation (Stage 3).
+3. DRV5055 sensor-side wire-break pull-up value/tolerance and fault debounce; TI §7.1.4 is application guidance, not a warranted device specification.
+4. Actual Hall output impedance and its effect on RC response and the matching return.
+5. Final RC values, full noise budget, analog phase and external protection requirements.
+6. Regulator/source topology and power integrity between the sensor and ADC supply branches.
+7. Controller SCLK, DRDY servicing, DMA/frame transfer and seven-channel DSP throughput at 96 kSPS.
+8. Reset pull-up/driver value and unused D0:D3 handling.
+9. ADS9324 input-mode selection and open-wire handling for the nine Hall channels; external RPD values, if any, must be evaluated against connected-signal loading and AINP/AINM source balance. Reserved-channel diagnostics remain a separate question.
+10. Detailed schematic ERC and SPICE/vendor-model co-validation (Stage 3).
 
 ## 8. Stage 1 review package
 

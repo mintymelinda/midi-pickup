@@ -51,6 +51,20 @@ class Stage1ElectricalContractTests(unittest.TestCase):
         self.assertTrue(report["checks"]["open_wire_mode_and_pull_down_remain_unselected"])
         self.assertTrue(report["checks"]["open_wire_fault_response_preserves_channel_validity"])
 
+    def test_drv5055_wire_fault_guidance_is_explicit_and_unselected(self):
+        contract = load_stage1_contract()
+        wire_fault = contract["hall_sensor"]["wire_fault_detection"]
+        self.assertEqual(wire_fault["recommended_pullup_range_ohm"], [20000, 100000])
+        self.assertEqual(wire_fault["evaluated_pullup_candidates_ohm"], [20000, 33000, 47000, 68000, 100000])
+        self.assertEqual(wire_fault["fault_threshold_within_rail_v"], 0.15)
+        self.assertIn("not a guaranteed component specification", wire_fault["source"])
+        self.assertIn("no pull-up value selected", wire_fault["status"])
+        report = validate_stage1_contract(contract)
+        self.assertTrue(report["checks"]["hall_wire_fault_source_and_topology_are_explicit"])
+        self.assertTrue(report["checks"]["hall_wire_fault_guidance_limits_are_complete"])
+        self.assertTrue(report["checks"]["hall_wire_fault_scenarios_include_both_rail_and_receiver_open_cases"])
+        self.assertTrue(report["checks"]["hall_wire_fault_pullup_remains_unselected"])
+
     def test_ads9324_serial_framing_is_24_bits_per_channel_on_four_lanes(self):
         contract = load_stage1_contract()
         framing = contract["adc"]["output_format"]

@@ -106,7 +106,34 @@
     "output_drive_limit_ma": 1,
     "current_budget_issue": "Rev C table: 3 mA typical / 5 mA maximum at 5 V; typical current graph is approximately 6.1 mA near room temperature. Carry both until TI clarifies.",
     "output_resistance_ohm": null,
-    "output_resistance_status": "unresolved; 100 ohm is only the current model assumption and is not a sourced DRV5055 output-resistance specification"
+    "output_resistance_status": "unresolved; 100 ohm is only the current model assumption and is not a sourced DRV5055 output-resistance specification",
+    "wire_fault_detection": {
+      "status": "in progress in PR #122; no pull-up value selected",
+      "source": "TI DRV5055 Rev C SBAS640C §7.1.4 application guidance; not a guaranteed component specification",
+      "pullup_location": "DRV5055 OUT to VCC at the sensor-side OUT node, before the controller-side 680 Ω + 680 Ω AFE filter",
+      "recommended_pullup_range_ohm": [
+        20000,
+        100000
+      ],
+      "evaluated_pullup_candidates_ohm": [
+        20000,
+        33000,
+        47000,
+        68000,
+        100000
+      ],
+      "fault_threshold_within_rail_v": 0.15,
+      "output_current_limit_a": 0.001,
+      "fault_scenarios": {
+        "vcc_disconnect": "OUT near GND",
+        "gnd_disconnect": "OUT near VCC",
+        "vcc_short_to_out": "OUT near VCC",
+        "gnd_short_to_out": "OUT near GND",
+        "out_wire_open_at_receiver": "controller-side AIN input low through the ADS9324 input path; sensor-side pull-up is isolated by the broken wire"
+      },
+      "selection_status": "20 kΩ is only a calculated candidate that classifies a high-impedance sensor output within 150 mV of VCC at all modeled 4.5–5.5 V sensor rails after the 1 MΩ ADC input and 1.36 kΩ AFE path are included; no value is selected",
+      "limitations": "The application section is not warranted by TI; the output resistance is still an assumed 100 Ω, and transient/cable/ESD/hot-plug behaviour is not modelled."
+    }
   },
   "analog_front_end": {
     "topology": "nine identical single-ended two-pole passive RC input paths",
@@ -152,7 +179,7 @@
     "max_sample_rate_sps_per_channel": 1000000,
     "input_mode": "single-ended",
     "open_wire": {
-      "status": "pending approval in PR #121; CM_RANGE selection and pull-down value remain unselected",
+      "status": "completed on main in PR #121; CM_RANGE selection and pull-down value remain unselected",
       "datasheet_section": "ADS9324 SBASB22 §7.3.7, Figure 7-7 and Table 7-4",
       "ordinary_single_ended_cm_range": "101b",
       "single_ended_open_wire_safe_cm_range": "110b",

@@ -16,10 +16,10 @@ on:
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
       - "docs/stage3-ads9324-open-wire.md"
+      - "docs/stage3-drv5055-wire-fault.md"
       - "docs/stage1-electrical-interface-contract.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
-      - "docs/stage1-electrical-interface-contract.md"
       - "docs/stage1-review-package-index.md"
       - "docs/dsp-aligned-parts-audit.md"
       - "signal_processing/requirements.txt"
@@ -38,6 +38,7 @@ on:
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
+      - "docs/stage3-drv5055-wire-fault.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "signal_processing/requirements.txt"
@@ -89,6 +90,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_temperature_calibration.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_rail_passive_temperature.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_open_wire_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_drv5055_wire_fault_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -145,6 +147,41 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("ADS9324 open-wire table, resistor-loading model and ngspice DC checks passed.")
+          PY
+
+      - name: Generate DRV5055 wire-fault pull-up SPICE evidence
+        run: python signal_processing/drv5055_wire_fault_study.py --output-dir artifacts/stage3-drv5055-wire-fault
+
+      - name: Verify DRV5055 wire-fault pull-up report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-drv5055-wire-fault/drv5055-wire-fault-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert all(report["acceptance_checks"].values())
+          assert report["case_count"] == 161280
+          assert report["spice"]["measurement_count"] == 118
+          assert len(report["spice"]["checks"]) == 118
+          assert report["spice"]["absolute_dc_tolerance_v"] == 2e-9
+          assert report["spice"]["maximum_absolute_dc_error_v"] <= 2e-9
+          assert report["pullup_fault_coverage_summary"]["20000"]["sensor_out_high_fault_at_every_supply"]
+          assert report["pullup_fault_coverage_summary"]["20000"]["high_impedance_detected_at_every_supply"]
+          assert [key for key, value in report["pullup_fault_coverage_summary"].items() if value["high_impedance_detected_at_every_supply"]] == ["20000"]
+          assert report["receiver_fault_classification"]["out_wire_open_at_receiver"] == "low_fault"
+          assert report["driver_high_impedance_detection_by_supply_and_pullup"]["5.5/20000"]["receiver_ainp_classification"] == "high_fault"
+          assert report["maximum_sensor_output_current_a"] < 1e-3
+          assert report["maximum_short_to_ground_pullup_current_a"] < 1e-3
+          assert report["engineering_findings"]["a2_36mt"]["clipped_case_count_no_pullup"] > 0
+          assert report["engineering_findings"]["a2_36mt"]["witness"]
+          assert report["engineering_findings"]["a3_36mt"]["clipped_case_count_no_pullup"] == 0
+          assert report["decisions_not_made"]
+          assert report["limitations"]
+          print("DRV5055 wire-fault matrix, headroom evidence and 118 ngspice DC checks passed.")
           PY
 
       - name: Generate deterministic model characterization
@@ -652,5 +689,13 @@ jobs:
         with:
           name: stage3-ads9324-open-wire
           path: artifacts/stage3-ads9324-open-wire/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload DRV5055 wire-fault pull-up evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-drv5055-wire-fault
+          path: artifacts/stage3-drv5055-wire-fault/
           if-no-files-found: error
           retention-days: 30
