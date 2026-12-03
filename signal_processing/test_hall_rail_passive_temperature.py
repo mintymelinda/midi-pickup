@@ -1,6 +1,9 @@
 import json
 import math
+import json
 import unittest
+
+import numpy as np
 
 from hall_rail_passive_temperature import (
     C0G_CAPACITOR_TOLERANCE_FRACTION,
@@ -18,9 +21,14 @@ from hall_rail_passive_temperature import (
     build_sensor_ratiometry_temperature_report,
     build_stage3_rail_passive_temperature_report,
 )
+from hall_rail_passive_temperature_study import _json_default
 
 
 class HallRailBudgetTests(unittest.TestCase):
+    def test_report_json_encoder_converts_numpy_boolean_scalars(self):
+        encoded = json.dumps({"accepted": np.bool_(True)}, default=_json_default)
+        self.assertEqual(json.loads(encoded), {"accepted": True})
+
     def test_rail_budget_split_stays_inside_five_volt_plus_minus_one_percent(self):
         minimum = float("inf")
         maximum = float("-inf")
