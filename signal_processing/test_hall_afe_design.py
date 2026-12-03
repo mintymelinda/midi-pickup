@@ -112,6 +112,21 @@ class PassiveFilterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PassiveChannelFilter().transfer(10_000.0, load_capacitance_f=-1e-12)
 
+    def test_analytical_transfer_supports_explicit_hall_source_resistance_sweep(self):
+        design = HallAFEArchitecture()
+        frequencies = np.asarray([100.0, 8_000.0, 48_000.0])
+        default = design.transfer(frequencies)
+        explicit_nominal = design.transfer(
+            frequencies,
+            source_resistance_ohm=design.sensor.source_resistance_ohm_assumption,
+        )
+        low_source = design.transfer(frequencies, source_resistance_ohm=0.0)
+        high_source = design.transfer(frequencies, source_resistance_ohm=300.0)
+        np.testing.assert_allclose(default, explicit_nominal, rtol=0.0, atol=0.0)
+        self.assertFalse(np.allclose(low_source, high_source))
+        with self.assertRaises(ValueError):
+            design.transfer(frequencies, source_resistance_ohm=-1.0)
+
     def test_filter_group_delay_is_a_small_explicit_budget_item(self):
         design = HallAFEArchitecture()
         delay_us = design.filter.low_frequency_group_delay_s(

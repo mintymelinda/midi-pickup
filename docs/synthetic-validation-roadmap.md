@@ -127,7 +127,9 @@ Deliverables:
 
 **Second increment (validated on exact PR head):** AIN1–AIN9 are instantiated as nine independent Hall observation paths; AIN10 is the loaded 10 kΩ / 10 kΩ sensor-rail monitor with a 4.99 kΩ negative return. Exact-head ngspice 42 run `46963656066` passed all channels at 4.5, 5.0 and 5.5 V. The worst Hall DC error is 0.50 µV; AIN10 divider error is 0.41 µV. The 10 Hz–100 kHz AC comparison and 8 kHz transient comparison pass; all eight unstimulated Hall channels and AIN10 have zero ideal-netlist ripple. The downloaded 13-file evidence archive is ZIP-integrity clean. This is a connectivity/transfer cross-check, not a physical crosstalk or supply-impedance model.
 
-**Next increment:** Add resistor/capacitor tolerance and Hall-source-resistance corners, propagated through both SPICE and analytical models. Keep PCB, footprint, placement, routing and physical fabrication out of scope.
+**Third increment (validated on exact PR head):** The 30-case ngspice 42 sweep passed: 16 independent ±1% R1/R2 × ±5% C1/C2 filter corners, six Hall source resistance points (0/50/100/150/200/300 Ω), and eight AIN10 divider/return ±1% corners. All nine Hall channels and AIN10 passed the analytical DC checks; max Hall discrepancy was 0.50 µV and max AIN10 discrepancy 0.44 µV. AC/phase max mismatches were 9.37×10⁻⁶ dB / 3.42×10⁻⁵°; transient amplitude max mismatch was 0.0088%. Unstimulated channels and monitor remained at 0 Vpp in the ideal netlist. The fixed 1.47 kΩ negative return mismatch ranges from 0.685% at the assumed 100 Ω source to 11.45% at 300 Ω and 8.09% at 0 Ω; this is a passive balance sensitivity, not a CMRR prediction.
+
+**Next increment:** Evaluate fixed, matched and adjustable negative-return candidates across the six Hall source resistance points, then add ADS9324 input resistance min/typ/max corners (0.8/1.0/1.2 MΩ) at all nine Hall channels and AIN10. Keep PCB, footprint, placement, routing and physical fabrication out of scope.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 

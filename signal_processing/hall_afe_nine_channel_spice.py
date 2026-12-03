@@ -57,18 +57,37 @@ def _format_spice_number(value: float) -> str:
     return f"{value:.15g}"
 
 
-def _render_deck(template: str, supply_v: float) -> str:
-    """Override only the reviewed shared sensor-rail voltage."""
-    rendered, replacements = re.subn(
-        r"(?m)^\.param\s+VCC\s*=.*$",
-        f".param VCC = {_format_spice_number(supply_v)}",
-        template,
-    )
-    if replacements != 1:
-        raise ValueError(
-            f"Expected exactly one .param VCC in the reference deck; "
-            f"found {replacements}"
+def _render_deck(
+    template: str,
+    supply_v: float,
+    circuit_case: dict[str, Any] | None = None,
+) -> str:
+    """Apply a validated set of supply and passive-network parameters."""
+    case = circuit_case or {}
+    values = {
+        "VCC": supply_v,
+        "RSOURCE_OHM": case.get("source_resistance_ohm", 100.0),
+        "RAFE1_OHM": case.get("r1_ohm", 680.0),
+        "RAFE2_OHM": case.get("r2_ohm", 680.0),
+        "CAFE1_F": case.get("c1_f", 3.3e-9),
+        "CAFE2_F": case.get("c2_f", 3.3e-9),
+        "RRETURN_OHM": case.get("negative_return_ohm", 1_470.0),
+        "RMON_TOP_OHM": case.get("monitor_top_ohm", 10_000.0),
+        "RMON_BOTTOM_OHM": case.get("monitor_bottom_ohm", 10_000.0),
+        "RMON_RETURN_OHM": case.get("monitor_return_ohm", 4_990.0),
+    }
+    rendered = template
+    for name, value in values.items():
+        rendered, replacements = re.subn(
+            rf"(?m)^\.param\s+{name}\s*=.*$",
+            f".param {name} = {_format_spice_number(float(value))}",
+            rendered,
         )
+        if replacements != 1:
+            raise ValueError(
+                f"Expected exactly one .param {name} in the reference deck; "
+                f"found {replacements}"
+            )
     return rendered
 
 
@@ -128,13 +147,27 @@ def _run_supply_case(
     executable: str,
     template: str,
     architecture: HallAFEArchitecture,
+    circuit_case: dict[str, Any] | None = None,
+    case_name: str | None = None,
 ) -> dict[str, Any]:
-    case_name = f"sensor-supply-{supply_v:.1f}v"
+    circuit = {
+        "source_resistance_ohm": 100.0,
+        "r1_ohm": 680.0,
+        "r2_ohm": 680.0,
+        "c1_f": 3.3e-9,
+        "c2_f": 3.3e-9,
+        "negative_return_ohm": 1_470.0,
+        "monitor_top_ohm": MONITOR_DIVIDER_TOP_OHM,
+        "monitor_bottom_ohm": MONITOR_DIVIDER_BOTTOM_OHM,
+        "monitor_return_ohm": MONITOR_RETURN_OHM,
+        **(circuit_case or {}),
+    }
+    case_name = case_name or f"sensor-supply-{supply_v:.1f}v"
     case_dir = output_dir / case_name
     case_dir.mkdir(parents=True, exist_ok=True)
     deck_path = case_dir / "hall_afe_nine_channel.cir"
     log_path = case_dir / "ngspice.log"
-    deck_path.write_text(_render_deck(template, supply_v), encoding="utf-8")
+    deck_path.write_text(_render_deck(template, supply_v, circuit), encoding="utf-8")
 
     completed = subprocess.run(
         [executable, "-o", str(log_path), deck_path.name],
@@ -171,9 +204,13 @@ def _run_supply_case(
     loaded_filter_gain = float(
         architecture.filter.transfer(
             0.0,
-            source_resistance_ohm=architecture.sensor.source_resistance_ohm_assumption,
+            source_resistance_ohm=circuit["source_resistance_ohm"],
             load_resistance_ohm=architecture.adc.input_resistance_ohm,
             load_capacitance_f=architecture.adc.input_capacitance_f,
+            r1_scale=circuit["r1_ohm"] / 680.0,
+            r2_scale=circuit["r2_ohm"] / 680.0,
+            c1_scale=circuit["c1_f"] / 3.3e-9,
+            c2_scale=circuit["c2_f"] / 3.3e-9,
         ).real
     )
     channel_results = []
@@ -212,13 +249,21 @@ def _run_supply_case(
         )
 
     divider_parallel_ohm = 1.0 / (
-        1.0 / MONITOR_DIVIDER_BOTTOM_OHM
+        1.0 / circuit["monitor_bottom_ohm"]
         + 1.0 / architecture.adc.input_resistance_ohm
     )
     loaded_divider_ratio = divider_parallel_ohm / (
-        MONITOR_DIVIDER_TOP_OHM + divider_parallel_ohm
+        circuit["monitor_top_ohm"] + divider_parallel_ohm
     )
     expected_monitor_v = supply_v * loaded_divider_ratio
+    monitor_thevenin_ohm = 1.0 / (
+        1.0 / circuit["monitor_top_ohm"]
+        + 1.0 / divider_parallel_ohm
+    )
+    monitor_return_mismatch_fraction = (
+        abs(circuit["monitor_return_ohm"] - monitor_thevenin_ohm)
+        / monitor_thevenin_ohm
+    )
     monitor_checks = {
         "ain10_loaded_divider_matches_analytical_value": (
             abs(actual_monitor_positive - expected_monitor_v)
@@ -243,7 +288,14 @@ def _run_supply_case(
     measured_magnitude_db = ac[:, 1]
     # ngspice vp() reports radians; the acceptance tolerance is in degrees.
     measured_phase_deg = np.rad2deg(ac[:, 2])
-    expected_transfer = architecture.transfer(frequency_hz)
+    transfer_scales = {
+        "source_resistance_ohm": circuit["source_resistance_ohm"],
+        "r1_scale": circuit["r1_ohm"] / 680.0,
+        "r2_scale": circuit["r2_ohm"] / 680.0,
+        "c1_scale": circuit["c1_f"] / 3.3e-9,
+        "c2_scale": circuit["c2_f"] / 3.3e-9,
+    }
+    expected_transfer = architecture.transfer(frequency_hz, **transfer_scales)
     expected_magnitude_db = 20.0 * np.log10(
         architecture.sensor.sensitivity_v_per_mt * np.abs(expected_transfer)
     )
@@ -268,7 +320,7 @@ def _run_supply_case(
     expected_transient_amplitude = (
         float(CHANNELS[0]["sensitivity_v_per_mt"])
         * FIELD_RIPPLE_MT
-        * abs(complex(architecture.transfer(TRANSIENT_FREQUENCY_HZ)))
+        * abs(complex(architecture.transfer(TRANSIENT_FREQUENCY_HZ, **transfer_scales)))
     )
     transient_error_fraction = (
         abs(measured_transient_amplitude - expected_transient_amplitude)
@@ -324,13 +376,37 @@ def _run_supply_case(
     return {
         "name": case_name,
         "sensor_supply_v": supply_v,
+        "circuit_parameters": circuit,
+        "positive_signal_source_thevenin_ohm": (
+            circuit["source_resistance_ohm"]
+            + circuit["r1_ohm"]
+            + circuit["r2_ohm"]
+        ),
+        "negative_signal_return_ohm": circuit["negative_return_ohm"],
+        "signal_return_mismatch_fraction": (
+            abs(
+                circuit["negative_return_ohm"]
+                - circuit["source_resistance_ohm"]
+                - circuit["r1_ohm"]
+                - circuit["r2_ohm"]
+            )
+            / (
+                circuit["source_resistance_ohm"]
+                + circuit["r1_ohm"]
+                + circuit["r2_ohm"]
+            )
+        ),
+        "monitor_return_thevenin_ohm": monitor_thevenin_ohm,
+        "monitor_return_mismatch_fraction": monitor_return_mismatch_fraction,
         "channels": channel_results,
         "ain10_monitor": {
-            "divider_top_ohm": MONITOR_DIVIDER_TOP_OHM,
-            "divider_bottom_ohm": MONITOR_DIVIDER_BOTTOM_OHM,
+            "divider_top_ohm": circuit["monitor_top_ohm"],
+            "divider_bottom_ohm": circuit["monitor_bottom_ohm"],
             "adc_input_resistance_ohm": architecture.adc.input_resistance_ohm,
             "adc_input_capacitance_f": architecture.adc.input_capacitance_f,
-            "negative_return_ohm": MONITOR_RETURN_OHM,
+            "negative_return_ohm": circuit["monitor_return_ohm"],
+            "return_thevenin_ohm": monitor_thevenin_ohm,
+            "return_mismatch_fraction": monitor_return_mismatch_fraction,
             "loaded_divider_ratio": loaded_divider_ratio,
             "expected_voltage_v": expected_monitor_v,
             "ngspice_voltage_v": actual_monitor_positive,

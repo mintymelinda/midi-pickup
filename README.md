@@ -32,13 +32,14 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Magnet and Hall temperature response](signal_processing/magnetic_temperature.py) — TI-bounded DRV5055A sensitivity compensation, separate magnet-temperature coefficients and quiescent-drift corners.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder including ADS9324 input resistance and capacitance, Hall/ADC range, noise, alias and data-rate checks.
 - [Stage 3 one-channel SPICE reference cell](hardware/spice/hall_afe_one_channel.cir) and [simulation guide](docs/stage3-spice-reference-cell.md) — bounded behavioural Hall source, passive AFE, ADS9324 input load/low-bandwidth pole and analytical AC/transient comparison.
-- [Stage 3 nine-channel SPICE cell](hardware/spice/hall_afe_nine_channel.cir) and [nine-channel validation guide](docs/stage3-nine-channel-spice.md) — independent AIN1–AIN9 observations, loaded AIN10 rail monitor, three supply cases and per-channel field-corner comparisons. Exact-head ngspice 42 validation passed on PR #114 (run 46963656066); the evidence archive includes the three supply-case netlists, logs and raw traces.
+- [Stage 3 nine-channel SPICE cell](hardware/spice/hall_afe_nine_channel.cir) and [nine-channel validation guide](docs/stage3-nine-channel-spice.md) — independent AIN1–AIN9 observations, loaded AIN10 rail monitor, three supply cases and per-channel field-corner comparisons. Exact-head ngspice 42 validation passed on PR #114 (run 46963656066).
+- [Stage 3 Hall AFE tolerance study](signal_processing/hall_afe_tolerance_spice.py) and [tolerance guide](docs/stage3-hall-afe-tolerance-sensitivity.md) — 16 independent R/C corners, six Hall source-resistance points and eight AIN10 divider/return corners, each checked against the same analytical model. Exact-head ngspice 42 run 46965886213 passed all 30 cases; the worst fixed-return mismatch is 11.45% at 300 Ω Hall source resistance.
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model, the offline harmonic-state regression, and the one-channel Hall AFE behavioural SPICE reference cell. The workflow pins ngspice 42 from Ubuntu 24.04, compares the SPICE operating points, AC response and transient amplitude against the analytical model, and uploads the simulator netlists/logs/data/report as a separate artifact. It also uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model, the offline harmonic-state regression, and all three Hall AFE behavioural SPICE regressions: one channel, nine channels plus AIN10, and the 30-case R/C/source/monitor tolerance sweep. The workflow pins ngspice 42 from Ubuntu 24.04, compares SPICE operating points, AC response and transient amplitude against the matching analytical model, and uploads separate simulator evidence artifacts with netlists/logs/data/reports. It also uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
 
 Run locally:
 
@@ -50,6 +51,8 @@ python -m unittest discover -s signal_processing -p 'test_hall_afe_spice.py' -v
 python signal_processing/hall_afe_spice.py --output-dir artifacts/hall-afe-spice-reference
 python -m unittest discover -s signal_processing -p 'test_hall_afe_nine_channel_spice.py' -v
 python signal_processing/hall_afe_nine_channel_spice.py --output-dir artifacts/hall-afe-nine-channel-spice
+python -m unittest discover -s signal_processing -p 'test_hall_afe_tolerance_spice.py' -v
+python signal_processing/hall_afe_tolerance_spice.py --output-dir artifacts/hall-afe-tolerance-spice
 python -m unittest discover -s signal_processing -p 'test_stage1_electrical_contract.py' -v
 python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
 python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json

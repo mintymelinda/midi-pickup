@@ -318,22 +318,54 @@ class HallAFEArchitecture:
         loaded_bottom = 1.0 / (1.0 / bottom + 1.0 / self.adc.input_resistance_ohm)
         return loaded_bottom / (top + loaded_bottom)
 
-    def transfer(self, frequency_hz: np.ndarray | float, **filter_scales: float) -> np.ndarray:
-        """Hall sensor pole × passive channel filter × ADC low-bandwidth pole."""
+    def transfer(
+        self,
+        frequency_hz: np.ndarray | float,
+        *,
+        source_resistance_ohm: float | None = None,
+        **filter_scales: float,
+    ) -> np.ndarray:
+        """Hall pole × loaded passive filter × ADC low-bandwidth pole.
+
+        source_resistance_ohm overrides the explicit 100 ohm engineering
+        assumption so source-impedance sensitivity studies use this same
+        analytical transfer function as the nominal capture model.
+        """
         frequency = np.asarray(frequency_hz, dtype=np.float64)
+        source_resistance = (
+            self.sensor.source_resistance_ohm_assumption
+            if source_resistance_ohm is None
+            else float(source_resistance_ohm)
+        )
+        if not math.isfinite(source_resistance) or source_resistance < 0:
+            raise ValueError("source resistance must be finite and non-negative")
         hall_pole = 1.0 / (1.0 + 1j * frequency / self.sensor.bandwidth_hz)
         adc_pole = 1.0 / (1.0 + 1j * frequency / self.adc.low_bandwidth_hz)
         rc = self.filter.transfer(
             frequency,
-            source_resistance_ohm=self.sensor.source_resistance_ohm_assumption,
+            source_resistance_ohm=source_resistance,
             load_resistance_ohm=self.adc.input_resistance_ohm,
             load_capacitance_f=self.adc.input_capacitance_f,
             **filter_scales,
         )
         return hall_pole * rc * adc_pole
 
-    def attenuation_db(self, frequency_hz: float, **filter_scales: float) -> float:
-        return 20.0 * math.log10(abs(self.transfer(frequency_hz, **filter_scales)))
+    def attenuation_db(
+        self,
+        frequency_hz: float,
+        *,
+        source_resistance_ohm: float | None = None,
+        **filter_scales: float,
+    ) -> float:
+        return 20.0 * math.log10(
+            abs(
+                self.transfer(
+                    frequency_hz,
+                    source_resistance_ohm=source_resistance_ohm,
+                    **filter_scales,
+                )
+            )
+        )
 
     def dc_bounds(self) -> dict[str, float]:
         minimum, maximum = self.sensor.output_bounds()

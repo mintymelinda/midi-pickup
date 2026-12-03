@@ -117,9 +117,9 @@ This remains an ideal schematic-level behavioural reference:
 - The unstimulated-channel check proves only that the ideal netlist has no unintended direct cross-connection. It does not measure or predict physical crosstalk or PCB coupling.
 - The fixed q/s corner fixture is not a channel-yield model.
 - The 100 Ω Hall source impedance remains an explicit assumption.
-- Component resistor/capacitor tolerance sweeps are the next circuit increment; this cell uses nominal values.
+- Component resistor/capacitor tolerance sweeps are covered separately by [the 30-case Hall AFE tolerance study](stage3-hall-afe-tolerance-sensitivity.md); this nine-channel rail-envelope cell uses nominal component values.
 - No physical magnetic field solution, displacement calibration, bench validation or PCB release is claimed.
 
 ## Next increment
 
-The nine-channel nominal-value cell is validated. The next increment is resistor ±1%, capacitor ±5%, and Hall source-resistance sensitivity corners. Each tolerance case must be propagated consistently through the ngspice deck and the analytical reference, then compared at all nine ADC-positive nodes plus AIN10 across all three sensor-supply points. Keep each channel's ADC identity and source path independent. PCB, footprint, placement, routing and fabrication remain out of scope.
+The nine-channel nominal-value cell is validated. The next increment adds 16 independent filter R/C corners (±1% resistors, ±5% capacitors), six Hall source-resistance points (0–300 Ω), and eight AIN10 divider/return ±1% corners. These passive/source corners are evaluated at the 5 V reference supply; the separate nine-channel rail sweep already validates 4.5/5.0/5.5 V. Each tolerance case is propagated through both the ngspice netlist and the analytical reference. Keep each channel's ADC identity and source path independent. PCB, footprint, placement, routing and fabrication remain out of scope.

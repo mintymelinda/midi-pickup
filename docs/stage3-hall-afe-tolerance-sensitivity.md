@@ -1,6 +1,6 @@
 # Stage 3 — Hall AFE component and source-impedance sensitivity
 
-**Status:** 30-case behavioural ngspice sensitivity sweep implemented; exact-head CI is the acceptance gate.  
+**Status: Validated on exact PR head (2026-12-02).** The 30-case sweep passed pinned ngspice 42 CI run `46965886213`; the 121-file evidence archive passes ZIP integrity and contains all rendered netlists, logs, AC/transient traces and the machine-readable report.  
 **Stack:** This increment is based on the nine-channel/AIN10 SPICE work in [PR #114](https://github.com/mintymelinda/midi-pickup/pull/114), itself stacked on the one-channel reference in #113.  
 **Authority:** [Stage 3 nine-channel SPICE guide](stage3-nine-channel-spice.md), [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md), and [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md).
 
@@ -31,6 +31,19 @@ Each of the 30 cases runs the complete nine-channel + AIN10 netlist and checks:
 - Channel 1 AC magnitude/phase and 8 kHz transient amplitude against the same case's analytical transfer.
 - The other eight Hall outputs and AIN10 remain undisturbed by the STRING_1 transient in the ideal schematic netlist.
 
+The exact-head report records these worst observed values:
+
+| Metric | Result | Acceptance limit |
+|---|---:|---:|
+| Hall DC discrepancy across nine channels | 0.50 µV | 2 µV |
+| AIN10 loaded-divider DC discrepancy | 0.44 µV | 2 µV |
+| AC magnitude disagreement | 9.37×10⁻⁶ dB | 0.02 dB |
+| AC phase disagreement | 3.42×10⁻⁵° | 0.2° |
+| 8 kHz transient amplitude disagreement | 0.0088% | 2% |
+| Unstimulated Hall/monitor ripple | 0 Vpp | 0.1 µVpp |
+
+The 16 filter R/C corners give an analytical 8 kHz passband loss of approximately **1.466–1.567 dB** and 48 kHz attenuation of **21.60–22.49 dB**. These are results from the declared first-order Hall/ADC plus passive ladder model, not measured frequency response.
+
 The acceptance limits remain cross-check tolerances for this behavioural network, not electrical component specifications:
 - Operating-point discrepancy: 2 µV.
 - AC magnitude discrepancy: 0.02 dB.
@@ -46,7 +59,19 @@ The model reports the positive signal-path Thevenin resistance as:
 R_{mathrm{positive}}=R_{mathrm{Hall}}+R_1+R_2
 ]
 
-and compares it with the fixed 1.47 kΩ negative-input return. This is a passive source-balance diagnostic only. It is not a prediction of ADS9324 CMRR or gain error. The 1.47 kΩ value is close to balance only for the declared 100 Ω Hall source assumption (100 + 680 + 680 = 1.46 kΩ). Source-resistance values far from 100 Ω reveal the sensitivity of retaining that fixed return.
+and compares it with the fixed 1.47 kΩ negative-input return. The measured exact-head table is:
+
+| Hall source | Positive path | Fixed return | Relative mismatch |
+|---:|---:|---:|---:|
+| 0 Ω | 1.36 kΩ | 1.47 kΩ | 8.09% |
+| 50 Ω | 1.41 kΩ | 1.47 kΩ | 4.26% |
+| 100 Ω | 1.46 kΩ | 1.47 kΩ | 0.685% |
+| 150 Ω | 1.51 kΩ | 1.47 kΩ | 2.65% |
+| 200 Ω | 1.56 kΩ | 1.47 kΩ | 5.77% |
+| 300 Ω | 1.66 kΩ | 1.47 kΩ | 11.45% |
+
+This is a passive source-balance diagnostic only. It is not a prediction of ADS9324 CMRR or gain error. The 1.47 kΩ value is close to balance only near the assumed 100 Ω Hall source resistance; at 0 Ω and 300 Ω the mismatch grows to 8.09% and 11.45%. This finding justifies a separate matched/adjustable return comparison, not an automatic part change.
+
 
 The AIN10 report likewise records the divider's loaded positive Thevenin resistance and its mismatch with the negative return across the ±1% resistor corners. These mismatches are reported as review evidence; the sweep does not claim a full differential ADC macromodel.
 
@@ -70,4 +95,4 @@ The DRV5055 and ADS9324 remain bounded behavioural blocks, not vendor silicon ma
 
 ## Next increment
 
-Review the reported return-path mismatch before retaining a fixed 1.47 kΩ negative return. Then add ADS9324 input resistance min/typ/max corners and decide whether the schematic-level return path should be a matched-value or adjustable candidate. No PCB, footprint, placement, routing or fabrication work is in scope.
+Evaluate fixed, matched and adjustable negative-return candidates across the six Hall source-resistance points. Then add ADS9324 input resistance min/typ/max corners (0.8/1.0/1.2 MΩ) at all nine Hall channels and AIN10. No PCB, footprint, placement, routing or fabrication work is in scope.
