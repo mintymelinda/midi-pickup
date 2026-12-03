@@ -135,7 +135,7 @@
       "limitations": "The application section is not warranted by TI; the output resistance is still an assumed 100 Ω, and transient/cable/ESD/hot-plug behaviour is not modelled."
     },
     "current_budget_evidence": {
-      "status": "in progress in PR #123; unresolved Rev C table versus typical-graph conflict",
+      "status": "pending approval in PR #123; unresolved Rev C table versus typical-graph conflict",
       "sensor_count": 9,
       "table_scenarios": {
         "5.0V": {
