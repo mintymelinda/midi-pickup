@@ -1,0 +1,643 @@
+* DRV5055 wire-fault / output pull-up external network comparison.
+* Datasheet application guidance is encoded as scenarios; sensor silicon
+* output states, internal diagnostics and transient behaviour are not modelled.
+* Pull-up sits at the sensor-side OUT pin before the 680R + 680R AFE network.
+* The receiver-side cable-open case is separated from the sensor-side pull-up.
+.title DRV5055 output pull-up and receiver-side fault DC network
+.param RAFE1=680 RAFE2=680 RADC=1meg
+
+VSRC_a2_low_none src_a2_low_none 0 DC 0.200000000
+RSRC_a2_low_none src_a2_low_none hout_a2_low_none 100
+VVCC_a2_low_none vcc_a2_low_none 0 DC 4.500000
+R1_a2_low_none hout_a2_low_none mid_a2_low_none {RAFE1}
+C1_a2_low_none mid_a2_low_none 0 3.3n
+R2_a2_low_none mid_a2_low_none ainp_a2_low_none {RAFE2}
+C2_a2_low_none ainp_a2_low_none 0 3.3n
+RIN_a2_low_none ainp_a2_low_none 0 {RADC}
+CIN_a2_low_none ainp_a2_low_none 0 10p
+
+VSRC_a2_low_20000 src_a2_low_20000 0 DC 0.200000000
+RSRC_a2_low_20000 src_a2_low_20000 hout_a2_low_20000 100
+RPULL_a2_low_20000 vcc_a2_low_20000 hout_a2_low_20000 20000
+VVCC_a2_low_20000 vcc_a2_low_20000 0 DC 4.500000
+R1_a2_low_20000 hout_a2_low_20000 mid_a2_low_20000 {RAFE1}
+C1_a2_low_20000 mid_a2_low_20000 0 3.3n
+R2_a2_low_20000 mid_a2_low_20000 ainp_a2_low_20000 {RAFE2}
+C2_a2_low_20000 ainp_a2_low_20000 0 3.3n
+RIN_a2_low_20000 ainp_a2_low_20000 0 {RADC}
+CIN_a2_low_20000 ainp_a2_low_20000 0 10p
+
+VSRC_a2_low_33000 src_a2_low_33000 0 DC 0.200000000
+RSRC_a2_low_33000 src_a2_low_33000 hout_a2_low_33000 100
+RPULL_a2_low_33000 vcc_a2_low_33000 hout_a2_low_33000 33000
+VVCC_a2_low_33000 vcc_a2_low_33000 0 DC 4.500000
+R1_a2_low_33000 hout_a2_low_33000 mid_a2_low_33000 {RAFE1}
+C1_a2_low_33000 mid_a2_low_33000 0 3.3n
+R2_a2_low_33000 mid_a2_low_33000 ainp_a2_low_33000 {RAFE2}
+C2_a2_low_33000 ainp_a2_low_33000 0 3.3n
+RIN_a2_low_33000 ainp_a2_low_33000 0 {RADC}
+CIN_a2_low_33000 ainp_a2_low_33000 0 10p
+
+VSRC_a2_low_47000 src_a2_low_47000 0 DC 0.200000000
+RSRC_a2_low_47000 src_a2_low_47000 hout_a2_low_47000 100
+RPULL_a2_low_47000 vcc_a2_low_47000 hout_a2_low_47000 47000
+VVCC_a2_low_47000 vcc_a2_low_47000 0 DC 4.500000
+R1_a2_low_47000 hout_a2_low_47000 mid_a2_low_47000 {RAFE1}
+C1_a2_low_47000 mid_a2_low_47000 0 3.3n
+R2_a2_low_47000 mid_a2_low_47000 ainp_a2_low_47000 {RAFE2}
+C2_a2_low_47000 ainp_a2_low_47000 0 3.3n
+RIN_a2_low_47000 ainp_a2_low_47000 0 {RADC}
+CIN_a2_low_47000 ainp_a2_low_47000 0 10p
+
+VSRC_a2_low_68000 src_a2_low_68000 0 DC 0.200000000
+RSRC_a2_low_68000 src_a2_low_68000 hout_a2_low_68000 100
+RPULL_a2_low_68000 vcc_a2_low_68000 hout_a2_low_68000 68000
+VVCC_a2_low_68000 vcc_a2_low_68000 0 DC 4.500000
+R1_a2_low_68000 hout_a2_low_68000 mid_a2_low_68000 {RAFE1}
+C1_a2_low_68000 mid_a2_low_68000 0 3.3n
+R2_a2_low_68000 mid_a2_low_68000 ainp_a2_low_68000 {RAFE2}
+C2_a2_low_68000 ainp_a2_low_68000 0 3.3n
+RIN_a2_low_68000 ainp_a2_low_68000 0 {RADC}
+CIN_a2_low_68000 ainp_a2_low_68000 0 10p
+
+VSRC_a2_low_100000 src_a2_low_100000 0 DC 0.200000000
+RSRC_a2_low_100000 src_a2_low_100000 hout_a2_low_100000 100
+RPULL_a2_low_100000 vcc_a2_low_100000 hout_a2_low_100000 100000
+VVCC_a2_low_100000 vcc_a2_low_100000 0 DC 4.500000
+R1_a2_low_100000 hout_a2_low_100000 mid_a2_low_100000 {RAFE1}
+C1_a2_low_100000 mid_a2_low_100000 0 3.3n
+R2_a2_low_100000 mid_a2_low_100000 ainp_a2_low_100000 {RAFE2}
+C2_a2_low_100000 ainp_a2_low_100000 0 3.3n
+RIN_a2_low_100000 ainp_a2_low_100000 0 {RADC}
+CIN_a2_low_100000 ainp_a2_low_100000 0 10p
+
+VSRC_a2_high_none src_a2_high_none 0 DC 5.300000000
+RSRC_a2_high_none src_a2_high_none hout_a2_high_none 100
+VVCC_a2_high_none vcc_a2_high_none 0 DC 5.500000
+R1_a2_high_none hout_a2_high_none mid_a2_high_none {RAFE1}
+C1_a2_high_none mid_a2_high_none 0 3.3n
+R2_a2_high_none mid_a2_high_none ainp_a2_high_none {RAFE2}
+C2_a2_high_none ainp_a2_high_none 0 3.3n
+RIN_a2_high_none ainp_a2_high_none 0 {RADC}
+CIN_a2_high_none ainp_a2_high_none 0 10p
+
+VSRC_a2_high_20000 src_a2_high_20000 0 DC 5.300000000
+RSRC_a2_high_20000 src_a2_high_20000 hout_a2_high_20000 100
+RPULL_a2_high_20000 vcc_a2_high_20000 hout_a2_high_20000 20000
+VVCC_a2_high_20000 vcc_a2_high_20000 0 DC 5.500000
+R1_a2_high_20000 hout_a2_high_20000 mid_a2_high_20000 {RAFE1}
+C1_a2_high_20000 mid_a2_high_20000 0 3.3n
+R2_a2_high_20000 mid_a2_high_20000 ainp_a2_high_20000 {RAFE2}
+C2_a2_high_20000 ainp_a2_high_20000 0 3.3n
+RIN_a2_high_20000 ainp_a2_high_20000 0 {RADC}
+CIN_a2_high_20000 ainp_a2_high_20000 0 10p
+
+VSRC_a2_high_33000 src_a2_high_33000 0 DC 5.300000000
+RSRC_a2_high_33000 src_a2_high_33000 hout_a2_high_33000 100
+RPULL_a2_high_33000 vcc_a2_high_33000 hout_a2_high_33000 33000
+VVCC_a2_high_33000 vcc_a2_high_33000 0 DC 5.500000
+R1_a2_high_33000 hout_a2_high_33000 mid_a2_high_33000 {RAFE1}
+C1_a2_high_33000 mid_a2_high_33000 0 3.3n
+R2_a2_high_33000 mid_a2_high_33000 ainp_a2_high_33000 {RAFE2}
+C2_a2_high_33000 ainp_a2_high_33000 0 3.3n
+RIN_a2_high_33000 ainp_a2_high_33000 0 {RADC}
+CIN_a2_high_33000 ainp_a2_high_33000 0 10p
+
+VSRC_a2_high_47000 src_a2_high_47000 0 DC 5.300000000
+RSRC_a2_high_47000 src_a2_high_47000 hout_a2_high_47000 100
+RPULL_a2_high_47000 vcc_a2_high_47000 hout_a2_high_47000 47000
+VVCC_a2_high_47000 vcc_a2_high_47000 0 DC 5.500000
+R1_a2_high_47000 hout_a2_high_47000 mid_a2_high_47000 {RAFE1}
+C1_a2_high_47000 mid_a2_high_47000 0 3.3n
+R2_a2_high_47000 mid_a2_high_47000 ainp_a2_high_47000 {RAFE2}
+C2_a2_high_47000 ainp_a2_high_47000 0 3.3n
+RIN_a2_high_47000 ainp_a2_high_47000 0 {RADC}
+CIN_a2_high_47000 ainp_a2_high_47000 0 10p
+
+VSRC_a2_high_68000 src_a2_high_68000 0 DC 5.300000000
+RSRC_a2_high_68000 src_a2_high_68000 hout_a2_high_68000 100
+RPULL_a2_high_68000 vcc_a2_high_68000 hout_a2_high_68000 68000
+VVCC_a2_high_68000 vcc_a2_high_68000 0 DC 5.500000
+R1_a2_high_68000 hout_a2_high_68000 mid_a2_high_68000 {RAFE1}
+C1_a2_high_68000 mid_a2_high_68000 0 3.3n
+R2_a2_high_68000 mid_a2_high_68000 ainp_a2_high_68000 {RAFE2}
+C2_a2_high_68000 ainp_a2_high_68000 0 3.3n
+RIN_a2_high_68000 ainp_a2_high_68000 0 {RADC}
+CIN_a2_high_68000 ainp_a2_high_68000 0 10p
+
+VSRC_a2_high_100000 src_a2_high_100000 0 DC 5.300000000
+RSRC_a2_high_100000 src_a2_high_100000 hout_a2_high_100000 100
+RPULL_a2_high_100000 vcc_a2_high_100000 hout_a2_high_100000 100000
+VVCC_a2_high_100000 vcc_a2_high_100000 0 DC 5.500000
+R1_a2_high_100000 hout_a2_high_100000 mid_a2_high_100000 {RAFE1}
+C1_a2_high_100000 mid_a2_high_100000 0 3.3n
+R2_a2_high_100000 mid_a2_high_100000 ainp_a2_high_100000 {RAFE2}
+C2_a2_high_100000 ainp_a2_high_100000 0 3.3n
+RIN_a2_high_100000 ainp_a2_high_100000 0 {RADC}
+CIN_a2_high_100000 ainp_a2_high_100000 0 10p
+
+VSRC_a3_low_none src_a3_low_none 0 DC 1.123344000
+RSRC_a3_low_none src_a3_low_none hout_a3_low_none 100
+VVCC_a3_low_none vcc_a3_low_none 0 DC 4.500000
+R1_a3_low_none hout_a3_low_none mid_a3_low_none {RAFE1}
+C1_a3_low_none mid_a3_low_none 0 3.3n
+R2_a3_low_none mid_a3_low_none ainp_a3_low_none {RAFE2}
+C2_a3_low_none ainp_a3_low_none 0 3.3n
+RIN_a3_low_none ainp_a3_low_none 0 {RADC}
+CIN_a3_low_none ainp_a3_low_none 0 10p
+
+VSRC_a3_low_20000 src_a3_low_20000 0 DC 1.123344000
+RSRC_a3_low_20000 src_a3_low_20000 hout_a3_low_20000 100
+RPULL_a3_low_20000 vcc_a3_low_20000 hout_a3_low_20000 20000
+VVCC_a3_low_20000 vcc_a3_low_20000 0 DC 4.500000
+R1_a3_low_20000 hout_a3_low_20000 mid_a3_low_20000 {RAFE1}
+C1_a3_low_20000 mid_a3_low_20000 0 3.3n
+R2_a3_low_20000 mid_a3_low_20000 ainp_a3_low_20000 {RAFE2}
+C2_a3_low_20000 ainp_a3_low_20000 0 3.3n
+RIN_a3_low_20000 ainp_a3_low_20000 0 {RADC}
+CIN_a3_low_20000 ainp_a3_low_20000 0 10p
+
+VSRC_a3_low_33000 src_a3_low_33000 0 DC 1.123344000
+RSRC_a3_low_33000 src_a3_low_33000 hout_a3_low_33000 100
+RPULL_a3_low_33000 vcc_a3_low_33000 hout_a3_low_33000 33000
+VVCC_a3_low_33000 vcc_a3_low_33000 0 DC 4.500000
+R1_a3_low_33000 hout_a3_low_33000 mid_a3_low_33000 {RAFE1}
+C1_a3_low_33000 mid_a3_low_33000 0 3.3n
+R2_a3_low_33000 mid_a3_low_33000 ainp_a3_low_33000 {RAFE2}
+C2_a3_low_33000 ainp_a3_low_33000 0 3.3n
+RIN_a3_low_33000 ainp_a3_low_33000 0 {RADC}
+CIN_a3_low_33000 ainp_a3_low_33000 0 10p
+
+VSRC_a3_low_47000 src_a3_low_47000 0 DC 1.123344000
+RSRC_a3_low_47000 src_a3_low_47000 hout_a3_low_47000 100
+RPULL_a3_low_47000 vcc_a3_low_47000 hout_a3_low_47000 47000
+VVCC_a3_low_47000 vcc_a3_low_47000 0 DC 4.500000
+R1_a3_low_47000 hout_a3_low_47000 mid_a3_low_47000 {RAFE1}
+C1_a3_low_47000 mid_a3_low_47000 0 3.3n
+R2_a3_low_47000 mid_a3_low_47000 ainp_a3_low_47000 {RAFE2}
+C2_a3_low_47000 ainp_a3_low_47000 0 3.3n
+RIN_a3_low_47000 ainp_a3_low_47000 0 {RADC}
+CIN_a3_low_47000 ainp_a3_low_47000 0 10p
+
+VSRC_a3_low_68000 src_a3_low_68000 0 DC 1.123344000
+RSRC_a3_low_68000 src_a3_low_68000 hout_a3_low_68000 100
+RPULL_a3_low_68000 vcc_a3_low_68000 hout_a3_low_68000 68000
+VVCC_a3_low_68000 vcc_a3_low_68000 0 DC 4.500000
+R1_a3_low_68000 hout_a3_low_68000 mid_a3_low_68000 {RAFE1}
+C1_a3_low_68000 mid_a3_low_68000 0 3.3n
+R2_a3_low_68000 mid_a3_low_68000 ainp_a3_low_68000 {RAFE2}
+C2_a3_low_68000 ainp_a3_low_68000 0 3.3n
+RIN_a3_low_68000 ainp_a3_low_68000 0 {RADC}
+CIN_a3_low_68000 ainp_a3_low_68000 0 10p
+
+VSRC_a3_low_100000 src_a3_low_100000 0 DC 1.123344000
+RSRC_a3_low_100000 src_a3_low_100000 hout_a3_low_100000 100
+RPULL_a3_low_100000 vcc_a3_low_100000 hout_a3_low_100000 100000
+VVCC_a3_low_100000 vcc_a3_low_100000 0 DC 4.500000
+R1_a3_low_100000 hout_a3_low_100000 mid_a3_low_100000 {RAFE1}
+C1_a3_low_100000 mid_a3_low_100000 0 3.3n
+R2_a3_low_100000 mid_a3_low_100000 ainp_a3_low_100000 {RAFE2}
+C2_a3_low_100000 ainp_a3_low_100000 0 3.3n
+RIN_a3_low_100000 ainp_a3_low_100000 0 {RADC}
+CIN_a3_low_100000 ainp_a3_low_100000 0 10p
+
+VSRC_a3_high_none src_a3_high_none 0 DC 4.127024000
+RSRC_a3_high_none src_a3_high_none hout_a3_high_none 100
+VVCC_a3_high_none vcc_a3_high_none 0 DC 5.500000
+R1_a3_high_none hout_a3_high_none mid_a3_high_none {RAFE1}
+C1_a3_high_none mid_a3_high_none 0 3.3n
+R2_a3_high_none mid_a3_high_none ainp_a3_high_none {RAFE2}
+C2_a3_high_none ainp_a3_high_none 0 3.3n
+RIN_a3_high_none ainp_a3_high_none 0 {RADC}
+CIN_a3_high_none ainp_a3_high_none 0 10p
+
+VSRC_a3_high_20000 src_a3_high_20000 0 DC 4.127024000
+RSRC_a3_high_20000 src_a3_high_20000 hout_a3_high_20000 100
+RPULL_a3_high_20000 vcc_a3_high_20000 hout_a3_high_20000 20000
+VVCC_a3_high_20000 vcc_a3_high_20000 0 DC 5.500000
+R1_a3_high_20000 hout_a3_high_20000 mid_a3_high_20000 {RAFE1}
+C1_a3_high_20000 mid_a3_high_20000 0 3.3n
+R2_a3_high_20000 mid_a3_high_20000 ainp_a3_high_20000 {RAFE2}
+C2_a3_high_20000 ainp_a3_high_20000 0 3.3n
+RIN_a3_high_20000 ainp_a3_high_20000 0 {RADC}
+CIN_a3_high_20000 ainp_a3_high_20000 0 10p
+
+VSRC_a3_high_33000 src_a3_high_33000 0 DC 4.127024000
+RSRC_a3_high_33000 src_a3_high_33000 hout_a3_high_33000 100
+RPULL_a3_high_33000 vcc_a3_high_33000 hout_a3_high_33000 33000
+VVCC_a3_high_33000 vcc_a3_high_33000 0 DC 5.500000
+R1_a3_high_33000 hout_a3_high_33000 mid_a3_high_33000 {RAFE1}
+C1_a3_high_33000 mid_a3_high_33000 0 3.3n
+R2_a3_high_33000 mid_a3_high_33000 ainp_a3_high_33000 {RAFE2}
+C2_a3_high_33000 ainp_a3_high_33000 0 3.3n
+RIN_a3_high_33000 ainp_a3_high_33000 0 {RADC}
+CIN_a3_high_33000 ainp_a3_high_33000 0 10p
+
+VSRC_a3_high_47000 src_a3_high_47000 0 DC 4.127024000
+RSRC_a3_high_47000 src_a3_high_47000 hout_a3_high_47000 100
+RPULL_a3_high_47000 vcc_a3_high_47000 hout_a3_high_47000 47000
+VVCC_a3_high_47000 vcc_a3_high_47000 0 DC 5.500000
+R1_a3_high_47000 hout_a3_high_47000 mid_a3_high_47000 {RAFE1}
+C1_a3_high_47000 mid_a3_high_47000 0 3.3n
+R2_a3_high_47000 mid_a3_high_47000 ainp_a3_high_47000 {RAFE2}
+C2_a3_high_47000 ainp_a3_high_47000 0 3.3n
+RIN_a3_high_47000 ainp_a3_high_47000 0 {RADC}
+CIN_a3_high_47000 ainp_a3_high_47000 0 10p
+
+VSRC_a3_high_68000 src_a3_high_68000 0 DC 4.127024000
+RSRC_a3_high_68000 src_a3_high_68000 hout_a3_high_68000 100
+RPULL_a3_high_68000 vcc_a3_high_68000 hout_a3_high_68000 68000
+VVCC_a3_high_68000 vcc_a3_high_68000 0 DC 5.500000
+R1_a3_high_68000 hout_a3_high_68000 mid_a3_high_68000 {RAFE1}
+C1_a3_high_68000 mid_a3_high_68000 0 3.3n
+R2_a3_high_68000 mid_a3_high_68000 ainp_a3_high_68000 {RAFE2}
+C2_a3_high_68000 ainp_a3_high_68000 0 3.3n
+RIN_a3_high_68000 ainp_a3_high_68000 0 {RADC}
+CIN_a3_high_68000 ainp_a3_high_68000 0 10p
+
+VSRC_a3_high_100000 src_a3_high_100000 0 DC 4.127024000
+RSRC_a3_high_100000 src_a3_high_100000 hout_a3_high_100000 100
+RPULL_a3_high_100000 vcc_a3_high_100000 hout_a3_high_100000 100000
+VVCC_a3_high_100000 vcc_a3_high_100000 0 DC 5.500000
+R1_a3_high_100000 hout_a3_high_100000 mid_a3_high_100000 {RAFE1}
+C1_a3_high_100000 mid_a3_high_100000 0 3.3n
+R2_a3_high_100000 mid_a3_high_100000 ainp_a3_high_100000 {RAFE2}
+C2_a3_high_100000 ainp_a3_high_100000 0 3.3n
+RIN_a3_high_100000 ainp_a3_high_100000 0 {RADC}
+CIN_a3_high_100000 ainp_a3_high_100000 0 10p
+
+VVCC_HIZ_4_5_none vcc_hiz_4_5_none 0 DC 4.500000
+R1_HIZ_4_5_none hiz_4_5_none hiz_mid_4_5_none {RAFE1}
+C1_HIZ_4_5_none hiz_mid_4_5_none 0 3.3n
+R2_HIZ_4_5_none hiz_mid_4_5_none hiz_ainp_4_5_none {RAFE2}
+C2_HIZ_4_5_none hiz_ainp_4_5_none 0 3.3n
+RIN_HIZ_4_5_none hiz_ainp_4_5_none 0 {RADC}
+CIN_HIZ_4_5_none hiz_ainp_4_5_none 0 10p
+
+VVCC_HIZ_4_5_20000 vcc_hiz_4_5_20000 0 DC 4.500000
+RPULL_HIZ_4_5_20000 vcc_hiz_4_5_20000 hiz_4_5_20000 20000
+R1_HIZ_4_5_20000 hiz_4_5_20000 hiz_mid_4_5_20000 {RAFE1}
+C1_HIZ_4_5_20000 hiz_mid_4_5_20000 0 3.3n
+R2_HIZ_4_5_20000 hiz_mid_4_5_20000 hiz_ainp_4_5_20000 {RAFE2}
+C2_HIZ_4_5_20000 hiz_ainp_4_5_20000 0 3.3n
+RIN_HIZ_4_5_20000 hiz_ainp_4_5_20000 0 {RADC}
+CIN_HIZ_4_5_20000 hiz_ainp_4_5_20000 0 10p
+
+VVCC_HIZ_4_5_33000 vcc_hiz_4_5_33000 0 DC 4.500000
+RPULL_HIZ_4_5_33000 vcc_hiz_4_5_33000 hiz_4_5_33000 33000
+R1_HIZ_4_5_33000 hiz_4_5_33000 hiz_mid_4_5_33000 {RAFE1}
+C1_HIZ_4_5_33000 hiz_mid_4_5_33000 0 3.3n
+R2_HIZ_4_5_33000 hiz_mid_4_5_33000 hiz_ainp_4_5_33000 {RAFE2}
+C2_HIZ_4_5_33000 hiz_ainp_4_5_33000 0 3.3n
+RIN_HIZ_4_5_33000 hiz_ainp_4_5_33000 0 {RADC}
+CIN_HIZ_4_5_33000 hiz_ainp_4_5_33000 0 10p
+
+VVCC_HIZ_4_5_47000 vcc_hiz_4_5_47000 0 DC 4.500000
+RPULL_HIZ_4_5_47000 vcc_hiz_4_5_47000 hiz_4_5_47000 47000
+R1_HIZ_4_5_47000 hiz_4_5_47000 hiz_mid_4_5_47000 {RAFE1}
+C1_HIZ_4_5_47000 hiz_mid_4_5_47000 0 3.3n
+R2_HIZ_4_5_47000 hiz_mid_4_5_47000 hiz_ainp_4_5_47000 {RAFE2}
+C2_HIZ_4_5_47000 hiz_ainp_4_5_47000 0 3.3n
+RIN_HIZ_4_5_47000 hiz_ainp_4_5_47000 0 {RADC}
+CIN_HIZ_4_5_47000 hiz_ainp_4_5_47000 0 10p
+
+VVCC_HIZ_4_5_68000 vcc_hiz_4_5_68000 0 DC 4.500000
+RPULL_HIZ_4_5_68000 vcc_hiz_4_5_68000 hiz_4_5_68000 68000
+R1_HIZ_4_5_68000 hiz_4_5_68000 hiz_mid_4_5_68000 {RAFE1}
+C1_HIZ_4_5_68000 hiz_mid_4_5_68000 0 3.3n
+R2_HIZ_4_5_68000 hiz_mid_4_5_68000 hiz_ainp_4_5_68000 {RAFE2}
+C2_HIZ_4_5_68000 hiz_ainp_4_5_68000 0 3.3n
+RIN_HIZ_4_5_68000 hiz_ainp_4_5_68000 0 {RADC}
+CIN_HIZ_4_5_68000 hiz_ainp_4_5_68000 0 10p
+
+VVCC_HIZ_4_5_100000 vcc_hiz_4_5_100000 0 DC 4.500000
+RPULL_HIZ_4_5_100000 vcc_hiz_4_5_100000 hiz_4_5_100000 100000
+R1_HIZ_4_5_100000 hiz_4_5_100000 hiz_mid_4_5_100000 {RAFE1}
+C1_HIZ_4_5_100000 hiz_mid_4_5_100000 0 3.3n
+R2_HIZ_4_5_100000 hiz_mid_4_5_100000 hiz_ainp_4_5_100000 {RAFE2}
+C2_HIZ_4_5_100000 hiz_ainp_4_5_100000 0 3.3n
+RIN_HIZ_4_5_100000 hiz_ainp_4_5_100000 0 {RADC}
+CIN_HIZ_4_5_100000 hiz_ainp_4_5_100000 0 10p
+
+VVCC_HIZ_4_95_none vcc_hiz_4_95_none 0 DC 4.950000
+R1_HIZ_4_95_none hiz_4_95_none hiz_mid_4_95_none {RAFE1}
+C1_HIZ_4_95_none hiz_mid_4_95_none 0 3.3n
+R2_HIZ_4_95_none hiz_mid_4_95_none hiz_ainp_4_95_none {RAFE2}
+C2_HIZ_4_95_none hiz_ainp_4_95_none 0 3.3n
+RIN_HIZ_4_95_none hiz_ainp_4_95_none 0 {RADC}
+CIN_HIZ_4_95_none hiz_ainp_4_95_none 0 10p
+
+VVCC_HIZ_4_95_20000 vcc_hiz_4_95_20000 0 DC 4.950000
+RPULL_HIZ_4_95_20000 vcc_hiz_4_95_20000 hiz_4_95_20000 20000
+R1_HIZ_4_95_20000 hiz_4_95_20000 hiz_mid_4_95_20000 {RAFE1}
+C1_HIZ_4_95_20000 hiz_mid_4_95_20000 0 3.3n
+R2_HIZ_4_95_20000 hiz_mid_4_95_20000 hiz_ainp_4_95_20000 {RAFE2}
+C2_HIZ_4_95_20000 hiz_ainp_4_95_20000 0 3.3n
+RIN_HIZ_4_95_20000 hiz_ainp_4_95_20000 0 {RADC}
+CIN_HIZ_4_95_20000 hiz_ainp_4_95_20000 0 10p
+
+VVCC_HIZ_4_95_33000 vcc_hiz_4_95_33000 0 DC 4.950000
+RPULL_HIZ_4_95_33000 vcc_hiz_4_95_33000 hiz_4_95_33000 33000
+R1_HIZ_4_95_33000 hiz_4_95_33000 hiz_mid_4_95_33000 {RAFE1}
+C1_HIZ_4_95_33000 hiz_mid_4_95_33000 0 3.3n
+R2_HIZ_4_95_33000 hiz_mid_4_95_33000 hiz_ainp_4_95_33000 {RAFE2}
+C2_HIZ_4_95_33000 hiz_ainp_4_95_33000 0 3.3n
+RIN_HIZ_4_95_33000 hiz_ainp_4_95_33000 0 {RADC}
+CIN_HIZ_4_95_33000 hiz_ainp_4_95_33000 0 10p
+
+VVCC_HIZ_4_95_47000 vcc_hiz_4_95_47000 0 DC 4.950000
+RPULL_HIZ_4_95_47000 vcc_hiz_4_95_47000 hiz_4_95_47000 47000
+R1_HIZ_4_95_47000 hiz_4_95_47000 hiz_mid_4_95_47000 {RAFE1}
+C1_HIZ_4_95_47000 hiz_mid_4_95_47000 0 3.3n
+R2_HIZ_4_95_47000 hiz_mid_4_95_47000 hiz_ainp_4_95_47000 {RAFE2}
+C2_HIZ_4_95_47000 hiz_ainp_4_95_47000 0 3.3n
+RIN_HIZ_4_95_47000 hiz_ainp_4_95_47000 0 {RADC}
+CIN_HIZ_4_95_47000 hiz_ainp_4_95_47000 0 10p
+
+VVCC_HIZ_4_95_68000 vcc_hiz_4_95_68000 0 DC 4.950000
+RPULL_HIZ_4_95_68000 vcc_hiz_4_95_68000 hiz_4_95_68000 68000
+R1_HIZ_4_95_68000 hiz_4_95_68000 hiz_mid_4_95_68000 {RAFE1}
+C1_HIZ_4_95_68000 hiz_mid_4_95_68000 0 3.3n
+R2_HIZ_4_95_68000 hiz_mid_4_95_68000 hiz_ainp_4_95_68000 {RAFE2}
+C2_HIZ_4_95_68000 hiz_ainp_4_95_68000 0 3.3n
+RIN_HIZ_4_95_68000 hiz_ainp_4_95_68000 0 {RADC}
+CIN_HIZ_4_95_68000 hiz_ainp_4_95_68000 0 10p
+
+VVCC_HIZ_4_95_100000 vcc_hiz_4_95_100000 0 DC 4.950000
+RPULL_HIZ_4_95_100000 vcc_hiz_4_95_100000 hiz_4_95_100000 100000
+R1_HIZ_4_95_100000 hiz_4_95_100000 hiz_mid_4_95_100000 {RAFE1}
+C1_HIZ_4_95_100000 hiz_mid_4_95_100000 0 3.3n
+R2_HIZ_4_95_100000 hiz_mid_4_95_100000 hiz_ainp_4_95_100000 {RAFE2}
+C2_HIZ_4_95_100000 hiz_ainp_4_95_100000 0 3.3n
+RIN_HIZ_4_95_100000 hiz_ainp_4_95_100000 0 {RADC}
+CIN_HIZ_4_95_100000 hiz_ainp_4_95_100000 0 10p
+
+VVCC_HIZ_5_none vcc_hiz_5_none 0 DC 5.000000
+R1_HIZ_5_none hiz_5_none hiz_mid_5_none {RAFE1}
+C1_HIZ_5_none hiz_mid_5_none 0 3.3n
+R2_HIZ_5_none hiz_mid_5_none hiz_ainp_5_none {RAFE2}
+C2_HIZ_5_none hiz_ainp_5_none 0 3.3n
+RIN_HIZ_5_none hiz_ainp_5_none 0 {RADC}
+CIN_HIZ_5_none hiz_ainp_5_none 0 10p
+
+VVCC_HIZ_5_20000 vcc_hiz_5_20000 0 DC 5.000000
+RPULL_HIZ_5_20000 vcc_hiz_5_20000 hiz_5_20000 20000
+R1_HIZ_5_20000 hiz_5_20000 hiz_mid_5_20000 {RAFE1}
+C1_HIZ_5_20000 hiz_mid_5_20000 0 3.3n
+R2_HIZ_5_20000 hiz_mid_5_20000 hiz_ainp_5_20000 {RAFE2}
+C2_HIZ_5_20000 hiz_ainp_5_20000 0 3.3n
+RIN_HIZ_5_20000 hiz_ainp_5_20000 0 {RADC}
+CIN_HIZ_5_20000 hiz_ainp_5_20000 0 10p
+
+VVCC_HIZ_5_33000 vcc_hiz_5_33000 0 DC 5.000000
+RPULL_HIZ_5_33000 vcc_hiz_5_33000 hiz_5_33000 33000
+R1_HIZ_5_33000 hiz_5_33000 hiz_mid_5_33000 {RAFE1}
+C1_HIZ_5_33000 hiz_mid_5_33000 0 3.3n
+R2_HIZ_5_33000 hiz_mid_5_33000 hiz_ainp_5_33000 {RAFE2}
+C2_HIZ_5_33000 hiz_ainp_5_33000 0 3.3n
+RIN_HIZ_5_33000 hiz_ainp_5_33000 0 {RADC}
+CIN_HIZ_5_33000 hiz_ainp_5_33000 0 10p
+
+VVCC_HIZ_5_47000 vcc_hiz_5_47000 0 DC 5.000000
+RPULL_HIZ_5_47000 vcc_hiz_5_47000 hiz_5_47000 47000
+R1_HIZ_5_47000 hiz_5_47000 hiz_mid_5_47000 {RAFE1}
+C1_HIZ_5_47000 hiz_mid_5_47000 0 3.3n
+R2_HIZ_5_47000 hiz_mid_5_47000 hiz_ainp_5_47000 {RAFE2}
+C2_HIZ_5_47000 hiz_ainp_5_47000 0 3.3n
+RIN_HIZ_5_47000 hiz_ainp_5_47000 0 {RADC}
+CIN_HIZ_5_47000 hiz_ainp_5_47000 0 10p
+
+VVCC_HIZ_5_68000 vcc_hiz_5_68000 0 DC 5.000000
+RPULL_HIZ_5_68000 vcc_hiz_5_68000 hiz_5_68000 68000
+R1_HIZ_5_68000 hiz_5_68000 hiz_mid_5_68000 {RAFE1}
+C1_HIZ_5_68000 hiz_mid_5_68000 0 3.3n
+R2_HIZ_5_68000 hiz_mid_5_68000 hiz_ainp_5_68000 {RAFE2}
+C2_HIZ_5_68000 hiz_ainp_5_68000 0 3.3n
+RIN_HIZ_5_68000 hiz_ainp_5_68000 0 {RADC}
+CIN_HIZ_5_68000 hiz_ainp_5_68000 0 10p
+
+VVCC_HIZ_5_100000 vcc_hiz_5_100000 0 DC 5.000000
+RPULL_HIZ_5_100000 vcc_hiz_5_100000 hiz_5_100000 100000
+R1_HIZ_5_100000 hiz_5_100000 hiz_mid_5_100000 {RAFE1}
+C1_HIZ_5_100000 hiz_mid_5_100000 0 3.3n
+R2_HIZ_5_100000 hiz_mid_5_100000 hiz_ainp_5_100000 {RAFE2}
+C2_HIZ_5_100000 hiz_ainp_5_100000 0 3.3n
+RIN_HIZ_5_100000 hiz_ainp_5_100000 0 {RADC}
+CIN_HIZ_5_100000 hiz_ainp_5_100000 0 10p
+
+VVCC_HIZ_5_05_none vcc_hiz_5_05_none 0 DC 5.050000
+R1_HIZ_5_05_none hiz_5_05_none hiz_mid_5_05_none {RAFE1}
+C1_HIZ_5_05_none hiz_mid_5_05_none 0 3.3n
+R2_HIZ_5_05_none hiz_mid_5_05_none hiz_ainp_5_05_none {RAFE2}
+C2_HIZ_5_05_none hiz_ainp_5_05_none 0 3.3n
+RIN_HIZ_5_05_none hiz_ainp_5_05_none 0 {RADC}
+CIN_HIZ_5_05_none hiz_ainp_5_05_none 0 10p
+
+VVCC_HIZ_5_05_20000 vcc_hiz_5_05_20000 0 DC 5.050000
+RPULL_HIZ_5_05_20000 vcc_hiz_5_05_20000 hiz_5_05_20000 20000
+R1_HIZ_5_05_20000 hiz_5_05_20000 hiz_mid_5_05_20000 {RAFE1}
+C1_HIZ_5_05_20000 hiz_mid_5_05_20000 0 3.3n
+R2_HIZ_5_05_20000 hiz_mid_5_05_20000 hiz_ainp_5_05_20000 {RAFE2}
+C2_HIZ_5_05_20000 hiz_ainp_5_05_20000 0 3.3n
+RIN_HIZ_5_05_20000 hiz_ainp_5_05_20000 0 {RADC}
+CIN_HIZ_5_05_20000 hiz_ainp_5_05_20000 0 10p
+
+VVCC_HIZ_5_05_33000 vcc_hiz_5_05_33000 0 DC 5.050000
+RPULL_HIZ_5_05_33000 vcc_hiz_5_05_33000 hiz_5_05_33000 33000
+R1_HIZ_5_05_33000 hiz_5_05_33000 hiz_mid_5_05_33000 {RAFE1}
+C1_HIZ_5_05_33000 hiz_mid_5_05_33000 0 3.3n
+R2_HIZ_5_05_33000 hiz_mid_5_05_33000 hiz_ainp_5_05_33000 {RAFE2}
+C2_HIZ_5_05_33000 hiz_ainp_5_05_33000 0 3.3n
+RIN_HIZ_5_05_33000 hiz_ainp_5_05_33000 0 {RADC}
+CIN_HIZ_5_05_33000 hiz_ainp_5_05_33000 0 10p
+
+VVCC_HIZ_5_05_47000 vcc_hiz_5_05_47000 0 DC 5.050000
+RPULL_HIZ_5_05_47000 vcc_hiz_5_05_47000 hiz_5_05_47000 47000
+R1_HIZ_5_05_47000 hiz_5_05_47000 hiz_mid_5_05_47000 {RAFE1}
+C1_HIZ_5_05_47000 hiz_mid_5_05_47000 0 3.3n
+R2_HIZ_5_05_47000 hiz_mid_5_05_47000 hiz_ainp_5_05_47000 {RAFE2}
+C2_HIZ_5_05_47000 hiz_ainp_5_05_47000 0 3.3n
+RIN_HIZ_5_05_47000 hiz_ainp_5_05_47000 0 {RADC}
+CIN_HIZ_5_05_47000 hiz_ainp_5_05_47000 0 10p
+
+VVCC_HIZ_5_05_68000 vcc_hiz_5_05_68000 0 DC 5.050000
+RPULL_HIZ_5_05_68000 vcc_hiz_5_05_68000 hiz_5_05_68000 68000
+R1_HIZ_5_05_68000 hiz_5_05_68000 hiz_mid_5_05_68000 {RAFE1}
+C1_HIZ_5_05_68000 hiz_mid_5_05_68000 0 3.3n
+R2_HIZ_5_05_68000 hiz_mid_5_05_68000 hiz_ainp_5_05_68000 {RAFE2}
+C2_HIZ_5_05_68000 hiz_ainp_5_05_68000 0 3.3n
+RIN_HIZ_5_05_68000 hiz_ainp_5_05_68000 0 {RADC}
+CIN_HIZ_5_05_68000 hiz_ainp_5_05_68000 0 10p
+
+VVCC_HIZ_5_05_100000 vcc_hiz_5_05_100000 0 DC 5.050000
+RPULL_HIZ_5_05_100000 vcc_hiz_5_05_100000 hiz_5_05_100000 100000
+R1_HIZ_5_05_100000 hiz_5_05_100000 hiz_mid_5_05_100000 {RAFE1}
+C1_HIZ_5_05_100000 hiz_mid_5_05_100000 0 3.3n
+R2_HIZ_5_05_100000 hiz_mid_5_05_100000 hiz_ainp_5_05_100000 {RAFE2}
+C2_HIZ_5_05_100000 hiz_ainp_5_05_100000 0 3.3n
+RIN_HIZ_5_05_100000 hiz_ainp_5_05_100000 0 {RADC}
+CIN_HIZ_5_05_100000 hiz_ainp_5_05_100000 0 10p
+
+VVCC_HIZ_5_5_none vcc_hiz_5_5_none 0 DC 5.500000
+R1_HIZ_5_5_none hiz_5_5_none hiz_mid_5_5_none {RAFE1}
+C1_HIZ_5_5_none hiz_mid_5_5_none 0 3.3n
+R2_HIZ_5_5_none hiz_mid_5_5_none hiz_ainp_5_5_none {RAFE2}
+C2_HIZ_5_5_none hiz_ainp_5_5_none 0 3.3n
+RIN_HIZ_5_5_none hiz_ainp_5_5_none 0 {RADC}
+CIN_HIZ_5_5_none hiz_ainp_5_5_none 0 10p
+
+VVCC_HIZ_5_5_20000 vcc_hiz_5_5_20000 0 DC 5.500000
+RPULL_HIZ_5_5_20000 vcc_hiz_5_5_20000 hiz_5_5_20000 20000
+R1_HIZ_5_5_20000 hiz_5_5_20000 hiz_mid_5_5_20000 {RAFE1}
+C1_HIZ_5_5_20000 hiz_mid_5_5_20000 0 3.3n
+R2_HIZ_5_5_20000 hiz_mid_5_5_20000 hiz_ainp_5_5_20000 {RAFE2}
+C2_HIZ_5_5_20000 hiz_ainp_5_5_20000 0 3.3n
+RIN_HIZ_5_5_20000 hiz_ainp_5_5_20000 0 {RADC}
+CIN_HIZ_5_5_20000 hiz_ainp_5_5_20000 0 10p
+
+VVCC_HIZ_5_5_33000 vcc_hiz_5_5_33000 0 DC 5.500000
+RPULL_HIZ_5_5_33000 vcc_hiz_5_5_33000 hiz_5_5_33000 33000
+R1_HIZ_5_5_33000 hiz_5_5_33000 hiz_mid_5_5_33000 {RAFE1}
+C1_HIZ_5_5_33000 hiz_mid_5_5_33000 0 3.3n
+R2_HIZ_5_5_33000 hiz_mid_5_5_33000 hiz_ainp_5_5_33000 {RAFE2}
+C2_HIZ_5_5_33000 hiz_ainp_5_5_33000 0 3.3n
+RIN_HIZ_5_5_33000 hiz_ainp_5_5_33000 0 {RADC}
+CIN_HIZ_5_5_33000 hiz_ainp_5_5_33000 0 10p
+
+VVCC_HIZ_5_5_47000 vcc_hiz_5_5_47000 0 DC 5.500000
+RPULL_HIZ_5_5_47000 vcc_hiz_5_5_47000 hiz_5_5_47000 47000
+R1_HIZ_5_5_47000 hiz_5_5_47000 hiz_mid_5_5_47000 {RAFE1}
+C1_HIZ_5_5_47000 hiz_mid_5_5_47000 0 3.3n
+R2_HIZ_5_5_47000 hiz_mid_5_5_47000 hiz_ainp_5_5_47000 {RAFE2}
+C2_HIZ_5_5_47000 hiz_ainp_5_5_47000 0 3.3n
+RIN_HIZ_5_5_47000 hiz_ainp_5_5_47000 0 {RADC}
+CIN_HIZ_5_5_47000 hiz_ainp_5_5_47000 0 10p
+
+VVCC_HIZ_5_5_68000 vcc_hiz_5_5_68000 0 DC 5.500000
+RPULL_HIZ_5_5_68000 vcc_hiz_5_5_68000 hiz_5_5_68000 68000
+R1_HIZ_5_5_68000 hiz_5_5_68000 hiz_mid_5_5_68000 {RAFE1}
+C1_HIZ_5_5_68000 hiz_mid_5_5_68000 0 3.3n
+R2_HIZ_5_5_68000 hiz_mid_5_5_68000 hiz_ainp_5_5_68000 {RAFE2}
+C2_HIZ_5_5_68000 hiz_ainp_5_5_68000 0 3.3n
+RIN_HIZ_5_5_68000 hiz_ainp_5_5_68000 0 {RADC}
+CIN_HIZ_5_5_68000 hiz_ainp_5_5_68000 0 10p
+
+VVCC_HIZ_5_5_100000 vcc_hiz_5_5_100000 0 DC 5.500000
+RPULL_HIZ_5_5_100000 vcc_hiz_5_5_100000 hiz_5_5_100000 100000
+R1_HIZ_5_5_100000 hiz_5_5_100000 hiz_mid_5_5_100000 {RAFE1}
+C1_HIZ_5_5_100000 hiz_mid_5_5_100000 0 3.3n
+R2_HIZ_5_5_100000 hiz_mid_5_5_100000 hiz_ainp_5_5_100000 {RAFE2}
+C2_HIZ_5_5_100000 hiz_ainp_5_5_100000 0 3.3n
+RIN_HIZ_5_5_100000 hiz_ainp_5_5_100000 0 {RADC}
+CIN_HIZ_5_5_100000 hiz_ainp_5_5_100000 0 10p
+
+VFAULT_vcc_disconnect fault_vcc_disconnect 0 DC 0.000000000
+RFAULT1_vcc_disconnect fault_vcc_disconnect fault_mid_vcc_disconnect {RAFE1}
+CFAULT1_vcc_disconnect fault_mid_vcc_disconnect 0 3.3n
+RFAULT2_vcc_disconnect fault_mid_vcc_disconnect fault_ainp_vcc_disconnect {RAFE2}
+CFAULT2_vcc_disconnect fault_ainp_vcc_disconnect 0 3.3n
+RFAULTIN_vcc_disconnect fault_ainp_vcc_disconnect 0 {RADC}
+CFAULTIN_vcc_disconnect fault_ainp_vcc_disconnect 0 10p
+
+VFAULT_gnd_disconnect fault_gnd_disconnect 0 DC 5.500000000
+RFAULT1_gnd_disconnect fault_gnd_disconnect fault_mid_gnd_disconnect {RAFE1}
+CFAULT1_gnd_disconnect fault_mid_gnd_disconnect 0 3.3n
+RFAULT2_gnd_disconnect fault_mid_gnd_disconnect fault_ainp_gnd_disconnect {RAFE2}
+CFAULT2_gnd_disconnect fault_ainp_gnd_disconnect 0 3.3n
+RFAULTIN_gnd_disconnect fault_ainp_gnd_disconnect 0 {RADC}
+CFAULTIN_gnd_disconnect fault_ainp_gnd_disconnect 0 10p
+
+VFAULT_vcc_short_to_out fault_vcc_short_to_out 0 DC 5.500000000
+RFAULT1_vcc_short_to_out fault_vcc_short_to_out fault_mid_vcc_short_to_out {RAFE1}
+CFAULT1_vcc_short_to_out fault_mid_vcc_short_to_out 0 3.3n
+RFAULT2_vcc_short_to_out fault_mid_vcc_short_to_out fault_ainp_vcc_short_to_out {RAFE2}
+CFAULT2_vcc_short_to_out fault_ainp_vcc_short_to_out 0 3.3n
+RFAULTIN_vcc_short_to_out fault_ainp_vcc_short_to_out 0 {RADC}
+CFAULTIN_vcc_short_to_out fault_ainp_vcc_short_to_out 0 10p
+
+VFAULT_gnd_short_to_out fault_gnd_short_to_out 0 DC 0.000000000
+RFAULT1_gnd_short_to_out fault_gnd_short_to_out fault_mid_gnd_short_to_out {RAFE1}
+CFAULT1_gnd_short_to_out fault_mid_gnd_short_to_out 0 3.3n
+RFAULT2_gnd_short_to_out fault_mid_gnd_short_to_out fault_ainp_gnd_short_to_out {RAFE2}
+CFAULT2_gnd_short_to_out fault_ainp_gnd_short_to_out 0 3.3n
+RFAULTIN_gnd_short_to_out fault_ainp_gnd_short_to_out 0 {RADC}
+CFAULTIN_gnd_short_to_out fault_ainp_gnd_short_to_out 0 10p
+
+VFAULT_out_wire_open_at_receiver fault_out_wire_open_at_receiver 0 DC 0.000000000
+RFAULT1_out_wire_open_at_receiver fault_out_wire_open_at_receiver fault_mid_out_wire_open_at_receiver {RAFE1}
+CFAULT1_out_wire_open_at_receiver fault_mid_out_wire_open_at_receiver 0 3.3n
+RFAULT2_out_wire_open_at_receiver fault_mid_out_wire_open_at_receiver fault_ainp_out_wire_open_at_receiver {RAFE2}
+CFAULT2_out_wire_open_at_receiver fault_ainp_out_wire_open_at_receiver 0 3.3n
+RFAULTIN_out_wire_open_at_receiver fault_ainp_out_wire_open_at_receiver 0 {RADC}
+CFAULTIN_out_wire_open_at_receiver fault_ainp_out_wire_open_at_receiver 0 10p
+
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9
+.control
+set numdgt=15
+op
+echo === NORMAL CONNECTED HALL PATHS ===
+print v(hout_a2_low_none) v(ainp_a2_low_none)
+print v(hout_a2_low_20000) v(ainp_a2_low_20000)
+print v(hout_a2_low_33000) v(ainp_a2_low_33000)
+print v(hout_a2_low_47000) v(ainp_a2_low_47000)
+print v(hout_a2_low_68000) v(ainp_a2_low_68000)
+print v(hout_a2_low_100000) v(ainp_a2_low_100000)
+print v(hout_a2_high_none) v(ainp_a2_high_none)
+print v(hout_a2_high_20000) v(ainp_a2_high_20000)
+print v(hout_a2_high_33000) v(ainp_a2_high_33000)
+print v(hout_a2_high_47000) v(ainp_a2_high_47000)
+print v(hout_a2_high_68000) v(ainp_a2_high_68000)
+print v(hout_a2_high_100000) v(ainp_a2_high_100000)
+print v(hout_a3_low_none) v(ainp_a3_low_none)
+print v(hout_a3_low_20000) v(ainp_a3_low_20000)
+print v(hout_a3_low_33000) v(ainp_a3_low_33000)
+print v(hout_a3_low_47000) v(ainp_a3_low_47000)
+print v(hout_a3_low_68000) v(ainp_a3_low_68000)
+print v(hout_a3_low_100000) v(ainp_a3_low_100000)
+print v(hout_a3_high_none) v(ainp_a3_high_none)
+print v(hout_a3_high_20000) v(ainp_a3_high_20000)
+print v(hout_a3_high_33000) v(ainp_a3_high_33000)
+print v(hout_a3_high_47000) v(ainp_a3_high_47000)
+print v(hout_a3_high_68000) v(ainp_a3_high_68000)
+print v(hout_a3_high_100000) v(ainp_a3_high_100000)
+echo === DRIVER HIGH-IMPEDANCE OUTPUT PATHS ===
+print v(hiz_4_5_none) v(hiz_ainp_4_5_none)
+print v(hiz_4_5_20000) v(hiz_ainp_4_5_20000)
+print v(hiz_4_5_33000) v(hiz_ainp_4_5_33000)
+print v(hiz_4_5_47000) v(hiz_ainp_4_5_47000)
+print v(hiz_4_5_68000) v(hiz_ainp_4_5_68000)
+print v(hiz_4_5_100000) v(hiz_ainp_4_5_100000)
+print v(hiz_4_95_none) v(hiz_ainp_4_95_none)
+print v(hiz_4_95_20000) v(hiz_ainp_4_95_20000)
+print v(hiz_4_95_33000) v(hiz_ainp_4_95_33000)
+print v(hiz_4_95_47000) v(hiz_ainp_4_95_47000)
+print v(hiz_4_95_68000) v(hiz_ainp_4_95_68000)
+print v(hiz_4_95_100000) v(hiz_ainp_4_95_100000)
+print v(hiz_5_none) v(hiz_ainp_5_none)
+print v(hiz_5_20000) v(hiz_ainp_5_20000)
+print v(hiz_5_33000) v(hiz_ainp_5_33000)
+print v(hiz_5_47000) v(hiz_ainp_5_47000)
+print v(hiz_5_68000) v(hiz_ainp_5_68000)
+print v(hiz_5_100000) v(hiz_ainp_5_100000)
+print v(hiz_5_05_none) v(hiz_ainp_5_05_none)
+print v(hiz_5_05_20000) v(hiz_ainp_5_05_20000)
+print v(hiz_5_05_33000) v(hiz_ainp_5_05_33000)
+print v(hiz_5_05_47000) v(hiz_ainp_5_05_47000)
+print v(hiz_5_05_68000) v(hiz_ainp_5_05_68000)
+print v(hiz_5_05_100000) v(hiz_ainp_5_05_100000)
+print v(hiz_5_5_none) v(hiz_ainp_5_5_none)
+print v(hiz_5_5_20000) v(hiz_ainp_5_5_20000)
+print v(hiz_5_5_33000) v(hiz_ainp_5_5_33000)
+print v(hiz_5_5_47000) v(hiz_ainp_5_5_47000)
+print v(hiz_5_5_68000) v(hiz_ainp_5_5_68000)
+print v(hiz_5_5_100000) v(hiz_ainp_5_5_100000)
+echo === RECEIVER-SIDE FAULT PINS ===
+print v(fault_vcc_disconnect) v(fault_ainp_vcc_disconnect)
+print v(fault_gnd_disconnect) v(fault_ainp_gnd_disconnect)
+print v(fault_vcc_short_to_out) v(fault_ainp_vcc_short_to_out)
+print v(fault_gnd_short_to_out) v(fault_ainp_gnd_short_to_out)
+print v(fault_out_wire_open_at_receiver) v(fault_ainp_out_wire_open_at_receiver)
+quit
+.endc
+
+.end
