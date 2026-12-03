@@ -152,7 +152,7 @@
     "max_sample_rate_sps_per_channel": 1000000,
     "input_mode": "single-ended",
     "open_wire": {
-      "status": "trade study active; single-ended open-wire-safe CM_RANGE selection and pull-down value not selected",
+      "status": "pending approval in PR #121; CM_RANGE selection and pull-down value remain unselected",
       "datasheet_section": "ADS9324 SBASB22 §7.3.7, Figure 7-7 and Table 7-4",
       "ordinary_single_ended_cm_range": "101b",
       "single_ended_open_wire_safe_cm_range": "110b",
@@ -160,9 +160,24 @@
       "single_ended_grounded_ainm_requires_pull_down": true,
       "pull_down_connection": "AINnP to GND",
       "table_7_4_range_v_peak": 5,
-      "pull_down_candidates_ohm": [2500, 5000, 7500, 10000],
-      "open_wire_safe_delta_code_lsb16": [2, 4, 6, 8],
-      "ordinary_single_ended_delta_code_lsb16": [15, 30, 45, 60],
+      "pull_down_candidates_ohm": [
+        2500,
+        5000,
+        7500,
+        10000
+      ],
+      "open_wire_safe_delta_code_lsb16": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "ordinary_single_ended_delta_code_lsb16": [
+        15,
+        30,
+        45,
+        60
+      ],
       "selection_status": "all values and modes remain trade-study candidates; no external RPD is included in the current Hall or AIN10 path",
       "limitation": "Table 7-4 single-ended test grounds AINnM; the candidate 1.47 kΩ return requires separate loading/balance analysis"
     },
