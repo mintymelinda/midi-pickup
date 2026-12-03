@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 
+from ads9324_response import apply_ads9324_typical_response_offline
 from hall_afe_design import HallAFEArchitecture
 
 
@@ -160,7 +161,7 @@ def _run_case(
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
     actual_hall_v = _printed_voltage(log_text, "hall_raw")
     actual_afe_input_v = _printed_voltage(log_text, "afe_adc_input")
-    actual_adc_v = _printed_voltage(log_text, "ainp")
+    actual_adc_v = _printed_voltage(log_text, "ain_diff")
 
     vcc = float(case["vcc"])
     bias = float(case["field_bias_mt"])
@@ -185,7 +186,7 @@ def _run_case(
         "afe_input_matches_loaded_passive_network": (
             abs(actual_afe_input_v - expected_adc_v) <= OPERATING_POINT_TOLERANCE_V
         ),
-        "adc_readout_matches_declared_low_bandwidth_dc_gain": (
+        "differential_pin_matches_loaded_passive_network": (
             abs(actual_adc_v - expected_adc_v) <= OPERATING_POINT_TOLERANCE_V
         ),
         "hall_output_stays_inside_modeled_output_rails": (
@@ -207,9 +208,9 @@ def _run_case(
         "operating_point": {
             "hall_raw_v": actual_hall_v,
             "afe_adc_input_v": actual_afe_input_v,
-            "adc_readout_v": actual_adc_v,
+            "ainp_minus_ainm_v": actual_adc_v,
             "expected_hall_raw_v": expected_hall_v,
-            "expected_loaded_adc_v": expected_adc_v,
+            "expected_loaded_differential_pin_v": expected_adc_v,
         },
         "operating_point_checks": op_checks,
         "artifacts": {
@@ -232,12 +233,15 @@ def _run_case(
         ):
             raise RuntimeError("Invalid frequency axis in ngspice AC response")
 
-        predicted_transfer = architecture.transfer(frequencies)
+        # The SPICE deck stops at AINP-AINM. Compare its raw AC transfer with
+        # the Hall plus external passive AFE model; the internal ADC magnitude
+        # and scalar bulk delay are applied separately offline.
+        predicted_passive_transfer = architecture.passive_transfer(frequencies)
         predicted_magnitude_db = 20.0 * np.log10(
             architecture.sensor.sensitivity_v_per_mt
-            * np.abs(predicted_transfer)
+            * np.abs(predicted_passive_transfer)
         )
-        predicted_phase_deg = np.angle(predicted_transfer, deg=True)
+        predicted_phase_deg = np.angle(predicted_passive_transfer, deg=True)
         magnitude_error_db = actual_magnitude_db - predicted_magnitude_db
         phase_error_deg = (
             actual_phase_deg - predicted_phase_deg + 180.0
@@ -245,13 +249,26 @@ def _run_case(
 
         magnitude_error = float(np.max(np.abs(magnitude_error_db)))
         phase_error = float(np.max(np.abs(phase_error_deg)))
+        composite_transfer = architecture.transfer(frequencies)
+        composite_magnitude_db = 20.0 * np.log10(
+            architecture.sensor.sensitivity_v_per_mt
+            * np.abs(composite_transfer)
+        )
+        adc_response = architecture.adc_response(frequencies)
 
         transient = _read_wrdata(case_dir / "transient-response.tsv", 2)
         time_s = transient[:, 0]
         transient_voltage_v = transient[:, 1]
         if np.any(np.diff(time_s) <= 0.0):
             raise RuntimeError("Transient time vector is not strictly increasing")
-        measured_amplitude_v = _fit_sine_amplitude(time_s, transient_voltage_v)
+        adc_time_s, adc_transient_voltage_v = apply_ads9324_typical_response_offline(
+            time_s,
+            transient_voltage_v,
+        )
+        measured_amplitude_v = _fit_sine_amplitude(
+            adc_time_s,
+            adc_transient_voltage_v,
+        )
         expected_amplitude_v = (
             architecture.sensor.sensitivity_v_per_mt
             * FIELD_RIPPLE_MT
@@ -268,14 +285,17 @@ def _run_case(
             ac_points.append(
                 {
                     "frequency_hz": float(frequencies[index]),
-                    "ngspice_magnitude_dbv": float(actual_magnitude_db[index]),
-                    "analytical_magnitude_dbv": float(predicted_magnitude_db[index]),
-                    "ngspice_phase_deg": float(actual_phase_deg[index]),
-                    "analytical_phase_deg": float(predicted_phase_deg[index]),
+                    "ngspice_differential_pin_magnitude_dbv": float(actual_magnitude_db[index]),
+                    "analytical_passive_pin_magnitude_dbv": float(predicted_magnitude_db[index]),
+                    "ngspice_differential_pin_phase_deg": float(actual_phase_deg[index]),
+                    "analytical_passive_pin_phase_deg": float(predicted_phase_deg[index]),
+                    "composite_ads9324_input_to_midi_magnitude_dbv": float(composite_magnitude_db[index]),
+                    "ads9324_digitized_magnitude_db": float(20.0 * np.log10(abs(adc_response[index]))),
                 }
             )
 
         result["ac_comparison"] = {
+            "comparison_scope": "AINP-AINM Hall and external passive pin network; ADC magnitude and scalar bulk delay are modeled separately",
             "frequency_points": int(frequencies.size),
             "max_abs_magnitude_error_db": magnitude_error,
             "max_abs_phase_error_deg": phase_error,
@@ -284,8 +304,8 @@ def _run_case(
         result["transient_comparison"] = {
             "stimulus_frequency_hz": TRANSIENT_FREQUENCY_HZ,
             "field_ripple_peak_mt": FIELD_RIPPLE_MT,
-            "measured_adc_output_peak_v": measured_amplitude_v,
-            "analytical_adc_output_peak_v": expected_amplitude_v,
+            "measured_offline_ads9324_output_peak_v": measured_amplitude_v,
+            "analytical_composite_ads9324_output_peak_v": expected_amplitude_v,
             "relative_amplitude_error_fraction": float(amplitude_error_fraction),
         }
         result["ac_artifacts"] = {
@@ -383,9 +403,9 @@ def run_hall_afe_spice_study(
             "The DRV5055A2 is a bounded ratiometric behavioural source with a first-order 20 kHz response; no vendor silicon macromodel is claimed.",
             "The 100 ohm Hall output resistance is an explicit design assumption.",
             "The two 680 ohm / 3.3 nF passive sections include the 1 Mohm / 10 pF ADS9324 input load.",
-            "The ADS9324 low-bandwidth input response is represented by a separate first-order 25.5 kHz RC pole; this is not a converter macromodel.",
+            "The SPICE deck stops at the loaded AINP-AINM pins. The TI-manually-digitized typical ±5 V magnitude curve is applied offline using the shared Stage 2 response model; its 6.2 us typical phase-delay datum is applied separately as scalar bulk delay. TI does not publish a frequency-resolved phase curve.",
             "The 1.47 kohm negative-input return is present as a single-ended source-matching path.",
-            "Typical propagation-delay and phase-delay figures are not added as extra pure delays in this reference cell.",
+            "The Hall sensor 10 us typical propagation delay is not added to this reference cell. The ADC 6.2 us typical phase-delay datum is applied separately as scalar bulk delay; TI does not publish a frequency-resolved phase curve.",
             "Sensor noise, ADC noise, quantization, reference noise, parasitics, device stability, serial framing and physical magnetic behaviour are not simulated by this deck.",
         ],
         "acceptance_tolerances": {
@@ -400,7 +420,7 @@ def run_hall_afe_spice_study(
             "This is a behavioural reference-cell cross-check against the project's linear analytical model, not a vendor DRV5055 or ADS9324 SPICE macromodel.",
             "The ±36 mT field is a synthetic design stress, not a measured field envelope for the pickup.",
             "The assumed 100 ohm Hall output resistance remains unverified and must stay explicit until characterized.",
-            "The ADS9324 low-bandwidth response is reduced to a first-order pole; its real input filter, sampling, settling and phase behaviour require separate device-level evidence.",
+            "The ADS9324 internal response is represented by a manually digitized typical magnitude curve plus separate scalar bulk delay, not a vendor macromodel or causal streaming implementation; no frequency-dependent phase curve is available.",
             "No PCB parasitics, coupling between channels, sensor magnetic field solution, device noise, clamp behaviour, ADC conversion nonlinearity or physical validation is represented.",
         ],
     }

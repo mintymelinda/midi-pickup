@@ -12,6 +12,11 @@ from typing import Iterable
 
 import numpy as np
 
+from stage2_model import (
+    ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ,
+    Stage2AnalogPath,
+)
+
 
 @dataclass(frozen=True)
 class HallA2Candidate:
@@ -318,18 +323,18 @@ class HallAFEArchitecture:
         loaded_bottom = 1.0 / (1.0 / bottom + 1.0 / self.adc.input_resistance_ohm)
         return loaded_bottom / (top + loaded_bottom)
 
-    def transfer(
+    def passive_transfer(
         self,
         frequency_hz: np.ndarray | float,
         *,
         source_resistance_ohm: float | None = None,
         **filter_scales: float,
     ) -> np.ndarray:
-        """Hall pole × loaded passive filter × ADC low-bandwidth pole.
+        """Hall pole × external passive AFE × ADS9324 pin loading.
 
-        source_resistance_ohm overrides the explicit 100 ohm engineering
-        assumption so source-impedance sensitivity studies use this same
-        analytical transfer function as the nominal capture model.
+        This is the network directly represented by the SPICE deck at AINP
+        and AINM. It deliberately excludes the ADC's internal low-bandwidth
+        response so the measured pin transfer can be checked independently.
         """
         frequency = np.asarray(frequency_hz, dtype=np.float64)
         source_resistance = (
@@ -340,7 +345,6 @@ class HallAFEArchitecture:
         if not math.isfinite(source_resistance) or source_resistance < 0:
             raise ValueError("source resistance must be finite and non-negative")
         hall_pole = 1.0 / (1.0 + 1j * frequency / self.sensor.bandwidth_hz)
-        adc_pole = 1.0 / (1.0 + 1j * frequency / self.adc.low_bandwidth_hz)
         rc = self.filter.transfer(
             frequency,
             source_resistance_ohm=source_resistance,
@@ -348,7 +352,54 @@ class HallAFEArchitecture:
             load_capacitance_f=self.adc.input_capacitance_f,
             **filter_scales,
         )
-        return hall_pole * rc * adc_pole
+        return hall_pole * rc
+
+    def adc_response(self, frequency_hz: np.ndarray | float) -> np.ndarray:
+        """TI digitized typical magnitude plus separate 6.2 µs scalar delay.
+
+        TI publishes the typical ±5 V magnitude curve but not a frequency-
+        resolved phase curve. The only phase term used here is the separately
+        specified typical bulk-delay value; no frequency-dependent phase or
+        group-delay curve is inferred.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        magnitude_reference = Stage2AnalogPath(
+            adc_low_bandwidth_hz_typical=self.adc.low_bandwidth_hz,
+            adc_low_bandwidth_phase_delay_s_typical=(
+                self.adc.low_bandwidth_phase_delay_s
+            ),
+        )
+        magnitude_db = magnitude_reference.adc_low_bandwidth_magnitude_db(
+            frequency
+        )
+        magnitude = 10.0 ** (magnitude_db / 20.0)
+        bulk_delay = np.exp(
+            -1j * 2.0 * np.pi * frequency
+            * self.adc.low_bandwidth_phase_delay_s
+        )
+        return magnitude * bulk_delay
+
+    def transfer(
+        self,
+        frequency_hz: np.ndarray | float,
+        *,
+        source_resistance_ohm: float | None = None,
+        **filter_scales: float,
+    ) -> np.ndarray:
+        """Complete Hall/AFE/ADC magnitude model with separate scalar delay.
+
+        The external passive network is calculated from its exact loaded
+        two-node circuit. The ADS9324 magnitude term uses the manually
+        digitized TI SBASB22 typical ±5 V response; the 6.2 µs typical phase
+        delay is applied separately. No frequency-dependent phase curve is
+        claimed because TI does not publish one.
+        """
+        frequency = np.asarray(frequency_hz, dtype=np.float64)
+        return self.passive_transfer(
+            frequency,
+            source_resistance_ohm=source_resistance_ohm,
+            **filter_scales,
+        ) * self.adc_response(frequency)
 
     def attenuation_db(
         self,
@@ -381,8 +432,17 @@ class HallAFEArchitecture:
         }
 
     def noise_budget(self) -> dict[str, float]:
-        """Integrate the vendor input-noise density through the analog chain."""
-        frequencies = np.geomspace(0.1, max(2_000_000.0, self.sample_rate_hz * 20.0), 50_000)
+        """Integrate sensor noise only over the digitized ADS9324 response range.
+
+        The TI magnitude digitization ends at 500 kHz. Do not extrapolate it
+        above the published plot merely to retain the former 2 MHz one-pole
+        integration range. The returned ENBW is explicitly band-limited; noise
+        above the digitized range and its alias contribution remain unmodelled.
+        """
+        maximum_digitized_hz = float(ADS9324_LOW_BW_RESPONSE_FREQUENCY_HZ[-1])
+        requested_upper_hz = max(2_000_000.0, self.sample_rate_hz * 20.0)
+        integration_upper_hz = min(requested_upper_hz, maximum_digitized_hz)
+        frequencies = np.geomspace(0.1, integration_upper_hz, 50_000)
         magnitude_squared = np.abs(self.transfer(frequencies)) ** 2
         enbw_hz = float(np.trapezoid(magnitude_squared, frequencies))
         sensor_noise_rms_mt = (
@@ -399,6 +459,10 @@ class HallAFEArchitecture:
         )
         return {
             "analog_noise_equivalent_bandwidth_hz": enbw_hz,
+            "noise_integration_upper_frequency_hz": integration_upper_hz,
+            "noise_above_digitized_adc_response_is_unmodelled": bool(
+                requested_upper_hz > maximum_digitized_hz
+            ),
             "hall_sensor_noise_rms_mt_estimate": sensor_noise_rms_mt,
             "hall_sensor_noise_pp_mt_estimate": sensor_noise_pp_mt,
             "hall_sensor_noise_pp_mv_estimate": sensor_noise_pp_mt * self.sensor.sensitivity_v_per_mt * 1000.0,
@@ -491,6 +555,9 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
             "input_impedance_ohm": design.adc.input_resistance_ohm,
             "input_capacitance_f_typical": design.adc.input_capacitance_f,
             "low_bandwidth_filter_hz_typical": design.adc.low_bandwidth_hz,
+            "low_bandwidth_magnitude_response_source": "TI SBASB22 manually digitized typical ±5 V curve, 20 points",
+            "low_bandwidth_magnitude_digitization_uncertainty_db_estimate": 0.5,
+            "low_bandwidth_phase_model": "separate scalar typical bulk delay only; no frequency-resolved phase curve published",
             "low_bandwidth_phase_delay_s_typical": design.adc.low_bandwidth_phase_delay_s,
             "snr_db_typical": design.adc.snr_db_typical,
             "snr_test_condition": "single-ended, low-bandwidth, ±5 V input range",
@@ -566,9 +633,10 @@ def run_hall_afe_study(architecture: HallAFEArchitecture | None = None) -> dict:
         },
         "limitations": [
             "DRV5055A2 transfer is treated as ratiometric and linear inside its datasheet field range; real magnet/string field maps are not measured.",
-            "Sensor bandwidth and ADC low-bandwidth filter are approximated as first-order poles for frequency-domain analysis.",
+            "Sensor bandwidth is represented by a first-order pole. The ADC low-bandwidth magnitude uses the manually digitized TI typical ±5 V curve with estimated ±0.5 dB digitization uncertainty; the separate typical 6.2 us phase-delay value is a scalar bulk delay only, not a frequency-resolved phase curve.",
             "The passive RC ladder is an exact two-node linear small-signal model, but component parasitics and PCB coupling are excluded.",
             "The 100 ohm Hall output resistance is an explicit modeling assumption and must be swept until the source impedance is characterized.",
+            "Sensor-noise ENBW integration is truncated at 500 kHz, the upper edge of the digitized TI typical magnitude curve; noise/alias contributions above that frequency are not extrapolated or included.",
             "ADC SNR-derived noise is a typical full-scale estimate; actual noise at the selected conversion rate and input range requires datasheet-condition reconciliation.",
             "The outer sensors are modeled as independent observations; ambient-field spatial response and magnetic coupling are not yet physically identified.",
             "The 5 V sensor rail monitor includes a 1 MΩ input-loading correction in the reported divider ratio; resistor tolerance and ADC input-resistance uncertainty remain to be swept.",

@@ -1,6 +1,6 @@
 # Stage 3 — One-channel Hall AFE SPICE reference cell
 
-**Status:** First behavioural reference-cell validated in exact-head CI on 2026-12-02; ngspice 42 and all operating-point/AC/transient checks passed.  
+**Status: Validated on exact PR head (2026-12-02).** ngspice 42 run `46979725450` passed the one-channel differential-pin regression as part of the complete workflow. The 13-file evidence archive is ZIP-clean and all four report checks are true.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md), and [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md).
 
 ## Purpose and boundary
@@ -18,12 +18,12 @@ The executable netlist is [hall_afe_one_channel.cir](../hardware/spice/hall_afe_
 | Hall output impedance | 100 Ω series resistor | Explicit, unsupported engineering assumption retained for sensitivity analysis |
 | External AFE | 680 Ω / 3.3 nF, followed by 680 Ω / 3.3 nF | Exact two-node linear passive ladder for the declared values |
 | ADS9324 input load | 1 MΩ in parallel with 10 pF at the AFE output | Datasheet-derived typical input load used in this candidate |
-| ADS9324 low-bandwidth response | First-order 25.5 kHz RC pole, isolated from the external ladder by an ideal behavioural buffer | Approximation of the typical low-bandwidth filter; not an ADC macromodel |
+| ADS9324 input pins | Separate AINP and AINM paths, each with its own 1 MΩ / 10 pF load; 1.47 kΩ negative return | Pin-level resistive/capacitive approximation; the switched ADC input network is not represented |
 | Single-ended negative input | 1.47 kΩ return to analogue ground; 1 MΩ / 10 pF input load | Candidate source-matching path |
 
-The analytical two-node filter now includes the 10 pF ADS9324 input capacitance in the loaded transfer. The SPICE cell and the analytical transfer therefore use the same external passive network and input load.
+The analytical two-node filter includes the ADS9324 10 pF typical input capacitance. The SPICE cell and analytical passive transfer use the same external passive network and separate AINP/AINM loads. The SPICE deck stops at the differential pin voltage; the converter's internal low-bandwidth magnitude response is applied separately by the runner from the shared Stage 2 digitization.
 
-The 10 µs typical Hall propagation delay and 6.2 µs typical ADC low-bandwidth phase-delay figure are deliberately not added as extra pure delays in this reference cell. The comparison is for small-signal magnitude/phase and the RC transient response; the datasheet delay metrics may overlap group delay and require separate treatment.
+The Stage 2 model contains the manually digitized TI typical ±5 V magnitude curve (20 frequency points, estimated ±0.5 dB digitization uncertainty, and the specified 25.5 kHz / −3 dB anchor). It applies the 6.2 µs typical phase-delay value separately as a scalar bulk delay. TI does not publish a frequency-resolved phase/group-delay curve, so the model does not infer one. The one-channel SPICE AC phase comparison is limited to the Hall and external passive AFE between the sensor stimulus and AINP-AINM pins. The digitized ADC magnitude and scalar delay are applied in an offline block operation for the transient comparison. The 10 µs typical Hall propagation delay remains outside this reference cell.
 
 ## Synthetic cases and assertions
 
@@ -37,8 +37,8 @@ For each case it checks the behavioural Hall output against the clamped transfer
 
 The nominal case also performs:
 
-- AC sweep: 10 Hz to 100 kHz, logarithmic, 40 points/decade. The measured output magnitude and phase are compared with HallAFEArchitecture.transfer() at the same frequencies.
-- Transient: 8 kHz field ripple at 0.001 mT peak. A sine fit over the final four cycles is compared with the analytical transfer magnitude.
+- AC sweep: 10 Hz to 100 kHz, logarithmic, 40 points/decade. The measured AINP-AINM magnitude and phase are compared with `HallAFEArchitecture.passive_transfer()`; this checks only the Hall/external passive network at the ADC pins. No frequency-resolved internal ADC phase comparison is claimed.
+- Transient: 8 kHz field ripple at 0.001 mT peak. The raw differential pin trace is resampled to a uniform grid, passed through the shared Stage 2 digitized magnitude-only ADC block, then shifted by the separate 6.2 µs scalar delay. A sine fit over the final four cycles is compared with the composite `HallAFEArchitecture.transfer()` magnitude.
 
 The current regression tolerances are:
 - Maximum AC magnitude disagreement: 0.02 dB.
@@ -46,7 +46,7 @@ The current regression tolerances are:
 - Transient output amplitude disagreement: 2%.
 - DC operating-point disagreement: 2 µV.
 
-These are software cross-check tolerances for the declared behavioural network. They are not component tolerances, device guarantees, or measured instrument acceptance limits.
+Exact-head run `46979725450` measured maximum passive-pin AC disagreement of **6.06×10⁻⁸ dB** and **3.24×10⁻⁷°**. After shared TI magnitude-only postprocessing and the separate 6.2 µs scalar delay, the 8 kHz composite transient amplitude error was **0.1179%**. These are software cross-checks of the declared behavioural model, not device guarantees or physical acceptance limits.
 
 ## Reproducing the run
 
@@ -71,8 +71,8 @@ This deck does not claim:
 - PCB parasitics, layout coupling, multi-channel mismatch, channel-to-channel crosstalk, startup sequencing or controller timing;
 - physical magnet/string field mapping, displacement-to-field calibration, or bench validation.
 
-The ±36 mT field is a guarded synthetic design stress, not a measurement of the intended instrument. The 100 Ω sensor source resistance remains an assumption. The ADC pole is first-order only. Results must be described as behavioural SPICE and analytical cross-validation, not silicon-level or physical validation.
+The ±36 mT field is a guarded synthetic design stress, not a measurement of the intended instrument. The 100 Ω sensor source resistance remains an assumption. The ADS9324 magnitude is a typical plot digitization, not a min/max specification; the 6.2 µs scalar delay is not a frequency-dependent phase model. The offline block is not a causal streaming filter or a vendor ADC macromodel. Results are behavioural SPICE plus offline analytical ADC postprocessing, not silicon-level or physical validation.
 
 ## Next increment
 
-After this reference cell passes exact-head CI, extend the same validated cell to all nine independent Hall observations and the AIN10 sensor-rail monitor. Then add resistor/capacitor tolerance corners and the explicit Hall-source-resistance range. Preserve separate channel identities; do not sum string observations before conversion. PCB and physical implementation remain out of scope.
+The one-channel differential pin reference is validated; the nine-channel/AIN10 extension and both tolerance sweeps are maintained as separate CI gates. The next Stage 3 increment is temperature/load interaction and stronger device-level evidence for the ADC switched input and settling. Preserve separate channel identities; do not sum string observations before conversion. PCB and physical implementation remain out of scope.

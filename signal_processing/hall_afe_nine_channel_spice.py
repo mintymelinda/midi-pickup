@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 
+from ads9324_response import apply_ads9324_typical_response_offline
 from hall_afe_design import HallAFEArchitecture
 
 
@@ -297,16 +298,28 @@ def _run_supply_case(
         "c1_scale": circuit["c1_f"] / 3.3e-9,
         "c2_scale": circuit["c2_f"] / 3.3e-9,
     }
-    expected_transfer = architecture.transfer(frequency_hz, **transfer_scales)
-    expected_magnitude_db = 20.0 * np.log10(
-        architecture.sensor.sensitivity_v_per_mt * np.abs(expected_transfer)
+    # The ngspice AC response ends at AINP-AINM. Compare only the Hall
+    # and external passive network here; the TI ADC magnitude-only response
+    # and separate scalar bulk delay are applied to the transient offline.
+    passive_transfer = architecture.passive_transfer(
+        frequency_hz, **transfer_scales
     )
-    expected_phase_deg = np.angle(expected_transfer, deg=True)
+    expected_magnitude_db = 20.0 * np.log10(
+        architecture.sensor.sensitivity_v_per_mt * np.abs(passive_transfer)
+    )
+    expected_phase_deg = np.angle(passive_transfer, deg=True)
     magnitude_error_db = float(
         np.max(np.abs(measured_magnitude_db - expected_magnitude_db))
     )
-    phase_error_deg = (measured_phase_deg - expected_phase_deg + 180.0) % 360.0 - 180.0
+    phase_error_deg = (
+        measured_phase_deg - expected_phase_deg + 180.0
+    ) % 360.0 - 180.0
     maximum_phase_error_deg = float(np.max(np.abs(phase_error_deg)))
+    composite_transfer = architecture.transfer(frequency_hz, **transfer_scales)
+    composite_magnitude_db = 20.0 * np.log10(
+        architecture.sensor.sensitivity_v_per_mt * np.abs(composite_transfer)
+    )
+    adc_response = architecture.adc_response(frequency_hz)
 
     transient = _read_wrdata(
         case_dir / "transient-all-channels.tsv",
@@ -315,14 +328,25 @@ def _run_supply_case(
     time_s = transient[:, 0]
     if np.any(np.diff(time_s) <= 0.0):
         raise RuntimeError("Transient time vector is not strictly increasing")
-    measured_transient_amplitude = _fit_sine_amplitude(
+    adc_time_s, adc_transient_channel1_v = apply_ads9324_typical_response_offline(
         time_s,
         transient[:, 1],
+    )
+    measured_transient_amplitude = _fit_sine_amplitude(
+        adc_time_s,
+        adc_transient_channel1_v,
     )
     expected_transient_amplitude = (
         float(CHANNELS[0]["sensitivity_v_per_mt"])
         * FIELD_RIPPLE_MT
-        * abs(complex(architecture.transfer(TRANSIENT_FREQUENCY_HZ, **transfer_scales)))
+        * abs(
+            complex(
+                architecture.transfer(
+                    TRANSIENT_FREQUENCY_HZ,
+                    **transfer_scales,
+                )
+            )
+        )
     )
     transient_error_fraction = (
         abs(measured_transient_amplitude - expected_transient_amplitude)
@@ -346,10 +370,12 @@ def _run_supply_case(
         ac_points.append(
             {
                 "frequency_hz": float(frequency_hz[index]),
-                "ngspice_magnitude_dbv": float(measured_magnitude_db[index]),
-                "analytical_magnitude_dbv": float(expected_magnitude_db[index]),
-                "ngspice_phase_deg": float(measured_phase_deg[index]),
-                "analytical_phase_deg": float(expected_phase_deg[index]),
+                "ngspice_differential_pin_magnitude_dbv": float(measured_magnitude_db[index]),
+                "analytical_passive_pin_magnitude_dbv": float(expected_magnitude_db[index]),
+                "ngspice_differential_pin_phase_deg": float(measured_phase_deg[index]),
+                "analytical_passive_pin_phase_deg": float(expected_phase_deg[index]),
+                "composite_ads9324_input_to_midi_magnitude_dbv": float(composite_magnitude_db[index]),
+                "ads9324_digitized_magnitude_db": float(20.0 * np.log10(abs(adc_response[index]))),
             }
         )
 
@@ -418,12 +444,14 @@ def _run_supply_case(
         },
         "checks": checks,
         "ac_comparison": {
+            "comparison_scope": "AINP-AINM differential pin; Hall and external passive AFE only; TI internal ADC phase curve is not published",
             "frequency_points": int(frequency_hz.size),
             "max_abs_magnitude_error_db": magnitude_error_db,
             "max_abs_phase_error_deg": maximum_phase_error_deg,
             "comparison_points": ac_points,
         },
         "transient_comparison": {
+            "postprocessing": "shared Stage 2 digitized ADC magnitude-only block response plus separate 6.2 us scalar bulk delay",
             "stimulus_channel": "STRING_1",
             "stimulus_frequency_hz": TRANSIENT_FREQUENCY_HZ,
             "field_ripple_peak_mt": FIELD_RIPPLE_MT,
@@ -527,7 +555,7 @@ def run_hall_afe_nine_channel_study(
     }
     report = {
         "status": "passed" if all(checks.values()) else "failed",
-        "evidence_class": "ngspice_behavioural_nine_channel_and_ain10_analytical_cross_check",
+        "evidence_class": "ngspice_differential_pin_nine_channel_with_ti_digitized_adc_magnitude_postprocessing",
         "design_status": "schematic_level_candidate_not_released",
         "simulator": {
             "name": "ngspice",
@@ -542,11 +570,12 @@ def run_hall_afe_nine_channel_study(
             "pre_adc_summing": False,
         },
         "model_scope": [
-            "Nine independent, identical behavioural DRV5055A2 / passive AFE / ADS9324 input paths are simulated with separate field stimuli and preserved ADC channel identities.",
+            "Nine independent behavioural DRV5055A2 / passive AFE / differential AINP-AINM pin paths are simulated with separate field stimuli and preserved ADC channel identities.",
+            "The SPICE decks stop at the loaded ADC pins. The TI-digitized typical ±5 V magnitude curve is applied offline through the shared Stage 2 response model; its separate 6.2 us typical phase-delay datum is applied as scalar bulk delay. TI does not publish a frequency-resolved phase curve.",
             "The 100 ohm Hall source resistance is an explicit engineering assumption, not a sourced DRV5055 output impedance.",
             "Each channel includes two 680 ohm / 3.3 nF passive stages and ADS9324 1 Mohm / 10 pF input loading.",
-            "Each channel includes a first-order 20 kHz Hall pole and a separate first-order 25.5 kHz ADC low-bandwidth pole.",
-            "AIN10 includes a loaded 10 kohm / 10 kohm sensor-supply divider, 1 Mohm / 10 pF ADC input load, 25.5 kHz ADC pole and 4.99 kohm negative-input return.",
+            "Each channel includes a first-order 20 kHz Hall pole. The ADC frequency-dependent magnitude comes from the digitized TI typical curve; its separate 6.2 us typical phase-delay datum is applied as scalar bulk delay.",
+            "AIN10 includes a loaded 10 kohm / 10 kohm sensor-supply divider, separate 1 Mohm / 10 pF positive and negative input loads, and a 4.99 kohm negative-input return; the ADC magnitude/delay model is applied separately offline.",
             "Nine channels receive independent field-equivalent signals. Only STRING_1 receives the AC and transient stimulus; the other outputs are checked for unintended coupling in the ideal schematic model.",
         ],
         "acceptance_tolerances": {
@@ -559,7 +588,8 @@ def run_hall_afe_nine_channel_study(
         "cases": cases,
         "acceptance_checks": checks,
         "limitations": [
-            "Hall and ADC elements are bounded behavioural blocks, not vendor silicon macromodels.",
+            "The Hall element is a bounded behavioural block; the ADS9324 internal response is a digitized typical magnitude curve with scalar bulk delay, not a vendor silicon macromodel.",
+            "TI does not publish a frequency-resolved ADS9324 phase/group-delay curve. The 6.2 us typical value is applied as a separate scalar bulk delay and may overlap internal group delay.",
             "Sensor and ADC noise, quantization, reference noise, input clamp behaviour and serial conversion/framing are outside this circuit cross-check.",
             "The common V5_SENSOR rail is an ideal voltage source; regulator/source impedance, rail droop, decoupling ESL/ESR and supply-mediated channel coupling are not represented.",
             "The independent-channel check confirms the declared netlist contains no direct pre-ADC summing or unintended schematic cross-connection; it does not predict PCB parasitic crosstalk.",

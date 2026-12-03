@@ -3,7 +3,10 @@
 *
 * Each Hall observation has its own FIELD source, Hall transfer, 20 kHz pole,
 * assumed 100 ohm output resistance, 680R/3.3nF + 680R/3.3nF RC ladder,
-* ADS9324 1Mohm || 10pF load, and 25.5kHz first-order low-bandwidth pole.
+* and independent ADS9324 1Mohm || 10pF AINP/AINM loads.
+* The nine differential pin outputs are AINP-AINM. The TI-documented typical
+* ADC magnitude response and separate 6.2us scalar phase delay are applied
+* offline by the Python runner; no frequency-resolved phase curve is inferred.
 * AIN1..AIN7 are independent string sensors, AIN8/AIN9 are outer references.
 * AIN10 is the loaded 10k/10k V5_SENSOR monitor with 4.99k negative return.
 *
@@ -38,32 +41,30 @@ VFIELD9 FIELD9 0 DC -0.10 AC 0
 
 * The per-channel q/s pairs exercise deterministic min/nominal/max parameter
 * corners. They are declared stress stimuli, not a production distribution.
-XHALL1 FIELD1 V5_SENSOR AIN1P AIN1M HALLAFE params: QFRAC=0.500 SENS=0.0500
-XHALL2 FIELD2 V5_SENSOR AIN2P AIN2M HALLAFE params: QFRAC=0.486 SENS=0.0525
-XHALL3 FIELD3 V5_SENSOR AIN3P AIN3M HALLAFE params: QFRAC=0.514 SENS=0.0525
-XHALL4 FIELD4 V5_SENSOR AIN4P AIN4M HALLAFE params: QFRAC=0.486 SENS=0.0475
-XHALL5 FIELD5 V5_SENSOR AIN5P AIN5M HALLAFE params: QFRAC=0.514 SENS=0.0475
-XHALL6 FIELD6 V5_SENSOR AIN6P AIN6M HALLAFE params: QFRAC=0.500 SENS=0.0500
-XHALL7 FIELD7 V5_SENSOR AIN7P AIN7M HALLAFE params: QFRAC=0.500 SENS=0.0500
-XHALL8 FIELD8 V5_SENSOR AIN8P AIN8M HALLAFE params: QFRAC=0.500 SENS=0.0500
-XHALL9 FIELD9 V5_SENSOR AIN9P AIN9M HALLAFE params: QFRAC=0.500 SENS=0.0500
+XHALL1 FIELD1 V5_SENSOR AIN1P AIN1M AIN1D HALLAFE params: QFRAC=0.500 SENS=0.0500
+XHALL2 FIELD2 V5_SENSOR AIN2P AIN2M AIN2D HALLAFE params: QFRAC=0.486 SENS=0.0525
+XHALL3 FIELD3 V5_SENSOR AIN3P AIN3M AIN3D HALLAFE params: QFRAC=0.514 SENS=0.0525
+XHALL4 FIELD4 V5_SENSOR AIN4P AIN4M AIN4D HALLAFE params: QFRAC=0.486 SENS=0.0475
+XHALL5 FIELD5 V5_SENSOR AIN5P AIN5M AIN5D HALLAFE params: QFRAC=0.514 SENS=0.0475
+XHALL6 FIELD6 V5_SENSOR AIN6P AIN6M AIN6D HALLAFE params: QFRAC=0.500 SENS=0.0500
+XHALL7 FIELD7 V5_SENSOR AIN7P AIN7M AIN7D HALLAFE params: QFRAC=0.500 SENS=0.0500
+XHALL8 FIELD8 V5_SENSOR AIN8P AIN8M AIN8D HALLAFE params: QFRAC=0.500 SENS=0.0500
+XHALL9 FIELD9 V5_SENSOR AIN9P AIN9M AIN9D HALLAFE params: QFRAC=0.500 SENS=0.0500
 
-* AIN10: V5_SENSOR / 2, loaded by ADS9324 1Mohm || 10pF, followed by the
-* same 25.5kHz first-order low-bandwidth ADC pole. Negative return is 4.99k.
+* AIN10: V5_SENSOR / 2, loaded by ADS9324 1Mohm || 10pF at AINP.
+* No internal ADC pole is inserted in this pin-level deck.
 RMON_TOP V5_SENSOR AIN10_NODE {RMON_TOP_OHM}
 RMON_BOTTOM AIN10_NODE 0 {RMON_BOTTOM_OHM}
 RMON_INPUT AIN10_NODE 0 {ADC_INPUT_RESISTANCE_OHM}
 CMON_INPUT AIN10_NODE 0 10p
-EMON_FILTER_INPUT ADC10_FILTER_SOURCE 0 AIN10_NODE 0 1
-RMON_FILTER ADC10_FILTER_SOURCE ADC10_FILTER_OUT 1k
-CMON_FILTER ADC10_FILTER_OUT 0 6.241370317329229n
-EMON_READOUT AIN10P 0 ADC10_FILTER_OUT 0 1
+EMON_P_INPUT AIN10P 0 AIN10_NODE 0 1
 RMON_RETURN 0 AIN10M {RMON_RETURN_OHM}
+EMON_DIFF AIN10D 0 AIN10P AIN10M 1
 RMON_NEG_INPUT AIN10M 0 {ADC_INPUT_RESISTANCE_OHM}
 CMON_NEG_INPUT AIN10M 0 10p
 
 * One identical independent channel cell, replicated nine times.
-.subckt HALLAFE FIELD VCC AINP AINM params: QFRAC=0.5 SENS=0.05
+.subckt HALLAFE FIELD VCC AINP AINM AIND params: QFRAC=0.5 SENS=0.05
 BHALLOUT HALL_RAW 0 V = ({QFRAC} * V(VCC) + {SENS} * V(FIELD)) < 0.2 ? 0.2 : ({QFRAC} * V(VCC) + {SENS} * V(FIELD)) > (V(VCC) - 0.2) ? (V(VCC) - 0.2) : ({QFRAC} * V(VCC) + {SENS} * V(FIELD))
 RHALLPOLE HALL_RAW HALL_POLE 1k
 CHALLPOLE HALL_POLE 0 7.957747154594767n
@@ -75,13 +76,11 @@ RAFE2 AFE_MID AFE_ADC_INPUT {RAFE2_OHM}
 CAFE2 AFE_ADC_INPUT 0 {CAFE2_F}
 RADC_INPUT AFE_ADC_INPUT 0 {ADC_INPUT_RESISTANCE_OHM}
 CADC_INPUT AFE_ADC_INPUT 0 10p
-EADC_FILTER_INPUT ADC_FILTER_SOURCE 0 AFE_ADC_INPUT 0 1
-RADC_FILTER ADC_FILTER_SOURCE ADC_FILTER_OUT 1k
-CADC_FILTER ADC_FILTER_OUT 0 6.241370317329229n
-EADC_READOUT AINP 0 ADC_FILTER_OUT 0 1
+EADC_P_INPUT AINP 0 AFE_ADC_INPUT 0 1
 RRETURN 0 AINM {RRETURN_OHM}
 RADC_NEG_INPUT AINM 0 {ADC_INPUT_RESISTANCE_OHM}
 CADC_NEG_INPUT AINM 0 10p
+EADC_DIFF AIND 0 AINP AINM 1
 .ends HALLAFE
 
 .options reltol=1e-6 abstol=1e-12 vntol=1e-9 numdgt=15
@@ -93,10 +92,11 @@ op
 echo === OPERATING POINT ===
 print v(ain1p) v(ain2p) v(ain3p) v(ain4p) v(ain5p) v(ain6p) v(ain7p) v(ain8p) v(ain9p) v(ain10p)
 print v(ain1m) v(ain2m) v(ain3m) v(ain4m) v(ain5m) v(ain6m) v(ain7m) v(ain8m) v(ain9m) v(ain10m)
+print v(ain1d) v(ain2d) v(ain3d) v(ain4d) v(ain5d) v(ain6d) v(ain7d) v(ain8d) v(ain9d) v(ain10d)
 ac dec 40 10 100000
-wrdata ac-channel1.tsv vdb(ain1p) vp(ain1p)
+wrdata ac-channel1.tsv vdb(ain1d) vp(ain1d)
 tran 1u 2m 0 1u
-wrdata transient-all-channels.tsv v(ain1p) v(ain2p) v(ain3p) v(ain4p) v(ain5p) v(ain6p) v(ain7p) v(ain8p) v(ain9p) v(ain10p)
+wrdata transient-all-channels.tsv v(ain1d) v(ain2d) v(ain3d) v(ain4d) v(ain5d) v(ain6d) v(ain7d) v(ain8d) v(ain9d) v(ain10d)
 quit
 .endc
 

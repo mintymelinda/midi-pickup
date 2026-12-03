@@ -1,6 +1,6 @@
 # Stage 3 — Nine-channel Hall AFE and AIN10 SPICE validation
 
-**Status: Validated on exact PR head (2026-12-02).** ngspice 42 exact-head CI run `46963656066` passed all nine Hall observations, AIN10 and three supply cases. The downloaded 13-file evidence archive passed ZIP integrity and its report records all acceptance checks as true.  
+**Status: Validated on exact PR head (2026-12-02).** ngspice 42 run `46979725450` passed the nine-channel/AIN10 differential-pin regression as part of the complete workflow. The 13-file evidence archive is ZIP-clean and all six report checks are true.  
 **Stack:** This increment is based on the one-channel reference cell in [PR #113](https://github.com/mintymelinda/midi-pickup/pull/113), which passed exact-head ngspice 42 validation.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -8,7 +8,7 @@
 
 The one-channel reference is extended to the complete active logical acquisition set: nine independent Hall observations and the AIN10 sensor-supply monitor. The model preserves the Stage 1 channel map and verifies that all nine observations retain independent signal paths through the ADC input nodes. The six remaining ADS9324 inputs are reserved and are not populated with synthetic signal sources.
 
-The executable deck is [hall_afe_nine_channel.cir](../hardware/spice/hall_afe_nine_channel.cir). The runner [hall_afe_nine_channel_spice.py](../signal_processing/hall_afe_nine_channel_spice.py) runs ngspice at three sensor-supply points, checks all ten active positive/negative ADC input pairs, and compares channel 1's AC/transient response and AIN10's loaded divider voltage with the analytical model. CI publishes the netlists, logs, report and raw traces as the `hall-afe-nine-channel-spice` artifact.
+The executable deck is [hall_afe_nine_channel.cir](../hardware/spice/hall_afe_nine_channel.cir). The runner [hall_afe_nine_channel_spice.py](../signal_processing/hall_afe_nine_channel_spice.py) runs ngspice at three sensor-supply points, checks all ten active positive/negative ADC input pairs, compares channel 1's AINP-AINM AC response against the passive analytical network, and applies the shared TI ADC magnitude-only block plus scalar delay to the differential transient before comparison. AIN10's loaded divider is checked at its independent positive/negative pins. CI publishes the netlists, logs, report and raw traces as the `hall-afe-nine-channel-spice` artifact.
 
 ## Channel map
 
@@ -36,9 +36,9 @@ Each of the nine observations uses the same candidate circuit:
 - First-order 20 kHz Hall response.
 - Explicit 100 Ω Hall source-resistance assumption.
 - Two 680 Ω / 3.3 nF passive sections.
-- ADS9324 input loading of 1 MΩ in parallel with 10 pF.
-- First-order 25.5 kHz ADC low-bandwidth pole.
-- 1.47 kΩ negative-input return to analogue ground, with the 1 MΩ / 10 pF ADC negative-input load.
+- Independent ADS9324 AINP and AINM loading of 1 MΩ in parallel with 10 pF.
+- 1.47 kΩ negative-input return to analogue ground, with the independent AINM input load.
+- The TI digitized typical ADC magnitude and separate 6.2 µs scalar delay are applied offline; no frequency-resolved ADC phase is inferred.
 
 Per-channel quiescent-ratio and sensitivity values are deterministic minimum/nominal/maximum corner stimuli. They are not a production-lot distribution or a claim that the selected channels physically have those values.
 
@@ -49,7 +49,7 @@ AIN10 uses the Stage 1 candidate divider and return path:
 - 10 kΩ from V5_SENSOR to the monitor node.
 - 10 kΩ from the monitor node to ground.
 - ADS9324 positive-input load of 1 MΩ in parallel with 10 pF.
-- First-order 25.5 kHz ADC low-bandwidth pole.
+- Independent ADS9324 AIN10P and AIN10M 1 MΩ / 10 pF input loads; the internal ADC magnitude/delay response is shared with the offline model.
 - 4.99 kΩ negative-input return to ground, matching the divider's approximately 5 kΩ Thevenin source.
 
 The loaded DC ratio is calculated as:
@@ -77,7 +77,9 @@ For every supply case it checks:
 - All nine negative inputs remain at their declared grounded return potential.
 - AIN10 matches the loaded divider calculation, remains inside ADC range/common-mode, and has a grounded negative return.
 
-Channel 1 additionally performs a 10 Hz–100 kHz AC comparison and an 8 kHz transient amplitude comparison against the analytical model. The other eight Hall observations and AIN10 must remain within 0.1 µV peak-to-peak during the channel 1 transient.
+Channel 1 additionally performs a 10 Hz–100 kHz differential-pin AC comparison against the Hall/external passive analytical transfer and an 8 kHz transient amplitude comparison after the shared TI digitized ADC magnitude-only block and scalar delay are applied offline. The other eight Hall observations and AIN10 must remain within 0.1 µV peak-to-peak during the raw channel-1 transient.
+
+Exact-head run `46979725450` measured a worst Hall DC discrepancy of **0.4998 µV** and worst AIN10 divider discrepancy of **0.4080 µV** across 4.5/5.0/5.5 V. Passive-pin AC magnitude/phase disagreement was **6.06×10⁻⁸ dB / 3.24×10⁻⁷°**. Composite transient amplitude disagreement ranged from **0.1151% to 0.1202%**, under the 2% limit. All eight unstimulated Hall outputs and AIN10 remained at 0 Vpp in the ideal netlist.
 
 The measured exact-head results are:
 
@@ -122,4 +124,4 @@ This remains an ideal schematic-level behavioural reference:
 
 ## Next increment
 
-The nine-channel nominal-value cell is validated. The next increment adds 16 independent filter R/C corners (±1% resistors, ±5% capacitors), six Hall source-resistance points (0–300 Ω), and eight AIN10 divider/return ±1% corners. These passive/source corners are evaluated at the 5 V reference supply; the separate nine-channel rail sweep already validates 4.5/5.0/5.5 V. Each tolerance case is propagated through both the ngspice netlist and the analytical reference. Keep each channel's ADC identity and source path independent. PCB, footprint, placement, routing and fabrication remain out of scope.
+The nine-channel nominal-value pin network and the 30-case component sweep are validated on this branch. The 25.5 kHz first-order ADC surrogate has been removed from the deck: the external AINP/AINM network is simulated directly, while the TI digitized ADC magnitude curve and separate scalar 6.2 µs delay are applied offline. The 54-case return/load sweep is also revalidated in the same workflow. Preserve the 4.5/5.0/5.5 V rail and 30-case tolerance studies as independent CI gates. PCB, footprint, placement, routing and fabrication remain out of scope.
