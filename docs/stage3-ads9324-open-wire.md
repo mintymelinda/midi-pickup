@@ -55,7 +55,7 @@ The ADS9324 input is represented by TI's documented 1 MΩ resistive input path a
 
 This increment is a comparison, not a selection. The ADC mode and RPD value remain open until the connected-signal loading, AIN10 consequence, passive return balance and documented open-wire behaviour are reviewed together.
 
-The ngspice-to-analytical operating-point comparison uses an explicit **1 µV absolute tolerance**. The deck sets `numdgt=15` to retain sufficient printed precision; the comparison tolerance remains above the observed sub-microvolt solver/formatting residual rather than pretending the simulator gives nanovolt-level certainty.
+The ngspice-to-analytical operating-point comparison uses an explicit **1 µV absolute tolerance**. The deck sets the ngspice control variable `numdgt=15` inside `.control` so the archived `print` vectors retain 15 significant digits; the acceptance tolerance remains a separate, explicit upper bound rather than pretending the simulator gives nanovolt-level certainty.
 
 The generated report must:
 - include a no-pull-down reference plus all four Table 7-4 values;
