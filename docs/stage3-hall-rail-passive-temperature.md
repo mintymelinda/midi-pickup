@@ -1,6 +1,6 @@
 # Stage 3 — Hall supply, AIN10 monitor and passive-RC temperature sensitivity
 
-**Status: Implementation in progress.** The analytical rail/monitor and independent passive-component temperature models are implemented on a feature branch; exact-head CI is the acceptance gate. No rail or dielectric selection is promoted to the candidate by this study.  
+**Status: Implementation in progress.** Branch `stage3/hall-rail-and-passive-thermal-corners` contains the analytical rail/monitor and independent passive-component temperature models, tests and CI wiring. Exact-head CI is the acceptance gate. No rail or dielectric selection is promoted to the candidate by this study.  
 **Authority:** Stage 1 electrical contract and Stage 2 Hall model; TI DRV5055 SBAS640C Rev C (June 2026); TI ADS9324 SBASB22 (December 2025); representative Yageo and Murata component data sheets linked below.
 
 ## Scope and non-decisions
