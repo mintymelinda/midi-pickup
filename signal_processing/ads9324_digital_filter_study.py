@@ -89,7 +89,7 @@ def _block_average_rows() -> list[dict]:
             "data_ready_timing_from_first_sample_us": t_conv * 1e6 if t_conv is not None else None,
             "output_period_us": period * 1e6,
             "serial_read_time_us_at_60mhz_four_lane_16x24": read_time * 1e6,
-            "serial_read_fits_output_period": read_time < period,
+            "serial_read_data_only_lower_bound_lt_output_period": read_time < period,
             "snr_source": "TI SBASB22 Table 7-8" if osr in BLOCK_AVERAGE_SNR_DB else "not listed in Table 7-8; no SNR interpolation",
         })
     return rows
@@ -163,7 +163,8 @@ def build_report() -> dict:
         "unlisted_osr_snr_values_are_not_interpolated": all(
             by_osr[n]["table_7_8_snr_db_if_published"] is None for n in (6, 10, 12, 20)
         ),
-        "four_lane_96ksps_readout_fits_output_period": read_time_s < output_period_s,
+        "four_lane_data_only_transfer_lower_bound_is_less_than_output_period": read_time_s < output_period_s,
+        "osr8_data_ready_delay_is_less_than_output_frame_period": by_osr[8]["data_ready_timing_from_first_sample_us"] < output_period_s * 1e6,
         "moving_average_32_first_null_is_3khz": math.isclose(moving32["first_null_hz"], 3_000.0),
         "moving_average_32_at_8khz_is_below_minus_19db": moving32_8k["attenuation_db"] < -19.0,
         "moving_average_32_group_delay_is_161_46us": math.isclose(moving32["group_delay_us"], 161.45833333333334),
@@ -195,6 +196,7 @@ def build_report() -> dict:
             "serial_read_time_us_at_max_sclk": read_time_s * 1e6,
             "output_period_us": output_period_s * 1e6,
             "serial_read_period_fraction": read_time_s / output_period_s,
+            "serial_read_timing_scope": "data-only SCLK lower bound; DRDY/data-valid window and host scheduling not verified",
             "selected_filter_mode": None,
         },
         "datasheet_filter_architecture": {
@@ -245,6 +247,8 @@ def build_report() -> dict:
             "largest_tabulated_snr_osr_that_preserves_96ksps": 8,
             "osr8_snr_db": 92.7,
             "osr8_required_convst_hz": by_osr[8]["required_convst_hz_for_96ksps"],
+            "osr8_data_ready_delay_us": by_osr[8]["data_ready_timing_from_first_sample_us"],
+            "osr8_data_ready_margin_before_next_frame_us": output_period_s * 1e6 - by_osr[8]["data_ready_timing_from_first_sample_us"],
             "osr32_max_output_rate_hz_at_1msps_convst": MAX_CONVST_HZ / 32,
             "moving_average_32_first_null_hz": moving32["first_null_hz"],
             "moving_average_32_group_delay_us": moving32["group_delay_us"],
@@ -270,6 +274,7 @@ def build_report() -> dict:
             "FIR7's printed cutoff ratio conflicts with the input Nyquist and apparent plotted response; no corrected value is inferred.",
             "Only one digital-filter path is active at a time and it applies to all channels.",
             "The prior OSR32 benchmark at 1 MSPS input yields 31.25 kSPS and is not a 96 kSPS capture path.",
+            "The data-only SCLK comparison does not prove a valid DRDY/data-hold read window or MCU schedule; validate the actual read sequence against TI timing diagrams before firmware implementation.",
             "No sensor, ADC, controller, SPI DMA or MIDI latency has been physically measured.",
         ],
     }
