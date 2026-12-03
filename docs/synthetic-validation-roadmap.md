@@ -123,7 +123,9 @@ Deliverables:
 
 **Status: Active.** Stage 2 is complete on merged `main`; the next phase is analytical and SPICE co-validation of the existing schematic-level candidate. PCB, footprint, placement, routing and physical fabrication work remain out of scope.
 
-**Next increment:** Create a version-pinned, executable SPICE deck for one repeated Hall channel: bounded DRV5055 behavioral output source, explicitly assumed 100 Ω source impedance, two 680 Ω / 3.3 nF RC sections, the ADS9324 1 MΩ / 10 pF input load, and the 1.47 kΩ single-ended return path. Validate operating point, AC magnitude/phase and transient response against the existing `hall_afe_design.py` calculations, then extend the validated cell to nine observations and the AIN10 monitor. Keep the Hall and ADC device models behavioural unless a vendor macromodel is available and supported; do not imply a behavioral source proves device noise or stability.
+**First reference-cell increment (in progress):** A one-channel executable deck and Python runner now model a bounded behavioural DRV5055A2 transfer, explicitly assumed 100 Ω source resistance, two 680 Ω / 3.3 nF RC sections, ADS9324 1 MΩ / 10 pF input loading, 25.5 kHz low-bandwidth pole and 1.47 kΩ single-ended return. The analytical reference now includes the 10 pF ADC input capacitance. Exact-head CI is adding pinned ngspice execution, operating-point checks at nominal and ±36 mT corners, AC magnitude/phase comparison, and an 8 kHz transient-amplitude comparison. The Hall/ADC blocks remain bounded behaviourals, not vendor silicon models.
+
+**Next increment after this cell passes:** Extend the validated channel to nine independent observations and the AIN10 monitor, then cover component-tolerance and source-impedance corners. Keep PCB, footprint, placement, routing and physical fabrication out of scope.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 

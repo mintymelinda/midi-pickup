@@ -30,13 +30,14 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [ADS9324 low-bandwidth response digitization record](docs/ads9324-low-bandwidth-response.md) — TI Figures 6-32/6-33 source points, channel-envelope estimate, uncertainty, separate 6.2 µs bulk delay and offline-filter limitations.
 - [Stage 2 model study](signal_processing/stage2_model_study.py) and [review package index](docs/stage2-review-package-index.md) — reproducible variant/field/spatial sweeps and one downloadable review ZIP.
 - [Magnet and Hall temperature response](signal_processing/magnetic_temperature.py) — TI-bounded DRV5055A sensitivity compensation, separate magnet-temperature coefficients and quiescent-drift corners.
-- [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder, Hall/ADC range, noise, alias and data-rate checks.
+- [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder including ADS9324 input resistance and capacitance, Hall/ADC range, noise, alias and data-rate checks.
+- [Stage 3 one-channel SPICE reference cell](hardware/spice/hall_afe_one_channel.cir) and [simulation guide](docs/stage3-spice-reference-cell.md) — bounded behavioural Hall source, passive AFE, ADS9324 input load/low-bandwidth pole and analytical AC/transient comparison.
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
 ## Fast pull-request validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model plus the offline harmonic-state regression. It uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
+The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model, the offline harmonic-state regression, and the one-channel Hall AFE behavioural SPICE reference cell. The workflow pins ngspice 42 from Ubuntu 24.04, compares the SPICE operating points, AC response and transient amplitude against the analytical model, and uploads the simulator netlists/logs/data/report as a separate artifact. It also uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
 
 Run locally:
 
@@ -44,6 +45,8 @@ Run locally:
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover -s signal_processing -p 'test_synthetic_model.py' -v
 python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
+python -m unittest discover -s signal_processing -p 'test_hall_afe_spice.py' -v
+python signal_processing/hall_afe_spice.py --output-dir artifacts/hall-afe-spice-reference
 python -m unittest discover -s signal_processing -p 'test_stage1_electrical_contract.py' -v
 python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
 python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
