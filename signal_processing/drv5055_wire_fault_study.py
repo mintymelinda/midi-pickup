@@ -274,9 +274,9 @@ def run_spice_reference(
     version = subprocess.run(
         [executable, "-v"], capture_output=True, text=True, timeout=15, check=False
     )
-    version_text = version.stdout + "\\n" + version.stderr
+    version_text = version.stdout + "\n" + version.stderr
     if version.returncode != 0 or "ngspice" not in version_text.lower():
-        raise RuntimeError(f"Unable to identify ngspice version:\\n{version_text}")
+        raise RuntimeError(f"Unable to identify ngspice version:\n{version_text}")
     version_line = next(
         (line.strip() for line in version_text.splitlines() if "ngspice-" in line.lower()),
         None,
@@ -296,11 +296,11 @@ def run_spice_reference(
         timeout=60,
         check=False,
     )
-    log_text = completed.stdout + "\\n" + completed.stderr
+    log_text = completed.stdout + "\n" + completed.stderr
     log_path.write_text(log_text, encoding="utf-8")
     if completed.returncode != 0:
         raise RuntimeError(
-            f"ngspice wire-fault reference failed ({completed.returncode}):\\n"
+            f"ngspice wire-fault reference failed ({completed.returncode}):\n"
             f"{log_text[-8000:]}"
         )
 
@@ -738,7 +738,7 @@ def main() -> None:
     )
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\\n",
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     print(json.dumps({
