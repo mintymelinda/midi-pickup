@@ -247,8 +247,8 @@ def _expected_spice_cases() -> dict[str, Any]:
 
 def _spice_number(text: str, vector: str) -> float:
     pattern = re.compile(
-        rf"v\\({re.escape(vector)}\\)\\s*=\\s*"
-        r"([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)",
+        rf"v\({re.escape(vector)}\)\s*=\s*"
+        r"([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)",
         re.IGNORECASE,
     )
     match = pattern.search(text)
@@ -370,7 +370,6 @@ def build_drv5055_wire_fault_report(
         variant,
         supply_v,
         q_ratio_25c,
-        sensitivity_v_per_mt,
         stc,
         sensor_temp,
         magnet_temp,
@@ -380,16 +379,13 @@ def build_drv5055_wire_fault_report(
         tuple(HALL_VARIANT_SENSITIVITY_V_PER_MT),
         SUPPLY_POINTS_V,
         QUIESCENT_RATIO_25C,
-        HALL_VARIANT_SENSITIVITY_V_PER_MT["A2"],
         stc_coefficients,
         temperature_points,
         temperature_points,
         materials,
         FIELD_POINTS_MT,
     ):
-        # The sensitivity corner must come from the current variant.
-        # Re-selecting it here avoids borrowing A2 limits for A3.
-        del sensitivity_v_per_mt
+        # Cross both sensitivity endpoints for the selected sensor variant.
         for sensitivity in HALL_VARIANT_SENSITIVITY_V_PER_MT[variant]:
             drift_points = (0.0,) if sensor_temp == REFERENCE_TEMPERATURE_C else q_drift_points
             for q_drift in drift_points:
