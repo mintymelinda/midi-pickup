@@ -18,7 +18,7 @@ The executable netlist is [hall_afe_one_channel.cir](../hardware/spice/hall_afe_
 | Hall output impedance | 100 Ω series resistor | Explicit, unsupported engineering assumption retained for sensitivity analysis |
 | External AFE | 680 Ω / 3.3 nF, followed by 680 Ω / 3.3 nF | Exact two-node linear passive ladder for the declared values |
 | ADS9324 input load | 1 MΩ in parallel with 10 pF at the AFE output | Datasheet-derived typical input load used in this candidate |
-| ADS9324 input pins | Separate AINP and AINM paths, each with its own 1 MΩ / 10 pF load; 1.47 kΩ negative return | Pin-level resistive/capacitive approximation; the switched ADC input network is not represented |
+| ADS9324 input pins | Separate AINP and AINM paths, each with its own 1 MΩ / 10 pF load; 1.47 kΩ negative return | Pin-level resistive/capacitive approximation; the internal clamp/PGA and open-wire behaviour is not represented |
 | Single-ended negative input | 1.47 kΩ return to analogue ground; 1 MΩ / 10 pF input load | Candidate source-matching path |
 
 The analytical two-node filter includes the ADS9324 10 pF typical input capacitance. The SPICE cell and analytical passive transfer use the same external passive network and separate AINP/AINM loads. The SPICE deck stops at the differential pin voltage; the converter's internal low-bandwidth magnitude response is applied separately by the runner from the shared Stage 2 digitization.
