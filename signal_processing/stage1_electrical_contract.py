@@ -31,6 +31,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
     hall = contract["hall_sensor"]
     system = contract["system"]
     adc = contract["adc"]
+    open_wire = adc["open_wire"]
     framing = adc["output_format"]
     channels = contract["adc_channel_map"]
     channel_numbers = [item["adc_channel"] for item in channels]
@@ -97,6 +98,27 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
             "ADC_CONVST", "ADC_DRDY", "ADC_CS_N", "ADC_SCLK", "ADC_SDI",
             "ADC_SDOUT", "ADC_D7_D4", "ADC_RESET_N", "ADC_REFSEL"
         }.issubset(signal_names),
+        "open_wire_modes_match_datasheet": (
+            open_wire["ordinary_single_ended_cm_range"] == "101b"
+            and open_wire["single_ended_open_wire_safe_cm_range"] == "110b"
+            and open_wire["both_inputs_open_output_code"] == "within ±16 LSB of 0 V reference code"
+        ),
+        "open_wire_pull_down_table_is_complete": (
+            open_wire["pull_down_candidates_ohm"] == [2500, 5000, 7500, 10000]
+            and open_wire["open_wire_safe_delta_code_lsb16"] == [2, 4, 6, 8]
+            and open_wire["ordinary_single_ended_delta_code_lsb16"] == [15, 30, 45, 60]
+        ),
+        "open_wire_mode_and_pull_down_remain_unselected": (
+            open_wire["status"].startswith("trade study active")
+            and "no mode or pull-down value selected" in open_wire["status"]
+            and "no external RPD" in open_wire["selection_status"]
+        ),
+        "open_wire_fault_response_preserves_channel_validity": any(
+            "open-wire diagnostic" in item["fault"]
+            and "observation invalid" in item["response"]
+            and "prevent invalid data" in item["response"]
+            for item in contract["fault_contract"]
+        ),
         "reference_mode_is_explicit": adc["reference_mode"] == "internal reference candidate; REFSEL logic high",
         "no_hardware_revision_released": contract["status"] == "logical_contract_candidate_not_released",
     }
