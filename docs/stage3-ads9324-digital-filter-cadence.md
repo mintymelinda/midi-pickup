@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 digital-filter cadence, latency and sample alignment
 
-**Status:** In progress on branch `stage3/ads9324-digital-filter-timing`; not merged to `main`.  
+**Status:** Pending approval on branch `stage3/ads9324-digital-filter-timing`; not merged to `main`. Exact feature-head run #375 passed all 53 workflow steps; generated report artifact is ZIP-integrity clean (SHA-256 `033852c8ac7be25527262f5e39806275e73d44a44be99dfb7aed6243459e07b3`) and all 12 acceptance checks passed.  
 **Authority:** TI ADS9324 datasheet SBASB22, December 2025, Sections 5.6–5.7 and 7.3.11.2–7.3.11.4, plus the current [96 kSPS Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
 ## Why this study exists
@@ -79,7 +79,7 @@ The generated report verifies that:
 - Moving-average magnitude and group delay are calculated from TI Equation 6.
 - FIR7's printed cutoff conflict is recorded instead of guessed away.
 
-No digital-filter path, block OSR, moving-average length, FIR option or ADC configuration is selected by this increment. No sample-rate change is made. Firmware timing, EVM measurements, sensor performance and end-to-end MIDI latency remain unproven.
+No digital-filter path, block OSR, moving-average length, FIR option or ADC configuration is selected by this increment. The increment is pending review and does not satisfy the Stage 3 exit gate. No sample-rate change is made. Firmware timing, EVM measurements, sensor performance and end-to-end MIDI latency remain unproven.
 
 ## Reproduction
 
