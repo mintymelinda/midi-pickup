@@ -33,6 +33,7 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
     adc = contract["adc"]
     open_wire = adc["open_wire"]
     wire_fault = hall["wire_fault_detection"]
+    current_budget = hall["current_budget_evidence"]
     framing = adc["output_format"]
     channels = contract["adc_channel_map"]
     channel_numbers = [item["adc_channel"] for item in channels]
@@ -107,6 +108,18 @@ def validate_stage1_contract(contract: dict[str, Any]) -> dict[str, Any]:
             wire_fault["status"].startswith("completed on main in PR #122")
             and "no pull-up value selected" in wire_fault["status"]
             and "no value is selected" in wire_fault["selection_status"]
+        ),
+        "hall_supply_current_table_and_graph_evidence_remain_separate": (
+            current_budget["sensor_count"] == 9
+            and current_budget["table_scenarios"]["5.0V"]["typical_ma"] == 3.0
+            and current_budget["table_scenarios"]["5.0V"]["maximum_ma"] == 5.0
+            and current_budget["table_scenarios"]["5.0V"]["array_typical_ma"] == 27.0
+            and current_budget["table_scenarios"]["5.0V"]["array_maximum_ma"] == 45.0
+            and len(current_budget["figure_5_13_approximate_points"]) == 6
+            and current_budget["figure_5_13_approximate_points"][1]["current_ma_approx"] == 6.1
+            and "not limits" in current_budget["graph_point_status"]
+            and "No sensor current limit" in current_budget["selection_status"]
+            and "no table/graph average" in current_budget["selection_status"]
         ),
         "hall_decoupling_meets_datasheet_minimum": (
             hall["per_sensor_local_decoupling_min_uF"] >= 0.01
