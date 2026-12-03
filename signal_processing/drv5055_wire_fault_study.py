@@ -211,7 +211,7 @@ def _expected_spice_cases() -> dict[str, Any]:
     for supply_v, pullup in itertools.product(
         SUPPLY_POINTS_V, (None, *PULLUP_CANDIDATES_OHM)
     ):
-        key = f"{str(supply_v).replace('.', '_')}_{_pullup_key(pullup)}"
+        key = f"{format(supply_v, '.15g').replace('.', '_')}_{_pullup_key(pullup)}"
         high_impedance[key] = {
             "supply_v": supply_v,
             "pullup_ohm": pullup,
