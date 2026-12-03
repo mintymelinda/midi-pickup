@@ -15,7 +15,6 @@ on:
       - "docs/stage3-ads9324-input-resistance-temperature.md"
       - "docs/stage3-ads9324-calibration-temperature.md"
       - "docs/stage3-hall-rail-passive-temperature.md"
-      - "docs/stage3-hall-rail-passive-temperature.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -24,7 +23,7 @@ on:
       - "signal_processing/requirements.txt"
       - ".github/workflows/synthetic-model-validation.yml"
   push:
-    branches: [main]
+    branches: [main, "stage3/**"]
     paths:
       - "signal_processing/**"
       - "hardware/schematics/**"
