@@ -32,6 +32,7 @@ The project will finish and synthetically validate the circuit and end-to-end si
 - [Magnet and Hall temperature response](signal_processing/magnetic_temperature.py) — TI-bounded DRV5055A sensitivity compensation, separate magnet-temperature coefficients and quiescent-drift corners.
 - [Hall AFE circuit model](signal_processing/hall_afe_design.py) — loaded RC ladder including ADS9324 input resistance and capacitance, Hall/ADC range, noise, alias and data-rate checks.
 - [Stage 3 one-channel SPICE reference cell](hardware/spice/hall_afe_one_channel.cir) and [simulation guide](docs/stage3-spice-reference-cell.md) — bounded behavioural Hall source, passive AFE, ADS9324 input load/low-bandwidth pole and analytical AC/transient comparison.
+- [Stage 3 nine-channel SPICE cell](hardware/spice/hall_afe_nine_channel.cir) and [nine-channel validation guide](docs/stage3-nine-channel-spice.md) — independent AIN1–AIN9 observations, loaded AIN10 rail monitor, three supply cases and per-channel field-corner comparisons. Exact-head ngspice 42 validation passed on PR #114 (run 46963656066); the evidence archive includes the three supply-case netlists, logs and raw traces.
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
@@ -47,6 +48,8 @@ python -m unittest discover -s signal_processing -p 'test_synthetic_model.py' -v
 python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
 python -m unittest discover -s signal_processing -p 'test_hall_afe_spice.py' -v
 python signal_processing/hall_afe_spice.py --output-dir artifacts/hall-afe-spice-reference
+python -m unittest discover -s signal_processing -p 'test_hall_afe_nine_channel_spice.py' -v
+python signal_processing/hall_afe_nine_channel_spice.py --output-dir artifacts/hall-afe-nine-channel-spice
 python -m unittest discover -s signal_processing -p 'test_stage1_electrical_contract.py' -v
 python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
 python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json

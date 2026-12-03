@@ -8,6 +8,7 @@ on:
       - "hardware/schematics/**"
       - "hardware/spice/**"
       - "docs/stage3-spice-reference-cell.md"
+      - "docs/stage3-nine-channel-spice.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "docs/stage1-electrical-interface-contract.md"
@@ -22,6 +23,7 @@ on:
       - "hardware/schematics/**"
       - "hardware/spice/**"
       - "docs/stage3-spice-reference-cell.md"
+      - "docs/stage3-nine-channel-spice.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
       - "signal_processing/requirements.txt"
@@ -76,6 +78,12 @@ jobs:
 
       - name: Generate Hall AFE SPICE reference-cell evidence
         run: python signal_processing/hall_afe_spice.py --output-dir artifacts/hall-afe-spice-reference
+
+      - name: Run nine-channel Hall and AIN10 SPICE regression
+        run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_nine_channel_spice.py' --verbose
+
+      - name: Generate nine-channel Hall and AIN10 SPICE evidence
+        run: python signal_processing/hall_afe_nine_channel_spice.py --output-dir artifacts/hall-afe-nine-channel-spice
 
       - name: Generate deterministic model characterization
         run: python signal_processing/oscillator_model_study.py --report artifacts/oscillator-model-study.json
@@ -472,5 +480,13 @@ jobs:
         with:
           name: hall-afe-spice-reference-cell
           path: artifacts/hall-afe-spice-reference/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload nine-channel Hall and AIN10 SPICE evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hall-afe-nine-channel-spice
+          path: artifacts/hall-afe-nine-channel-spice/
           if-no-files-found: error
           retention-days: 30

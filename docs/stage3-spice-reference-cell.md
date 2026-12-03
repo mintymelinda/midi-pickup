@@ -1,6 +1,6 @@
 # Stage 3 — One-channel Hall AFE SPICE reference cell
 
-**Status:** First behavioural reference-cell implementation; exact-head CI validation is the acceptance gate.  
+**Status:** First behavioural reference-cell validated in exact-head CI on 2026-12-02; ngspice 42 and all operating-point/AC/transient checks passed.  
 **Authority:** [Synthetic circuit and oscillator validation roadmap](synthetic-validation-roadmap.md), [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md), and [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md).
 
 ## Purpose and boundary
