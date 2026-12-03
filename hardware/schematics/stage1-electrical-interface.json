@@ -179,7 +179,7 @@
     "max_sample_rate_sps_per_channel": 1000000,
     "input_mode": "single-ended",
     "open_wire": {
-      "status": "pending approval in PR #121; CM_RANGE selection and pull-down value remain unselected",
+      "status": "completed on main in PR #121; CM_RANGE selection and pull-down value remain unselected",
       "datasheet_section": "ADS9324 SBASB22 §7.3.7, Figure 7-7 and Table 7-4",
       "ordinary_single_ended_cm_range": "101b",
       "single_ended_open_wire_safe_cm_range": "110b",
