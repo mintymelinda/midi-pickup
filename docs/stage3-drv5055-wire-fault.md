@@ -1,6 +1,6 @@
 # Stage 3 — DRV5055 sensor-side wire-fault pull-up and headroom study
 
-**Status: Completed on `main` in merged PR #122.** Exact-head PR run #331 and post-merge main run #333 passed. The main-run artifact passed ZIP integrity; the 161,280-case report passed all 132 checks and all 118 ngspice node comparisons were within 2 nV (maximum discrepancy 9.2371×10⁻¹⁴ V). This increment evaluates TI's DRV5055 wire-break application guidance against the current nine-channel Hall AFE and ADS9324 input load. The pull-up value and sensor suffix remain unselected.
+**Status: Completed on `main` in merged PR #122.** Exact-head PR run #331 and post-merge main run #333 passed; the completed-main contract and handoff update also passed main run #338 (47/47 steps). The main-run artifact passed ZIP integrity; the 161,280-case report passed all 132 checks and all 118 ngspice node comparisons were within 2 nV (maximum discrepancy 9.2371×10⁻¹⁴ V). This increment evaluates TI's DRV5055 wire-break application guidance against the current nine-channel Hall AFE and ADS9324 input load. The pull-up value and sensor suffix remain unselected.
 
 **Datasheet authority:** TI DRV5055 SBAS640C Rev C, revised June 2026, §5.3, §5.6, §7.1.2 and §7.1.4, Figure 7-1 and Table 7-1 ([official data sheet](https://www.ti.com/lit/ds/symlink/drv5055.pdf)). The application section explicitly states that application material is not part of the component specification and is not warranted by TI.
 
