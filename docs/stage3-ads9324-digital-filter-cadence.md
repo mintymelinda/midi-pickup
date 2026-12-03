@@ -32,7 +32,7 @@ The datasheet gives the conversion-ready timing expression:
 t_{\mathrm{CONV}}=(N-1)t_{\mathrm{CYC}}+1.25\,\mu\mathrm{s}
 ]
 
-The model separately reports the rectangular block-average group delay, ((N-1)/(2F_{\mathrm{CONVST}})), and the conversion-ready timing expression. These are datasheet-derived calculations, not an MCU scheduling or physical readout measurement.
+The model separately reports the rectangular block-average group delay, \((N-1)/(2F_{\mathrm{CONVST}})\), and the conversion-ready timing expression. At OSR 8 / 96 kSPS the group delay is about 4.56 µs, while TI’s conversion-ready timing expression gives about 10.36 µs from the first CONVST falling edge. The next 96 kSPS frame begins after about 10.42 µs, leaving only about 52 ns between the calculated data-ready time and that next frame edge. This is not the same as group delay, and is not proof that a complete serial read can be scheduled safely.
 
 ## Moving average is not block average
 
@@ -68,14 +68,14 @@ The datasheet provides cutoff ratios, group delay and response plots, but this s
 
 ## Serial readout budget
 
-At the candidate 96 kSPS output rate, sixteen 24-bit channel packets over four lanes require 96 SCLK cycles per output frame. At the ADS9324's 60 MHz SCLK ceiling, the data-only transfer duration is 1.60 µs versus a 10.42 µs frame period. This is a wire-clock lower-bound calculation; CS setup/hold, scheduling, DMA and controller service margins are not modelled here.
+At the candidate 96 kSPS output rate, sixteen 24-bit channel packets over four lanes require 96 SCLK cycles per output frame. At the ADS9324's 60 MHz SCLK ceiling, the data-only transfer duration is 1.60 µs versus a 10.42 µs frame period. This is only a wire-clock lower-bound comparison, not a claim that the serial read is proven to fit the valid DRDY/data-hold interval. The detailed DRDY/data-ready timing sequence, CS setup/hold, scheduling, DMA and controller service margins remain to be checked before firmware implementation.
 
 ## Findings and decisions
 
 The generated report verifies that:
 - OSR 8 supports the 96 kSPS cadence with a published SNR point; OSR 16 and 32 do not.
 - OSR 10 is throughput-compatible but has no published Table 7-8 SNR value.
-- The candidate four-lane data payload fits within the output period at the maximum SCLK, before controller overhead.
+- The candidate four-lane data-only transfer lower bound is 1.60 µs per frame at the 60 MHz SCLK ceiling; this is smaller than the 10.42 µs output period but does not yet prove a legal DRDY/readout schedule.
 - Moving-average magnitude and group delay are calculated from TI Equation 6.
 - FIR7's printed cutoff conflict is recorded instead of guessed away.
 
