@@ -303,7 +303,8 @@ class ADS9324CalibrationTemperatureModelTests(unittest.TestCase):
         self.assertEqual(report["adc_specification"]["gain_drift_max_ppm_per_c"], 2.5)
         self.assertIsNone(report["adc_specification"]["gain_drift_typical"])
         self.assertIsNone(report["adc_specification"]["internal_reference_drift_maximum"])
-        self.assertIn("Differential tables", report["adc_specification"]["applicability"])
+        self.assertIn("DIFFERENTIAL", report["adc_specification"]["applicability"])
+        self.assertIn("OPEN WIRE SAFE", report["adc_specification"]["applicability"])
         self.assertTrue(report["limitations"])
 
 
