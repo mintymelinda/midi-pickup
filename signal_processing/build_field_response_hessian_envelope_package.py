@@ -24,6 +24,7 @@ PACKAGE_SOURCES = {
     "signal_processing/magnetic_field_map_contract.py": "signal_processing/magnetic_field_map_contract.py",
     "signal_processing/test_magnetic_field_map_contract.py": "signal_processing/test_magnetic_field_map_contract.py",
     "signal_processing/magnetic_field_map_validation.py": "signal_processing/magnetic_field_map_validation.py",
+    "signal_processing/test_magnetic_field_map_validation.py": "signal_processing/test_magnetic_field_map_validation.py",
     "signal_processing/field_response_hessian_envelope.py": "signal_processing/field_response_hessian_envelope.py",
     "signal_processing/test_field_response_hessian_envelope.py": "signal_processing/test_field_response_hessian_envelope.py",
     "signal_processing/build_field_response_hessian_envelope_package.py": "signal_processing/build_field_response_hessian_envelope_package.py",
@@ -45,6 +46,7 @@ displacement box. It never promotes the magnetic field-map contract.
 
 ## Validate locally
 
+python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_field_response_hessian_envelope.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_field_response_hessian_envelope_package.py' --verbose
 python signal_processing/build_field_response_hessian_envelope_package.py --output artifacts/stage3-field-response-hessian-envelope-review-package.zip
