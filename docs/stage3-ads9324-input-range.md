@@ -35,7 +35,7 @@ python signal_processing/ads9324_input_range_study.py --report artifacts/stage3-
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
 ```
 
-The CI report includes all individual corner rows, variant summaries, acceptance checks and witnesses. A2 overrange/clipping remains visible; A3/A4 compliance is a comparison result, not a suffix selection.
+The report's top-level `status: passed` means the deterministic study and its expected-outcome assertions completed; it does **not** mean every sensor candidate is compliant. `compliance_status_by_variant` explicitly labels A2 as failing sensor-output and/or ADC DC compliance, while A3/A4 pass only the declared modeled DC limits. The CI assertions require these outcomes and retain all individual corner rows, summaries, checks and witnesses. A3/A4 compliance is a comparison result, not a suffix selection.
 
 ## Datasheet references
 
