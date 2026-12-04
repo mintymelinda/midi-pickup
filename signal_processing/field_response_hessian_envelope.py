@@ -64,6 +64,11 @@ def _multiply_up(first: float, second: float, label: str) -> float:
     product = first * second
     if not math.isfinite(product):
         raise ValueError(f"{label} overflowed the finite numeric range")
+    if product == 0.0:
+        # Two positive binary64 operands can underflow to zero; the exact
+        # non-negative product is still positive, so retain the least
+        # representable positive upper bound rather than dropping the term.
+        return math.nextafter(0.0, math.inf)
     return _round_up_nonnegative(product, label)
 
 
