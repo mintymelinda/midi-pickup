@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mintymelinda/midi-pickup/blob/main/hardware/magnetic-model/field-response-hessian-bound.schema.json",
+  "title": "Whole-domain absolute Hessian suprema for first-order magnetic response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "field_map_document_sha256",
+    "displacement_domain_sha256",
+    "domain_coverage",
+    "evidence_class",
+    "bound_method",
+    "provenance",
+    "sensor_hessian_bounds"
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "row7": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "matrix7": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "$ref": "#/$defs/row7"
+      }
+    },
+    "tensor3x7x7": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/matrix7"
+      }
+    },
+    "sensorBound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sensor_channel_id",
+        "hessian_abs_upper_bound_t_per_m2"
+      ],
+      "properties": {
+        "sensor_channel_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hessian_abs_upper_bound_t_per_m2": {
+          "$ref": "#/$defs/tensor3x7x7"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "field_map_document_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "displacement_domain_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "domain_coverage": {
+      "const": "entire_declared_displacement_box"
+    },
+    "evidence_class": {
+      "enum": [
+        "fea",
+        "analytical"
+      ]
+    },
+    "bound_method": {
+      "enum": [
+        "interval_arithmetic",
+        "analytic_derivative_enclosure",
+        "validated_numerical_enclosure"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "producer_name",
+        "producer_version",
+        "created_utc",
+        "source_reference",
+        "source_sha256",
+        "configuration_sha256"
+      ],
+      "properties": {
+        "producer_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "configuration_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "solver_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "solver_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "mesh_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "convergence_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proof_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "independent_review_reference": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "sensor_hessian_bounds": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/$defs/sensorBound"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "const": "fea"
+          }
+        },
+        "required": [
+          "evidence_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "required": [
+              "solver_name",
+              "solver_version",
+              "model_sha256",
+              "mesh_sha256",
+              "convergence_reference"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "const": "analytical"
+          }
+        },
+        "required": [
+          "evidence_class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "required": [
+              "method_reference",
+              "proof_reference",
+              "independent_review_reference"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
