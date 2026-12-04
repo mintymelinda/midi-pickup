@@ -169,9 +169,10 @@ def validate_hessian_bound_document(
     if bound_document["domain_coverage"] != DOMAIN_COVERAGE:
         raise ValueError(f"domain_coverage must be {DOMAIN_COVERAGE!r}")
     evidence_class = bound_document["evidence_class"]
-    if evidence_class not in EVIDENCE_CLASSES:
+    if not isinstance(evidence_class, str) or evidence_class not in EVIDENCE_CLASSES:
         raise ValueError("evidence_class must be 'fea' or 'analytical'")
-    if bound_document["bound_method"] not in BOUND_METHODS:
+    bound_method = bound_document["bound_method"]
+    if not isinstance(bound_method, str) or bound_method not in BOUND_METHODS:
         raise ValueError("bound_method must identify a recognized whole-domain enclosure method")
     provenance_errors = _provenance_errors(bound_document["provenance"], evidence_class)
     if provenance_errors:
@@ -242,9 +243,19 @@ def build_hessian_remainder_envelope(
             matrix = tensors[sensor_index][component_index]
             for first in range(7):
                 for second in range(7):
-                    total += matrix[first][second] * radii[first] * radii[second]
-            component_bounds.append(0.5 * total)
+                    term = matrix[first][second] * radii[first] * radii[second]
+                    if not math.isfinite(term):
+                        raise ValueError("Hessian remainder term overflowed the finite numeric range")
+                    total += term
+                    if not math.isfinite(total):
+                        raise ValueError("Hessian remainder sum overflowed the finite numeric range")
+            component_bound = 0.5 * total
+            if not math.isfinite(component_bound):
+                raise ValueError("Hessian component remainder bound overflowed the finite numeric range")
+            component_bounds.append(component_bound)
         vector_bound = math.sqrt(sum(value * value for value in component_bounds))
+        if not math.isfinite(vector_bound):
+            raise ValueError("Hessian field-vector remainder bound overflowed the finite numeric range")
         global_max = max(global_max, vector_bound)
         per_sensor.append({
             "sensor_channel_id": channel_id,
