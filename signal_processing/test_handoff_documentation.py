@@ -19,11 +19,13 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first eighteen Stage 3 increments are merged and completed", status)
+        self.assertIn("first nineteen Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge `main` workflow [#656]", status)
         self.assertIn("passed all 68 steps", status)
         self.assertIn("Stage 3 remains active", status)
+        self.assertIn("PR #136 merged as `af86d29`", status)
+        self.assertIn("post-merge `main` validation run [#740]", status)
         self.assertNotIn("pending approval in draft PR #132", status)
 
     def test_prior_noise_budget_evidence_remains_recoverable(self):
@@ -124,6 +126,22 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("overall exit gate is not met", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
 
+
+    def test_nineteenth_increment_is_completed_on_main_after_merge(self):
+        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Nineteenth increment"))
+        self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
+        self.assertIn("Final exact-head run [#737]", self.roadmap)
+        self.assertIn("passed all 74 workflow steps", self.roadmap)
+        self.assertIn("post-merge `main` validation run [#740]", self.roadmap)
+        self.assertIn("completed on `main` in PR #136", self.roadmap)
+        self.assertIn("PR #136 merged as `af86d29`", self.readme)
+        self.assertIn("field-map envelope review ZIP", self.readme)
+        self.assertIn("post-merge `main` run [#740]", self.field_map_envelope_guide)
+        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
+        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
+        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
+        self.assertIn("Stage 3 remains active", self.readme)
+        self.assertNotIn("Stage 3 is complete", self.readme)
 
 if __name__ == "__main__":
     unittest.main()
