@@ -50,6 +50,7 @@ python -m unittest discover --start-directory signal_processing --pattern 'test_
 python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation_package.py' --verbose
 python signal_processing/build_magnetic_field_map_validation_package.py --output artifacts/stage3-field-map-linearity-review-package.zip
+python signal_processing/magnetic_field_map_validation.py --field-map path/to/reviewed-field-map.json --plan-output artifacts/stage3-field-map-linearity/sample-plan.json
 
 ## Evidence boundary
 
