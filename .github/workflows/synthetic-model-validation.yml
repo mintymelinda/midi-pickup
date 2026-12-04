@@ -284,6 +284,9 @@ jobs:
           assert report["case_count"] == 10368
           assert all(report["acceptance_checks"].values())
           summary = report["summary_by_variant"]
+          assert report["compliance_status_by_variant"]["A2"] == "fails_sensor_output_and_or_ADC_DC_compliance"
+          assert report["compliance_status_by_variant"]["A3"] == "passes_declared_modelled_DC_limits"
+          assert report["compliance_status_by_variant"]["A4"] == "passes_declared_modelled_DC_limits"
           assert summary["A2"]["sensor_output_clip_count"] > 0
           assert summary["A2"]["adc_differential_overrange_count"] > 0
           assert summary["A2"]["adc_common_mode_overrange_count"] > 0
