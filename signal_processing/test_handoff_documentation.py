@@ -150,7 +150,7 @@ class HandoffDocumentationTests(unittest.TestCase):
     def test_twenty_first_increment_is_conditional_and_never_promotes_the_field_map(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twenty-first increment"))
         self.assertIn("in progress in stacked PR #139", heading)
-        self.assertIn("whole-domain Hessian absolute suprema", heading)
+        self.assertIn("absolute Hessian suprema", heading)
         self.assertIn("does not prove the supplied suprema", self.roadmap)
         self.assertIn("never promote", self.roadmap)
         self.assertIn("does not independently prove", self.field_response_hessian_guide)
