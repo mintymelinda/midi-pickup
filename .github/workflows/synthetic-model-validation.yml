@@ -25,7 +25,6 @@ on:
       - "docs/stage3-magnetic-field-map-contract.md"
       - "docs/stage3-field-map-envelope-integration.md"
       - "docs/stage3-field-map-linearity-audit.md"
-      - "docs/stage3-field-map-envelope-integration.md"
       - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
