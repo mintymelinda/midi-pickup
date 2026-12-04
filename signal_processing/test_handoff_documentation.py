@@ -142,6 +142,10 @@ class HandoffDocumentationTests(unittest.TestCase):
 
 
     def test_nineteenth_increment_is_completed_on_main_after_merge(self):
+        self.assertIn("pending approval in PR #137", self.roadmap)
+        self.assertIn("run [#769]", self.roadmap)
+        self.assertIn("passed all 74 steps", self.roadmap)
+
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Nineteenth increment"))
         self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
         self.assertIn("Final exact-head run [#737]", self.roadmap)
