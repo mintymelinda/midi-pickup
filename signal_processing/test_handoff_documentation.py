@@ -15,6 +15,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.startup_guide = (ROOT / "docs" / "stage3-ads9324-startup-sample-alignment.md").read_text(encoding="utf-8")
         cls.field_guide = (ROOT / "docs" / "stage3-ads9324-static-dynamic-field-envelope.md").read_text(encoding="utf-8")
         cls.map_contract_guide = (ROOT / "docs" / "stage3-magnetic-field-map-contract.md").read_text(encoding="utf-8")
+        cls.field_map_envelope_guide = (ROOT / "docs" / "stage3-field-map-envelope-integration.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -72,6 +73,11 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3-magnetic-field-map-contract.md", self.readme)
         self.assertIn("test_magnetic_field_map_contract_package.py", self.readme)
         self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
+        self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_envelope.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope.py").is_file())
+        self.assertTrue((ROOT / "docs" / "stage3-field-map-envelope-integration.md").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "build_magnetic_field_map_envelope_package.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope_package.py").is_file())
 
     def test_seventeenth_increment_retains_gaussian_proxy_limitations(self):
         self.assertIn("0.904376 mT", self.roadmap)
@@ -102,6 +108,16 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
+
+    def test_nineteenth_increment_is_documented_as_pending_approval(self):
+        self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
+        self.assertIn("exact-head run #698 passed", self.roadmap)
+        self.assertIn("pending approval in stacked PR #136", self.readme)
+        self.assertIn("passed the full core workflow", self.readme)
+        self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
+        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
+        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
+        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
