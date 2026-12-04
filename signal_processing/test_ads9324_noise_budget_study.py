@@ -34,6 +34,7 @@ class Ads9324NoiseBudgetTests(unittest.TestCase):
         self.assertLess(rows[20_000.0]["afe_noise_bandwidth_factor"], 1.0)
         self.assertAlmostEqual(rows[8_000.0]["afe_magnitude_at_band_edge_db"], -1.1818, delta=0.05)
         self.assertAlmostEqual(rows[20_000.0]["afe_magnitude_at_band_edge_db"], -6.6013, delta=0.05)
+        self.assertAlmostEqual(rows[20_000.0]["afe_noise_bandwidth_factor"], 0.80385, delta=0.001)
 
     def test_20khz_a2_noise_budget_keeps_hall_noise_dominant(self):
         row = next(
