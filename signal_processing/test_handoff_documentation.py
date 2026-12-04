@@ -33,13 +33,17 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("post-merge main validation pending", heading)
         self.assertIn("do not mark completed until that validation passes", self.roadmap)
 
-    def test_fourteenth_increment_is_completed_and_sixteenth_is_in_progress(self):
+    def test_fourteenth_increment_is_completed_and_sixteenth_is_pending_approval(self):
         lines = self.roadmap.splitlines()
         fourteenth = next(line for line in lines if line.startswith("**Fourteenth increment"))
         sixteenth = next(line for line in lines if line.startswith("**Sixteenth increment"))
         self.assertIn("completed on main", fourteenth)
-        self.assertIn("in progress on branch", sixteenth)
+        self.assertIn("pending approval in PR #131", sixteenth)
         self.assertIn("stage3/ads9324-startup-sample-alignment", sixteenth)
+        self.assertIn("Run [#539]", self.roadmap)
+        status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
+        self.assertIn("PR #131", status)
+        self.assertIn("run [#539]", status)
         self.assertIn("Stage 3 remains active", self.roadmap)
 
     def test_noise_report_hashes_and_findings_are_recoverable(self):
