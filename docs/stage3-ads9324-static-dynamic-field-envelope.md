@@ -1,6 +1,6 @@
 # Stage 3 — Static magnet bias and dynamic string-field envelope
 
-**Status:** Pending approval as part of draft PR #132; original PR #133 was merged into its branch. PR #133 final run #646 and combined branch run #649 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
+**Status:** Completed on `main` in PR #132 (merge commit `b0d74bd`). Original PR #133 was stacked into PR #132. Standalone run #646 and combined-branch run #649 passed all 68 steps; post-merge `main` run #656 passed all 68 steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
 
 ## Why the split matters
 
@@ -74,7 +74,7 @@ The JSON report preserves every scenario row, per-variant summary, dynamic bound
 
 ## Current branch and approval state
 
-The sixteenth and seventeenth increments are both pending approval in draft PR #132. PR #133 was merged into the PR #132 branch; combined-branch run [#649](https://github.com/mintymelinda/midi-pickup/actions/runs/47433087086) passed all 68 workflow steps. Neither increment is completed until the combined changes are merged to `main` and post-merge validation passes.
+The sixteenth and seventeenth increments are completed on `main` in merged PR #132. The combined PR-head run [#649](https://github.com/mintymelinda/midi-pickup/actions/runs/47433087086) and post-merge `main` run [#656](https://github.com/mintymelinda/midi-pickup/actions/runs/47437479097) each passed all 68 workflow steps.
 
 ## Decisions deliberately left open
 

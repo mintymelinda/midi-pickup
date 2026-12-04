@@ -22,6 +22,8 @@ on:
       - "docs/stage3-noise-budget.md"
       - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage3-magnetic-field-map-contract.md"
+      - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
@@ -50,6 +52,8 @@ on:
       - "docs/stage3-noise-budget.md"
       - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage3-magnetic-field-map-contract.md"
+      - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
@@ -112,6 +116,8 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -532,6 +538,34 @@ jobs:
                       cwd=extracted,
                       check=True,
                   )
+          PY
+
+      - name: Build Stage 3 magnetic field-map contract review package
+        run: python signal_processing/build_magnetic_field_map_contract_package.py --output artifacts/stage3-magnetic-field-map-contract-review-package.zip
+
+      - name: Verify Stage 3 magnetic field-map contract review package
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          report = json.loads(
+              Path("artifacts/magnetic-field-map-contract-package-report.json").read_text(encoding="utf-8")
+          )
+          package = Path("artifacts/stage3-magnetic-field-map-contract-review-package.zip")
+          assert report["status"] == "passed"
+          assert report["evidence_status"] == "review_contract_only_no_physical_field_dataset"
+          assert package.is_file() and package.stat().st_size > 0
+          with ZipFile(package) as archive:
+              assert archive.testzip() is None
+              assert "source-manifest.json" in archive.namelist()
+              assert "hardware/magnetic-model/field-response-input.schema.json" in archive.namelist()
+              assert "signal_processing/magnetic_field_map_contract.py" in archive.namelist()
+              manifest = json.loads(archive.read("source-manifest.json"))
+              assert manifest["status"] == "review_contract_only_no_physical_field_dataset"
+              assert "measured_field_dataset.json" not in archive.namelist()
+          print("Stage 3 magnetic field-map contract review package and SHA-256 manifest verified.")
           PY
 
       - name: Enforce model-report sanity checks
@@ -970,6 +1004,16 @@ jobs:
         with:
           name: stage3-static-dynamic-field-envelope
           path: artifacts/stage3-static-dynamic-field-envelope/static-dynamic-field-envelope-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 magnetic field-map contract review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-magnetic-field-map-contract-review-package
+          path: |
+            artifacts/stage3-magnetic-field-map-contract-review-package.zip
+            artifacts/magnetic-field-map-contract-package-report.json
           if-no-files-found: error
           retention-days: 30
 
