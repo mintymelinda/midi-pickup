@@ -41,3 +41,5 @@ The CI report includes all individual corner rows, variant summaries, acceptance
 
 - ADS9324 SBASB22, §5.3 (recommended single-ended pin operating voltages), §5.5 (±5 V full-scale), §7.3.4 and Table 7-1 (single-ended range/common-mode configuration).
 - DRV5055 Rev C, §5.6 (quiescent voltage, quiescent temperature drift, sensitivity, linear magnetic range, linear output range and sensitivity temperature compensation).
+
+The datasheet's ±0.2% quiescent-ratiometry error and ±1% sensitivity-linearity/symmetry values are typical-only entries, not min/max guarantees; they are not promoted to hard acceptance corners here. Their impact remains a follow-up sensitivity analysis if it materially changes the selected calibration or headroom budget.
