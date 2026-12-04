@@ -42,7 +42,8 @@ displacement box. It never promotes the magnetic field-map contract.
 2. Review the field-map and Hessian-bound schemas.
 3. Review the Taylor-remainder equation and all 49 ordered Hessian terms.
 4. Review exact dataset/domain hash binding and FEA/analytical provenance checks.
-5. Inspect source-manifest.json for exact paths, sizes and SHA-256 digests.
+5. Confirm outward-rounded binary64 operations preserve an upper envelope.
+6. Inspect source-manifest.json for exact paths, sizes and SHA-256 digests.
 
 ## Validate locally
 
