@@ -145,7 +145,7 @@ def build_report() -> dict[str, Any]:
         "dc_eight_aggressor_coherent_sum_is_reported": dc_crosstalk_eight["coherent_sum_error_lsb"] > 1.0,
         "ac_crosstalk_scenarios_are_not_claimed_as_datasheet_limits": all(row["evidence_class"].startswith("hypothetical") for row in ac_scenarios + ac_coherent),
         "single_shot_calibration_gap_is_explicit": single_shot_lost_frames == 12_000,
-        "free_running_calibration_gap_is_explicit": math.isclose(free_running_wait_s, 1.0 / 0.096, rel_tol=0.0, abs_tol=1e-12),
+        "free_running_calibration_gap_is_explicit": math.isclose(free_running_wait_s, 100_000.0 / 96_000.0, rel_tol=0.0, abs_tol=1e-12),
     }
     return {
         "status": "passed" if all(checks.values()) else "failed",
