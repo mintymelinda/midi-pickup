@@ -149,7 +149,7 @@ The controller/DSP feasibility baseline remains Teensy 4.0; Stage 1 assigns no M
 | `ADC_CONVST` | Controller → ADC | Timer-derived 96 kHz conversion trigger; CONVST pulse high and low times each at least 50 ns |
 | `ADC_DRDY` | ADC → Controller | DRDY/ALARM in default DRDY mode, active high; data-ready interrupt source |
 | `ADC_CS_N` | Controller → ADC | Active-low serial interface chip select |
-| `ADC_SCLK` | Controller → ADC | Serial interface clock; ≤60 MHz and above the 9.216 MHz data-only lower bound with real timing margin |
+| `ADC_SCLK` | Controller → ADC | Serial interface clock; ≤60 MHz. In four-lane mode, a 16-bit data length uses 64 SCLK cycles per 16-channel frame and a 24-bit data length uses 96; transfer-time bounds do not prove MCU capture timing |
 | `ADC_SDI` | Controller → ADC | Register/configuration serial data input |
 | `ADC_SDOUT` | ADC → Controller | Register readback output |
 | `ADC_D7_D4` | ADC → Controller | Four simultaneous conversion-data lanes |
@@ -158,7 +158,7 @@ The controller/DSP feasibility baseline remains Teensy 4.0; Stage 1 assigns no M
 
 The four-lane conversion outputs use D7:D4; SDOUT remains the register-readback interface. D0:D3 are not selected as conversion lanes and are not configured as daisy-chain connections. Their final unused-pin handling is to be checked during schematic verification.
 
-The controller turns each completed read into one aligned sixteen-channel frame. Downstream DSP consumes seven distinct string channels and two outer references; it also receives the sensor-rail monitor and frame-valid/diagnostic metadata. The event policy emits USB MIDI/MPE events only from validated string-state updates.
+The controller turns each completed read into one aligned sixteen-channel frame timestamped at the falling edge of CONVST, not DRDY or serial-read completion. In four-lane mode, DOUT_LENGTH=16 uses 64 SCLK cycles per frame; DOUT_LENGTH=24 uses 96 cycles and carries the 16-bit conversion result plus eight trailing zero bits when oversampling is disabled. The earlier 9.216 MHz data-only lower bound applies to the 24-bit mode; the 16-bit mode data-only lower bound is 6.144 MHz. Neither output length nor a safe MCU capture edge/SCLK rate is selected. Downstream DSP consumes seven distinct string channels and two outer references; it also receives the sensor-rail monitor and frame-valid/diagnostic metadata. The event policy emits USB MIDI/MPE events only from validated string-state updates.
 
 ## 6. Startup, synchronization and fault semantics
 
@@ -166,11 +166,13 @@ The controller turns each completed read into one aligned sixteen-channel frame.
 
 1. Establish V5_SENSOR, AVDD_5V_ADC, AVDD_1V8_ADC, IOVDD_3V3 and GND within their operating ranges.
 2. Assert ADC_RESET_N low; deassert only after the supplies are valid.
-3. Wait at least 30 ms for the reference network to settle.
+3. Wait at least 30 ms after device reset for the ADS9324 power-up interval (tPU, maximum with 1 µF REFCAP). The ADC datasheet requires no specific order for its three supply rails; all must reach valid ranges.
 4. Initialize the ADS9324 through CS_N/SCLK/SDI and verify configuration by reading registers over SDOUT.
-5. Configure internal reference, low-bandwidth analog mode, 16-channel output, 16-bit conversion format, four data lanes D7:D4, and the 96 kSPS CONVST cadence.
+5. Configure internal reference, low-bandwidth analog mode, all 16 channels, 16-bit conversion resolution, DOUT_LENGTH (16 or 24 bits; not selected), four data lanes D7:D4, and the 96 kSPS CONVST cadence.
 6. Clear the power-up RESET_DETECT_FLAG after confirming initialization.
 7. Require a complete DRDY/data frame with valid framing, channel order and rail monitor before enabling DSP/event updates.
+
+The ADS9324 tPU delay is an ADC/reference readiness bound only. The current DRV5055 Rev C datasheet no longer lists a numeric tON limit; the older Rev B 175–330 µs value is historical and is not a Rev C guarantee. Do not infer that the 30 ms ADC wait proves the nine Hall outputs have settled. Acquisition remains gated until all nine Hall outputs pass an application-defined stable-output qualification; its threshold and timeout are open. ADC_CAL is optional and user-triggered in the functional description; no unconditional automatic calibration or power-up calibration delay is assumed. If ADC_CAL is requested, use the preceding calibration study and wait for CALIB_BUSY_FLAG to clear.
 
 ### Fault behaviour
 
@@ -193,6 +195,9 @@ The active documents and the JSON contract distinguish datasheet limits, datashe
 2. DRV5055 supply-current discrepancy with TI; keep both datasheet interpretations in the budget.
 3. DRV5055 sensor-side wire-break pull-up value/tolerance and fault debounce; TI §7.1.4 is application guidance, not a warranted device specification.
 4. Actual Hall output impedance and its effect on RC response and the matching return.
+5. Hall-output startup qualification threshold and timeout; current DRV5055 Rev C omits a numeric tON limit.
+6. ADS9324 DOUT_LENGTH 16 versus 24, SCLK selection and MCU-specific output capture timing. The 17 ns SCLK-to-data-valid and 7.6 ns previous-data-valid limits must be checked against the chosen MCU edge/setup/hold and board delay.
+7. Minimum RESET pulse width is not specified in the ADS9324 timing table; do not invent one.
 5. Final RC values, full noise budget, analog phase and external protection requirements.
 6. Regulator/source topology and power integrity between the sensor and ADC supply branches.
 7. Controller SCLK, DRDY servicing, DMA/frame transfer and seven-channel DSP throughput at 96 kSPS.
