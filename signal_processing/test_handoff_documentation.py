@@ -43,7 +43,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Run [#561]", self.roadmap)
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
         self.assertIn("PR #132", status)
-        self.assertIn("run [#539]", status)
+        self.assertIn("run [#561]", status)
         self.assertIn("Stage 3 remains active", self.roadmap)
 
     def test_noise_report_hashes_and_findings_are_recoverable(self):
