@@ -99,6 +99,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_drv5055_wire_fault_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_drv5055_supply_current_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_digital_filter_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -264,6 +265,38 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("ADS9324 block-average cadence, moving-average response, FIR timing and FIR7 source conflict passed.")
+          PY
+
+      - name: Generate ADS9324 single-ended input-range and common-mode report
+        run: python signal_processing/ads9324_input_range_study.py --report artifacts/stage3-ads9324-input-range/ads9324-input-range-report.json
+
+      - name: Verify ADS9324 single-ended input-range and common-mode report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-ads9324-input-range/ads9324-input-range-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["case_count"] == 10368
+          assert all(report["acceptance_checks"].values())
+          summary = report["summary_by_variant"]
+          assert report["compliance_status_by_variant"]["A2"] == "fails_sensor_output_and_or_ADC_DC_compliance"
+          assert report["compliance_status_by_variant"]["A3"] == "passes_declared_modelled_DC_limits"
+          assert report["compliance_status_by_variant"]["A4"] == "passes_declared_modelled_DC_limits"
+          assert summary["A2"]["sensor_output_clip_count"] > 0
+          assert summary["A2"]["adc_differential_overrange_count"] > 0
+          assert summary["A2"]["adc_common_mode_overrange_count"] > 0
+          assert summary["A3"]["adc_differential_overrange_count"] == 0
+          assert summary["A3"]["adc_common_mode_overrange_count"] == 0
+          assert summary["A4"]["adc_differential_overrange_count"] == 0
+          assert summary["A4"]["adc_common_mode_overrange_count"] == 0
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("ADS9324 A2/A3/A4 single-ended range and common-mode corner matrix passed; A2 clipping/overrange witnesses retained.")
           PY
 
       - name: Generate deterministic model characterization
@@ -787,6 +820,14 @@ jobs:
         with:
           name: stage3-ads9324-digital-filter
           path: artifacts/stage3-ads9324-digital-filter/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 input-range and common-mode evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-ads9324-input-range
+          path: artifacts/stage3-ads9324-input-range/ads9324-input-range-report.json
           if-no-files-found: error
           retention-days: 30
 
