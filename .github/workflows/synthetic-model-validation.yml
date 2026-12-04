@@ -100,6 +100,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_drv5055_supply_current_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_digital_filter_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -297,6 +298,34 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("ADS9324 A2/A3/A4 single-ended range and common-mode corner matrix passed; A2 clipping/overrange witnesses retained.")
+          PY
+
+      - name: Generate ADS9324 channel mismatch, calibration and crosstalk report
+        run: python signal_processing/ads9324_channel_mismatch_crosstalk_study.py --report artifacts/stage3-ads9324-channel-mismatch/ads9324-channel-mismatch-report.json
+
+      - name: Verify ADS9324 channel mismatch, calibration and crosstalk report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-ads9324-channel-mismatch/ads9324-channel-mismatch-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["channel_count"] == 9
+          assert all(report["acceptance_checks"].values())
+          assert report["system_offset_calibration_assessment"]["maximum_absolute_correction_v"] < 0.020
+          assert report["hall_sensor"]["quiescent_peak_deviation_from_midpoint_v"] > 0.069
+          assert report["adc_internal_offset_calibration"]["before"]["channel_to_channel_mismatch_lsb"] == 40
+          assert report["adc_internal_offset_calibration"]["after"]["channel_to_channel_mismatch_lsb"] == 15
+          assert report["adc_internal_offset_calibration"]["single_shot_lost_frames_per_channel_at_96ksps"] == 12000
+          assert report["crosstalk"]["datasheet_dc_single_aggressor"]["isolation_db"] == -100.0
+          assert report["crosstalk"]["ac_crosstalk_spec_available"] is False
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("ADS9324 nine-channel mismatch/calibration/crosstalk report passed; AC crosstalk remains unclaimed.")
           PY
 
       - name: Generate deterministic model characterization
@@ -828,6 +857,14 @@ jobs:
         with:
           name: stage3-ads9324-input-range
           path: artifacts/stage3-ads9324-input-range/ads9324-input-range-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 channel mismatch, calibration and crosstalk evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-ads9324-channel-mismatch
+          path: artifacts/stage3-ads9324-channel-mismatch/ads9324-channel-mismatch-report.json
           if-no-files-found: error
           retention-days: 30
 
