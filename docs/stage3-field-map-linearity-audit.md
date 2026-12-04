@@ -1,6 +1,6 @@
 # Stage 3 — Finite-point magnetic field linearity audit
 
-**Status:** Twentieth Stage 3 increment, pending approval in stacked PR #138 on branch \`stage3/field-map-linearity-audit\`; exact-head run [#807](https://github.com/mintymelinda/midi-pickup/actions/runs/47448859760) passed all 77 workflow steps. It is not completed on `main` until PR #138 and its prerequisite are merged and post-merge validation passes.
+**Status:** Twentieth Stage 3 increment, pending approval in stacked PR #138 on branch \`stage3/field-map-linearity-audit\`; exact-head run [#817](https://github.com/mintymelinda/midi-pickup/actions/runs/47449443208) passed all 77 workflow steps. It is not completed on `main` until PR #138 and its prerequisite are merged and post-merge validation passes.
 
 ## Purpose
 
@@ -83,4 +83,4 @@ CI builds \`stage3-field-map-linearity-review-package\`, a deterministic ZIP con
 
 ## CI review artifact
 
-The deterministic review package is [available from exact-head run #807](https://github.com/mintymelinda/midi-pickup/actions/runs/47448859760/artifacts/15900957592). ZIP SHA-256: `34a0dc70649d01787db30ad2205d1096d2b18463a0642da04527f068976b75e8`.
+The deterministic review package is [available from exact-head run #817](https://github.com/mintymelinda/midi-pickup/actions/runs/47449443208/artifacts/15900458664). ZIP SHA-256: `e9443d20be2918e0f9eeb61e18937a1eaf5f2bb82749133690c890b0ddabd62a`.
