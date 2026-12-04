@@ -83,6 +83,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("pending approval in PR #134", heading)
         self.assertIn("strict schema", self.roadmap)
         self.assertIn("exact-head run #664 passed all 68 workflow steps", self.roadmap)
+        self.assertEqual(section.count("- [x]") if (section := self.roadmap.split("**Eighteenth increment")[1].split("**Acceptance boundary:**")[0]) else 0, 6)
+        self.assertNotIn("- [ ]", section)
         self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
         self.assertIn("does not provide field-map data", self.roadmap)
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
