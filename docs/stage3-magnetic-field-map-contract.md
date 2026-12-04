@@ -1,6 +1,6 @@
 # Stage 3 — Measured/FEA magnetic field-response input contract
 
-**Status:** Eighteenth Stage 3 increment, in progress on `stage3/geometry-calibrated-field-contract`.
+**Status:** Eighteenth Stage 3 increment, pending approval in PR #134 on `stage3/geometry-calibrated-field-contract`.
 
 ## Purpose
 
