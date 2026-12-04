@@ -145,6 +145,7 @@ def build_report() -> dict[str, Any]:
             "drv5055_supply_operating_range_v": [4.5, 5.5],
             "drv5055_quiescent_ratio_at_5v_25c": [0.486, 0.514],
             "drv5055_quiescent_temperature_drift": "±1% × VCC over -40°C to +125°C",
+            "drv5055_quiescent_ratiometry_error_typical_percent": 0.2,
             "drv5055_a_variant_sensitivity_temperature_compensation_percent_per_c": [0.04, 0.12, 0.20],
             "ads9324_revision": "SBASB22, December 2025",
             "ads9324_single_ended_fsr_peak_v": 5.0,
@@ -177,6 +178,7 @@ def build_report() -> dict[str, Any]:
         "limitations": [
             "The ±36 mT input is a stress envelope applied to the magnet-temperature factor; actual static magnet bias and string-motion field must be separated by a measured or validated field map.",
             "DRV5055 sensitivity and quiescent limits are specified at 5 V and 25°C with separate temperature/ratiometry terms; the independent corner combination is conservative arithmetic, not a guaranteed correlated distribution.",
+            "The datasheet ±0.2% quiescent-ratiometry and ±1% sensitivity-linearity/symmetry entries are typical-only, not min/max guarantees, and are not used as hard acceptance corners.",
             "The A2/A3/A4 magnetic linear ranges are stated at 5 V and 25°C; the study reports field excursions but does not claim guaranteed linear range across supply and temperature.",
             "AINM is treated as 0 V for DC compliance through the grounded matched-return; input bias current and pin-dependent common-mode loading are not specified in this arithmetic model.",
             "The ADS9324 pin operating-voltage limits, differential full-scale range and common-mode limit are distinct checks; passing one does not imply the others.",
