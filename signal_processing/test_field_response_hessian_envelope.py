@@ -1,5 +1,6 @@
 import copy
 import json
+import math
 from pathlib import Path
 import unittest
 
@@ -157,6 +158,15 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
             [0.0, 0.0, 0.0],
         )
         self.bounds["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = 2.0
+        report = build_hessian_remainder_envelope(self.field_map, self.bounds)
+        self.assertGreater(
+            report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"][0],
+            0.0,
+        )
+
+    def test_positive_hessian_terms_that_underflow_remain_nonzero_upper_bounds(self):
+        least_positive = math.nextafter(0.0, math.inf)
+        self.bounds["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = least_positive
         report = build_hessian_remainder_envelope(self.field_map, self.bounds)
         self.assertGreater(
             report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"][0],
