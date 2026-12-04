@@ -20,6 +20,8 @@ on:
       - "docs/stage3-drv5055-supply-current.md"
       - "docs/stage3-ads9324-digital-filter-cadence.md"
       - "docs/stage3-noise-budget.md"
+      - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/stage1-electrical-interface-contract.md"
       - "docs/oscillator-state-estimation-research.md"
@@ -46,6 +48,8 @@ on:
       - "docs/stage3-drv5055-supply-current.md"
       - "docs/stage3-ads9324-digital-filter-cadence.md"
       - "docs/stage3-noise-budget.md"
+      - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
       - "docs/synthetic-validation-roadmap.md"
@@ -104,6 +108,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -354,6 +359,31 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("Stage 3 nine-channel noise budget passed; AINM return-resistor noise is included and no numeric noise threshold is claimed.")
+          PY
+
+      - name: Generate ADS9324 startup and sample-alignment report
+        run: python signal_processing/ads9324_startup_sample_alignment_study.py --report artifacts/stage3-startup-sample-alignment/startup-sample-alignment-report.json
+
+      - name: Verify ADS9324 startup and sample-alignment report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-startup-sample-alignment/startup-sample-alignment-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["readout_case_count"] == 20
+          assert all(report["acceptance_checks"].values())
+          assert report["startup"]["system_ready_time_us"] is None
+          assert report["startup"]["drv5055_rev_c_hall_ton_max_us"] is None
+          assert report["startup"]["reset_minimum_pulse_width_ns"] is None
+          assert "unresolved" in report["readout"]["output_capture_timing_status"]
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("ADS9324 startup/readout arithmetic passed; Hall tON, reset pulse width and MCU capture timing remain explicitly unresolved.")
           PY
 
       - name: Generate deterministic model characterization
@@ -893,6 +923,14 @@ jobs:
         with:
           name: stage3-ads9324-channel-mismatch
           path: artifacts/stage3-ads9324-channel-mismatch/ads9324-channel-mismatch-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 startup and sample-alignment evidence
+        uses: actions/upload-artifact@v4
+        with
+          name: stage3-startup-sample-alignment
+          path: artifacts/stage3-startup-sample-alignment/startup-sample-alignment-report.json
           if-no-files-found: error
           retention-days: 30
 
