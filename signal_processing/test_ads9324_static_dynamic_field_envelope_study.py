@@ -66,6 +66,9 @@ class StaticDynamicFieldEnvelopeTests(unittest.TestCase):
         self.assertGreater(max(bounds), 0.0)
         self.assertLess(max(bounds), 1.0)
         self.assertFalse(model["spatial_model_is_magnetostatic_field_map"])
+        self.assertFalse(self.report["method"]["static_bias_is_spatially_resolved"])
+        self.assertIn("uniform_signed_scalar", self.report["method"]["static_bias_spatial_model"])
+        self.assertTrue(any("uniform signed static-bias scalar" in item for item in self.report["limitations"]))
         self.assertIn("not a waveform peak measurement", model["interpretation"])
 
     def test_legacy_unpartitioned_36mt_a2_clipping_witnesses_are_preserved(self):
