@@ -197,7 +197,17 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 
 **Exact-head validation:** Branch head `10339ea0a76139a6e13257f425d78337506dc7bd` passed the complete Synthetic model validation workflow run [#408](https://github.com/mintymelinda/midi-pickup/actions/runs/47371600407), with all 53 steps successful. The 10,368-case report passed its regression and CI assertions; the `stage3-ads9324-input-range` artifact was uploaded (SHA-256 `29cb746c7b94fbe4ac325eeff2303fd35a2120581a0862afc75ec41c3f43f1d9`). This is pending approval, not merged/completed. The open field-map separation task remains outstanding.
 
-**Next Stage 3 priority after this increment:** Close channel-to-channel mismatch/crosstalk, noise, startup/reset and sample-alignment gates. Revisit the A2/A3 field envelope once static magnet bias and dynamic string excursion are separated; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
+**Fourteenth increment (in progress on stacked branch `stage3/ads9324-channel-mismatch-crosstalk`, based on PR #126):** Characterize nine-channel sensor/AFE mismatch, ADS9324 internal offset calibration, system offset/gain calibration range, calibration interruption time, passive-RC channel spread, and ADC isolation crosstalk. Keep external Hall quiescent offset distinct from ADC internal offset. The initial arithmetic shows the A2 quiescent spread (±70 mV at 5 V / 25°C) is much larger than the ADS9324 system offset trim range (about ±19.5 mV), so hardware offset trim alone cannot replace per-channel host baseline calibration. ADS9324 ADC_CAL figure observations improve internal channel mismatch (40 to 15 LSB) but are not guaranteed limits and require an acquisition gap. TI specifies −100 dB isolation crosstalk at DC only; no AC crosstalk guarantee is inferred. See [the channel mismatch/crosstalk study](stage3-ads9324-channel-mismatch-crosstalk.md).
+
+- [x] Compare nine-channel Hall quiescent and sensitivity spread with the ADS9324 per-channel system offset/gain calibration range. (in progress; exact-head CI pending)
+- [x] Separate ADC_CAL internal offset correction from system-level external-chain calibration; quantify single-shot and free-running acquisition gaps at 96 kSPS. (in progress; exact-head CI pending)
+- [x] Sweep nine deterministic passive-RC tolerance patterns and report channel magnitude/phase spread at 8 kHz. (in progress; exact-head CI pending)
+- [x] Apply the ADS9324 −100 dB DC isolation-crosstalk limit to single-aggressor and coherent multi-aggressor arithmetic; label AC scenarios as hypothetical only. (in progress; exact-head CI pending)
+- [x] Add deterministic report assertions, regression tests, CI generation and artifact upload. (in progress; exact-head CI pending)
+- [ ] Add measured or vendor-supported AC crosstalk evidence if available; do not extrapolate the DC isolation specification.
+- [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance only after a schematic-level network is defined.
+
+**Next Stage 3 priority after this increment:** Close the channel noise budget, startup/reset sequencing and sample-alignment gates. Keep the static-magnet/dynamic-string field split open from increment 13; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
