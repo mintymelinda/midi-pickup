@@ -92,7 +92,7 @@ class StaticDynamicFieldEnvelopeTests(unittest.TestCase):
         self.assertTrue(self.report["design_decisions_not_made"])
         self.assertTrue(self.report["limitations"])
         self.assertIn("No magnetostatic FEA", " ".join(self.report["design_decisions_not_made"]))
-        self.assertIn("not a physical", self.report["report_status_interpretation"])
+        self.assertIn("physical magnetic field map", self.report["report_status_interpretation"])
 
 
 if __name__ == "__main__":
