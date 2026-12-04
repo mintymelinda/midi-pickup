@@ -52,7 +52,7 @@ class MagneticFieldMapContractPackageTests(unittest.TestCase):
                 for name in source.namelist():
                     data = source.read(name)
                     if name == "README-FIRST.md":
-                        data += b"tampered"
+                        data = bytes([data[0] ^ 0x01]) + data[1:]
                     destination.writestr(name, data)
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 verify_package(corrupted)
