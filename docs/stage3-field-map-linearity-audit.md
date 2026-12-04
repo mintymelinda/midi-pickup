@@ -74,7 +74,7 @@ python signal_processing/magnetic_field_map_validation.py \
   --report artifacts/stage3-field-map-linearity/linearity-audit-report.json
 ~~~
 
-The `--plan-output` mode writes a scaffold bound to the exact field-map document digest and deterministic plan digest. Fill each planned state's nine 3D vectors from the traceable full-field source, and add `schema_version`, `evidence_class` and complete FEA/measurement provenance before running the audit. The command requires the exact 99-point plan in deterministic order. A validation source that cannot provide the required states should not be silently interpolated or padded; revise and version the sampling plan explicitly instead.
+The `--plan-output` mode writes a fillable validation-document scaffold bound to the exact field-map document digest and deterministic plan digest. It includes the fixed schema version plus null placeholders for `evidence_class`, `provenance` and each `sensor_field_vector_t`; replace those placeholders with traceable source details and nine full-field vectors per state. The command requires the exact 99-point plan in deterministic order. A validation source that cannot provide the required states should not be silently interpolated or padded; revise and version the sampling plan explicitly instead.
 
 ## Review package
 
