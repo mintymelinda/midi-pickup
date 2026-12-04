@@ -1,6 +1,6 @@
 # Stage 3 — Static magnet bias and dynamic string-field envelope
 
-**Status:** Pending approval in draft stacked PR #133; exact-head run #627 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
+**Status:** Pending approval in draft stacked PR #133; exact-head run #641 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
 
 ## Why the split matters
 
