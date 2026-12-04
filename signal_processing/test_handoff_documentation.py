@@ -12,6 +12,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.readme = (ROOT / "README.md").read_text(encoding="utf-8")
         cls.roadmap = (ROOT / "docs" / "synthetic-validation-roadmap.md").read_text(encoding="utf-8")
         cls.noise_guide = (ROOT / "docs" / "stage3-noise-budget.md").read_text(encoding="utf-8")
+        cls.startup_guide = (ROOT / "docs" / "stage3-ads9324-startup-sample-alignment.md").read_text(encoding="utf-8")
 
     def test_main_status_records_pr127_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -50,6 +51,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #132", self.readme)
         self.assertIn("draft PR #132", self.readme)
         self.assertIn("Stage 3 remains active", self.roadmap)
+        self.assertIn("Startup/sample-alignment exact-head run #611", self.startup_guide)
+        self.assertIn("combined PR #132 branch run [#649]", self.startup_guide)
+        self.assertNotIn("Run [#539]", self.startup_guide)
 
     def test_noise_report_hashes_and_findings_are_recoverable(self):
         for digest in (
