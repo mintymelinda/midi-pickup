@@ -10,7 +10,7 @@ class Ads9324InputRangeStudyTests(unittest.TestCase):
 
     def test_full_corner_matrix_and_status(self):
         self.assertEqual(self.report["status"], "passed")
-        self.assertEqual(self.report["case_count"], 4608)
+        self.assertEqual(self.report["case_count"], 10368)
         self.assertTrue(all(self.report["acceptance_checks"].values()))
 
     def test_a2_adc_overrange_and_sensor_clipping_are_not_hidden(self):
@@ -38,7 +38,7 @@ class Ads9324InputRangeStudyTests(unittest.TestCase):
         witness = self.report["witnesses"]["a2_maximum_adc_differential"]
         self.assertEqual(witness["variant"], "A2")
         self.assertEqual(witness["field_polarity"], 1)
-        self.assertEqual(witness["sensor_temperature_c"], -40.0)
+        self.assertEqual(witness["sensor_temperature_c"], 125.0)
         self.assertEqual(witness["magnet_temperature_c"], -40.0)
 
     def test_no_selection_or_physical_validation_is_claimed(self):
