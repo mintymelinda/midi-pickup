@@ -1,12 +1,12 @@
 # Stage 3 — Static magnet bias and dynamic string-field envelope
 
-**Status:** Pending approval in draft stacked PR #133; exact-head run #622 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
+**Status:** Pending approval in draft stacked PR #133; exact-head run #627 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
 
 ## Why the split matters
 
 The earlier ADS9324 input-range study applied an unpartitioned ±36 mT field stress through the magnet-temperature factor. That was a useful conservative headroom test, but it did not distinguish the permanent-magnet operating point from the string-motion modulation observed by the Hall array.
 
-The Stage 2 capture equation already keeps the two modeled sources distinct:
+The Stage 2 capture equation already keeps the two modeled sources distinct. In this study, one signed static-bias scalar is applied uniformly to all nine observation axes within each scenario; there is no spatially varying permanent-magnet bias map:
 
     B_sensor(t) = (B_static + B_string(t)) × f_magnet(T_magnet) + B_ambient(t)
 
@@ -42,7 +42,7 @@ The initial full 31,104-case report passed. Each variant has 10,368 cases and in
 | ADC differential/common-mode overrange in the new envelope | 0 for all variants |
 | AINP/AINM operating-limit violations in the new envelope | 0 for all variants |
 
-The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; the zero-clipping assertion is not a large-margin claim. Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
+The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; zero modeled clipping is not a large-margin claim. A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; the zero-clipping assertion is not a large-margin claim. Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
 
 The separately embedded legacy ±36 mT stress retains 288 A2 Hall-output clipping cases out of 3,456 A2 cases, 40 ADC differential-overrange cases and 40 ADC common-mode-overrange cases. Its explicit low-sensor-clip, maximum-differential and maximum-common-mode witnesses remain present. The new split-field no-clipping result does not overwrite, suppress or relabel those earlier witnesses.
 
@@ -74,4 +74,4 @@ The JSON report preserves every scenario row, per-variant summary, dynamic bound
 
 ## Decisions deliberately left open
 
-No magnet geometry or grade, magnet-to-string gap, sensor axis, production bias distribution, spatially varying nine-sensor static-bias map, magnetostatic FEA/measurement, 9×7 measured field matrix or displacement-to-field calibration is available. The Gaussian matrix and Stage 2 field-equivalent amplitudes remain stress inputs. No DRV5055 suffix, ADS9324 input range, attenuation/level shift, numeric minimum-string signal or noise/detection threshold is selected. Stage 3 cannot exit on this evidence alone; the combined corner set must still pass its explicit numerical assertions, unexplained clipping/instability must be zero, and every SPICE/model limitation must be documented. No physical validation is claimed.
+No magnet geometry or grade, magnet-to-string gap, sensor axis, production bias distribution, spatially varying nine-sensor static-bias map, magnetostatic FEA/measurement, 9×7 measured field matrix or displacement-to-field calibration is available. The static-bias uniformity assumption is a modeling convenience, not an array-field prediction. The Gaussian matrix and Stage 2 field-equivalent amplitudes remain stress inputs. No DRV5055 suffix, ADS9324 input range, attenuation/level shift, numeric minimum-string signal or noise/detection threshold is selected. Stage 3 cannot exit on this evidence alone; the combined corner set must still pass its explicit numerical assertions, unexplained clipping/instability must be zero, and every SPICE/model limitation must be documented. No physical validation is claimed.
