@@ -183,7 +183,8 @@ def build_report() -> dict[str, Any]:
             "variants": list(VARIANTS),
         },
         "case_count": len(rows),
-        "summary_by_variant": summaries,\n        "compliance_status_by_variant": compliance_status,
+        "summary_by_variant": summaries,
+        "compliance_status_by_variant": compliance_status,
         "witnesses": witnesses,
         "acceptance_checks": checks,
         "design_decisions_not_made": [
