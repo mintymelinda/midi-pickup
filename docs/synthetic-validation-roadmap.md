@@ -210,14 +210,14 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 **Validation:** Implementation run [#438](https://github.com/mintymelinda/midi-pickup/actions/runs/47375464291), updated exact-head run [#457](https://github.com/mintymelinda/midi-pickup/actions/runs/47377305383), and pending-approval documentation run [#465](https://github.com/mintymelinda/midi-pickup/actions/runs/47377963214) each passed all 59 steps. After merge, main run [#494](https://github.com/mintymelinda/midi-pickup/actions/runs/47379107611) passed all 59 steps and uploaded `stage3-ads9324-channel-mismatch` (archive SHA-256 `4c8406fac10c34e9565879463635b7753c5549214d874fd645a7539b7957375a`). The fourteenth increment is completed on main.
 
 
-**Eighteenth increment (in progress on branch `stage3/geometry-calibrated-field-contract`):** Define and test the machine-readable handoff contract for a measured or FEA-derived nine-sensor/seven-string magnetic field dataset. This is an interface and provenance increment only: it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result. The current Gaussian proxy remains the fallback stress input until a real dataset is supplied and independently reviewed.
+**Eighteenth increment (in progress in PR #134 on branch `stage3/geometry-calibrated-field-contract`):** Define and test the machine-readable handoff contract for a measured or FEA-derived nine-sensor/seven-string magnetic field dataset. This is an interface and provenance increment only: it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result. The current Gaussian proxy remains the fallback stress input until a real dataset is supplied and independently reviewed.
 
-- [ ] Define a strict schema for evidence class, source provenance, coordinate frame, nine sensor positions/axes, seven string tracks/displacement axes/ranges, nine 3D static-field vectors, and the 9×7×3 vector displacement-gradient tensor.
-- [ ] Validate SI units, fixed channel/string ordering, vector dimensions and normalization, finite values, displacement-domain coverage, provenance hashes and evidence-specific metadata.
-- [ ] Project the 3D derivative tensor onto each Hall sensitive axis to expose a physically interpretable 9×7 local response matrix in T/m.
-- [ ] Permit a linearized field prediction only when the dataset records a verified error bound and validation reference; otherwise reject prediction while still allowing structural inspection.
-- [ ] Make uncertainty status and the local-linearization / multi-string superposition assumptions explicit; reject synthetic/Gaussian proxy data as measured/FEA input.
-- [ ] Add deterministic positive/negative contract tests, schema, study guide, CI execution and handoff documentation.
+- [ ] Define a strict schema for evidence class, source provenance, coordinate frame, nine sensor positions/axes, seven string tracks/displacement axes/ranges, nine 3D static-field vectors, and the 9×7×3 vector displacement-gradient tensor. (in progress in PR #134)
+- [ ] Validate SI units, fixed channel/string ordering, vector dimensions and normalization, finite values, displacement-domain coverage, provenance hashes and evidence-specific metadata. (in progress in PR #134)
+- [ ] Project the 3D derivative tensor onto each Hall sensitive axis to expose a physically interpretable 9×7 local response matrix in T/m. (in progress in PR #134)
+- [ ] Permit a linearized field prediction only when the dataset records a verified error bound and validation reference; otherwise reject prediction while still allowing structural inspection. (in progress in PR #134)
+- [ ] Make uncertainty status and the local-linearization / multi-string superposition assumptions explicit; reject synthetic/Gaussian proxy data as measured/FEA input. (in progress in PR #134)
+- [ ] Add deterministic positive/negative contract tests, schema, study guide, CI execution and handoff documentation. (in progress in PR #134)
 
 **Acceptance boundary:** Passing this increment proves only that future measured/FEA data can be ingested without losing geometry, units or provenance. It does not provide field-map data, verify the local linear model, establish chord superposition, or close the Stage 3 magnetic/noise gates.
 

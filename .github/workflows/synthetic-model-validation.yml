@@ -52,6 +52,8 @@ on:
       - "docs/stage3-noise-budget.md"
       - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage3-magnetic-field-map-contract.md"
+      - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
