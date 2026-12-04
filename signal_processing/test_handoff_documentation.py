@@ -113,7 +113,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
         self.assertIn("exact-head run #698 passed", self.roadmap)
         self.assertIn("pending approval in stacked PR #136", self.readme)
-        self.assertIn("passed the full workflow", self.readme)
+        self.assertIn("passed the full core workflow", self.readme)
         self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
         self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
         self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
