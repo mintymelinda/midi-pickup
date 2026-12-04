@@ -114,6 +114,22 @@ def build_report() -> dict[str, Any]:
             "ainm_operating_voltage_violation_count": sum(row["ainm_operating_voltage_violation"] for row in cases),
         }
 
+    compliance_status = {
+        variant: (
+            "fails_sensor_output_and_or_ADC_DC_compliance"
+            if (
+                summary["sensor_output_clip_count"] > 0
+                or summary["sensor_field_range_exceedance_count"] > 0
+                or summary["adc_differential_overrange_count"] > 0
+                or summary["adc_common_mode_overrange_count"] > 0
+                or summary["ainp_operating_voltage_violation_count"] > 0
+                or summary["ainm_operating_voltage_violation_count"] > 0
+            )
+            else "passes_declared_modelled_DC_limits"
+        )
+        for variant, summary in summaries.items()
+    }
+
     checks = {
         "all_variants_have_full_corner_matrix": all(value["case_count"] == 3456 for value in summaries.values()),
         "a2_36mt_sensor_clipping_witnesses_preserved": summaries["A2"]["sensor_output_clip_count"] > 0,
@@ -166,7 +182,7 @@ def build_report() -> dict[str, Any]:
             "variants": list(VARIANTS),
         },
         "case_count": len(rows),
-        "summary_by_variant": summaries,
+        "summary_by_variant": summaries,\n        "compliance_status_by_variant": compliance_status,
         "witnesses": witnesses,
         "acceptance_checks": checks,
         "design_decisions_not_made": [
