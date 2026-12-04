@@ -153,7 +153,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("absolute Hessian suprema", heading)
         self.assertIn("does not prove the supplied suprema", self.roadmap)
         self.assertIn("never promote", self.roadmap)
-        self.assertIn("does not independently prove", self.field_response_hessian_guide)
+        self.assertIn("This code does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").is_file())
         self.assertTrue((ROOT / "docs" / "stage3-field-response-hessian-envelope.md").is_file())
         self.assertTrue((ROOT / "signal_processing" / "field_response_hessian_envelope.py").is_file())
