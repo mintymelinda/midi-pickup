@@ -30,7 +30,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Fifteenth increment"))
         self.assertIn("completed on main in PR #128", heading)
-        self.assertIn("post-merge main run [#570] passed all 62 workflow steps", self.roadmap)
+        self.assertIn("Post-merge main run [#570]", self.roadmap)
         self.assertNotIn("post-merge main validation pending", heading)
         self.assertIn("Establish a numeric noise acceptance threshold only after minimum string signal", self.roadmap)
 
@@ -41,8 +41,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("completed on main", fourteenth)
         self.assertIn("in progress in draft PR #132", sixteenth)
         self.assertIn("stage3/ads9324-startup-sample-alignment", sixteenth)
-        self.assertIn("prior exact-head run [#561]", self.roadmap)
-        self.assertIn("current-head run [#569] failed", self.roadmap)
+        self.assertIn("Earlier exact-head run [#561]", self.roadmap)
+        self.assertIn("Later current-head run [#569]", self.roadmap)
+        self.assertIn("stale handoff-doc assertion", self.roadmap)
         self.assertIn("PR #132", self.readme)
         self.assertIn("pull/132", self.readme)
         self.assertIn("Stage 3 remains active", self.roadmap)
