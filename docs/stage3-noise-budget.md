@@ -1,6 +1,6 @@
 # Stage 3 — Nine-channel Hall AFE and ADS9324 noise budget
 
-**Status:** Deterministic calculated noise budget added; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold selected.  
+**Status:** Pending approval after exact-head run #484 passed all 62 workflow steps; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold selected.  
 **Stack:** Fifteenth Stage 3 increment, stacked on PR #127 (stage3/ads9324-channel-mismatch-crosstalk).  
 **Authority:** TI [DRV5055 Rev C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), TI [ADS9324 SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), [Stage 2 noise model](../signal_processing/stage2_model.py), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -37,9 +37,11 @@ Independent noise sources and aliased bands are combined in power. The 500 kHz u
 
 The output is a comparative noise budget, not a pass/fail noise requirement. Lower Hall sensitivity increases the field-equivalent contribution of ADC and passive-resistor noise, while the Hall sensor's input-referred noise density is common to the three sensitivity baselines. This makes the A2/A3/A4 comparison meaningful without declaring a winner.
 
+For the typical ADC response and 87 dB SNR reference, the median combined input-referred noise across each 729-case variant subset is **0.01589 mT RMS for A2**, **0.01678 mT RMS for A3**, and **0.01997 mT RMS for A4**. The corresponding maxima are 0.01913, 0.01988 and 0.02263 mT RMS. The median Hall contribution is 0.01558 mT RMS. Median output-referred contributions are 149.8 µV for the ADS9324 SNR-equivalent residual, 44.0 µV for ideal quantization, 0.685 µV for R1/R2 Johnson noise, and 0.893 µV for the AINM return resistor. The Hall noise dominates this modeled budget; ADC SNR is the next-largest contribution, while the passive resistor terms are much smaller. The AINM return resistor is included for completeness rather than because it dominates.
+
 The ADS9324 SNR reference is the single-ended low-bandwidth ±5 V table point at a −0.1 dBFS, 1 kHz input and maximum throughput (1 MSPS): 85.5 dB minimum / 87 dB typical. It is carried as a scalar Gaussian-equivalent reference at the 96 kSPS candidate cadence, not as a measured or guaranteed 96 kSPS noise result. The measured SNR is an aggregate converter-noise reference; no separate reference-noise term is added on top of it.
 
-No numeric system noise-floor threshold is defined. The minimum string field at the sensor and the static-magnet/dynamic-string field split remain unresolved, so an absolute SNR acceptance criterion would be invented at this stage.
+No numeric system noise-floor threshold is defined. The minimum string field at the sensor and the static-magnet/dynamic-string field split remain unresolved, so an absolute SNR acceptance criterion would be invented at this stage. These modeled values are not measured pickup noise and do not establish note-detection sensitivity.
 
 ## Reproduction
 
@@ -47,6 +49,10 @@ No numeric system noise-floor threshold is defined. The minimum string field at 
     python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
 
 The CI artifact contains the full 4,374-case machine-readable report, all source contributions, response-sensitivity envelopes and explicit limitations.
+
+## Exact-head validation
+
+Run [#484](https://github.com/mintymelinda/midi-pickup/actions/runs/47378430285) passed all 62 workflow steps on branch head `cf544331de86888e7e01b42d2ec46b28310c9ca5`. The full 4,374-case report passed assertions and the `stage3-noise-budget` artifact was uploaded (archive SHA-256 `61c920e176a477c15e0dc52ebdd4d3fa195da564c79376f570adfc6053cf2349`). The report JSON SHA-256 is `14afd7eda92f5117d27ec1313e1e5ac76fb78a6d059fdcd1bb694b366f6c4307`.
 
 ## Limitations
 
