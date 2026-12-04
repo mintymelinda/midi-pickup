@@ -43,7 +43,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3/ads9324-startup-sample-alignment", sixteenth)
         self.assertIn("Current PR #132 head run [#582]", self.roadmap)
         self.assertIn("passed all 65 workflow steps", self.roadmap)
-        self.assertIn("PR #132 is pending approval", self.roadmap)
+        self.assertIn("sixteenth increment is pending approval", self.roadmap)
         self.assertIn("PR #132", self.readme)
         self.assertIn("pull/132", self.readme)
         self.assertIn("Stage 3 remains active", self.roadmap)
