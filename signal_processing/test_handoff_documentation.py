@@ -132,9 +132,9 @@ class HandoffDocumentationTests(unittest.TestCase):
     def test_twentieth_increment_is_finite_point_only_and_never_promotes_contract(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twentieth increment"))
         self.assertIn("pending approval in stacked PR #138", heading)
-        self.assertIn("exact-head run [#807]", heading)
+        self.assertIn("exact-head run [#817]", heading)
         self.assertIn("passed all 77 workflow steps", heading)
-        self.assertIn("34a0dc70649d01787db30ad2205d1096d2b18463a0642da04527f068976b75e8", self.roadmap)
+        self.assertIn("e9443d20be2918e0f9eeb61e18937a1eaf5f2bb82749133690c890b0ddabd62a", self.roadmap)
         self.assertIn("99 states total", heading)
         self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
         self.assertIn("continuous-domain proof", self.roadmap)
