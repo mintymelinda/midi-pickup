@@ -63,13 +63,18 @@ Run:
 
 ~~~sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation.py' --verbose
-python signal_processing/magnetic_field_map_validation.py \\
-  --field-map path/to/reviewed-field-map.json \\
-  --validation-samples path/to/independent-full-field-samples.json \\
+python signal_processing/magnetic_field_map_validation.py \
+  --field-map path/to/reviewed-field-map.json \
+  --plan-output artifacts/stage3-field-map-linearity/sample-plan.json
+
+# Populate the 99 sample vectors, then add schema_version, evidence_class and provenance.
+python signal_processing/magnetic_field_map_validation.py \
+  --field-map path/to/reviewed-field-map.json \
+  --validation-samples path/to/independent-full-field-samples.json \
   --report artifacts/stage3-field-map-linearity/linearity-audit-report.json
 ~~~
 
-The command requires the exact 99-point plan in deterministic order. A validation source that cannot provide the required states should not be silently interpolated or padded; revise and version the sampling plan explicitly instead.
+The `--plan-output` mode writes a scaffold bound to the exact field-map document digest and deterministic plan digest. Fill each planned state's nine 3D vectors from the traceable full-field source, and add `schema_version`, `evidence_class` and complete FEA/measurement provenance before running the audit. The command requires the exact 99-point plan in deterministic order. A validation source that cannot provide the required states should not be silently interpolated or padded; revise and version the sampling plan explicitly instead.
 
 ## Review package
 
