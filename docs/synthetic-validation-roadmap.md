@@ -207,7 +207,7 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [ ] Add measured or vendor-supported AC crosstalk evidence if available; do not extrapolate the DC isolation specification.
 - [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance only after a schematic-level network is defined.
 
-**Exact-head validation:** Branch head `608aa6da6291f4635dc2ef947e61b3f42494729f` passed Synthetic model validation run [#421](https://github.com/mintymelinda/midi-pickup/actions/runs/47372977461), with all 56 steps successful. The nine-channel mismatch/calibration/crosstalk report passed its regression and CI assertions; artifact `stage3-ads9324-channel-mismatch` was uploaded (SHA-256 `85d691f8603cb6f4290703c96952ce03124e54d4ae015da7de27089e805a5c2e`). This increment is pending approval, not merged/completed.
+**Exact-head validation:** Branch head `214a2b15ef38140458358878e38559c9fe314c9b` passed Synthetic model validation run [#427](https://github.com/mintymelinda/midi-pickup/actions/runs/47373668836), with all 56 steps successful. The nine-channel mismatch/calibration/crosstalk report passed its regression and CI assertions; artifact `stage3-ads9324-channel-mismatch` was uploaded (SHA-256 `dc9d63333d57b00f5d35f14b6cdf078d074ea0387fc1010d726143e8d68ad5e8`). This increment is pending approval, not merged/completed.
 
 **Next Stage 3 priority after this increment:** Close the channel noise budget, startup/reset sequencing and sample-alignment gates. Keep the static-magnet/dynamic-string field split open from increment 13; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
 
