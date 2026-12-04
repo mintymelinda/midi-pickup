@@ -101,6 +101,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_digital_filter_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_noise_budget_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -326,6 +327,30 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("ADS9324 nine-channel mismatch/calibration/crosstalk report passed; AC crosstalk remains unclaimed.")
+          PY
+
+      - name: Generate ADS9324 Hall/AFE/ADC noise budget
+        run: python signal_processing/ads9324_noise_budget_study.py --report artifacts/stage3-ads9324-noise-budget/ads9324-noise-budget-report.json
+
+      - name: Verify ADS9324 Hall/AFE/ADC noise budget
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-ads9324-noise-budget/ads9324-noise-budget-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert len(report["noise_budget"]) == 9
+          assert all(report["acceptance_checks"].values())
+          assert report["adc"]["snr_db"] == 92.7
+          assert report["hall_sensor"]["noise_density_input_referred_t_per_sqrt_hz"] == 130e-9
+          assert report["noise_budget"][0]["evidence_class"] == "typical_datasheet_values_plus_idealized_noise_budget"
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("ADS9324 Hall/AFE/ADC typical-value noise budget passed; no maximum-noise guarantee claimed.")
           PY
 
       - name: Generate deterministic model characterization
@@ -865,6 +890,14 @@ jobs:
         with:
           name: stage3-ads9324-channel-mismatch
           path: artifacts/stage3-ads9324-channel-mismatch/ads9324-channel-mismatch-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 Hall/AFE/ADC noise-budget evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-ads9324-noise-budget
+          path: artifacts/stage3-ads9324-noise-budget/ads9324-noise-budget-report.json
           if-no-files-found: error
           retention-days: 30
 
