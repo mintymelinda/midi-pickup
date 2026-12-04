@@ -76,13 +76,13 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("288 sensor-output clipping cases", self.roadmap)
         self.assertIn("40 differential plus 40 common-mode ADC overrange cases", self.roadmap)
         self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
-        self.assertIn("not a physical field map", self.field_guide)
+        self.assertIn("not a magnetostatic field solution", self.field_guide)
 
     def test_eighteenth_increment_contract_is_in_progress_and_bounded(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Eighteenth increment"))
         self.assertIn("in progress in PR #134", heading)
         self.assertIn("strict schema", self.roadmap)
-        self.assertIn("no physical geometry or calibration values are fabricated", self.roadmap.lower())
+        self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
         self.assertIn("does not provide field-map data", self.roadmap)
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
