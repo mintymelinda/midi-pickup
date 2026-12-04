@@ -253,8 +253,10 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 **Twenty-first increment (in progress in stacked PR #139 on branch `stage3/continuous-domain-hessian-envelope`):** Calculate a conservative whole-domain Taylor-remainder envelope from externally supplied absolute Hessian suprema for each of nine sensor field vectors and three field components. Bind each input to the exact canonical field-map document and the ordered seven-string displacement box. For each component, use all 49 ordered Hessian entries to compute \(0.5 \sum_{j,k} M_{icjk} a_j a_k\), then combine the three component bounds using the Euclidean norm.
 
 - [ ] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests. (in progress in PR #139)
+- [ ] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation. (in progress in PR #139)
 - [ ] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract. (in progress in PR #139)
 - [ ] Calculate conservative component and vector remainder bounds across the entire declared displacement box. (in progress in PR #139)
+- [ ] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow. (in progress in PR #139)
 - [ ] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract. (in progress in PR #139)
 - [ ] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist. (in progress in PR #139)
 - [ ] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior. (in progress in PR #139)
