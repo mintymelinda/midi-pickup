@@ -94,6 +94,15 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
         self.assertLess(report["linearization_residuals"]["max_residual_vector_norm_t"], 1e-15)
         self.assertLess(report["pairwise_additivity_residuals"]["max_residual_vector_norm_t"], 1e-15)
         self.assertFalse(report["acceptance"]["thresholds_configured"])
+        self.assertEqual(
+            report["validation_document_sha256"],
+            canonical_json_sha256(self.validation),
+        )
+        self.assertEqual(
+            report["validation_provenance"],
+            self.validation["provenance"],
+        )
+        self.assertEqual(report["source_response_model_validation_status"], "not_assessed")
         self.assertEqual(report["continuous_domain_certificate"]["status"], "not_established")
         self.assertFalse(report["continuous_domain_certificate"]["contract_promotion_allowed"])
 
@@ -193,6 +202,10 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
         validation = copy.deepcopy(self.validation)
         validation["provenance"]["source_type"] = "measured"
         with self.assertRaisesRegex(ValueError, "must match"):
+            validate_validation_samples(self.field_map, validation)
+        validation = copy.deepcopy(self.validation)
+        validation["provenance"]["untracked_note"] = "must not be silently accepted"
+        with self.assertRaisesRegex(ValueError, "unexpected fields"):
             validate_validation_samples(self.field_map, validation)
 
     def test_zero_dynamic_signal_with_nonzero_residual_is_marked_undefined(self):
