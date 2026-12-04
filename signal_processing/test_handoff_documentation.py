@@ -76,7 +76,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("288 sensor-output clipping cases", self.roadmap)
         self.assertIn("40 differential plus 40 common-mode ADC overrange cases", self.roadmap)
         self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
-        self.assertIn("not a magnetostatic field solution", self.field_guide)
+        self.assertIn("not a field solver", self.field_guide)
 
     def test_eighteenth_increment_contract_is_in_progress_and_bounded(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Eighteenth increment"))
