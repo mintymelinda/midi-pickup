@@ -411,6 +411,8 @@ def build_report() -> dict[str, Any]:
         "candidate_status": "no_sensor_suffix_or_ADC_input_range_selected",
         "method": {
             "static_bias_magnitude_candidates_mt": list(STATIC_MAGNET_BIAS_MAGNITUDES_MT),
+            "static_bias_spatial_model": "uniform_signed_scalar_applied_to_all_nine_sensor_observations_per_scenario",
+            "static_bias_is_spatially_resolved": False,
             "dynamic_amplitude_scales": list(STAGE2_STRING_AMPLITUDE_STRESS_SCALES),
             "ambient_field_magnitude_mt": AMBIENT_FIELD_MAGNITUDE_MT,
             "magnet_temperature_c": list(MAGNET_TEMPERATURES_C),
@@ -505,6 +507,7 @@ def build_report() -> dict[str, Any]:
         ],
         "limitations": [
             "The default Gaussian spatial matrix is a normalized overlap/crosstalk stress proxy, not a magnetostatic field solution.",
+            "Each scenario applies one uniform signed static-bias scalar to all nine sensor observations; spatial variation of a real permanent-magnet array is not modeled.",
             "Reference pluck amplitudes are synthetic magnetic-field-equivalent inputs; they are not calibrated from string displacement, magnet dimensions or sensor geometry.",
             "The per-sensor dynamic bound is a triangle inequality that allows all seven string contributions to align in sign; the phase-coherent waveform is not simulated in this study.",
             "NdFeB and ferrite magnet temperature coefficients are typical first-order values, not min/max guaranteed coefficients for a selected magnet.",
