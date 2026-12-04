@@ -187,7 +187,15 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Compare published FIR decimation/cutoff/group-delay values at 96 kSPS output, and flag the FIR7 source inconsistency without guessing a correction. (completed)
 - [x] Verify the sixteen-channel, four-lane data-only transfer-time lower bound and add deterministic report assertions, regression tests and CI artifact upload. (completed)
 
-**Next Stage 3 priority after this increment:** Complete ADS9324 single-ended input-range and common-mode compliance checks across the full Hall supply, quiescent, sensitivity, magnet-temperature and field envelope. Preserve the documented A2 36 mT clipping witnesses instead of silently declaring them passed; then close the remaining channel-mismatch/crosstalk, noise, startup/reset and sample-alignment gates before considering the Stage 3 exit.
+**Thirteenth increment (in progress on branch `stage3/ads9324-input-range-compliance`):** Complete ADS9324 single-ended ±5 V differential-range and ±2.5 V common-mode compliance across the DRV5055 A2/A3/A4 variants, 4.5–5.5 V Hall supply, quiescent ratio and ±1% × VCC temperature drift, sensitivity min/max and supply-ratiometry stress, independent sensor/magnet temperatures, A-variant sensitivity temperature compensation, and ±36 mT field polarity. Check individual AINP/AINM operating-voltage limits separately from differential full-scale and common mode. Keep Hall output clipping, ADC differential overrange and ADC common-mode overrange as separate outcomes. The initial matrix shows A2 has both sensor clipping and ADS9324 overrange witnesses; A3/A4 pass the modeled DC ADC limits, but no suffix, range, attenuation or level-shift is selected. See [the ADS9324 input-range study](stage3-ads9324-input-range.md).
+
+- [x] Cross A2/A3/A4 against the full declared supply, quiescent, sensitivity, ratiometry, temperature and ±36 mT stress matrix. (in progress; exact-head CI pending)
+- [x] Separate sensor output-rail clipping, magnetic linear-range excursion, ADC differential full-scale, ADC common-mode and individual AIN pin operating-voltage checks. (in progress; exact-head CI pending)
+- [x] Preserve A2 36 mT clipping/overrange witnesses and compare A3/A4 without selecting a suffix or adding an unreviewed attenuation stage. (in progress; exact-head CI pending)
+- [x] Add deterministic report assertions, regression tests, CI generation and artifact upload. (in progress; exact-head CI pending)
+- [ ] Reconcile the conservative independent thermal-field stress with a measured/validated split between static magnet bias and dynamic string-motion field; update the envelope without erasing the existing A2 witnesses.
+
+**Next Stage 3 priority after this increment:** Close channel-to-channel mismatch/crosstalk, noise, startup/reset and sample-alignment gates. Revisit the A2/A3 field envelope once static magnet bias and dynamic string excursion are separated; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
