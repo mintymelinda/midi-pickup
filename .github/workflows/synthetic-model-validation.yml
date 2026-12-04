@@ -20,6 +20,7 @@ on:
       - "docs/stage3-drv5055-supply-current.md"
       - "docs/stage3-ads9324-digital-filter-cadence.md"
       - "docs/stage3-noise-budget.md"
+      - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
@@ -47,6 +48,7 @@ on:
       - "docs/stage3-drv5055-supply-current.md"
       - "docs/stage3-ads9324-digital-filter-cadence.md"
       - "docs/stage3-noise-budget.md"
+      - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
@@ -109,6 +111,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
@@ -384,6 +387,34 @@ jobs:
           assert report["design_decisions_not_made"]
           assert report["limitations"]
           print("ADS9324 startup/readout arithmetic passed; Hall tON, reset pulse width and MCU capture timing remain explicitly unresolved.")
+          PY
+
+      - name: Generate ADS9324 static/dynamic magnetic-field envelope report
+        run: python signal_processing/ads9324_static_dynamic_field_envelope_study.py --report artifacts/stage3-static-dynamic-field-envelope/static-dynamic-field-envelope-report.json
+
+      - name: Verify ADS9324 static/dynamic magnetic-field envelope report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-static-dynamic-field-envelope/static-dynamic-field-envelope-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["case_count"] == 31_104
+          assert all(row["case_count"] == 10_368 for row in report["summary_by_variant"].values())
+          assert len(report["dynamic_field_model"]["maximum_dynamic_field_bound_by_sensor_mt"]) == 9
+          assert report["dynamic_field_model"]["spatial_model_is_magnetostatic_field_map"] is False
+          legacy = report["legacy_unpartitioned_36mt_stress"]
+          assert legacy["case_count"] == 10_368
+          assert legacy["a2_summary"]["sensor_output_clip_count"] > 0
+          assert legacy["a2_summary"]["adc_differential_overrange_count"] > 0
+          assert all(report["acceptance_checks"].values())
+          assert report["design_decisions_not_made"]
+          assert report["limitations"]
+          print("Static/dynamic field envelope passed 31,104 cases; legacy A2 ±36 mT clipping and ADC-overrange witnesses remain explicit.")
           PY
 
       - name: Generate deterministic model characterization
@@ -931,6 +962,14 @@ jobs:
         with:
           name: stage3-startup-sample-alignment
           path: artifacts/stage3-startup-sample-alignment/startup-sample-alignment-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload ADS9324 static/dynamic magnetic-field envelope evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-static-dynamic-field-envelope
+          path: artifacts/stage3-static-dynamic-field-envelope/static-dynamic-field-envelope-report.json
           if-no-files-found: error
           retention-days: 30
 
