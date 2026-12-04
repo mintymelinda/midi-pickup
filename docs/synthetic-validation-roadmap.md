@@ -218,10 +218,11 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Permit a linearized field prediction only when the dataset records a verified error bound and validation reference; otherwise reject prediction while still allowing structural inspection. (pending approval in PR #134; exact-head run #664 passed all 68 workflow steps)
 - [x] Make uncertainty status and the local-linearization / multi-string superposition assumptions explicit; reject synthetic/Gaussian proxy data as measured/FEA input. (pending approval in PR #134; exact-head run #664 passed all 68 workflow steps)
 - [x] Add deterministic positive/negative contract tests, schema, study guide, CI execution and handoff documentation. (pending approval in PR #134; exact-head run #664 passed all 68 workflow steps)
+- [x] Build and verify one deterministic review ZIP with a SHA-256 manifest and upload it as a CI artifact. (pending approval in PR #134; final package validation is included in the current exact-head run)
 
 **Acceptance boundary:** Passing this increment proves only that future measured/FEA data can be ingested without losing geometry, units or provenance. It does not provide field-map data, verify the local linear model, establish chord superposition, or close the Stage 3 magnetic/noise gates.
 
-**Exact-head validation and review state:** The completed exact-head workflow [#664](https://github.com/mintymelinda/midi-pickup/actions/runs/47439104949) passed all 68 workflow steps on commit `5dc5e84`. This covered the field-map schema/validator tests, handoff tests, all inherited deterministic model/SPICE/report checks and evidence uploads. Increment 18 is pending approval; no physical field-map dataset is included.
+**Exact-head validation and review state:** The completed PR-head workflow [#668](https://github.com/mintymelinda/midi-pickup/actions/runs/47439781225) passed all 68 workflow steps on commit `c0d5bd3`. That run covered the schema/validator tests, handoff tests, all inherited deterministic model/SPICE/report checks and evidence uploads. The single-file review ZIP and its integrity test were added afterward and are awaiting final exact-head validation. Increment 18 remains pending approval; no physical field-map dataset is included.
 
 **Historical next-step note (before increments 15–17):** The remaining priorities at that point were the channel noise budget, startup/sample alignment and static/dynamic field split. Increments 15–17 subsequently addressed those work items; current work order is recorded after increment 18.
 

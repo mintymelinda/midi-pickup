@@ -63,11 +63,15 @@ class HandoffDocumentationTests(unittest.TestCase):
             "signal_processing/ads9324_static_dynamic_field_envelope_study.py",
             "signal_processing/magnetic_field_map_contract.py",
             "signal_processing/test_magnetic_field_map_contract.py",
+            "signal_processing/build_magnetic_field_map_contract_package.py",
+            "signal_processing/test_magnetic_field_map_contract_package.py",
             "hardware/magnetic-model/field-response-input.schema.json",
             "docs/stage3-magnetic-field-map-contract.md",
         ):
             self.assertTrue((ROOT / relative_path).is_file(), relative_path)
         self.assertIn("stage3-magnetic-field-map-contract.md", self.readme)
+        self.assertIn("test_magnetic_field_map_contract_package.py", self.readme)
+        self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
 
     def test_seventeenth_increment_retains_gaussian_proxy_limitations(self):
         self.assertIn("0.904376 mT", self.roadmap)

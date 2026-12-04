@@ -1,6 +1,6 @@
 # Stage 3 — Measured/FEA magnetic field-response input contract
 
-**Status:** Eighteenth Stage 3 increment, in progress on \`stage3/geometry-calibrated-field-contract\`.
+**Status:** Eighteenth Stage 3 increment, in progress on `stage3/geometry-calibrated-field-contract`.
 
 ## Purpose
 
@@ -10,11 +10,11 @@ This increment defines the data boundary for replacing that proxy with a measure
 
 ## Data contract
 
-The JSON Schema at \`hardware/magnetic-model/field-response-input.schema.json\` and validator at \`signal_processing/magnetic_field_map_contract.py\` define the version 1.0 input.
+The JSON Schema at `hardware/magnetic-model/field-response-input.schema.json` and validator at `signal_processing/magnetic_field_map_contract.py` define the version 1.0 input.
 
 Every dataset must contain:
 
-- Evidence class \`fea\` or \`measured\`; synthetic and Gaussian proxy datasets are rejected as physical field-map evidence.
+- Evidence class `fea` or `measured`; synthetic and Gaussian proxy datasets are rejected as physical field-map evidence.
 - Provenance: source reference and SHA-256, configuration SHA-256, producer/version and UTC creation time. FEA additionally requires solver/version, model and mesh hashes, and a convergence reference. Measurement additionally requires instrument/model, calibration reference and measurement method.
 - One right-handed Cartesian frame using metres and tesla, with explicit origin and axis descriptions.
 - Exactly nine ordered sensor records (left reference, seven string observations, right reference), each with a 3D position and normalized 3D sensitive-axis vector.
@@ -29,7 +29,7 @@ The projected scalar response matrix is formed by taking the dot product of each
 
 The first contract version represents a local first-order derivative for each string moved independently around the nominal seven-string configuration. The model's explicit combination rule is additive superposition of those single-string perturbations. That assumption may fail when multiple ferromagnetic strings move together or when displacement is large. The validator therefore permits structural inspection and axis projection without asserting that the model is valid for prediction.
 
-A predicted field is only allowed when the input explicitly records \`verified_with_error_bound\`, a finite non-negative error fraction and a validation reference. Prediction outside any string's validated displacement interval is rejected. This is a guardrail, not a substitute for reviewing how the error bound was established.
+A predicted field is only allowed when the input explicitly records `verified_with_error_bound`, a finite non-negative error fraction and a validation reference. Prediction outside any string's validated displacement interval is rejected. This is a guardrail, not a substitute for reviewing how the error bound was established.
 
 The first-order format does not capture nonlinear per-string displacement curves or a fully coupled seven-string chord state. A later schema version may add joint-state field samples if FEA or measurement demonstrates that the additive local model is insufficient.
 
@@ -42,6 +42,17 @@ python -m unittest discover --start-directory signal_processing --pattern 'test_
 ~~~
 
 The test fixture is marked in source as test-only synthetic data. It verifies parser/contract behavior; it is not uploaded as a magnetic dataset and is never counted as an engineering result.
+
+## One-file review package
+
+CI builds and uploads a single review archive named `stage3-magnetic-field-map-contract-review-package`. The ZIP contains this guide, the JSON Schema, validator and tests, the Stage 3 field-envelope/noise guides and source studies, the roadmap and README, plus a SHA-256 source manifest. It contains no invented or placeholder physical field dataset.
+
+To build and verify it locally:
+
+~~~sh
+python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
+python signal_processing/build_magnetic_field_map_contract_package.py --output artifacts/stage3-magnetic-field-map-contract-review-package.zip
+~~~
 
 ## What this closes — and what it does not
 
