@@ -119,10 +119,20 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
             plan_document["sampling_plan_sha256"],
             canonical_json_sha256(expected_plan),
         )
+        self.assertEqual(plan_document["schema_version"], "1.0")
         self.assertEqual(plan_document["samples"][0]["sample_id"], "baseline")
         self.assertEqual(plan_document["samples"][0]["displacements_m"], [0.0] * 7)
-        self.assertNotIn("evidence_class", plan_document)
-        self.assertIn("Populate sensor_field_vector_t", plan_document["instructions"])
+        self.assertIsNone(plan_document["evidence_class"])
+        self.assertIsNone(plan_document["provenance"])
+        self.assertIsNone(plan_document["samples"][0]["sensor_field_vector_t"])
+        self.assertEqual(
+            set(plan_document),
+            {
+                "schema_version", "dataset_id", "field_map_document_sha256",
+                "sampling_plan_version", "sampling_plan_sha256", "evidence_class",
+                "provenance", "samples",
+            },
+        )
 
     def test_exact_first_order_fixture_reports_zero_sampled_residuals(self):
         report = build_linearity_audit(self.field_map, self.validation)
@@ -201,7 +211,7 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
             validate_validation_samples(self.field_map, validation)
         validation = copy.deepcopy(self.validation)
         validation["samples"][1] = copy.deepcopy(validation["samples"][0])
-        with self.assertRaisesRegex(ValueError, "sample_id must be"):
+        with self.assertRaisesRegex(ValueError, "duplicate sample_id"):
             validate_validation_samples(self.field_map, validation)
         validation = copy.deepcopy(self.validation)
         validation["samples"][1], validation["samples"][2] = (
