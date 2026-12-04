@@ -27,6 +27,7 @@ class Ads9324ChannelMismatchCrosstalkTests(unittest.TestCase):
         self.assertEqual(calibration["single_shot_lost_frames_per_channel_at_96ksps"], 12000)
         self.assertEqual(calibration["single_shot_lost_channel_samples_across_nine_channels"], 108000)
         self.assertTrue(calibration["calibration_module_disconnects_input_from_adc"])
+        self.assertAlmostEqual(self.report["adc"]["adc_cal_free_running_wait_s_at_96ksps"], 1.0416666666666667, places=12)
 
     def test_dc_crosstalk_is_distinguished_from_ac_sensitivity(self):
         crosstalk = self.report["crosstalk"]
