@@ -16,6 +16,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.field_guide = (ROOT / "docs" / "stage3-ads9324-static-dynamic-field-envelope.md").read_text(encoding="utf-8")
         cls.map_contract_guide = (ROOT / "docs" / "stage3-magnetic-field-map-contract.md").read_text(encoding="utf-8")
         cls.field_map_envelope_guide = (ROOT / "docs" / "stage3-field-map-envelope-integration.md").read_text(encoding="utf-8")
+        cls.field_response_hessian_guide = (ROOT / "docs" / "stage3-field-response-hessian-envelope.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -71,6 +72,12 @@ class HandoffDocumentationTests(unittest.TestCase):
             "signal_processing/test_magnetic_field_map_contract_package.py",
             "hardware/magnetic-model/field-response-input.schema.json",
             "hardware/magnetic-model/field-response-validation.schema.json",
+            "hardware/magnetic-model/field-response-hessian-bound.schema.json",
+            "docs/stage3-field-response-hessian-envelope.md",
+            "signal_processing/field_response_hessian_envelope.py",
+            "signal_processing/test_field_response_hessian_envelope.py",
+            "signal_processing/build_field_response_hessian_envelope_package.py",
+            "signal_processing/test_field_response_hessian_envelope_package.py",
             "docs/stage3-field-map-linearity-audit.md",
             "signal_processing/magnetic_field_map_validation.py",
             "signal_processing/test_magnetic_field_map_validation.py",
@@ -82,6 +89,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3-magnetic-field-map-contract.md", self.readme)
         self.assertIn("stage3-field-map-linearity-audit.md", self.readme)
         self.assertIn("field-response-validation.schema.json", self.readme)
+        self.assertIn("field-response-hessian-bound.schema.json", self.readme)
+        self.assertIn("stage3-field-response-hessian-envelope.md", self.readme)
         self.assertIn("test_magnetic_field_map_contract_package.py", self.readme)
         self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
         self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_envelope.py").is_file())
@@ -137,6 +146,22 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "build_magnetic_field_map_validation_package.py").is_file())
         self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_validation_package.py").is_file())
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-validation.schema.json").is_file())
+
+    def test_twenty_first_increment_is_conditional_and_never_promotes_the_field_map(self):
+        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twenty-first increment"))
+        self.assertIn("in progress in stacked PR #139", heading)
+        self.assertIn("whole-domain Hessian absolute suprema", heading)
+        self.assertIn("does not prove the supplied suprema", self.roadmap)
+        self.assertIn("never promote", self.roadmap)
+        self.assertIn("does not independently prove", self.field_response_hessian_guide)
+        self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").is_file())
+        self.assertTrue((ROOT / "docs" / "stage3-field-response-hessian-envelope.md").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "field_response_hessian_envelope.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_field_response_hessian_envelope.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "build_field_response_hessian_envelope_package.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_field_response_hessian_envelope_package.py").is_file())
+        self.assertIn("field-response-hessian-bound.schema.json", self.readme)
+        self.assertIn("conditional remainder calculator", self.readme)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
