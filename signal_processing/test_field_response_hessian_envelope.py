@@ -230,6 +230,29 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
         report = build_hessian_remainder_envelope(self.field_map, invalid)
         self.assertEqual(report["evidence_class"], "analytical")
 
+    def test_rejects_unhashable_evidence_and_bound_method_values(self):
+        invalid = copy.deepcopy(self.bounds)
+        invalid["evidence_class"] = ["fea"]
+        with self.assertRaisesRegex(ValueError, "evidence_class"):
+            validate_hessian_bound_document(self.field_map, invalid)
+        invalid = copy.deepcopy(self.bounds)
+        invalid["bound_method"] = ["interval_arithmetic"]
+        with self.assertRaisesRegex(ValueError, "bound_method"):
+            validate_hessian_bound_document(self.field_map, invalid)
+
+    def test_rejects_numeric_overflow_in_calculated_remainder(self):
+        invalid = copy.deepcopy(self.bounds)
+        for string in self.field_map["strings"]:
+            string["validated_displacement_range_m"] = [-1e200, 1e200]
+        # Rebind the input to the changed displacement box, then use a huge
+        # finite Hessian entry whose product with the box radius overflows.
+        invalid["field_map_document_sha256"] = canonical_json_sha256(self.field_map)
+        from field_response_hessian_envelope import displacement_domain_sha256
+        invalid["displacement_domain_sha256"] = displacement_domain_sha256(self.field_map)
+        invalid["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = 1e200
+        with self.assertRaisesRegex(ValueError, "overflowed"):
+            build_hessian_remainder_envelope(self.field_map, invalid)
+
     def test_rejects_unknown_top_level_keys(self):
         invalid = copy.deepcopy(self.bounds)
         invalid["claim"] = "verified"
