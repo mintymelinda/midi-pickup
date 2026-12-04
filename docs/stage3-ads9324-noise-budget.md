@@ -14,9 +14,9 @@
 
 ## Findings
 
-At 20 kHz, the DRV5055 noise-density calculation reproduces the datasheet's typical output-noise figures to rounding: approximately 6 mVpp for A2, 3 mVpp for A3 and 1.5 mVpp for A4 before the external AFE. The nominal AFE attenuates the integrated sensor noise modestly; it is not a strong noise filter over the full 20 kHz band.
+At 20 kHz, the DRV5055 noise-density calculation reproduces the datasheet's typical output-noise figures to rounding: approximately 6 mVpp for A2, 3 mVpp for A3 and 1.5 mVpp for A4 before the external AFE. The nominal AFE's integrated white-noise factor is 0.955 at 8 kHz and 0.804 at 20 kHz. Its signal magnitude is about −1.18 dB at 8 kHz and −6.60 dB at 20 kHz. This is useful noise attenuation, but the 20 kHz edge loss is also a signal-band trade-off and must be considered against the desired upper harmonics.
 
-The derived ADS9324 input noise is approximately 82 µV RMS (about 0.54 mV on the same 6.6× comparison span). With the AFE included, Hall noise remains dominant at 20 kHz for all three variants, but the ADC's share rises as sensor sensitivity falls. A4 is therefore more exposed to ADC input noise in field-equivalent terms than A2. This is a trade-off, not a suffix recommendation.
+The derived ADS9324 input noise is approximately 82 µV RMS (about 0.54 mV on the same 6.6× comparison span). With the AFE included, Hall noise remains dominant at 20 kHz for all three variants, but the ADC's share rises as sensor sensitivity falls. A4 is therefore more exposed to ADC input noise in field-equivalent terms than A2. At 1 kHz, the ADC contributes about 72% of A4's modeled total noise power; at 8 kHz it contributes about 26%, and at 20 kHz about 16%. A2's ADC share is much smaller. This is a trade-off, not a suffix recommendation.
 
 The 1 kHz and 8 kHz rows are bandwidth sensitivity calculations using a white-noise extrapolation of the typical density; they are not separate datasheet guarantees. The report keeps sensor noise, ADC noise and external resistor noise separate before RSS combination.
 
