@@ -19,7 +19,7 @@ M_{icjk}|\mathbf x_j||\mathbf x_k|
 where \(M_{icjk}\) is the supplied upper bound on
 \(\left|\partial^2 B_{ic}/\partial x_j\partial x_k\right|\) at **every point in the entire domain**. For each string, \(a_j = \max(|x_{j,\min}|, |x_{j,\max}|)\); the implementation substitutes \(a_j\) and \(a_k\) to calculate one conservative component-wise bound for the whole box. The three component bounds are combined using the Euclidean norm to bound the 3D field-vector remainder at each sensor.
 
-The sum includes all 49 ordered Hessian entries per field component. No unverified symmetry assumption is used to remove terms.
+The sum includes all 49 ordered Hessian entries per field component. No unverified symmetry assumption is used to remove terms. All non-negative source inputs are expanded upward by one binary64 ULP after JSON parsing; each multiplication, accumulation and square-root stage is also rounded upward with `math.nextafter`. Exact zeros remain zero. This avoids silently rounding a reported upper bound downward in floating-point arithmetic.
 
 ## Input contract
 
