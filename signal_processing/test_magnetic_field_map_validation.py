@@ -85,10 +85,14 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["samples"]["minItems"], 99)
         self.assertEqual(schema["properties"]["samples"]["maxItems"], 99)
         sample_properties = schema["properties"]["samples"]["items"]["properties"]
-        self.assertEqual(sample_properties["displacements_m"]["minItems"], 7)
-        self.assertEqual(sample_properties["displacements_m"]["maxItems"], 7)
-        self.assertEqual(sample_properties["sensor_field_vector_t"]["minItems"], 9)
-        self.assertEqual(sample_properties["sensor_field_vector_t"]["maxItems"], 9)
+        self.assertEqual(sample_properties["displacements_m"]["$ref"], "#/$defs/seven_displacements")
+        self.assertEqual(sample_properties["sensor_field_vector_t"]["$ref"], "#/$defs/nine_vectors")
+        self.assertEqual(schema["$defs"]["seven_displacements"]["minItems"], 7)
+        self.assertEqual(schema["$defs"]["seven_displacements"]["maxItems"], 7)
+        self.assertEqual(schema["$defs"]["nine_vectors"]["minItems"], 9)
+        self.assertEqual(schema["$defs"]["nine_vectors"]["maxItems"], 9)
+        self.assertEqual(schema["$defs"]["vec3"]["minItems"], 3)
+        self.assertEqual(schema["$defs"]["vec3"]["maxItems"], 3)
         self.assertIn("field_map_document_sha256", schema["required"])
         self.assertIn("provenance", schema["required"])
 
@@ -260,9 +264,8 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
 
     def test_zero_dynamic_signal_with_nonzero_residual_is_marked_undefined(self):
         field_map = valid_test_fixture()
-        field_map["dB_vector_d_displacement_t_per_m"] = [
-            [[0.0, 0.0, 0.0] for _ in range(7)] for _ in range(9)
-        ]
+        # Keep the first-order derivatives nonzero while the supplied full-field
+        # observations show no dynamic signal, producing an undefined normalization.
         validation = valid_validation_fixture(field_map)
         # The measured/FEA samples remain at the baseline for every planned state,
         # while the model predicts nonzero displacement response: no dynamic signal
