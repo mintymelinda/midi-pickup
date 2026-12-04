@@ -40,7 +40,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("completed on main", fourteenth)
         self.assertIn("pending approval in PR #132", sixteenth)
         self.assertIn("stage3/ads9324-startup-sample-alignment", sixteenth)
-        self.assertIn("Run [#539]", self.roadmap)
+        self.assertIn("Run [#561]", self.roadmap)
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
         self.assertIn("PR #132", status)
         self.assertIn("run [#539]", status)
