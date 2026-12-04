@@ -14,7 +14,7 @@ def build_field_envelope(document: dict[str, Any]) -> dict[str, Any]:
     """Bound each sensor's Hall-axis field over all seven validated intervals."""
     errors = validate_field_map(document)
     if errors:
-        raise ValueError("Invalid field-map input:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Invalid field-map input:\n- " + "\n- ".join(errors))
     response = document["response_model"]
     if response["validation_status"] != "verified_with_error_bound":
         raise ValueError("Field-envelope prediction is blocked until an error bound and validation reference are recorded")
@@ -84,7 +84,7 @@ def main() -> None:
         document = json.load(source)
     report = build_field_envelope(document)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Field-map envelope passed for {report['sensor_count']} sensors and {report['string_count']} strings.")
 
 
