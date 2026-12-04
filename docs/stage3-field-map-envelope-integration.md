@@ -1,6 +1,6 @@
 # Stage 3 — Validated field-map envelope integration
 
-**Status:** Nineteenth Stage 3 increment, pending approval in stacked PR #136 on `stage3/field-map-envelope-integration`; exact-head run [#698](https://github.com/mintymelinda/midi-pickup/actions/runs/47443890931) passed the full workflow.
+**Status:** Nineteenth Stage 3 increment, merged and completed on `main` in PR #136 as merge commit `af86d29`. Final exact-head run [#737](https://github.com/mintymelinda/midi-pickup/actions/runs/47445159351) passed all 74 workflow steps and uploaded the deterministic review ZIP; post-merge `main` run [#740](https://github.com/mintymelinda/midi-pickup/actions/runs/47446285980) passed all 74 workflow steps on merge commit `af86d29`.
 
 ## Purpose
 

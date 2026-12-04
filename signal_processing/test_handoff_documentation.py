@@ -19,11 +19,14 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first eighteen Stage 3 increments are merged and completed", status)
+        self.assertIn("first nineteen Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
-        self.assertIn("post-merge `main` workflow [#656]", status)
+        self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
         self.assertIn("Stage 3 remains active", status)
+        self.assertIn("PR #136 merged as `af86d29`", status)
+        self.assertIn("Post-merge `main` run [#740]", status)
+        self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
 
     def test_prior_noise_budget_evidence_remains_recoverable(self):
@@ -109,21 +112,32 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
-    def test_nineteenth_increment_is_documented_as_pending_approval(self):
-        self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
-        self.assertIn("exact-head run #698 passed", self.roadmap)
-        self.assertIn("pending approval in stacked PR #136", self.readme)
-        self.assertIn("passed the full core workflow", self.readme)
-        self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
-        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
-        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
-        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
-
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertIn("overall exit gate is not met", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
 
+
+    def test_nineteenth_increment_is_completed_on_main_after_merge(self):
+        self.assertIn("pending approval in PR #137", self.roadmap)
+        self.assertIn("run [#769]", self.roadmap)
+        self.assertIn("passed all 74 steps", self.roadmap)
+
+        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Nineteenth increment"))
+        self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
+        self.assertIn("Final exact-head run [#737]", self.roadmap)
+        self.assertIn("passed all 74 workflow steps", self.roadmap)
+        self.assertIn("post-merge `main` run [#740]", self.roadmap)
+        self.assertIn("passed all 74 workflow steps on merge commit `af86d29`", self.roadmap)
+        self.assertIn("completed on `main` in PR #136", self.roadmap)
+        self.assertIn("PR #136 merged as `af86d29`", self.readme)
+        self.assertIn("field-map envelope review ZIP", self.readme)
+        self.assertIn("post-merge `main` run [#740]", self.field_map_envelope_guide)
+        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
+        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
+        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
+        self.assertIn("Stage 3 remains active", self.readme)
+        self.assertNotIn("Stage 3 is complete", self.readme)
 
 if __name__ == "__main__":
     unittest.main()
