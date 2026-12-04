@@ -59,7 +59,7 @@ The CI artifact contains the 20-case 16/24-bit SCLK sweep, startup/reset evidenc
 
 Run [#539](https://github.com/mintymelinda/midi-pickup/actions/runs/47382267979) passed all 65 workflow steps. The 20-case report passed every assertion and uploaded `stage3-startup-sample-alignment` (archive SHA-256 `62cfde27b52aa4f6d0aa2e20f0848807c77d2eba3a9ccd48c85b8ffebba01868`; report JSON SHA-256 `fa79496a73f3ba85da4bbe568e3fba8f02bce68c761c42bc1d628d668b2f1182`).
 
-The calculated minimum SCLK including CS overhead is 7.01857 MHz for 16-bit output and 10.52785 MHz for 24-bit output. At 60 MHz, the bursts take 1.1147 µs and 1.648 µs, leaving 8.052 µs and 7.5187 µs in the 9.1667 µs readout window. The 24-bit frame fits at 12 MHz with 1.1187 µs margin but fails at 10 MHz. These are transfer-time bounds, not MCU timing closure. The report retains an unknown system-ready time because current DRV5055 Rev C has no numeric tON bound.
+The calculated minimum SCLK including CS overhead is 7.01857 MHz for 16-bit output and 10.52785 MHz for 24-bit output. At 60 MHz, the bursts take 1.1147 µs and 1.648 µs, leaving 8.052 µs and 7.5187 µs in the 9.1667 µs readout window. The 24-bit frame fits at 12 MHz with 1.1187 µs margin but fails at 10 MHz. These are transfer-time bounds, not MCU timing closure. The report retains an unknown system-ready time because current DRV5055 Rev C has no numeric tON bound. For every accepted frame, all sixteen channel timestamps are asserted equal to the same CONVST falling-edge timestamp; any frame-integrity fault drops all sixteen values together. This closes the deterministic sample-index model only, not MCU timing or physical behavior.
 
 ## Limitations
 
