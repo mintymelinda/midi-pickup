@@ -1,6 +1,5 @@
 """Regression tests for the always-handoff-ready Stage 3 project documentation."""
 from pathlib import Path
-import re
 import unittest
 
 
@@ -16,34 +15,36 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_pr127_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first fourteen Stage 3 increments", status)
+        self.assertIn("first fifteen Stage 3 increments", status)
         self.assertIn("PR #127 merged to", status)
         self.assertIn("main workflow [#494]", status)
         self.assertIn("passed all 59 steps", status)
 
-    def test_pr128_is_merged_but_not_completed_before_main_validation(self):
+    def test_pr128_is_completed_after_post_merge_main_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
         self.assertIn("PR #128 merged to", status)
         self.assertIn("exact-head run [#493]", status)
-        self.assertIn("Post-merge main validation for PR #128 has not yet been observed", status)
-        self.assertIn("increment 15 is merged but not marked completed", status)
+        self.assertIn("post-merge main workflow [#570]", status)
+        self.assertIn("Increment 15 is completed on main", status)
+        self.assertIn("d558c6272b958f2e5a7ca00f465318a1a6c43802135c91fc96da2e70df869a6b", status)
 
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Fifteenth increment"))
-        self.assertIn("merged to main in PR #128", heading)
-        self.assertIn("post-merge main validation pending", heading)
-        self.assertIn("do not mark completed until that validation passes", self.roadmap)
+        self.assertIn("completed on main in PR #128", heading)
+        self.assertIn("post-merge main run [#570] passed all 62 workflow steps", self.roadmap)
+        self.assertNotIn("post-merge main validation pending", heading)
+        self.assertIn("Establish a numeric noise acceptance threshold only after minimum string signal", self.roadmap)
 
-    def test_fourteenth_increment_is_completed_and_sixteenth_is_pending_approval(self):
+    def test_fourteenth_increment_is_completed_and_sixteenth_is_in_progress(self):
         lines = self.roadmap.splitlines()
         fourteenth = next(line for line in lines if line.startswith("**Fourteenth increment"))
         sixteenth = next(line for line in lines if line.startswith("**Sixteenth increment"))
         self.assertIn("completed on main", fourteenth)
-        self.assertIn("pending approval in PR #132", sixteenth)
+        self.assertIn("in progress in draft PR #132", sixteenth)
         self.assertIn("stage3/ads9324-startup-sample-alignment", sixteenth)
-        self.assertIn("Run [#539]", self.roadmap)
-        status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("PR #132", status)
-        self.assertIn("run [#539]", status)
+        self.assertIn("prior exact-head run [#561]", self.roadmap)
+        self.assertIn("current-head run [#569] failed", self.roadmap)
+        self.assertIn("PR #132", self.readme)
+        self.assertIn("pull/132", self.readme)
         self.assertIn("Stage 3 remains active", self.roadmap)
 
     def test_noise_report_hashes_and_findings_are_recoverable(self):
