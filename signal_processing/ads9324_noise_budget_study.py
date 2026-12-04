@@ -53,7 +53,6 @@ def _afe_noise_bandwidth_factor(architecture: HallAFEArchitecture, bandwidth_hz:
     response = architecture.transfer(
         frequencies,
         source_resistance_ohm=AFE_SOURCE_RESISTANCE_OHM,
-        load_resistance_ohm=AFE_LOAD_RESISTANCE_OHM,
     )
     power = [abs(complex(value)) ** 2 for value in response]
     integral = sum(
@@ -73,7 +72,6 @@ def build_report() -> dict[str, Any]:
             architecture.transfer(
                 bandwidth_hz,
                 source_resistance_ohm=AFE_SOURCE_RESISTANCE_OHM,
-                load_resistance_ohm=AFE_LOAD_RESISTANCE_OHM,
             )
         )
         resistor_noise_upper_bound_v = math.sqrt(
