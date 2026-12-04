@@ -125,7 +125,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("in progress in stacked PR #138", heading)
         self.assertIn("99 states total", heading)
         self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
-        self.assertIn("continuous_domain_certificate", self.roadmap)
+        self.assertIn("continuous-domain proof", self.roadmap)
         self.assertIn("never promote", self.roadmap)
         self.assertIn("99-point", self.field_map_envelope_guide + self.roadmap)
         self.assertIn("not a continuous-domain certificate", self.readme + self.roadmap)
