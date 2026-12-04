@@ -118,7 +118,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract.py' --verbose
-          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope.py' --verbose\n          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
@@ -570,6 +570,33 @@ jobs:
           print("Stage 3 magnetic field-map contract review package and SHA-256 manifest verified.")
           PY
 
+      - name: Build Stage 3 field-map envelope integration review package
+        run: python signal_processing/build_magnetic_field_map_envelope_package.py --output artifacts/stage3-field-map-envelope-review-package.zip
+
+      - name: Verify Stage 3 field-map envelope integration review package
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          report = json.loads(Path("artifacts/field-map-envelope-package-report.json").read_text(encoding="utf-8"))
+          package = Path("artifacts/stage3-field-map-envelope-review-package.zip")
+          assert report["status"] == "passed"
+          assert report["evidence_status"] == "software_review_only_no_physical_field_dataset"
+          assert package.is_file() and package.stat().st_size > 0
+          with ZipFile(package) as archive:
+              assert archive.testzip() is None
+              names = set(archive.namelist())
+              assert "source-manifest.json" in names
+              assert "signal_processing/magnetic_field_map_envelope.py" in names
+              assert "signal_processing/test_magnetic_field_map_envelope.py" in names
+              manifest = json.loads(archive.read("source-manifest.json"))
+              assert manifest["status"] == "software_review_only_no_physical_field_dataset"
+              assert "measured_field_dataset.json" not in names
+          print("Stage 3 field-map envelope review package and SHA-256 manifest verified.")
+          PY
+
       - name: Enforce model-report sanity checks
         run: |
           python - <<'PY'
@@ -1016,6 +1043,16 @@ jobs:
           path: |
             artifacts/stage3-magnetic-field-map-contract-review-package.zip
             artifacts/magnetic-field-map-contract-package-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 field-map envelope integration review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-field-map-envelope-review-package
+          path: |
+            artifacts/stage3-field-map-envelope-review-package.zip
+            artifacts/field-map-envelope-package-report.json
           if-no-files-found: error
           retention-days: 30
 
