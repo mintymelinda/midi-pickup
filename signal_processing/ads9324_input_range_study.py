@@ -115,7 +115,7 @@ def build_report() -> dict[str, Any]:
         }
 
     checks = {
-        "all_variants_have_full_corner_matrix": all(value["case_count"] == 1536 for value in summaries.values()),
+        "all_variants_have_full_corner_matrix": all(value["case_count"] == 3456 for value in summaries.values()),
         "a2_36mt_sensor_clipping_witnesses_preserved": summaries["A2"]["sensor_output_clip_count"] > 0,
         "a2_adc_overrange_is_explicitly_reported": summaries["A2"]["adc_differential_overrange_count"] > 0,
         "a2_common_mode_overrange_is_explicitly_reported": summaries["A2"]["adc_common_mode_overrange_count"] > 0,
@@ -131,7 +131,7 @@ def build_report() -> dict[str, Any]:
     }
     witnesses = {}
     for key, predicate in (
-        ("a2_maximum_adc_differential", lambda row: row["variant"] == "A2" and row["adc_differential_input_v"] == summaries["A2"]["adc_differential_max_v"]),
+        ("a2_maximum_adc_differential", lambda row: row["variant"] == "A2" and row["ideal_hall_output_v"] == summaries["A2"]["ideal_hall_output_max_v"]),
         ("a2_maximum_adc_common_mode", lambda row: row["variant"] == "A2" and row["adc_common_mode_v"] == summaries["A2"]["adc_common_mode_max_v"]),
         ("a2_sensor_low_clip", lambda row: row["variant"] == "A2" and row["sensor_output_clipped"] and row["field_polarity"] == -1),
     ):
