@@ -35,6 +35,14 @@ class Ads9324NoiseBudgetTests(unittest.TestCase):
         self.assertAlmostEqual(rows[8_000.0]["afe_magnitude_at_band_edge_db"], -1.1818, delta=0.05)
         self.assertAlmostEqual(rows[20_000.0]["afe_magnitude_at_band_edge_db"], -6.6013, delta=0.05)
 
+    def test_20khz_a2_noise_budget_keeps_hall_noise_dominant(self):
+        row = next(
+            item for item in self.report["noise_budget"]
+            if item["variant"] == "A2" and item["bandwidth_hz"] == 20_000.0
+        )
+        self.assertAlmostEqual(row["hall_noise_rms_v"], 0.0007389282, delta=1e-7)
+        self.assertLess(row["adc_fraction_of_total_noise_power"], 0.02)
+
     def test_typical_values_are_not_promoted_to_guaranteed_limits(self):
         self.assertTrue(self.report["hall_sensor"]["noise_density_is_typical_not_maximum_guarantee"])
         self.assertTrue(self.report["adc"]["snr_is_typical_not_maximum_noise_guarantee"])
