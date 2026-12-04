@@ -91,12 +91,16 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
         # 0.5 * 2 * (0.001 m)^2 = 1 microtesla.
         self.bounds["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = 2.0
         report = build_hessian_remainder_envelope(self.field_map, self.bounds)
+        component_bound = report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"][0]
+        vector_bound = report["per_sensor"][0]["field_vector_remainder_norm_bound_t"]
+        self.assertGreaterEqual(component_bound, 1e-6)
+        self.assertLess(component_bound, 1e-6 * (1.0 + 1e-12))
+        self.assertGreaterEqual(vector_bound, component_bound)
+        self.assertEqual(report["maximum_sensor_field_vector_remainder_bound_t"], vector_bound)
         self.assertEqual(
-            report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"],
-            [1e-6, 0.0, 0.0],
+            report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"][1:],
+            [0.0, 0.0],
         )
-        self.assertEqual(report["per_sensor"][0]["field_vector_remainder_norm_bound_t"], 1e-6)
-        self.assertEqual(report["maximum_sensor_field_vector_remainder_bound_t"], 1e-6)
 
     def test_full_uniform_hessian_envelope_uses_all_49_terms(self):
         for sensor in self.bounds["sensor_hessian_bounds"]:
@@ -141,6 +145,35 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
         self.assertEqual(report["evidence_class"], "fea")
         self.assertEqual(report["bound_method"], "interval_arithmetic")
         self.assertEqual(report["domain_coverage"], DOMAIN_COVERAGE)
+        self.assertEqual(report["floating_point_arithmetic"]["format"], "IEEE-754 binary64")
+        self.assertIn("expanded upward by one ULP", report["floating_point_arithmetic"]["rounding"])
+        self.assertGreater(report["displacement_absolute_radii_m"][0], 0.001)
+
+    def test_positive_bounds_are_outward_rounded_but_exact_zero_stays_zero(self):
+        report = build_hessian_remainder_envelope(self.field_map, self.bounds)
+        self.assertGreater(report["displacement_absolute_radii_m"][0], 0.001)
+        self.assertEqual(
+            report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"],
+            [0.0, 0.0, 0.0],
+        )
+        self.bounds["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = 2.0
+        report = build_hessian_remainder_envelope(self.field_map, self.bounds)
+        self.assertGreater(
+            report["per_sensor"][0]["field_component_absolute_remainder_bounds_t"][0],
+            0.0,
+        )
+
+    def test_rejects_integer_values_that_overflow_binary64(self):
+        invalid = copy.deepcopy(self.bounds)
+        invalid["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = 10 ** 10000
+        with self.assertRaisesRegex(ValueError, "finite non-negative"):
+            validate_hessian_bound_document(self.field_map, invalid)
+
+    def test_rejects_upward_rounding_overflow_for_maximum_float(self):
+        invalid = copy.deepcopy(self.bounds)
+        invalid["sensor_hessian_bounds"][0]["hessian_abs_upper_bound_t_per_m2"][0][0][0] = float.fromhex("0x1.fffffffffffffp+1023")
+        with self.assertRaisesRegex(ValueError, "upward-rounded"):
+            validate_hessian_bound_document(self.field_map, invalid)
 
     def test_rejects_field_map_digest_and_domain_digest_mismatch(self):
         invalid = copy.deepcopy(self.bounds)
