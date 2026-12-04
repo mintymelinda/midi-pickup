@@ -5,7 +5,7 @@
 
 ## Scope and method
 
-The study crosses DRV5055 A2/A3/A4 with 4.5/5.0/5.5 V sensor supply, the 5 V / 25°C quiescent-ratio corners, the separate ±1% × VCC quiescent-temperature drift, sensitivity min/max and ±2.5% supply-ratiometry stress, A-variant sensitivity-temperature compensation min/max, independent sensor and magnet temperatures (−40/25/125°C), NdFeB/ferrite typical magnet coefficients, and both ±36 mT field polarities. Each variant has 1,536 cases (4,608 total).
+The study crosses DRV5055 A2/A3/A4 with 4.5/5.0/5.5 V sensor supply, the 5 V / 25°C quiescent-ratio corners, the separate ±1% × VCC quiescent-temperature drift, sensitivity min/max and ±2.5% supply-ratiometry stress, A-variant sensitivity-temperature compensation min/max, independent sensor and magnet temperatures (−40/25/125°C), NdFeB/ferrite typical magnet coefficients, and both ±36 mT field polarities. Each variant has 3,456 cases (10,368 total).
 
 The ADS9324 checks are deliberately separate:
 
@@ -15,6 +15,12 @@ The ADS9324 checks are deliberately separate:
 - Hall sensor linear-output limits: 0.2 V to VCC − 0.2 V.
 
 The ideal grounded AINM return is used for DC arithmetic. The actual external matched-return resistor and input loading remain represented in the existing SPICE work; this report does not model unspecified ADC input bias current.
+
+## Current calculated result
+
+The full matrix reports A2 ideal Hall output from −0.4849 V to 5.5089 V. After applying the DRV5055 output clamp, the A2 ADC pin reaches 5.3 V at the 5.5 V sensor rail; this exceeds both the ADS9324 ±5 V differential limit and the ±2.5 V single-ended common-mode limit. A2 has 288 sensor-output-clipped cases and 40 ADC differential/common-mode overrange cases. The most positive witness is the cold-magnet / hot-sensor / positive-field corner, with the Hall output clamped at 5.3 V.
+
+A3 spans 0.8310–4.1930 V at the modeled pin, with no Hall-output clipping or ADC differential/common-mode overrange in the matrix. A4 also passes those modeled DC limits, but has lower sensitivity. These are corner-arithmetic comparisons only; A3/A4 are not selected.
 
 ## Important distinction
 
