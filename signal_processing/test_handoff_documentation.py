@@ -75,7 +75,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
         self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_envelope.py").is_file())
         self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope.py").is_file())
-        self.assertTrue((ROOT / "docs" / "stage3-field-map-envelope-integration.md").is_file())
+        self.assertTrue((ROOT / "docs" / "stage3-field-map-envelope-integration.md").is_file())\n        self.assertTrue((ROOT / "signal_processing" / "build_magnetic_field_map_envelope_package.py").is_file())\n        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope_package.py").is_file())
 
     def test_seventeenth_increment_retains_gaussian_proxy_limitations(self):
         self.assertIn("0.904376 mT", self.roadmap)
@@ -113,7 +113,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("pending approval in stacked PR #136", self.readme)
         self.assertIn("passed the full workflow", self.readme)
         self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
-        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
+        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)\n        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
         self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
 
     def test_no_premature_stage3_exit_claim(self):
