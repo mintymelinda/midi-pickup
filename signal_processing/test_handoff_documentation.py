@@ -14,7 +14,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.noise_guide = (ROOT / "docs" / "stage3-noise-budget.md").read_text(encoding="utf-8")
         cls.startup_guide = (ROOT / "docs" / "stage3-ads9324-startup-sample-alignment.md").read_text(encoding="utf-8")
         cls.field_guide = (ROOT / "docs" / "stage3-ads9324-static-dynamic-field-envelope.md").read_text(encoding="utf-8")
-        cls.map_contract_guide = (ROOT / "docs" / "stage3-magnetic-field-map-contract.md").read_text(encoding="utf-8")
+        cls.map_contract_guide = (ROOT / "docs" / "stage3-magnetic-field-map-contract.md").read_text(encoding="utf-8")\n        cls.field_map_envelope_guide = (ROOT / "docs" / "stage3-field-map-envelope-integration.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -71,7 +71,7 @@ class HandoffDocumentationTests(unittest.TestCase):
             self.assertTrue((ROOT / relative_path).is_file(), relative_path)
         self.assertIn("stage3-magnetic-field-map-contract.md", self.readme)
         self.assertIn("test_magnetic_field_map_contract_package.py", self.readme)
-        self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
+        self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)\n        self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_envelope.py").is_file())\n        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope.py").is_file())\n        self.assertTrue((ROOT / "docs" / "stage3-field-map-envelope-integration.md").is_file())
 
     def test_seventeenth_increment_retains_gaussian_proxy_limitations(self):
         self.assertIn("0.904376 mT", self.roadmap)
@@ -101,7 +101,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
-    def test_no_premature_stage3_exit_claim(self):
+    def test_nineteenth_increment_is_documented_as_in_progress(self):\n        self.assertIn("Nineteenth increment (in progress)", self.roadmap)\n        self.assertIn("validated field-map envelope integration", self.readme)\n        self.assertIn("does not fabricate field data", self.readme)\n        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)\n        self.assertIn("not a minimum string signal/noise threshold", self.field_map_envelope_guide)\n\n    def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertIn("overall exit gate is not met", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
