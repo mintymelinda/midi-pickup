@@ -1,6 +1,6 @@
 # Stage 3 — Measured/FEA magnetic field-response input contract
 
-**Status:** Eighteenth Stage 3 increment, pending approval in PR #134 on `stage3/geometry-calibrated-field-contract`.
+**Status:** Eighteenth Stage 3 increment, merged to `main` in PR #134 as `42ad49a`; post-merge `main` run [#683](https://github.com/mintymelinda/midi-pickup/actions/runs/47443322309) passed all 71 workflow steps.
 
 ## Purpose
 
