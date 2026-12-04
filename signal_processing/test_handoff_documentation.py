@@ -88,7 +88,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("strict schema", self.roadmap)
         self.assertIn("exact-head run #677 passed all 71 workflow steps", self.roadmap)
         self.assertIn("aeef3578cef40a90ede249e155928b8001f1a6bc5986f2a34366a1b3d8dc829e", self.roadmap)
-        self.assertIn("available from this run", self.map_contract_guide)
+        self.assertIn("Run [#677]", self.map_contract_guide)
         self.assertEqual(section.count("- [x]") if (section := self.roadmap.split("**Eighteenth increment")[1].split("**Acceptance boundary:**")[0]) else 0, 7)
         self.assertNotIn("- [ ]", section)
         self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
