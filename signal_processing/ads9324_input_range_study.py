@@ -156,6 +156,7 @@ def build_report() -> dict[str, Any]:
         "status": "passed" if all(checks.values()) else "failed",
         "evidence_class": "TI_datasheet_limits_plus_deterministic_corner_arithmetic",
         "candidate_status": "no_sensor_suffix_or_ADC_range_selected",
+        "report_status_interpretation": "passed means deterministic study assertions passed; consult compliance_status_by_variant for actual circuit compliance",
         "datasheet": {
             "drv5055_revision": "Rev C, June 2026",
             "drv5055_supply_operating_range_v": [4.5, 5.5],
