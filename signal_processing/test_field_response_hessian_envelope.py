@@ -210,7 +210,7 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
 
     def test_rejects_unknown_top_level_keys(self):
         invalid = copy.deepcopy(self.bounds)
-        invalid["claim": "verified"]
+        invalid["claim"] = "verified"
         with self.assertRaisesRegex(ValueError, "unexpected claim"):
             validate_hessian_bound_document(self.field_map, invalid)
 
