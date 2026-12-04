@@ -223,16 +223,16 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 
 **Next Stage 3 priority after this increment:** Close startup/reset qualification and sample alignment; keep the static-magnet/dynamic-string field split open. The sixteenth increment is in progress on branch `stage3/ads9324-startup-sample-alignment`.
 
-**Sixteenth increment (in progress on branch `stage3/ads9324-startup-sample-alignment`, stacked on PR #128):** Quantify ADS9324 reset/power-up timing, compare four-lane 16-bit and 24-bit frame lengths, and enforce whole-frame sample association. Do not infer a numeric Hall startup bound from an obsolete datasheet revision: current DRV5055 Rev C omits tON. Model the ADS9324 30 ms tPU after reset, active-low asynchronous RESET, absent minimum reset pulse-width requirement, optional user-triggered ADC_CAL status gate, 96 kSPS conversion/readout window, CONVST aperture timestamp, and frame rejection on missing/late DRDY, overrun, partial frame, sequence discontinuity, reset or unqualified sensor output.
+**Sixteenth increment (pending approval in PR #131 on branch `stage3/ads9324-startup-sample-alignment`, stacked on the PR #130 handoff correction):** Quantify ADS9324 reset/power-up timing, compare four-lane 16-bit and 24-bit frame lengths, and enforce whole-frame sample association. Do not infer a numeric Hall startup bound from an obsolete datasheet revision: current DRV5055 Rev C omits tON. Model the ADS9324 30 ms tPU after reset, active-low asynchronous RESET, absent minimum reset pulse-width requirement, optional user-triggered ADC_CAL status gate, 96 kSPS conversion/readout window, CONVST aperture timestamp, and frame rejection on missing/late DRDY, overrun, partial frame, sequence discontinuity, reset or unqualified sensor output.
 
-- [x] Reconcile current DRV5055 Rev C Hall startup specification against older Rev B; do not use historical 175–330 µs as a current guaranteed bound. (in progress)
-- [x] Model ADS9324 tPU, supply-order and RESET semantics without inventing a minimum reset pulse width or ADC_CAL startup delay. (in progress)
-- [x] Compare 4-lane 16-bit (64 clocks) and 24-bit (96 clocks) frames, including CS timing overhead and the 96 kSPS readout window. (in progress)
-- [x] Preserve the 17 ns SCLK-to-data-valid and 7.6 ns previous-data-valid timing as an unresolved MCU-specific capture constraint. (in progress)
-- [x] Tag all 16 channel words to the CONVST falling-edge sample time and drop the entire frame on any integrity fault. (in progress)
-- [x] Update the Stage 1 electrical interface contract and add deterministic tests/report artifact. (in progress)
+- [x] Reconcile current DRV5055 Rev C Hall startup specification against older Rev B; do not use historical 175–330 µs as a current guaranteed bound. (pending approval)
+- [x] Model ADS9324 tPU, supply-order and RESET semantics without inventing a minimum reset pulse width or ADC_CAL startup delay. (pending approval)
+- [x] Compare 4-lane 16-bit (64 clocks) and 24-bit (96 clocks) frames, including CS timing overhead and the 96 kSPS readout window. (pending approval)
+- [x] Preserve the 17 ns SCLK-to-data-valid and 7.6 ns previous-data-valid timing as an unresolved MCU-specific capture constraint. (pending approval)
+- [x] Tag all 16 channel words to the CONVST falling-edge sample time and drop the entire frame on any integrity fault. (pending approval)
+- [x] Update the Stage 1 electrical interface contract and add deterministic tests/report artifact. (pending approval)
 
-**Validation:** Exact-head CI and the 20-case 16/24-bit SCLK sweep are pending. The model intentionally leaves Hall-output startup time, stable-output qualification threshold, reset pulse width, MCU capture edge/phase and physical signal integrity unresolved.
+**Exact-head validation:** Run [#539](https://github.com/mintymelinda/midi-pickup/actions/runs/47382267979) passed all 65 workflow steps. The 20-case readout report passed all assertions and uploaded `stage3-startup-sample-alignment` (archive SHA-256 `62cfde27b52aa4f6d0aa2e20f0848807c77d2eba3a9ccd48c85b8ffebba01868`; report JSON SHA-256 `fa79496a73f3ba85da4bbe568e3fba8f02bce68c761c42bc1d628d668b2f1182`). Four-lane 16-bit frames use 64 clocks and require at least 7.01857 MHz including CS overhead; 24-bit frames use 96 clocks and require at least 10.52785 MHz. At 60 MHz the burst times are 1.1147 µs and 1.648 µs, leaving 8.052 µs and 7.5187 µs in the 9.1667 µs readout window. Current Rev C Hall tON, system-ready time, reset pulse width and MCU capture edge remain explicitly unresolved. This increment is pending approval, not merged/completed.
 
 **Next Stage 3 priority after this increment:** Reconcile the static-magnet bias and dynamic string-motion field envelope without suppressing the existing A2 clipping witnesses, then review the combined Stage 3 evidence against the exit criteria. Stage 3 remains active.
 
