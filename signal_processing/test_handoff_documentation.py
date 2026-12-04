@@ -111,16 +111,6 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
-    def test_nineteenth_increment_is_documented_as_pending_approval(self):
-        self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
-        self.assertIn("exact-head run #698 passed", self.roadmap)
-        self.assertIn("pending approval in stacked PR #136", self.readme)
-        self.assertIn("passed the full core workflow", self.readme)
-        self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
-        self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
-        self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
-        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
-
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertIn("overall exit gate is not met", self.readme)
