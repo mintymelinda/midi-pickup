@@ -162,6 +162,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "test_field_response_hessian_envelope_package.py").is_file())
         self.assertIn("field-response-hessian-bound.schema.json", self.readme)
         self.assertIn("conditional remainder calculator", self.readme)
+        self.assertIn("expanded upward by one ULP", self.field_response_hessian_guide)
+        self.assertIn("FEA-only metadata on analytical records", self.field_response_hessian_guide)
+        self.assertIn("upward-rounded binary64 arithmetic", self.roadmap)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
