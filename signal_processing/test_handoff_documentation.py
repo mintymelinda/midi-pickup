@@ -75,7 +75,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3-ads9324-static-dynamic-field-envelope.md", self.readme)
         self.assertIn("Seventeenth increment (pending approval in draft stacked PR #133", self.roadmap)
         self.assertIn("31,104 split-field rows", self.roadmap)
-        self.assertIn("Current PR #133 head run [#627]", self.roadmap)
+        self.assertIn("Current PR #133 head run [#641]", self.roadmap)
         self.assertIn("passed all 68 workflow steps", self.roadmap)
         self.assertIn("uniformly to all nine observations", self.roadmap)
         self.assertIn("only 0.1343 V below", self.roadmap)
