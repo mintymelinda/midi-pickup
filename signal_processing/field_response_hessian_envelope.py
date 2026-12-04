@@ -38,11 +38,49 @@ def canonical_json_sha256(value: Any) -> str:
 
 
 def _finite_number(value: Any) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(float(value))
-    )
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except (OverflowError, TypeError, ValueError):
+        return False
+
+
+def _round_up_nonnegative(value: float, label: str) -> float:
+    """Expand a non-negative binary64 value by one ULP toward +infinity."""
+    if not math.isfinite(value) or value < 0.0:
+        raise ValueError(f"{label} must be finite and non-negative")
+    if value == 0.0:
+        return 0.0
+    rounded = math.nextafter(value, math.inf)
+    if not math.isfinite(rounded):
+        raise ValueError(f"{label} cannot be represented as a finite upward-rounded value")
+    return rounded
+
+
+def _multiply_up(first: float, second: float, label: str) -> float:
+    if first == 0.0 or second == 0.0:
+        return 0.0
+    product = first * second
+    if not math.isfinite(product):
+        raise ValueError(f"{label} overflowed the finite numeric range")
+    return _round_up_nonnegative(product, label)
+
+
+def _add_up(first: float, second: float, label: str) -> float:
+    total = first + second
+    if not math.isfinite(total):
+        raise ValueError(f"{label} overflowed the finite numeric range")
+    return _round_up_nonnegative(total, label)
+
+
+def _sqrt_up(value: float, label: str) -> float:
+    if value == 0.0:
+        return 0.0
+    result = math.sqrt(value)
+    if not math.isfinite(result):
+        raise ValueError(f"{label} overflowed the finite numeric range")
+    return _round_up_nonnegative(result, label)
 
 
 def displacement_domain_document(field_map: dict[str, Any]) -> list[dict[str, Any]]:
@@ -186,7 +224,8 @@ def validate_hessian_bound_document(
         low, high = string["validated_displacement_range_m"]
         if not (float(low) < 0.0 < float(high)):
             raise ValueError(f"{string['string_id']} displacement range must span zero")
-        radii.append(max(abs(float(low)), abs(float(high))))
+        raw_radius = max(abs(float(low)), abs(float(high)))
+        radii.append(_round_up_nonnegative(raw_radius, f"{string['string_id']} displacement radius"))
 
     tensors: list[list[list[list[float]]]] = []
     for sensor_index, (record, expected_channel) in enumerate(zip(records, SENSOR_CHANNEL_IDS)):
@@ -217,7 +256,10 @@ def validate_hessian_bound_document(
                     raise ValueError(
                         f"sensor_hessian_bounds[{sensor_index}].component[{component_index}].row[{row_index}] values must be finite non-negative numbers"
                     )
-                component_matrix.append([float(value) for value in row])
+                component_matrix.append([
+                    _round_up_nonnegative(float(value), "Hessian absolute upper bound")
+                    for value in row
+                ])
             sensor_tensor.append(component_matrix)
         tensors.append(sensor_tensor)
     return radii, tensors
@@ -243,19 +285,16 @@ def build_hessian_remainder_envelope(
             matrix = tensors[sensor_index][component_index]
             for first in range(7):
                 for second in range(7):
-                    term = matrix[first][second] * radii[first] * radii[second]
-                    if not math.isfinite(term):
-                        raise ValueError("Hessian remainder term overflowed the finite numeric range")
-                    total += term
-                    if not math.isfinite(total):
-                        raise ValueError("Hessian remainder sum overflowed the finite numeric range")
-            component_bound = 0.5 * total
-            if not math.isfinite(component_bound):
-                raise ValueError("Hessian component remainder bound overflowed the finite numeric range")
+                    term = _multiply_up(matrix[first][second], radii[first], "Hessian remainder term")
+                    term = _multiply_up(term, radii[second], "Hessian remainder term")
+                    total = _add_up(total, term, "Hessian remainder sum")
+            component_bound = _multiply_up(0.5, total, "Hessian component remainder bound")
             component_bounds.append(component_bound)
-        vector_bound = math.sqrt(sum(value * value for value in component_bounds))
-        if not math.isfinite(vector_bound):
-            raise ValueError("Hessian field-vector remainder bound overflowed the finite numeric range")
+        squared_norm = 0.0
+        for component_bound in component_bounds:
+            square = _multiply_up(component_bound, component_bound, "Hessian field-vector norm")
+            squared_norm = _add_up(squared_norm, square, "Hessian field-vector norm")
+        vector_bound = _sqrt_up(squared_norm, "Hessian field-vector remainder bound")
         global_max = max(global_max, vector_bound)
         per_sensor.append({
             "sensor_channel_id": channel_id,
@@ -272,6 +311,11 @@ def build_hessian_remainder_envelope(
         "bound_method": bound_document["bound_method"],
         "domain_coverage": DOMAIN_COVERAGE,
         "displacement_absolute_radii_m": radii,
+        "floating_point_arithmetic": {
+            "format": "IEEE-754 binary64",
+            "rounding": "positive inputs and each multiplication, addition, and square-root step are expanded upward by one ULP; exact zeros remain zero",
+            "purpose": "avoid downward rounding of the reported non-negative remainder envelope",
+        },
         "mathematical_basis": {
             "equation": "R_ic(x) <= 0.5 * sum_jk M_icjk * |x_j| * |x_k|",
             "assumption": (
