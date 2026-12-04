@@ -30,7 +30,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Fifteenth increment"))
         self.assertIn("completed on main in PR #128", heading)
-        self.assertIn("Post-merge main run [#570]", self.roadmap)
+        self.assertIn("Post-merge `main` run [#570]", self.roadmap)
         self.assertNotIn("post-merge main validation pending", heading)
         self.assertIn("Establish a numeric noise acceptance threshold only after minimum string signal", self.roadmap)
 
