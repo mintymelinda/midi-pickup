@@ -5,6 +5,7 @@ from magnetic_field_map_contract import SENSOR_CHANNEL_IDS
 from magnetic_field_map_validation import (
     SAMPLING_PLAN_VERSION,
     build_linearity_audit,
+    build_sampling_plan_document,
     canonical_json_sha256,
     generate_sampling_plan,
     validate_validation_samples,
@@ -83,6 +84,23 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
         self.assertEqual(len({row["sample_id"] for row in plan}), 99)
         self.assertEqual(plan[1]["sample_id"], "single_s1_min")
         self.assertEqual(plan[-1]["sample_id"], "pair_s6_max_s7_max")
+
+    def test_exported_plan_scaffold_is_bound_to_the_field_map(self):
+        plan_document = build_sampling_plan_document(self.field_map)
+        expected_plan = generate_sampling_plan(self.field_map)
+        self.assertEqual(len(plan_document["samples"]), 99)
+        self.assertEqual(
+            plan_document["field_map_document_sha256"],
+            canonical_json_sha256(self.field_map),
+        )
+        self.assertEqual(
+            plan_document["sampling_plan_sha256"],
+            canonical_json_sha256(expected_plan),
+        )
+        self.assertEqual(plan_document["samples"][0]["sample_id"], "baseline")
+        self.assertEqual(plan_document["samples"][0]["displacements_m"], [0.0] * 7)
+        self.assertNotIn("evidence_class", plan_document)
+        self.assertIn("Populate sensor_field_vector_t", plan_document["instructions"])
 
     def test_exact_first_order_fixture_reports_zero_sampled_residuals(self):
         report = build_linearity_audit(self.field_map, self.validation)
