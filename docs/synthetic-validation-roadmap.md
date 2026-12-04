@@ -206,9 +206,22 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [ ] Add measured or vendor-supported AC crosstalk evidence if available; do not extrapolate the DC isolation specification.
 - [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance only after a schematic-level network is defined.
 
-**Exact-head validation:** The initial implementation passed run [#438](https://github.com/mintymelinda/midi-pickup/actions/runs/47375464291) (59 steps). Updated branch head `47c84e3b58760f973819bd3c4b8ce1006d8ca62d` passed run [#457](https://github.com/mintymelinda/midi-pickup/actions/runs/47377305383), all 59 steps. The nine-channel mismatch/calibration/crosstalk report passed its regression and CI assertions; artifact `stage3-ads9324-channel-mismatch` was uploaded (SHA-256 `afbf09ed502dc7fa6b4e84f2f8c428d4bb5a63139a7e5314da4e90a103b346e7`). This increment is pending approval, not merged/completed.
+**Exact-head validation:** The implementation/report passed run [#438](https://github.com/mintymelinda/midi-pickup/actions/runs/47375464291) (59 steps). Updated branch head `47c84e3b58760f973819bd3c4b8ce1006d8ca62d` passed run [#457](https://github.com/mintymelinda/midi-pickup/actions/runs/47377305383), all 59 steps. The report artifact `stage3-ads9324-channel-mismatch` was uploaded (SHA-256 `afbf09ed502dc7fa6b4e84f2f8c428d4bb5a63139a7e5314da4e90a103b346e7`). This increment is pending approval, not merged/completed.
 
 **Next Stage 3 priority after this increment:** Close the channel noise budget, startup/reset sequencing and sample-alignment gates. Keep the static-magnet/dynamic-string field split open from increment 13; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
+
+**Fifteenth increment (in progress on branch `stage3/afe-noise-budget`, stacked on PR #127):** Close the calculated nine-channel Hall/AFE/ADC noise budget without inventing a physical noise threshold. Combine DRV5055 input-referred noise, R1/R2 Johnson noise, the previously omitted AINM return-resistor Johnson noise, ADS9324 SNR-equivalent residual noise and ideal quantization. Include in-band and alias-folded terms through the 500 kHz digitized response limit, ADC input-resistance corners, passive-resistor temperature, return-resistor tolerance, A2/A3/A4 sensitivity baselines and lower/typical/upper ADC response sensitivity. Keep the ADC SNR's 1 MSPS condition distinct from the 96 kSPS candidate; no 96 kSPS noise spectrum or reference-noise spectrum is fabricated. See [the Stage 3 noise-budget study](stage3-noise-budget.md).
+
+- [x] Add the AINM return resistor as a separate Johnson-noise source through an explicit R_IN || C_IN loading approximation. (in progress)
+- [x] Combine Hall, R1/R2, AINM return, ADC SNR-equivalent and quantization contributions without double-counting quantization or reference noise. (in progress)
+- [x] Sweep nine channel patterns, A2/A3/A4 sensitivities, three ADC input-resistance corners, resistor temperature, return-resistor tolerance and ADC response envelopes. (in progress)
+- [x] Report in-band and alias-folded noise contributions through the 500 kHz digitized response boundary. (in progress)
+- [x] Add deterministic regression tests, CI report assertions and a machine-readable artifact. (in progress)
+- [ ] Establish a numeric noise acceptance threshold only after minimum string signal and magnetic field geometry have traceable bounds.
+
+**Validation:** The initial implementation and exact-head CI are pending. The report is designed for 4,374 channel/sensor/noise/temperature/input-resistance/SNR combinations and carries explicit evidence classes and limitations. No sensor suffix, passive value or numeric noise threshold is selected.
+
+**Next Stage 3 priority after this increment:** Close startup/settling, power sequencing, reset and fault-state behavior; then reconcile CONVST/DRDY timing, conversion validity, serial readout and per-channel sample alignment. Keep the static-magnet/dynamic-string field split open; Stage 3 exit remains blocked until every declared corner passes and unexplained clipping/instability is zero.
 
 **Goal:** Validate electrical behavior from the sensor-output model to ADC input using schematic-driven equations and SPICE.
 
