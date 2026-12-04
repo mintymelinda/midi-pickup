@@ -52,6 +52,8 @@ python -m unittest discover --start-directory signal_processing --pattern 'test_
 python signal_processing/build_magnetic_field_map_validation_package.py --output artifacts/stage3-field-map-linearity-review-package.zip
 python signal_processing/magnetic_field_map_validation.py --field-map path/to/reviewed-field-map.json --plan-output artifacts/stage3-field-map-linearity/sample-plan.json
 
+The plan scaffold contains null placeholders for evidence_class, provenance and every sensor_field_vector_t. Replace them with traceable source metadata and nine full-field vectors per planned state before running the audit.
+
 ## Evidence boundary
 
 No magnet geometry, measured field vectors, displacement calibration, or FEA/measurement
