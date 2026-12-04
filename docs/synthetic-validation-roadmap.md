@@ -231,7 +231,7 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 - [x] Require the merged contract's full provenance and geometry validation before field prediction. (completed in PR #134)
 - [x] Project vector derivatives onto the corresponding Hall-sensitive axes and compute nine sensor-axis field intervals over all seven validated displacement ranges. (pending approval in PR #136; exact-head run #698 passed)
 - [x] Preserve per-string contributions, error-bound metadata and uncertainty declarations in a deterministic JSON report. (pending approval in PR #136; exact-head run #698 passed)
-- [x] Add CI regression coverage for positive/negative derivatives, invalid domains and the fail-closed validation gate. (pending approval in PR #136; exact-head run #698 passed)
+- [x] Add CI regression coverage for positive/negative derivatives, invalid domains and the fail-closed validation gate. (pending approval in PR #136; exact-head run #698 passed)\n- [x] Build a deterministic, self-verifying review ZIP with source manifest and CI artifact upload. (pending approval in PR #136)
 - [ ] Build a real-data integration test only when traceable measured/FEA source data are supplied; synthetic fixtures remain test-only. (blocked on physical evidence; not a software blocker)
 
 **Historical next-step note (before increments 15–17):** The remaining priorities at that point were the channel noise budget, startup/sample alignment and static/dynamic field split. Increments 15–17 subsequently addressed those work items; current work order is recorded after increment 18.
