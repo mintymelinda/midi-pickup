@@ -18,7 +18,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first seventeen Stage 3 increments are completed", status)
+        self.assertIn("first eighteen Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge `main` workflow [#656]", status)
         self.assertIn("passed all 68 steps", status)
@@ -82,17 +82,21 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
         self.assertIn("not a field solver", self.field_guide)
 
-    def test_eighteenth_increment_contract_is_in_progress_and_bounded(self):
+    def test_eighteenth_increment_contract_is_merged_and_bounded(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Eighteenth increment"))
-        self.assertIn("pending approval in PR #134", heading)
+        self.assertIn("merged to `main` in PR #134 as `42ad49a`", heading)
         self.assertIn("strict schema", self.roadmap)
         self.assertIn("exact-head run #677 passed all 71 workflow steps", self.roadmap)
+        self.assertIn("post-merge validation run [#683]", heading)
         self.assertIn("aeef3578cef40a90ede249e155928b8001f1a6bc5986f2a34366a1b3d8dc829e", self.roadmap)
         self.assertIn("Run [#677]", self.map_contract_guide)
+        self.assertIn("merged to `main` in PR #134 as `42ad49a`", self.map_contract_guide)
+        self.assertIn("post-merge validation run [#683]", self.map_contract_guide)
         self.assertEqual(section.count("- [x]") if (section := self.roadmap.split("**Eighteenth increment")[1].split("**Acceptance boundary:**")[0]) else 0, 7)
         self.assertNotIn("- [ ]", section)
         self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
         self.assertIn("does not provide field-map data", self.roadmap)
+        self.assertIn("PR #134 is merged to `main` as `42ad49a`", self.roadmap)
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
