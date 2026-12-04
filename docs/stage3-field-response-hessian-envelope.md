@@ -27,7 +27,7 @@ The input follows \`hardware/magnetic-model/field-response-hessian-bound.schema.
 
 - The canonical field-map document SHA-256.
 - A SHA-256 of the exact ordered seven-string displacement intervals.
-- Exactly nine ordered sensor records, each containing a non-negative 3×7×7 Hessian absolute-bound tensor in T/m².
+- Exactly nine ordered sensor records using the fixed channel sequence: outer reference left, seven string observations in order, and outer reference right. Each contains a non-negative 3×7×7 Hessian absolute-bound tensor in T/m². The schema and runtime validator both reject FEA-only metadata on analytical records and analytical proof metadata on FEA records.
 - An explicit whole-domain coverage declaration.
 - FEA or analytical provenance, including source/configuration hashes and the solver/model/mesh/convergence or proof/review references.
 
