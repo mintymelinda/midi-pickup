@@ -25,7 +25,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #128 merged to", status)
         self.assertIn("exact-head run [#493]", status)
         self.assertIn("post-merge `main` run [#570]", status)
-        self.assertIn("Increment 15 is completed on main", status)
+        self.assertIn("first fifteen Stage 3 increments are completed", status)
         self.assertIn("d558c6272b958f2e5a7ca00f465318a1a6c43802135c91fc96da2e70df869a6b", status)
 
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Fifteenth increment"))
