@@ -86,7 +86,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("40 differential plus 40 common-mode ADC overrange cases", self.roadmap)
         self.assertIn("not physical acceptance", self.roadmap)
         self.assertIn("measured/FEA field-response matrix", self.roadmap)
-        self.assertIn("uniform signed static-bias scalar", self.readme + self.roadmap + self.noise_guide if False else self.roadmap)
+        self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
         self.assertTrue((ROOT / "signal_processing" / "ads9324_static_dynamic_field_envelope_study.py").is_file())
         self.assertTrue((ROOT / "docs" / "stage3-ads9324-static-dynamic-field-envelope.md").is_file())
 
