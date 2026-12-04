@@ -45,6 +45,16 @@ def _validate_validation_provenance(document: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(document, dict):
         return ["provenance: required object"]
+    allowed = {
+        "source_type", "producer_name", "producer_version", "created_utc",
+        "source_reference", "source_sha256", "configuration_sha256",
+        "solver_name", "solver_version", "model_sha256", "mesh_sha256",
+        "convergence_reference", "instrument_name", "instrument_model",
+        "calibration_reference", "measurement_method",
+    }
+    unexpected = sorted(set(document) - allowed)
+    if unexpected:
+        errors.append("provenance: unexpected fields " + ", ".join(unexpected))
     for key in ("producer_name", "producer_version", "source_reference"):
         if not isinstance(document.get(key), str) or not document[key].strip():
             errors.append(f"provenance.{key}: required non-empty value")
@@ -351,6 +361,9 @@ def build_linearity_audit(
         "field_map_document_sha256": canonical_json_sha256(field_map),
         "validation_evidence_class": validation["evidence_class"],
         "validation_source_reference": validation["provenance"]["source_reference"],
+        "validation_provenance": validation["provenance"],
+        "validation_document_sha256": canonical_json_sha256(validation),
+        "source_response_model_validation_status": field_map["response_model"]["validation_status"],
         "sampling_plan": {
             "version": SAMPLING_PLAN_VERSION,
             "sha256": canonical_json_sha256(plan),
@@ -367,16 +380,16 @@ def build_linearity_audit(
             "sample_point_count": len(plan),
             "sensor_sample_comparison_count": len(plan) * 9,
             "max_residual_vector_norm_t": linear_worst[0],
-            "worst_sample_id": linear_worst[1],
-            "worst_channel_id": linear_worst[2],
+            "worst_sample_id": linear_worst[1] if linear_worst[1] else None,
+            "worst_channel_id": linear_worst[2] if linear_worst[2] else None,
             "per_sensor": linear_sensor_summary,
         },
         "pairwise_additivity_residuals": {
             "sample_point_count": pair_sample_count,
             "sensor_sample_comparison_count": pair_sample_count * 9,
             "max_residual_vector_norm_t": pair_worst[0],
-            "worst_sample_id": pair_worst[1],
-            "worst_channel_id": pair_worst[2],
+            "worst_sample_id": pair_worst[1] if pair_worst[1] else None,
+            "worst_channel_id": pair_worst[2] if pair_worst[2] else None,
             "per_sensor": pair_sensor_summary,
         },
         "acceptance": {
