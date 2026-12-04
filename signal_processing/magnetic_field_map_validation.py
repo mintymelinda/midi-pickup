@@ -220,11 +220,11 @@ def validate_validation_samples(
     if evidence_class not in _EVIDENCE_CLASSES:
         raise ValueError("evidence_class must be 'fea' or 'measured'")
     provenance = validation.get("provenance")
+    if isinstance(provenance, dict) and provenance.get("source_type") != evidence_class:
+        raise ValueError("provenance.source_type must match validation evidence_class")
     provenance_errors = _validate_validation_provenance(provenance)
     if provenance_errors:
         raise ValueError("Invalid validation provenance:\n- " + "\n- ".join(provenance_errors))
-    if provenance.get("source_type") != evidence_class:
-        raise ValueError("provenance.source_type must match validation evidence_class")
 
     records = validation.get("samples")
     if not isinstance(records, list) or len(records) != len(plan):
