@@ -142,6 +142,32 @@ def generate_sampling_plan(field_map: dict[str, Any]) -> list[dict[str, Any]]:
     return plan
 
 
+def build_sampling_plan_document(field_map: dict[str, Any]) -> dict[str, Any]:
+    """Create a machine-readable plan scaffold for an engineer to populate."""
+    model_errors = validate_field_map(field_map)
+    if model_errors:
+        raise ValueError("Invalid field-map input:\n- " + "\n- ".join(model_errors))
+    plan = generate_sampling_plan(field_map)
+    return {
+        "dataset_id": field_map["dataset_id"],
+        "field_map_document_sha256": canonical_json_sha256(field_map),
+        "sampling_plan_version": SAMPLING_PLAN_VERSION,
+        "sampling_plan_sha256": canonical_json_sha256(plan),
+        "samples": [
+            {
+                "sample_id": row["sample_id"],
+                "displacements_m": row["displacements_m"],
+            }
+            for row in plan
+        ],
+        "instructions": (
+            "Populate sensor_field_vector_t with exactly nine 3D full-field vectors "
+            "for each planned state, then add schema_version, evidence_class and "
+            "traceable provenance to create the validation-sample document."
+        ),
+    }
+
+
 def _close_number(actual: float, expected: float) -> bool:
     tolerance = 1e-15 * max(1.0, abs(actual), abs(expected))
     return abs(actual - expected) <= tolerance
@@ -425,10 +451,22 @@ def build_linearity_audit(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--field-map", type=Path, required=True, help="Reviewed field-map contract JSON")
-    parser.add_argument("--validation-samples", type=Path, required=True, help="Independent full-field validation samples JSON")
-    parser.add_argument("--report", type=Path, required=True, help="Output finite-point residual audit JSON")
+    parser.add_argument("--validation-samples", type=Path, help="Independent full-field validation samples JSON")
+    parser.add_argument("--report", type=Path, help="Output finite-point residual audit JSON")
+    parser.add_argument("--plan-output", type=Path, help="Write the deterministic sample-plan scaffold and exit")
     args = parser.parse_args()
     field_map = json.loads(args.field_map.read_text(encoding="utf-8"))
+    if args.plan_output is not None:
+        plan_document = build_sampling_plan_document(field_map)
+        args.plan_output.parent.mkdir(parents=True, exist_ok=True)
+        args.plan_output.write_text(
+            json.dumps(plan_document, indent=2, sort_keys=True, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Wrote {len(plan_document['samples'])} planned field validation states to {args.plan_output}")
+        return
+    if args.validation_samples is None or args.report is None:
+        parser.error("--validation-samples and --report are required unless --plan-output is used")
     validation = json.loads(args.validation_samples.read_text(encoding="utf-8"))
     report = build_linearity_audit(field_map, validation)
     args.report.parent.mkdir(parents=True, exist_ok=True)
