@@ -55,7 +55,18 @@
       "properties": {
         "sensor_channel_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "enum": [
+            "outer_reference_left",
+            "string_observation_1",
+            "string_observation_2",
+            "string_observation_3",
+            "string_observation_4",
+            "string_observation_5",
+            "string_observation_6",
+            "string_observation_7",
+            "outer_reference_right"
+          ]
         },
         "hessian_abs_upper_bound_t_per_m2": {
           "$ref": "#/$defs/tensor3x7x7"
@@ -190,7 +201,26 @@
               "model_sha256",
               "mesh_sha256",
               "convergence_reference"
-            ]
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "method_reference"
+                  ]
+                },
+                {
+                  "required": [
+                    "proof_reference"
+                  ]
+                },
+                {
+                  "required": [
+                    "independent_review_reference"
+                  ]
+                }
+              ]
+            }
           }
         }
       }
@@ -213,7 +243,36 @@
               "method_reference",
               "proof_reference",
               "independent_review_reference"
-            ]
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "solver_name"
+                  ]
+                },
+                {
+                  "required": [
+                    "solver_version"
+                  ]
+                },
+                {
+                  "required": [
+                    "model_sha256"
+                  ]
+                },
+                {
+                  "required": [
+                    "mesh_sha256"
+                  ]
+                },
+                {
+                  "required": [
+                    "convergence_reference"
+                  ]
+                }
+              ]
+            }
           }
         }
       }
