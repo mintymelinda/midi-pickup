@@ -1,4 +1,6 @@
 import copy
+import json
+from pathlib import Path
 import unittest
 
 from field_response_hessian_envelope import (
@@ -46,6 +48,26 @@ def valid_hessian_bound_fixture(field_map):
 
 
 class FieldResponseHessianEnvelopeTests(unittest.TestCase):
+    def test_schema_fixes_whole_domain_coverage_and_tensor_dimensions(self):
+        root = Path(__file__).resolve().parents[1]
+        schema = json.loads(
+            (root / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(schema["properties"]["domain_coverage"]["const"], DOMAIN_COVERAGE)
+        self.assertEqual(schema["properties"]["sensor_hessian_bounds"]["minItems"], 9)
+        self.assertEqual(schema["properties"]["sensor_hessian_bounds"]["maxItems"], 9)
+        tensor = schema["$defs"]["tensor3x7x7"]
+        self.assertEqual((tensor["minItems"], tensor["maxItems"]), (3, 3))
+        matrix = schema["$defs"]["matrix7"]
+        self.assertEqual((matrix["minItems"], matrix["maxItems"]), (7, 7))
+        row = schema["$defs"]["row7"]
+        self.assertEqual((row["minItems"], row["maxItems"]), (7, 7))
+        self.assertEqual(row["items"]["minimum"], 0)
+
+
     def setUp(self):
         self.field_map = valid_test_fixture()
         self.bounds = valid_hessian_bound_fixture(self.field_map)
