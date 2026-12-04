@@ -206,21 +206,6 @@ def build_report() -> dict[str, Any]:
     )
     field_scenarios = list(scenario_grid)
 
-    for (
-        variant_name,
-        (bias_magnitude_mt, bias_polarity),
-        sensor_index,
-        scenario,
-    ) in product(
-        VARIANTS,
-        zip(STATIC_MAGNET_BIAS_MAGNITUDES_MT, [None] * len(STATIC_MAGNET_BIAS_MAGNITUDES_MT)),
-        range(STAGE2_SENSOR_OBSERVATION_COUNT),
-        (),
-    ):
-        # This empty product is intentionally not used; the explicit nested
-        # loop below keeps each physical field factor and polarity visible.
-        pass
-
     for variant_name in VARIANTS:
         s_low, s_high = sensitivity_bounds[variant_name]
         for sensor_index in range(STAGE2_SENSOR_OBSERVATION_COUNT):
