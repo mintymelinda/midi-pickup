@@ -45,7 +45,7 @@ The test fixture is marked in source as test-only synthetic data. It verifies pa
 
 ## One-file review package
 
-CI builds and uploads a single review archive named `stage3-magnetic-field-map-contract-review-package`. The ZIP contains this guide, the JSON Schema, validator and tests, the Stage 3 field-envelope/noise guides and source studies, the roadmap and README, plus a SHA-256 source manifest. It contains no invented or placeholder physical field dataset.
+CI builds and uploads a single review archive named `stage3-magnetic-field-map-contract-review-package`. Run [#677](https://github.com/mintymelinda/midi-pickup/actions/runs/47441290821) uploaded the [14-file archive](https://github.com/mintymelinda/midi-pickup/actions/runs/47441290821/artifacts/15896723249); its SHA-256 is `aeef3578cef40a90ede249e155928b8001f1a6bc5986f2a34366a1b3d8dc829e`. The ZIP contains this guide, the JSON Schema, validator and tests, the Stage 3 field-envelope/noise guides and source studies, the roadmap and README, plus a SHA-256 source manifest. It contains no invented or placeholder physical field dataset.
 
 To build and verify it locally:
 
