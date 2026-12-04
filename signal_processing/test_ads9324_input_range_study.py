@@ -41,6 +41,12 @@ class Ads9324InputRangeStudyTests(unittest.TestCase):
         self.assertEqual(witness["sensor_temperature_c"], 125.0)
         self.assertEqual(witness["magnet_temperature_c"], -40.0)
 
+    def test_known_a2_failure_is_distinct_from_a3_a4_modeled_compliance(self):
+        status = self.report["compliance_status_by_variant"]
+        self.assertEqual(status["A2"], "fails_sensor_output_and_or_ADC_DC_compliance")
+        self.assertEqual(status["A3"], "passes_declared_modelled_DC_limits")
+        self.assertEqual(status["A4"], "passes_declared_modelled_DC_limits")
+
     def test_no_selection_or_physical_validation_is_claimed(self):
         self.assertEqual(self.report["candidate_status"], "no_sensor_suffix_or_ADC_range_selected")
         self.assertTrue(self.report["limitations"])
