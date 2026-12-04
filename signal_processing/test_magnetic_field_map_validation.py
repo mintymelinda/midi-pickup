@@ -201,8 +201,11 @@ class MagneticFieldMapValidationTests(unittest.TestCase):
             [[0.0, 0.0, 0.0] for _ in range(7)] for _ in range(9)
         ]
         validation = valid_validation_fixture(field_map)
-        validation["samples"][1]["sensor_field_vector_t"][0][2] += 0.00001
-        # Recompute neither model nor plan digest: this is still the same source and plan.
+        # The measured/FEA samples remain at the baseline for every planned state,
+        # while the model predicts nonzero displacement response: no dynamic signal
+        # scale exists against which the residual can be normalized.
+        for sample in validation["samples"]:
+            sample["sensor_field_vector_t"] = copy.deepcopy(field_map["static_field_vector_t"])
         report = build_linearity_audit(field_map, validation)
         row = report["linearization_residuals"]["per_sensor"][0]
         self.assertEqual(row["normalized_residual_status"], "undefined_zero_signal_with_nonzero_residual")
