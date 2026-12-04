@@ -24,12 +24,16 @@ class Ads9324NoiseBudgetTests(unittest.TestCase):
         self.assertLess(rows["A2"]["adc_noise_rms_v"], rows["A2"]["hall_noise_rms_v"])
         self.assertLess(rows["A3"]["adc_noise_rms_v"], rows["A3"]["hall_noise_rms_v"])
         self.assertLess(rows["A4"]["adc_fraction_of_total_noise_power"], 0.20)
+        low_band_a4 = next(row for row in self.report["noise_budget"] if row["variant"] == "A4" and row["bandwidth_hz"] == 1_000.0)
+        self.assertGreater(low_band_a4["adc_fraction_of_total_noise_power"], 0.70)
 
     def test_afe_noise_bandwidth_factor_is_integrated_from_exact_transfer(self):
         rows = {row["bandwidth_hz"]: row for row in self.report["noise_budget"] if row["variant"] == "A2"}
         self.assertGreater(rows[1_000.0]["afe_noise_bandwidth_factor"], rows[8_000.0]["afe_noise_bandwidth_factor"])
         self.assertGreater(rows[8_000.0]["afe_noise_bandwidth_factor"], rows[20_000.0]["afe_noise_bandwidth_factor"])
         self.assertLess(rows[20_000.0]["afe_noise_bandwidth_factor"], 1.0)
+        self.assertAlmostEqual(rows[8_000.0]["afe_magnitude_at_band_edge_db"], -1.1818, delta=0.05)
+        self.assertAlmostEqual(rows[20_000.0]["afe_magnitude_at_band_edge_db"], -6.6013, delta=0.05)
 
     def test_typical_values_are_not_promoted_to_guaranteed_limits(self):
         self.assertTrue(self.report["hall_sensor"]["noise_density_is_typical_not_maximum_guarantee"])
