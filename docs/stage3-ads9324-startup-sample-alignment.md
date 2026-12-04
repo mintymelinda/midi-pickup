@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 startup and sample alignment
 
-**Status:** Pending approval as part of draft PR #132. Startup/sample-alignment exact-head run #611 passed all 65 workflow steps; combined-branch run #649 passed all 68 steps after the static/dynamic field increment was merged into this branch. No Hall startup delay, output data length, SCLK rate, reset pulse width or MCU capture edge is selected.  
+**Status:** Completed on `main` in PR #132 (merge commit `b0d74bd`). Exact-head run #611 passed 65 steps, combined branch run #649 passed 68 steps, and post-merge `main` run #656 passed all 68 steps. No Hall startup delay, output data length, SCLK rate, reset pulse width or MCU capture edge is selected.  
 **Stack:** Sixteenth Stage 3 increment, stacked on the Stage 3 noise-budget branch.  
 **Authority:** TI [ADS9324 SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), TI [DRV5055 Rev C SBAS640C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), and the [Stage 1 electrical interface contract](stage1-electrical-interface-contract.md).
 
@@ -74,4 +74,4 @@ The calculated minimum SCLK including CS overhead is 7.01857 MHz for 16-bit outp
 
 ## Next Stage 3 work
 
-Reconcile the static-magnet bias and dynamic string-motion field envelope without removing the existing A2 clipping witnesses. Then review the combined input-range, mismatch/crosstalk, noise and startup/sample-alignment evidence against the Stage 3 exit criteria. Stage 3 remains active; this increment does not authorize PCB design or claim physical validation.
+The subsequent field-envelope work is completed on `main` in PR #132 and the geometry-calibrated input contract is now the next Stage 3 increment. Hall stable-output qualification and MCU-specific capture timing remain open. Stage 3 remains active; this increment does not authorize PCB design or claim physical validation.

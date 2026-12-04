@@ -22,6 +22,8 @@ on:
       - "docs/stage3-noise-budget.md"
       - "docs/stage3-ads9324-static-dynamic-field-envelope.md"
       - "docs/stage3-ads9324-startup-sample-alignment.md"
+      - "docs/stage3-magnetic-field-map-contract.md"
+      - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
@@ -112,6 +114,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
