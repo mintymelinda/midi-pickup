@@ -31,9 +31,8 @@ PACKAGE_SOURCES = {
 }
 README_FIRST = """# Stage 3 finite-point magnetic field linearity audit review package
 
-This package audits sampled full-field observations against the 9x7 first-order
-field-response model. It is a finite-point software audit, not a continuous-domain
-certificate and not a physical field dataset.
+This package audits sampled full-field observations against the 9x7 first-order field-response model.
+It is a finite-point software audit; it is not a continuous-domain certificate and not a physical field dataset.
 
 ## Review order
 
