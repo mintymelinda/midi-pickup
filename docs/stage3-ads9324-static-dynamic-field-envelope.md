@@ -26,7 +26,7 @@ For sensor observation i, the signed dynamic-field bound is calculated with a tr
 
 The maximum declared Stage 2 amplitude scale is 2×. The sum permits all seven string contributions to align in sign at once, so it is conservative relative to phase cancellation in a real capture. It is not a simulated instantaneous waveform peak and is not calibrated from physical string displacement, magnet dimensions, sensor height or a measured response matrix.
 
-The static-bias candidates are 6, 8 and 10 mT (the current Stage 2 working-reference range), plus 15 mT as a higher reference stress. Ambient field is kept separate at ±0.10 mT. Magnet material and temperature scenarios use the same first-order typical coefficients already present in the Stage 2 thermal model: NdFeB −0.12%/°C and ferrite −0.20%/°C around 25°C. They are scenario inputs, not guaranteed bounds.
+The static-bias candidates are 6, 8 and 10 mT (the current Stage 2 working-reference range), plus 15 mT as a higher reference stress. For each scenario, the same signed static-bias scalar is applied uniformly to all nine observation axes; there is no spatially varying permanent-magnet bias model. Ambient field is kept separate at ±0.10 mT. Magnet material and temperature scenarios use the same first-order typical coefficients already present in the Stage 2 thermal model: NdFeB −0.12%/°C and ferrite −0.20%/°C around 25°C. They are scenario inputs, not guaranteed bounds.
 
 ## First complete report results
 
@@ -42,7 +42,7 @@ The initial full 31,104-case report passed. Each variant has 10,368 cases and in
 | ADC differential/common-mode overrange in the new envelope | 0 for all variants |
 | AINP/AINM operating-limit violations in the new envelope | 0 for all variants |
 
-The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
+The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; the zero-clipping assertion is not a large-margin claim. Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
 
 The separately embedded legacy ±36 mT stress retains 288 A2 Hall-output clipping cases out of 3,456 A2 cases, 40 ADC differential-overrange cases and 40 ADC common-mode-overrange cases. Its explicit low-sensor-clip, maximum-differential and maximum-common-mode witnesses remain present. The new split-field no-clipping result does not overwrite, suppress or relabel those earlier witnesses.
 
@@ -74,4 +74,4 @@ The JSON report preserves every scenario row, per-variant summary, dynamic bound
 
 ## Decisions deliberately left open
 
-No magnet geometry or grade, magnet-to-string gap, sensor axis, production bias distribution, magnetostatic FEA/measurement, 9×7 measured field matrix or displacement-to-field calibration is available. The Gaussian matrix and Stage 2 field-equivalent amplitudes remain stress inputs. No DRV5055 suffix, ADS9324 input range, attenuation/level shift, numeric minimum-string signal or noise/detection threshold is selected. Stage 3 cannot exit on this evidence alone; the combined corner set must still pass its explicit numerical assertions, unexplained clipping/instability must be zero, and every SPICE/model limitation must be documented. No physical validation is claimed.
+No magnet geometry or grade, magnet-to-string gap, sensor axis, production bias distribution, spatially varying nine-sensor static-bias map, magnetostatic FEA/measurement, 9×7 measured field matrix or displacement-to-field calibration is available. The Gaussian matrix and Stage 2 field-equivalent amplitudes remain stress inputs. No DRV5055 suffix, ADS9324 input range, attenuation/level shift, numeric minimum-string signal or noise/detection threshold is selected. Stage 3 cannot exit on this evidence alone; the combined corner set must still pass its explicit numerical assertions, unexplained clipping/instability must be zero, and every SPICE/model limitation must be documented. No physical validation is claimed.
