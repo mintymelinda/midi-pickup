@@ -106,8 +106,10 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
     def test_nineteenth_increment_is_documented_as_in_progress(self):
-        self.assertIn("Nineteenth increment (in progress)", self.roadmap)
-        self.assertIn("validated field-map envelope integration", self.readme)
+        self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
+        self.assertIn("exact-head run #698 passed", self.roadmap)
+        self.assertIn("pending approval in stacked PR #136", self.readme)
+        self.assertIn("passed the full workflow", self.readme)
         self.assertIn("does not fabricate field data", self.readme)
         self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
         self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
