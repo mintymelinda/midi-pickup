@@ -110,6 +110,10 @@ def build_report() -> dict[str, Any]:
             })
 
     at_20khz = {row["variant"]: row for row in rows if row["bandwidth_hz"] == 20_000.0}
+    at_1khz_a4 = next(row for row in rows if row["bandwidth_hz"] == 1_000.0 and row["variant"] == "A4")
+    at_8khz_a4 = next(row for row in rows if row["bandwidth_hz"] == 8_000.0 and row["variant"] == "A4")
+    at_8khz = next(row for row in rows if row["bandwidth_hz"] == 8_000.0 and row["variant"] == "A2")
+    at_20khz_row = at_20khz["A2"]
     raw_sensor_pp = {
         variant: HALL_NOISE_DENSITY_T_PER_SQRT_HZ
         * math.sqrt(20_000.0)
@@ -146,6 +150,10 @@ def build_report() -> dict[str, Any]:
         "external_resistor_noise_upper_bound_is_below_adc_noise": (
             resistor_20khz < adc_noise_rms_v
         ),
+        "afe_edge_at_8khz_is_about_minus_1_18db": abs(at_8khz["afe_magnitude_at_band_edge_db"] + 1.18) < 0.05,
+        "afe_edge_at_20khz_is_about_minus_6_60db": abs(at_20khz_row["afe_magnitude_at_band_edge_db"] + 6.60) < 0.05,
+        "a4_adc_noise_dominates_at_1khz": at_1khz_a4["adc_fraction_of_total_noise_power"] > 0.70,
+        "a4_adc_noise_share_is_lower_at_8khz_than_1khz": at_8khz_a4["adc_fraction_of_total_noise_power"] < at_1khz_a4["adc_fraction_of_total_noise_power"],
     }
     return {
         "status": "passed" if all(checks.values()) else "failed",
