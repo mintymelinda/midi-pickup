@@ -95,7 +95,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("aeef3578cef40a90ede249e155928b8001f1a6bc5986f2a34366a1b3d8dc829e", self.roadmap)
         self.assertIn("Run [#677]", self.map_contract_guide)
         self.assertIn("merged to `main` in PR #134 as `42ad49a`", self.map_contract_guide)
-        self.assertIn("post-merge validation run [#683]", self.map_contract_guide)
+        self.assertIn("post-merge `main` run [#683]", self.map_contract_guide)
+        self.assertIn("passed all 71 workflow steps", self.map_contract_guide)
         self.assertEqual(section.count("- [x]") if (section := self.roadmap.split("**Eighteenth increment")[1].split("**Acceptance boundary:**")[0]) else 0, 7)
         self.assertNotIn("- [ ]", section)
         self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
@@ -105,12 +106,12 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
-    def test_nineteenth_increment_is_documented_as_in_progress(self):
+    def test_nineteenth_increment_is_documented_as_pending_approval(self):
         self.assertIn("Nineteenth increment (pending approval in PR #136", self.roadmap)
         self.assertIn("exact-head run #698 passed", self.roadmap)
         self.assertIn("pending approval in stacked PR #136", self.readme)
         self.assertIn("passed the full workflow", self.readme)
-        self.assertIn("does not fabricate field data", self.readme)
+        self.assertIn("No physical geometry or calibration values are fabricated", self.readme)
         self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
         self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
 
