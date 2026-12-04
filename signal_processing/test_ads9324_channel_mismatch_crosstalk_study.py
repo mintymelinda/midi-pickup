@@ -20,6 +20,11 @@ class Ads9324ChannelMismatchCrosstalkTests(unittest.TestCase):
         self.assertGreater(self.report["hall_sensor"]["quiescent_peak_deviation_from_midpoint_v"], 0.069)
         self.assertLess(assessment["fraction_of_hall_quiescent_peak_deviation_coverable"], 0.30)
 
+    def test_system_offset_trim_register_resolution_and_lower_limit(self):
+        adc = self.report["adc"]
+        self.assertEqual(adc["system_offset_cal_step_lsb"], 0.25)
+        self.assertEqual(adc["system_offset_cal_range_lsb"][0], -128.0)
+
     def test_adc_internal_calibration_is_separate_and_has_an_acquisition_gap(self):
         calibration = self.report["adc_internal_offset_calibration"]
         self.assertEqual(calibration["before"]["channel_to_channel_mismatch_lsb"], 40.0)
