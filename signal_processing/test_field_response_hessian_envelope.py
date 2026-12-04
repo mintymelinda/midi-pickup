@@ -67,6 +67,22 @@ class FieldResponseHessianEnvelopeTests(unittest.TestCase):
         row = schema["$defs"]["row7"]
         self.assertEqual((row["minItems"], row["maxItems"]), (7, 7))
         self.assertEqual(row["items"]["minimum"], 0)
+        self.assertEqual(
+            schema["$defs"]["sensorBound"]["properties"]["sensor_channel_id"]["enum"],
+            list(SENSOR_CHANNEL_IDS),
+        )
+        fea_provenance = schema["allOf"][0]["then"]["properties"]["provenance"]
+        analytical_provenance = schema["allOf"][1]["then"]["properties"]["provenance"]
+        self.assertIn("not", fea_provenance)
+        self.assertIn("not", analytical_provenance)
+        self.assertIn(
+            {"required": ["method_reference"]},
+            fea_provenance["not"]["anyOf"],
+        )
+        self.assertIn(
+            {"required": ["solver_name"]},
+            analytical_provenance["not"]["anyOf"],
+        )
 
 
     def setUp(self):
