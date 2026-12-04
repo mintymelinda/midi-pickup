@@ -25,7 +25,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("passed all 68 steps", status)
         self.assertIn("Stage 3 remains active", status)
         self.assertIn("PR #136 merged as `af86d29`", status)
-        self.assertIn("post-merge `main` run [#740]", status)
+        self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
 
