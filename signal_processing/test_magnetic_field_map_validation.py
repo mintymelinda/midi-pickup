@@ -1,4 +1,6 @@
 import copy
+import json
+from pathlib import Path
 import unittest
 
 from magnetic_field_map_contract import SENSOR_CHANNEL_IDS
@@ -71,6 +73,26 @@ def valid_validation_fixture(field_map, *, interaction_t_per_m2=0.0):
 
 
 class MagneticFieldMapValidationTests(unittest.TestCase):
+    def test_validation_sample_schema_is_strict_and_fixes_sample_dimensions(self):
+        root = Path(__file__).resolve().parents[1]
+        schema = json.loads(
+            (root / "hardware" / "magnetic-model" / "field-response-validation.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(schema["properties"]["samples"]["minItems"], 99)
+        self.assertEqual(schema["properties"]["samples"]["maxItems"], 99)
+        sample_properties = schema["properties"]["samples"]["items"]["properties"]
+        self.assertEqual(sample_properties["displacements_m"]["minItems"], 7)
+        self.assertEqual(sample_properties["displacements_m"]["maxItems"], 7)
+        self.assertEqual(sample_properties["sensor_field_vector_t"]["minItems"], 9)
+        self.assertEqual(sample_properties["sensor_field_vector_t"]["maxItems"], 9)
+        self.assertIn("field_map_document_sha256", schema["required"])
+        self.assertIn("provenance", schema["required"])
+
+
     def setUp(self):
         self.field_map = valid_test_fixture()
         self.validation = valid_validation_fixture(self.field_map)
