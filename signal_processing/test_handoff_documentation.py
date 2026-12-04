@@ -25,7 +25,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("passed all 68 steps", status)
         self.assertIn("Stage 3 remains active", status)
         self.assertIn("PR #136 merged as `af86d29`", status)
-        self.assertIn("post-merge `main` validation run [#740]", status)
+        self.assertIn("post-merge `main` run [#740]", status)
+        self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
 
     def test_prior_noise_budget_evidence_remains_recoverable(self):
@@ -122,7 +123,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
         self.assertIn("Final exact-head run [#737]", self.roadmap)
         self.assertIn("passed all 74 workflow steps", self.roadmap)
-        self.assertIn("post-merge `main` validation run [#740]", self.roadmap)
+        self.assertIn("post-merge `main` run [#740]", self.roadmap)
+        self.assertIn("passed all 74 workflow steps on merge commit `af86d29`", self.roadmap)
         self.assertIn("completed on `main` in PR #136", self.roadmap)
         self.assertIn("PR #136 merged as `af86d29`", self.readme)
         self.assertIn("field-map envelope review ZIP", self.readme)
