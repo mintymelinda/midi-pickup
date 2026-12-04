@@ -68,6 +68,28 @@ class HandoffDocumentationTests(unittest.TestCase):
         ):
             self.assertTrue((ROOT / relative_path).is_file(), relative_path)
 
+
+    def test_seventeenth_increment_static_dynamic_field_envelope_is_documented(self):
+        self.assertIn("draft stacked PR #133", self.readme)
+        self.assertIn("ads9324_static_dynamic_field_envelope_study.py", self.readme)
+        self.assertIn("stage3-ads9324-static-dynamic-field-envelope.md", self.readme)
+        self.assertIn("Seventeenth increment (pending approval in draft stacked PR #133", self.roadmap)
+        self.assertIn("31,104 split-field rows", self.roadmap)
+        self.assertIn("Current PR #133 head run [#641]", self.roadmap)
+        self.assertIn("passed all 68 workflow steps", self.roadmap)
+        self.assertIn("uniformly to all nine observations", self.roadmap)
+        self.assertIn("only 0.1343 V below", self.roadmap)
+        self.assertIn("pending approval", self.roadmap)
+        self.assertIn("0.904376 mT", self.roadmap)
+        self.assertIn("18.071945 mT", self.roadmap)
+        self.assertIn("288 sensor-output clipping cases", self.roadmap)
+        self.assertIn("40 differential plus 40 common-mode ADC overrange cases", self.roadmap)
+        self.assertIn("not physical acceptance", self.roadmap)
+        self.assertIn("measured/FEA field-response matrix", self.roadmap)
+        self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
+        self.assertTrue((ROOT / "signal_processing" / "ads9324_static_dynamic_field_envelope_study.py").is_file())
+        self.assertTrue((ROOT / "docs" / "stage3-ads9324-static-dynamic-field-envelope.md").is_file())
+
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
