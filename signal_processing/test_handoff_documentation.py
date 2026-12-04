@@ -17,14 +17,14 @@ class HandoffDocumentationTests(unittest.TestCase):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
         self.assertIn("first fifteen Stage 3 increments", status)
         self.assertIn("PR #127 merged to", status)
-        self.assertIn("main workflow [#494]", status)
+        self.assertIn("post-merge workflow [#494]", status)
         self.assertIn("passed all 59 steps", status)
 
     def test_pr128_is_completed_after_post_merge_main_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
         self.assertIn("PR #128 merged to", status)
         self.assertIn("exact-head run [#493]", status)
-        self.assertIn("post-merge main workflow [#570]", status)
+        self.assertIn("post-merge `main` run [#570]", status)
         self.assertIn("Increment 15 is completed on main", status)
         self.assertIn("d558c6272b958f2e5a7ca00f465318a1a6c43802135c91fc96da2e70df869a6b", status)
 
@@ -45,7 +45,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("passed all 65 workflow steps", self.roadmap)
         self.assertIn("sixteenth increment is pending approval", self.roadmap)
         self.assertIn("PR #132", self.readme)
-        self.assertIn("pull/132", self.readme)
+        self.assertIn("draft PR #132", self.readme)
         self.assertIn("Stage 3 remains active", self.roadmap)
 
     def test_noise_report_hashes_and_findings_are_recoverable(self):
