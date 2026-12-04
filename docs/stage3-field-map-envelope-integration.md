@@ -1,6 +1,6 @@
 # Stage 3 — Validated field-map envelope integration
 
-**Status:** Nineteenth Stage 3 increment, in progress in the stacked field-map envelope integration PR.
+**Status:** Nineteenth Stage 3 increment, pending approval in stacked PR #136 on `stage3/field-map-envelope-integration`; exact-head run [#698](https://github.com/mintymelinda/midi-pickup/actions/runs/47443890931) passed the full workflow.
 
 ## Purpose
 
