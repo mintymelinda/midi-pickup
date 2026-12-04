@@ -1,6 +1,6 @@
 # Stage 3 — Nine-channel Hall AFE and ADS9324 noise budget
 
-**Status:** Pending approval after exact-head run #484 passed all 62 workflow steps; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold selected.  
+**Status:** Merged in PR #128; exact-head run #493 passed all 62 steps, post-merge main validation pending; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold selected.  
 **Stack:** Fifteenth Stage 3 increment, stacked on PR #127 (stage3/ads9324-channel-mismatch-crosstalk).  
 **Authority:** TI [DRV5055 Rev C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), TI [ADS9324 SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), [Stage 2 noise model](../signal_processing/stage2_model.py), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
@@ -52,7 +52,7 @@ The CI artifact contains the full 4,374-case machine-readable report, all source
 
 ## Exact-head validation
 
-Run [#484](https://github.com/mintymelinda/midi-pickup/actions/runs/47378430285) passed all 62 workflow steps on branch head `cf544331de86888e7e01b42d2ec46b28310c9ca5`. The full 4,374-case report passed assertions and the `stage3-noise-budget` artifact was uploaded (archive SHA-256 `61c920e176a477c15e0dc52ebdd4d3fa195da564c79376f570adfc6053cf2349`). The report JSON SHA-256 is `14afd7eda92f5117d27ec1313e1e5ac76fb78a6d059fdcd1bb694b366f6c4307`.
+Exact-head PR run [#493](https://github.com/mintymelinda/midi-pickup/actions/runs/47379054268) passed all 62 workflow steps. The full 4,374-case report passed assertions and the `stage3-noise-budget` artifact was uploaded (archive SHA-256 `edb034b44eb87736395e43330c2d1b1e50923f36c1abec574a702cf060141a02`). The report JSON SHA-256 is `14afd7eda92f5117d27ec1313e1e5ac76fb78a6d059fdcd1bb694b366f6c4307`. The PR is merged to main, but post-merge main validation has not yet been verified.
 
 ## Limitations
 

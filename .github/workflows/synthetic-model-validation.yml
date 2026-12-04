@@ -104,6 +104,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
