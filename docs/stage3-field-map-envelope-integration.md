@@ -26,4 +26,15 @@ The error fraction is reported verbatim. It is not treated as a standard deviati
 Tests use only the existing clearly labelled synthetic unit-test fixture. They verify arithmetic, negative derivative ordering, projection consistency, invalid-input rejection and the fail-closed validation gate. Test fixtures are not engineering field data.
 
 Passing this increment proves that a reviewed field-map dataset can be propagated into a reproducible sensor-axis field envelope. It does not prove that any available dataset is physically correct, that additive superposition holds outside its validation domain, or that a minimum string signal/noise threshold has been established. No Hall suffix, ADC range, attenuation or physical implementation is selected.
-\n\n## One-file review package\n\nCI builds a deterministic review archive named `stage3-field-map-envelope-review-package`. It includes the contract schema/validator, envelope implementation, tests, roadmap and guides, plus a SHA-256 source manifest. It contains no physical field dataset.\n\nBuild locally:\n\n~~~sh\npython -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose\npython signal_processing/build_magnetic_field_map_envelope_package.py --output artifacts/stage3-field-map-envelope-review-package.zip\n~~~\n
+
+
+## One-file review package
+
+CI builds a deterministic review archive named `stage3-field-map-envelope-review-package`. It includes the contract schema/validator, envelope implementation, tests, roadmap and guides, plus a SHA-256 source manifest. It contains no physical field dataset.
+
+Build locally:
+
+~~~sh
+python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
+python signal_processing/build_magnetic_field_map_envelope_package.py --output artifacts/stage3-field-map-envelope-review-package.zip
+~~~
