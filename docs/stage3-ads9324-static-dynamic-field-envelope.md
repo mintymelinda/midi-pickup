@@ -1,6 +1,6 @@
 # Stage 3 — Static magnet bias and dynamic string-field envelope
 
-**Status:** Pending approval in draft stacked PR #133; exact-head run #641 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
+**Status:** Pending approval as part of draft PR #132; original PR #133 was merged into its branch. PR #133 final run #646 and combined branch run #649 passed all 68 workflow steps. No magnet, sensor suffix, ADC input range, attenuation network or physical operating envelope is selected.
 
 ## Why the split matters
 
@@ -42,7 +42,7 @@ The initial full 31,104-case report passed. Each variant has 10,368 cases and in
 | ADC differential/common-mode overrange in the new envelope | 0 for all variants |
 | AINP/AINM operating-limit violations in the new envelope | 0 for all variants |
 
-The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; zero modeled clipping is not a large-margin claim. A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; the zero-clipping assertion is not a large-margin claim. Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
+The conservative raw Hall output intervals from the report are 0.8583–4.1657 V (A2), 1.5014–3.5226 V (A3) and 1.8192–3.2048 V (A4). A2 therefore has only about 0.1343 V of modeled headroom to the conservative 4.3 V output ceiling at its highest corner; zero modeled clipping is not a large-margin claim. Those ranges are arithmetic results from independently combined datasheet/stress corners, not measured output distributions or a production guarantee.
 
 The separately embedded legacy ±36 mT stress retains 288 A2 Hall-output clipping cases out of 3,456 A2 cases, 40 ADC differential-overrange cases and 40 ADC common-mode-overrange cases. Its explicit low-sensor-clip, maximum-differential and maximum-common-mode witnesses remain present. The new split-field no-clipping result does not overwrite, suppress or relabel those earlier witnesses.
 
@@ -70,7 +70,11 @@ python signal_processing/ads9324_static_dynamic_field_envelope_study.py --report
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
 ~~~
 
-The JSON report preserves every scenario row, per-variant summary, dynamic bound by sensor, thermal-coupling policy counts, A2 legacy witnesses, acceptance assertions and explicit limitations. CI verifies the expected 31,104 split-field cases and uploads the report as stage3-static-dynamic-field-envelope.
+The JSON report preserves every scenario row, per-variant summary, dynamic bound by sensor, thermal-coupling policy counts, A2 legacy witnesses, acceptance assertions and explicit limitations. PR #133 final standalone run #646 and combined PR #132 branch run #649 verified the 31,104 split-field cases and uploaded the stage3-static-dynamic-field-envelope report (PR #133 final archive SHA-256 `b060527b68edc5bc3c35867c5cde9e14aded6db0aa41cfc2c797a890696bc3eb`).
+
+## Current branch and approval state
+
+The sixteenth and seventeenth increments are both pending approval in draft PR #132. PR #133 was merged into the PR #132 branch; combined-branch run [#649](https://github.com/mintymelinda/midi-pickup/actions/runs/47433087086) passed all 68 workflow steps. Neither increment is completed until the combined changes are merged to `main` and post-merge validation passes.
 
 ## Decisions deliberately left open
 
