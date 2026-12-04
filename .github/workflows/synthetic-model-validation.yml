@@ -118,7 +118,8 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract.py' --verbose
-          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope.py' --verbose\n          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
       - name: Run Hall AFE SPICE reference-cell regression
