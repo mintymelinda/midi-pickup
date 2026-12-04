@@ -149,22 +149,21 @@ def build_sampling_plan_document(field_map: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Invalid field-map input:\n- " + "\n- ".join(model_errors))
     plan = generate_sampling_plan(field_map)
     return {
+        "schema_version": SCHEMA_VERSION,
         "dataset_id": field_map["dataset_id"],
         "field_map_document_sha256": canonical_json_sha256(field_map),
         "sampling_plan_version": SAMPLING_PLAN_VERSION,
         "sampling_plan_sha256": canonical_json_sha256(plan),
+        "evidence_class": None,
+        "provenance": None,
         "samples": [
             {
                 "sample_id": row["sample_id"],
                 "displacements_m": row["displacements_m"],
+                "sensor_field_vector_t": None,
             }
             for row in plan
         ],
-        "instructions": (
-            "Populate sensor_field_vector_t with exactly nine 3D full-field vectors "
-            "for each planned state, then add schema_version, evidence_class and "
-            "traceable provenance to create the validation-sample document."
-        ),
     }
 
 
@@ -238,12 +237,12 @@ def validate_validation_samples(
         if set(record) != {"sample_id", "displacements_m", "sensor_field_vector_t"}:
             raise ValueError(f"samples[{index}] must contain only sample_id, displacements_m and sensor_field_vector_t")
         sample_id = record.get("sample_id")
+        if sample_id in indexed:
+            raise ValueError(f"duplicate sample_id {sample_id!r}")
         if sample_id != expected["sample_id"]:
             raise ValueError(
                 f"samples[{index}].sample_id must be {expected['sample_id']!r} in deterministic plan order"
             )
-        if sample_id in indexed:
-            raise ValueError(f"duplicate sample_id {sample_id!r}")
         displacements = record.get("displacements_m")
         if not isinstance(displacements, list) or len(displacements) != 7:
             raise ValueError(f"samples[{index}].displacements_m must contain seven values")
