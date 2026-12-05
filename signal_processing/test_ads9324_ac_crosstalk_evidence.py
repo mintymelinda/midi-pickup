@@ -7,6 +7,8 @@ from ads9324_ac_crosstalk_evidence import validate_and_analyze
 
 
 def make_document(root: Path, frequencies=(1000.0,)) -> dict:
+    network_bytes = b"test-only synthetic source-network placeholder"
+    (root / "source-network.txt").write_bytes(network_bytes)
     capture_records = []
     for frequency_index, frequency in enumerate(frequencies):
         for aggressor in range(1, 10):
@@ -70,7 +72,8 @@ def make_document(root: Path, frequencies=(1000.0,)) -> dict:
             "iovdd_v": 1.8,
             "reference_v": 4.096,
             "source_network_reference": "unit-test placeholder only",
-            "source_network_sha256": hashlib.sha256(b"test-only network").hexdigest(),
+            "source_network_path": "source-network.txt",
+            "source_network_sha256": hashlib.sha256(network_bytes).hexdigest(),
             "active_channels": [1, 2, 3, 4, 5, 6, 7, 8, 9],
             "adc_calibration": {
                 "adc_cal_performed": True,
@@ -113,7 +116,7 @@ class Ads9324AcCrosstalkEvidenceTests(unittest.TestCase):
 
     def test_every_aggressor_and_victim_direction_is_required(self):
         self.document["frequency_runs"].pop()
-        with self.assertRaisesRegex(ValueError, "missing one or more aggressor"):
+        with self.assertRaisesRegex(ValueError, "at least one complete nine-aggressor"):
             validate_and_analyze(self.document, self.root)
 
     def test_duplicate_victim_channel_is_rejected(self):
