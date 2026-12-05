@@ -261,7 +261,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
     def test_unverified_jack_switch_contacts_remain_intentionally_unconnected(self):
         witness = self.sources["witness"]
         self.assertEqual(
-            len(re.findall(r'\\(no_connect \\(at ', after_lib_symbols(witness))),
+            after_lib_symbols(witness).count("(no_connect (at "),
             2,
         )
         self.assertNotIn("JACK_DETECT_N", witness)
@@ -287,7 +287,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         ):
             self.assertIn(f'(global_label "{net}"', witness)
         self.assertIn("AIN11 is proposed as fully differential", witness)
-        self.assertEqual(len(re.findall(r'\(no_connect \(at ', after_lib_symbols(witness))), 2)
+        self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
         for reference in ("J501", "D501", "D502"):
             instance = next(
                 block for block in component_instances(witness)
