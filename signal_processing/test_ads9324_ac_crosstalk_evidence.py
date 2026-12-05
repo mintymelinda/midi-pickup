@@ -157,18 +157,8 @@ class Ads9324AcCrosstalkEvidenceTests(unittest.TestCase):
     def test_each_frequency_requires_one_consistent_baseline_capture(self):
         other_bytes = b"different test-only baseline capture"
         (self.root / "other-baseline.csv").write_bytes(other_bytes)
-        # Clone the channel-1 capture as channel 2, preserving all victim coverage.
-        replacement = dict(self.document["frequency_runs"][0])
-        replacement["aggressor_channel"] = 2
-        replacement["capture_path"] = "capture-0-2.csv"
-        replacement["capture_sha256"] = hashlib.sha256((self.root / "capture-0-2.csv").read_bytes()).hexdigest()
-        replacement["baseline_capture_path"] = "other-baseline.csv"
-        replacement["baseline_capture_sha256"] = hashlib.sha256(other_bytes).hexdigest()
-        replacement["victims"] = [v for v in replacement["victims"] if v["channel"] != 2] + [{
-            "channel": 1, "noise_floor_rms_v": 1e-5, "fundamental_rms_v": 1e-4,
-            "upper_bound_rms_v": None, "phase_deg": -35.0
-        }]
-        self.document["frequency_runs"].append(replacement)
+        self.document["frequency_runs"][1]["baseline_capture_path"] = "other-baseline.csv"
+        self.document["frequency_runs"][1]["baseline_capture_sha256"] = hashlib.sha256(other_bytes).hexdigest()
         with self.assertRaisesRegex(ValueError, "one consistent matched no-aggressor baseline"):
             validate_and_analyze(self.document, self.root)
 
