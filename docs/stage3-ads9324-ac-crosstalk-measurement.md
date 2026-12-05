@@ -1,6 +1,6 @@
 # Stage 3 — ADS9324 AC crosstalk evidence and measurement contract
 
-**Status:** Evidence intake and analysis tooling only. No measured ADS9324 AC crosstalk data are currently present, and no AC acceptance threshold is defined. The Stage 3 AC-crosstalk requirement remains open.
+**Status:** Evidence intake and analysis tooling only. No measured ADS9324 AC crosstalk data are currently present, and no AC crosstalk acceptance threshold is defined. The Stage 3 AC-crosstalk requirement remains open.
 
 ## Ordered Stage 3 context
 
