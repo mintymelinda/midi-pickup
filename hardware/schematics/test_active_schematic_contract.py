@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SCHEMATIC = ROOT / "active-multipickup.kicad_sch"
-PROJECT = ROOT / "Active_MIDI_Pickup.kicad_pro"
+PROJECT = ROOT / "active-multipickup.kicad_pro"
 SYMBOL_LIBRARY = ROOT / "MIDI.kicad_sym"
 SYMBOL_TABLE = ROOT / "sym-lib-table"
 
