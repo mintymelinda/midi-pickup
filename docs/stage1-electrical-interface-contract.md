@@ -5,7 +5,7 @@
 **Purpose:** Define what connects to what, the signal and power domains, conversion framing, startup, fault semantics and unresolved electrical decisions.  
 **Excluded:** footprints, packages for layout, pin-number selection for any non-ADC component, board outlines, placement, routing, mechanical geometry, fabrication and firmware implementation.
 
-**Connected drawing:** the active logical circuit is being captured in [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch). The functional ADS9324/Teensy symbols deliberately do not claim package pin assignments or footprints.
+**Current detail drawing:** [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch) shows one fully wired reusable Hall/AFE channel connected to the ADS9324 AIN1 logical input, plus a separate AIN10 sensor-rail monitor block. It is a reviewable circuit-cell detail, not yet the complete nine-channel or full ADC/controller schematic. The logical ADC boundaries deliberately do not claim package pin assignments or footprints.
 
 ## 1. System-level signal contract
 
