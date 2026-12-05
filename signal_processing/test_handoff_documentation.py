@@ -69,7 +69,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("regulator output impedance is excluded", architecture)
         self.assertIn("all 72 directed aggressor-to-victim pairs", architecture)
         self.assertIn("FlexIO1 loopback prototype", architecture)
-        self.assertIn("does not mark any P0 checkbox complete", architecture)
+        self.assertIn("No P0 acceptance checkbox is marked complete", architecture)
         self.assertIn("p0-acquisition-architecture.md", self.readme)
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
         self.assertNotIn("Stage 3 is complete", self.readme)
