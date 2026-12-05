@@ -94,6 +94,12 @@ class Ads9324AcCrosstalkEvidencePackageTests(unittest.TestCase):
             "midi-pickup-nine-channel-csv-v1",
         )
         self.assertIn("capture_sample_rate_hz", raw_configuration)
+        self.assertIn("native_capture_format", raw_configuration)
+        self.assertIn("normalization_tool", raw_configuration)
+        self.assertIn("normalization_tool_version", raw_configuration)
+        self.assertIn("normalization_description", raw_configuration)
+        self.assertIn("native_baseline_capture_sha256", raw_required)
+        self.assertIn("native_capture_sha256", raw_required)
 
     def test_package_includes_raw_capture_schema_analyzer_and_tests(self):
         with tempfile.TemporaryDirectory() as temporary:
