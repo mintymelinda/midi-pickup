@@ -227,7 +227,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("does not publish an AC crosstalk result", self.ac_crosstalk_guide)
         self.assertIn("native_baseline_capture_sha256", self.ac_crosstalk_guide)
         self.assertIn("normalization_tool_version", self.ac_crosstalk_guide)
-        self.assertIn("both the converted CSV and original native export", self.ac_crosstalk_guide)
+        self.assertIn("both the normalized CSV path/hash and the original native export path/hash", self.ac_crosstalk_guide)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
