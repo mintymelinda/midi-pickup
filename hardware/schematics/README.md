@@ -51,4 +51,4 @@ The existing Synthetic model validation workflow now invokes this script when th
 
 The schematic has a dedicated KiCad project file (`Active_MIDI_Pickup.kicad_pro`), a project-local symbol table (`sym-lib-table`), and a small custom symbol library (`MIDI.kicad_sym`) containing only the symbols used by this circuit. The project is self-contained and does not depend on any separate legacy CAD directory.
 
-The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. It records the full ERC report rather than treating all warnings as harmless. The current goal is to reduce the report to zero unexplained electrical/connectivity warnings before calling the schematic clean.
+The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. All sheet-level symbol, wire, label and junction coordinates are constrained to the 1.27 mm connection grid by contract tests. The full ERC report is retained; warnings are not silently treated as harmless.
