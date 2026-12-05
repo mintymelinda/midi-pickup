@@ -198,7 +198,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
         for row in range(3):
             for col in range(3):
                 dx, dy = col * 381.00, row * 133.35
-                expected_hall.append((25.40 + dx, 63.50 + dy, 391.16 + dx, 176.53 + dy))
+                expected_hall.append(tuple(round(value, 2) for value in (
+                    25.40 + dx, 63.50 + dy, 391.16 + dx, 176.53 + dy
+                )))
         for actual, expected in zip(frames[:9], expected_hall):
             self.assertEqual(actual, expected)
         self.assertEqual(frames[9], (25.40, 476.25, 391.16, 570.23))
