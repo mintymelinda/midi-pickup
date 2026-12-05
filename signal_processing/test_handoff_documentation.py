@@ -46,14 +46,19 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue(coordinate_item.startswith("- [x]"), coordinate_item)
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
         handoff = self.physical_roadmap.split("## Immediate handoff", 1)[1]
-        self.assertLess(handoff.find("owner disposition"), handoff.find("FlexIO"))
-        self.assertIn("p0-acquisition-architecture.md", handoff)
+        self.assertLess(handoff.find("FlexIO loopback prototype"), handoff.find("ADS9324 channel schema"))
+        self.assertNotIn("owner disposition", handoff)
+        self.assertIn("PR #150", handoff)
+        self.assertIn("p0-acquisition-architecture.md", self.readme)
         self.assertIn("The first two P0 planning deliverables are complete on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
 
     def test_p0_acquisition_architecture_preserves_owner_and_evidence_gates(self):
         architecture = self.p0_acquisition_architecture
-        self.assertIn("subject to explicit owner approval", architecture)
+        self.assertIn("Owner-approved experimental acquisition architecture", architecture)
+        self.assertIn("PR #150", architecture)
+        self.assertIn("40bd97c", architecture)
+        self.assertIn("not a production ADC selection", architecture)
         self.assertIn("ADS9324", architecture)
         self.assertIn("ADS131M08", architecture)
         self.assertIn("Do not repurpose", self.firmware_readme)
@@ -64,7 +69,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("regulator output impedance is excluded", architecture)
         self.assertIn("all 72 directed aggressor-to-victim pairs", architecture)
         self.assertIn("FlexIO1 loopback prototype", architecture)
-        self.assertIn("does not mark any P0 checkbox complete", architecture)
+        self.assertIn("No P0 acceptance checkbox is marked complete", architecture)
         self.assertIn("p0-acquisition-architecture.md", self.readme)
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
         self.assertNotIn("Stage 3 is complete", self.readme)

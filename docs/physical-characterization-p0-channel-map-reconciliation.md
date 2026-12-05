@@ -1,6 +1,6 @@
 # P0 — Firmware and Channel-Map Reconciliation
 
-**Status:** P0 interface blocker identified; no common Stage 1/firmware acquisition mapping is verified.  
+**Status:** The ADS9324 experimental acquisition architecture is owner-approved (PR #150, merge `40bd97c`); the ADS9324 firmware, frame parser and native channel-map implementation are not yet present or verified.  
 **Review baseline:** `main` merge commit `d88af7b` (PR #146).  
 **Merged validation:** PR #147 merged to `main` as `cb6b808`; exact-head [run #1020](https://github.com/mintymelinda/midi-pickup/actions/runs/47475416732) and post-merge `main` [run #1021](https://github.com/mintymelinda/midi-pickup/actions/runs/47475424921) both passed all 88 workflow steps.  
 **Scope:** Source/document inspection only. No firmware implementation, hardware change, physical acquisition or architecture selection is made here.
@@ -48,13 +48,13 @@ The firmware README explicitly says the driver is compile/host-tested but not ph
 
 ## 4. What remains unresolved
 
-P0 cannot freeze the acquisition interface until the owner/reviewer selects and documents one coherent experimental architecture:
+P0 now has an owner-approved experimental target, but the acquisition interface is not implemented or verified end-to-end. The remaining engineering work is to implement and test one coherent ADS9324 acquisition contract:
 
 1. **Retain the Stage 1 ADS9324 candidate.** Implement and test the actual controller-side ADS9324 configuration, all sixteen channel slots, the nine Hall identities, AIN10 rail monitor, frame parser, channel-validity metadata and required timing contract. The field-map permutation can only be marked verified after the native driver/parser/export paths express and test it.
 2. **Revise the Stage 1 ADC architecture.** If a different converter arrangement is selected, update the Stage 1 electrical contract, machine-readable channel map, observation/evidence schemas, frame format, timing budget and tests. The revised architecture must still account for seven independent string observations, two independent outer references and the rail monitor. An eight-input ADS131M08 frame alone does not provide ten simultaneous assigned observations.
 3. **Make the firmware profile agree with the chosen interface.** Distinguish retained seven-plus-auxiliary firmware from the approved experimental path in code and documentation. Do not label an unimplemented mapping as current, and do not call compile-only or host-model checks physical validation.
 
-No converter or firmware architecture is selected by this document. The recommended experimental direction is to use the Stage 1 ADS9324 nine-Hall-plus-AIN10 contract and keep the current ADS131M08 firmware isolated as a separate seven-plus-auxiliary path, subject to owner approval. The proposed minimum measurement-board boundary and P0 sequence are recorded in [P0 experimental acquisition architecture](physical-characterization-p0-acquisition-architecture.md).
+The owner approved the Stage 1 ADS9324 nine-Hall-plus-AIN10 contract as the experimental acquisition target in PR #150 (merge `40bd97c`). The current ADS131M08 firmware remains isolated as a separate seven-plus-auxiliary path; it is not the implementation of the approved experimental target. No production ADC selection or ADS9324 firmware migration is implied. The minimum measurement-board boundary and ordered P0 work are recorded in [P0 experimental acquisition architecture](physical-characterization-p0-acquisition-architecture.md).
 
 ## 5. Controller capture feasibility is a separate question
 
@@ -68,7 +68,7 @@ This controller feasibility does not make the two ADC/frame contracts compatible
 - The current ADS131M08 firmware mapping is verified only as seven string samples plus one auxiliary sample in its own eight-channel frame.
 - There is no verified translation between those two architectures.
 - A source-level Teensy 4.0 FlexIO1 route is a candidate only; the exact shifter/DMA implementation, pin access, timing and electrical evidence remain open.
-- P0 remains **not accepted**; the architecture decision and subsequent firmware/channel-schema reconciliation remain open P0 work.
+- The owner architecture disposition is complete, but the ADS9324 driver/frame parser/channel-schema reconciliation, controller proof and remaining P0 acceptance items are open. P0 remains **not accepted**.
 - Physical data collection and PCB placement/routing remain blocked until the complete P0 acceptance gate is independently reviewed and approved.
 
 ## 7. Source files reviewed
