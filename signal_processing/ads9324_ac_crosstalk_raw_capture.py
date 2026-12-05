@@ -225,7 +225,8 @@ def _validate_raw_document(document: Any) -> tuple[dict[str, Any], dict[str, Any
         "avdd_1v8_v", "iovdd_v", "reference_v", "source_network_reference",
         "source_network_path", "source_network_sha256", "active_channels", "adc_calibration",
         "raw_capture_format", "capture_encoding", "capture_sample_rate_hz",
-        "capture_sample_rate_reference",
+        "capture_sample_rate_reference", "native_capture_format",
+        "normalization_tool", "normalization_tool_version", "normalization_description",
     }
     config = _object(config, "configuration", raw_config_keys)
     if config["raw_capture_format"] != RAW_CAPTURE_FORMAT:
@@ -234,6 +235,11 @@ def _validate_raw_document(document: Any) -> tuple[dict[str, Any], dict[str, Any
         raise ValueError("configuration.capture_encoding is unsupported")
     _number(config["capture_sample_rate_hz"], "configuration.capture_sample_rate_hz", positive=True)
     _text(config["capture_sample_rate_reference"], "configuration.capture_sample_rate_reference")
+    for key in (
+        "native_capture_format", "normalization_tool",
+        "normalization_tool_version", "normalization_description",
+    ):
+        _text(config[key], f"configuration.{key}")
 
     raw_runs = top["frequency_runs"]
     if not isinstance(raw_runs, list) or len(raw_runs) < len(CHANNELS):
@@ -242,6 +248,8 @@ def _validate_raw_document(document: Any) -> tuple[dict[str, Any], dict[str, Any
         "frequency_hz", "aggressor_channel", "baseline_capture_path",
         "baseline_capture_sha256", "baseline_capture_sample_count", "sample_count",
         "capture_path", "capture_sha256",
+        "native_baseline_capture_path", "native_baseline_capture_sha256",
+        "native_capture_path", "native_capture_sha256",
     }
     runs: list[dict[str, Any]] = []
     for index, raw_run in enumerate(raw_runs):
@@ -284,10 +292,19 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
             raw_run["baseline_capture_sha256"],
             f"{run_field}.baseline_capture",
         )
-        baseline_key = (str(baseline_path), baseline_digest, baseline_count)
+        native_baseline_path, native_baseline_digest = _verified_capture_path(
+            capture_root,
+            raw_run["native_baseline_capture_path"],
+            raw_run["native_baseline_capture_sha256"],
+            f"{run_field}.native_baseline_capture",
+        )
+        baseline_key = (
+            str(baseline_path), baseline_digest, baseline_count,
+            str(native_baseline_path), native_baseline_digest,
+        )
         previous_baseline = frequency_to_baseline.setdefault(frequency, baseline_key)
         if previous_baseline != baseline_key:
-            raise ValueError(f"frequency {frequency} Hz must use one consistent baseline capture")
+            raise ValueError(f"frequency {frequency} Hz must use one consistent normalized and native baseline capture")
         if baseline_key not in baseline_cache:
             baseline_samples = read_nine_channel_csv(
                 baseline_path,
@@ -308,6 +325,12 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
             raw_run["capture_path"],
             raw_run["capture_sha256"],
             run_field,
+        )
+        native_capture_path, native_capture_digest = _verified_capture_path(
+            capture_root,
+            raw_run["native_capture_path"],
+            raw_run["native_capture_sha256"],
+            f"{run_field}.native_capture",
         )
         capture_samples = read_nine_channel_csv(
             capture_path,
@@ -398,6 +421,8 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
             "baseline_capture": {
                 "path": raw_run["baseline_capture_path"],
                 "sha256": raw_run["baseline_capture_sha256"],
+                "native_source_path": raw_run["native_baseline_capture_path"],
+                "native_source_sha256": raw_run["native_baseline_capture_sha256"],
                 "residual_rms_v_by_channel": {
                     str(channel): float(value)
                     for channel, value in zip(CHANNELS, baseline_fit["residual_rms_v"], strict=True)
@@ -406,6 +431,8 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
             "aggressor_capture": {
                 "path": raw_run["capture_path"],
                 "sha256": raw_run["capture_sha256"],
+                "native_source_path": raw_run["native_capture_path"],
+                "native_source_sha256": raw_run["native_capture_sha256"],
                 "residual_rms_v_by_channel": {
                     str(channel): float(value)
                     for channel, value in zip(CHANNELS, capture_fit["residual_rms_v"], strict=True)
@@ -438,6 +465,10 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
         "capture_encoding": encoding,
         "capture_sample_rate_hz": sample_rate_hz,
         "capture_sample_rate_reference": config["capture_sample_rate_reference"],
+        "native_capture_format": config["native_capture_format"],
+        "normalization_tool": config["normalization_tool"],
+        "normalization_tool_version": config["normalization_tool_version"],
+        "normalization_description": config["normalization_description"],
         "amplitude_method": "Per-channel DC+sine+cosine least-squares fit; subtract matched no-aggressor baseline phasor; convert peak quadrature magnitude to RMS.",
         "detection_floor_method": "Three-sigma radial bound from the quadrature coefficient standard errors of independent baseline and aggressor fits. This is a measurement detection floor, not a system crosstalk acceptance threshold.",
         "capture_quality": capture_quality,
