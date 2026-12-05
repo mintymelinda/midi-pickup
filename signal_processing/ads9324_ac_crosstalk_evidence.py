@@ -57,19 +57,19 @@ def _sha256(value: Any, field: str) -> str:
     return value
 
 
-def _relative_capture(root: Path, relative_name: Any, expected_digest: Any, field: str) -> None:
-    name = _text(relative_name, f"{field}.capture_path")
+def _verify_hashed_file(root: Path, relative_name: Any, expected_digest: Any, field: str) -> None:
+    name = _text(relative_name, f"{field}.path")
     posix = PurePosixPath(name)
     if posix.is_absolute() or ".." in posix.parts or not posix.parts:
-        raise ValueError(f"{field}.capture_path must remain inside the capture root")
-    digest = _sha256(expected_digest, f"{field}.capture_sha256")
+        raise ValueError(f"{field}.path must remain inside the capture root")
+    digest = _sha256(expected_digest, f"{field}.sha256")
     root_resolved = root.resolve()
     path = root_resolved.joinpath(*posix.parts).resolve()
     if not path.is_relative_to(root_resolved) or not path.is_file():
-        raise ValueError(f"{field}.capture_path does not resolve to a file inside capture root")
+        raise ValueError(f"{field}.path does not resolve to a file inside capture root")
     actual = hashlib.sha256(path.read_bytes()).hexdigest()
     if actual != digest:
-        raise ValueError(f"{field}.capture_sha256 does not match the raw capture file")
+        raise ValueError(f"{field}.sha256 does not match the referenced file")
 
 
 def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
@@ -135,7 +135,12 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
             raise ValueError(f"configuration.{key} is outside the ADS9324 recommended operating range")
     _number(config["reference_v"], "configuration.reference_v", positive=True)
     _text(config["source_network_reference"], "configuration.source_network_reference")
-    _sha256(config["source_network_sha256"], "configuration.source_network_sha256")
+    _verify_hashed_file(
+        capture_root,
+        config["source_network_path"],
+        config["source_network_sha256"],
+        "configuration.source_network",
+    )
     if config["active_channels"] != list(CHANNELS):
         raise ValueError("configuration.active_channels must be the ordered AIN1-AIN9 mapping")
     calibration = _object(
@@ -183,7 +188,7 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
         )
         _integer(raw_run["sample_count"], f"{run_field}.sample_count")
         _number(raw_run["analysis_window_cycles"], f"{run_field}.analysis_window_cycles", positive=True)
-        _relative_capture(
+        _verify_hashed_file(
             capture_root,
             raw_run["capture_path"],
             raw_run["capture_sha256"],
