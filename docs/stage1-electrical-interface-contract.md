@@ -5,6 +5,8 @@
 **Purpose:** Define what connects to what, the signal and power domains, conversion framing, startup, fault semantics and unresolved electrical decisions.  
 **Excluded:** footprints, packages for layout, pin-number selection for any non-ADC component, board outlines, placement, routing, mechanical geometry, fabrication and firmware implementation.
 
+**Connected drawing:** the active logical circuit is being captured in [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch). The functional ADS9324/Teensy symbols deliberately do not claim package pin assignments or footprints.
+
 ## 1. System-level signal contract
 
 The seven physical strings remain seven independent oscillators. Nine Hall observations are digitized simultaneously: one observation per string plus left and right outer reference observations. A tenth ADC input observes the Hall sensor supply so the ratiometric sensor outputs can be normalized against the actual rail.
