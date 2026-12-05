@@ -360,7 +360,7 @@
  (uuid "81400000-0000-4000-8000-000000000067")
  (property "Reference" "J501" (at 76.20 312.42 0) (effects (font (size 1 1))))
  (property "Value" "SJ2-35894D-SMT-TR" (at 76.20 347.98 0) (effects (font (size 0.9 0.9))))
- (property "Footprint" "MIDI:SameSky_SJ2-35894D-SMT" (at 76.20 330.20 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Footprint" "" (at 76.20 330.20 0) (effects (font (size 0.001 0.001)) (hide yes)))
  (property "Datasheet" "https://www.sameskydevices.com/product/resource/sj2-35894x-smt.pdf" (at 76.20 330.20 0) (effects (font (size 0.001 0.001)) (hide yes)))
  (pin "1" (uuid "81400000-0000-4000-8000-000000000068"))
  (pin "2" (uuid "81400000-0000-4000-8000-000000000069"))
