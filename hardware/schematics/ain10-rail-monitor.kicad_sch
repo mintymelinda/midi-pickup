@@ -241,6 +241,6 @@
  (hierarchical_label "AIN10M" (shape output) (at 107.95 110.49 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000055"))
  (hierarchical_label "GND" (shape input) (at 168.91 76.20 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000056"))
  (hierarchical_label "GND" (shape input) (at 168.91 110.49 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000057"))
- (sheet_instances (path "/00000000-0000-4000-8000-000000000001/82000000-0000-4000-8000-000000000001" (page "2")))
+ (sheet_instances (path "/00000000-0000-4000-8000-000000000001/82000000-0000-4000-8000-000000000001" (page "3")))
  (embedded_fonts no)
 )
