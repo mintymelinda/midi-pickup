@@ -2,6 +2,7 @@
 
 **Status:** P0 interface blocker identified; no common Stage 1/firmware acquisition mapping is verified.  
 **Review baseline:** `main` merge commit `d88af7b` (PR #146).  
+**Merged validation:** PR #147 merged to `main` as `cb6b808`; exact-head [run #1020](https://github.com/mintymelinda/midi-pickup/actions/runs/47475416732) and post-merge `main` [run #1021](https://github.com/mintymelinda/midi-pickup/actions/runs/47475424921) both passed all 88 workflow steps.  
 **Scope:** Source/document inspection only. No firmware implementation, hardware change, physical acquisition or architecture selection is made here.
 
 ## 1. Finding

@@ -43,8 +43,22 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue(matrix_item.startswith("- [x]"), matrix_item)
         self.assertTrue(coordinate_item.startswith("- [x]"), coordinate_item)
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
-        self.assertIn("first two P0 planning deliverables are documented on `main`", self.physical_roadmap)
+        self.assertIn("The first two P0 planning deliverables are complete on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
+
+    def test_physical_characterization_merge_and_validation_are_recorded(self):
+        self.assertIn("PR #145", self.readme)
+        self.assertIn("PR #146", self.readme)
+        self.assertIn("PR #147", self.readme)
+        self.assertIn("exact-head [run #1020]", self.readme)
+        self.assertIn("post-merge `main` [run #1021]", self.readme)
+        self.assertIn("passed all 88 workflow steps", self.readme)
+        self.assertIn("P0 remains **not accepted**", self.readme)
+        self.assertIn("PR #147 (merge `cb6b808`)", self.physical_roadmap)
+        self.assertIn("exact-head run #1020", self.physical_roadmap)
+        self.assertIn("post-merge `main` run #1021", self.physical_roadmap)
+        self.assertIn("PR #147 merged to `main` as `cb6b808`", self.p0_channel_map)
+        self.assertIn("both passed all 88 workflow steps", self.p0_channel_map)
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
