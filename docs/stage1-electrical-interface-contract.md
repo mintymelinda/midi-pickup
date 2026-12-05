@@ -5,7 +5,7 @@
 **Purpose:** Define what connects to what, the signal and power domains, conversion framing, startup, fault semantics and unresolved electrical decisions.  
 **Excluded:** footprints, packages for layout, pin-number selection for any non-ADC component, board outlines, placement, routing, mechanical geometry, fabrication and firmware implementation.
 
-**Connected drawing:** the active logical circuit is being captured in [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch). The functional ADS9324/Teensy symbols deliberately do not claim package pin assignments or footprints.
+**Current hierarchical drawing:** [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch) is the parent overview retaining the ADS9324 power/reference/control interface and Teensy/USB-MIDI logical interfaces. It instantiates one fully wired [reusable Hall-to-ADC channel](../hardware/schematics/hall-adc-channel.kicad_sch) connected to AIN1, plus a separate [AIN10 rail monitor](../hardware/schematics/ain10-rail-monitor.kicad_sch). AIN2–AIN9 remain explicitly no-connected in this review view until eight additional Hall channel child sheets are instantiated. The ADS9324/Teensy identifiers remain functional logical IDs, not package pin assignments; no footprints are assigned.
 
 ## 1. System-level signal contract
 
