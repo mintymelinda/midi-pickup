@@ -172,21 +172,21 @@ Deliverables:
 - [x] Add CI regression coverage for positive/negative derivatives, invalid domains and the fail-closed validation gate. (completed on `main` in PR #136; exact-head run #737 passed)
 - [x] Build a deterministic, self-verifying review ZIP with source manifest and CI artifact upload. (completed on `main` in PR #136; run #737 uploaded the artifact)
 - [ ] Build a real-data integration test only when traceable measured/FEA source data are supplied; synthetic fixtures remain test-only. (blocked on physical evidence; not a software blocker)
-- [x] Define a strict validation-sample schema bound to the canonical field-map document and deterministic sampling-plan hashes. (pending approval in PR #138; run #817 passed)
-- [x] Require exact sample-plan coverage, nine finite 3D field vectors per sample, and independent FEA/measurement provenance. (pending approval in PR #138; run #817 passed)
-- [x] Report first-order residuals and pairwise-additivity residuals with per-sensor scaling and worst-case witnesses. (pending approval in PR #138; run #817 passed)
-- [x] Make the continuous-domain certificate explicitly `not_established`; never promote the input contract or invent a numeric acceptance threshold. (pending approval in PR #138; run #817 passed)
-- [x] Add regression coverage for exact linearity, nonlinear pair interactions, invalid sample sets and provenance mismatch. (pending approval in PR #138; run #817 passed)
-- [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload. (pending approval in PR #138; run #817 passed)
-- [x] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests. (pending approval in PR #139; run #877 passed)
-- [x] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation. (pending approval in PR #139; run #877 passed)
-- [x] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract. (pending approval in PR #139; run #877 passed)
-- [x] Calculate conservative component and vector remainder bounds across the entire declared displacement box. (pending approval in PR #139; run #877 passed)
-- [x] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow. (pending approval in PR #139; run #877 passed)
-- [x] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract. (pending approval in PR #139; run #877 passed)
-- [x] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist. (pending approval in PR #139; run #877 passed)
-- [x] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior. (pending approval in PR #139; run #877 passed)
-- [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload. (pending approval in PR #139; run #877 passed)
+- [x] Define a strict validation-sample schema bound to the canonical field-map document and deterministic sampling-plan hashes.
+- [x] Require exact sample-plan coverage, nine finite 3D field vectors per sample, and independent FEA/measurement provenance.
+- [x] Report first-order residuals and pairwise-additivity residuals with per-sensor scaling and worst-case witnesses.
+- [x] Make the continuous-domain certificate explicitly `not_established`; never promote the input contract or invent a numeric acceptance threshold.
+- [x] Add regression coverage for exact linearity, nonlinear pair interactions, invalid sample sets and provenance mismatch.
+- [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload.
+- [ ] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests.
+- [ ] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation.
+- [ ] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract.
+- [ ] Calculate conservative component and vector remainder bounds across the entire declared displacement box.
+- [ ] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow.
+- [ ] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract.
+- [ ] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist.
+- [ ] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior.
+- [ ] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload.
 - [x] Add the AINM return resistor as a separate Johnson-noise source through an explicit R_IN || C_IN loading approximation. (completed; post-merge main run #570 passed)
 - [x] Combine Hall, R1/R2, AINM return, ADC SNR-equivalent and quantization contributions without double-counting quantization or reference noise. (completed; post-merge main run #570 passed)
 - [x] Sweep nine channel patterns, A2/A3/A4 sensitivities, three ADC input-resistance corners, resistor temperature, return-resistor tolerance and ADC response envelopes. (completed; post-merge main run #570 passed)
