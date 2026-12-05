@@ -258,6 +258,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(global_label "GND"', hall)
         self.assertNotRegex(hall, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
         self.assertIn("REUSABLE HALL SENSOR + TWO-POLE AFE", hall)
+        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', hall)), 4)
         self.assertEqual(len(re.findall(r'\(path "/[^"]+" \(page "\d+"\)', hall)), 9)
 
     def test_ain10_is_a_separate_single_monitor_circuit(self):
@@ -271,6 +272,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertNotRegex(ain10, r'\((?:at|xy) [\d.]+ -[\d.]+')
         self.assertNotRegex(ain10, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
         self.assertIn("AIN10 — SENSOR-RAIL MONITOR", ain10)
+        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', ain10)), 3)
 
     def test_parent_draws_each_channel_route_to_the_matching_ads9324_input_pair(self):
         root = self.sources["root"]
