@@ -202,6 +202,15 @@ class ActiveSchematicContractTests(unittest.TestCase):
             "H9 / RIGHT REFERENCE → AIN9",
         ]
         self.assertEqual([sheet_property(block, "Sheet name") for block in channel_sheets], expected_names)
+        self.assertEqual(
+            [int(re.search(r'\(page "(\d+)"\)', block).group(1)) for block in sheets],
+            list(range(2, 13)),
+        )
+        self.assertEqual(
+            [sheet_property(block, "Sheet file") for block in sheets],
+            ["hall-adc-channel.kicad_sch"] * 9
+            + ["ain10-rail-monitor.kicad_sch", "witness-coil.kicad_sch"],
+        )
 
         root_uuid = re.search(r'\(uuid "([^"]+)"', root).group(1)
         hall = self.sources["hall_channel"]
