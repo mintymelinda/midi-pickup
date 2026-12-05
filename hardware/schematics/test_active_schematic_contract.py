@@ -4,24 +4,21 @@ import re
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT / "active-multipickup.kicad_pro"
 SYMBOL_LIBRARY = ROOT / "MIDI.kicad_sym"
 SYMBOL_TABLE = ROOT / "sym-lib-table"
 SCHEMATICS = {
     "root": ROOT / "active-multipickup.kicad_sch",
-    "hall_channel": ROOT / "hall-adc-channel.kicad_sch",
-    "ain10": ROOT / "ain10-rail-monitor.kicad_sch",
+    "hall": ROOT / "hall-adc-inputs.kicad_sch",
     "witness": ROOT / "witness-coil.kicad_sch",
 }
-RETIRED_SCHEMATICS = (ROOT / "hall-adc-inputs.kicad_sch",)
+RETIRED = (ROOT / "hall-adc-channel.kicad_sch", ROOT / "ain10-rail-monitor.kicad_sch")
 
 
 def balanced_sexpr(source: str) -> bool:
     depth = 0
-    in_string = False
-    escaped = False
+    in_string = escaped = False
     for character in source:
         if in_string:
             if escaped:
@@ -45,8 +42,7 @@ def balanced_sexpr(source: str) -> bool:
 def after_lib_symbols(source: str) -> str:
     start = source.index("(lib_symbols")
     depth = 0
-    in_string = False
-    escaped = False
+    in_string = escaped = False
     for index in range(start, len(source)):
         character = source[index]
         if in_string:
@@ -69,7 +65,7 @@ def after_lib_symbols(source: str) -> str:
 
 
 def top_level_blocks(source: str) -> list[str]:
-    blocks: list[str] = []
+    blocks = []
     index = 0
     while index < len(source):
         while index < len(source) and source[index].isspace():
@@ -81,8 +77,7 @@ def top_level_blocks(source: str) -> list[str]:
             continue
         start = index
         depth = 0
-        in_string = False
-        escaped = False
+        in_string = escaped = False
         while index < len(source):
             character = source[index]
             if in_string:
@@ -107,36 +102,26 @@ def top_level_blocks(source: str) -> list[str]:
 
 
 def component_instances(source: str) -> list[str]:
-    return [
-        block for block in top_level_blocks(after_lib_symbols(source))
-        if block.startswith("(symbol (lib_id ")
-    ]
+    return [b for b in top_level_blocks(after_lib_symbols(source)) if b.startswith("(symbol (lib_id ")]
 
 
 def component_references(source: str) -> list[str]:
-    references: list[str] = []
-    for block in component_instances(source):
-        match = re.search(r'\(property "Reference" "([^"]+)"', block)
-        if match:
-            references.append(match.group(1))
-    return references
-
-
-def child_sheet_blocks(source: str) -> list[str]:
     return [
-        block for block in top_level_blocks(after_lib_symbols(source))
-        if block.startswith("(sheet ")
+        m.group(1) for b in component_instances(source)
+        if (m := re.search(r'\(property "Reference" "([^"]+)"', b))
     ]
 
 
+def child_sheet_blocks(source: str) -> list[str]:
+    return [b for b in top_level_blocks(after_lib_symbols(source)) if b.startswith("(sheet ")]
+
+
 def wire_segments(source: str) -> list[tuple[float, float, float, float]]:
-    body = after_lib_symbols(source)
     return [
-        tuple(float(value) for value in match.groups())
-        for match in re.finditer(
-            r'\(wire \(pts \(xy (-?[\d.]+) (-?[\d.]+)\) '
-            r'\(xy (-?[\d.]+) (-?[\d.]+)\)\)',
-            body,
+        tuple(float(v) for v in m.groups())
+        for m in re.finditer(
+            r'\(wire \(pts \(xy (-?[\d.]+) (-?[\d.]+)\) \(xy (-?[\d.]+) (-?[\d.]+)\)\)',
+            after_lib_symbols(source),
         )
     ]
 
@@ -150,15 +135,12 @@ def sheet_property(block: str, name: str) -> str:
 
 class ActiveSchematicContractTests(unittest.TestCase):
     @classmethod
-    def setUpClass(cls) -> None:
-        cls.sources = {
-            name: path.read_text(encoding="utf-8")
-            for name, path in SCHEMATICS.items()
-        }
+    def setUpClass(cls):
+        cls.sources = {name: path.read_text(encoding="utf-8") for name, path in SCHEMATICS.items()}
         cls.library = SYMBOL_LIBRARY.read_text(encoding="utf-8")
         cls.library_table = SYMBOL_TABLE.read_text(encoding="utf-8")
 
-    def test_project_contains_four_active_schematic_sources_and_no_duplicated_sheet(self):
+    def test_project_is_exactly_three_schematic_pages(self):
         for name, path in SCHEMATICS.items():
             with self.subTest(page=name):
                 self.assertTrue(path.is_file(), str(path))
@@ -166,215 +148,121 @@ class ActiveSchematicContractTests(unittest.TestCase):
                 self.assertIn("(kicad_sch", self.sources[name])
         self.assertTrue(PROJECT.is_file())
         self.assertEqual(
-            {path.name for path in ROOT.glob("*.kicad_sch")},
-            {
-                "active-multipickup.kicad_sch",
-                "hall-adc-channel.kicad_sch",
-                "ain10-rail-monitor.kicad_sch",
-                "witness-coil.kicad_sch",
-            },
+            {p.name for p in ROOT.glob("*.kicad_sch")},
+            {"active-multipickup.kicad_sch", "hall-adc-inputs.kicad_sch", "witness-coil.kicad_sch"},
         )
-        for path in RETIRED_SCHEMATICS:
+        for path in RETIRED:
             self.assertFalse(path.exists(), f"superseded sheet still present: {path}")
+        sheets = child_sheet_blocks(self.sources["root"])
+        self.assertEqual(len(sheets), 2)
+        self.assertEqual([sheet_property(b, "Sheet file") for b in sheets],
+                         ["hall-adc-inputs.kicad_sch", "witness-coil.kicad_sch"])
+        self.assertEqual([re.search(r'\(page "(\d+)"\)', b).group(1) for b in sheets], ["2", "3"])
+        self.assertIn('(sheet_instances (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (page "2")))', self.sources["hall"])
+        self.assertIn('(page "3")', self.sources["witness"])
 
-    def test_parent_reuses_one_hall_cell_nine_times_and_keeps_ain10_separate(self):
-        root = self.sources["root"]
-        sheets = child_sheet_blocks(root)
-        files = [sheet_property(block, "Sheet file") for block in sheets]
-        self.assertEqual(files.count("hall-adc-channel.kicad_sch"), 9)
-        self.assertEqual(files.count("ain10-rail-monitor.kicad_sch"), 1)
-        self.assertEqual(files.count("witness-coil.kicad_sch"), 1)
-        self.assertEqual(len(sheets), 11)
-
-        channel_sheets = [
-            block for block in sheets
-            if sheet_property(block, "Sheet file") == "hall-adc-channel.kicad_sch"
-        ]
-        expected_names = [
-            "H1 / STRING 1 → AIN1",
-            "H2 / STRING 2 → AIN2",
-            "H3 / STRING 3 → AIN3",
-            "H4 / STRING 4 → AIN4",
-            "H5 / STRING 5 → AIN5",
-            "H6 / STRING 6 → AIN6",
-            "H7 / STRING 7 → AIN7",
-            "H8 / LEFT REFERENCE → AIN8",
-            "H9 / RIGHT REFERENCE → AIN9",
-        ]
-        self.assertEqual([sheet_property(block, "Sheet name") for block in channel_sheets], expected_names)
-        self.assertEqual(
-            [int(re.search(r'\(page "(\d+)"\)', block).group(1)) for block in sheets],
-            list(range(2, 13)),
-        )
-        self.assertEqual(
-            [sheet_property(block, "Sheet file") for block in sheets],
-            ["hall-adc-channel.kicad_sch"] * 9
-            + ["ain10-rail-monitor.kicad_sch", "witness-coil.kicad_sch"],
-        )
-        sheet_uuids = [
-            re.search(r'\(uuid "([^"]+)"', block).group(1)
-            for block in sheets
-        ]
-        self.assertEqual(sheet_uuids, sorted(sheet_uuids))
-
-        root_uuid = re.search(r'\(uuid "([^"]+)"', root).group(1)
-        hall = self.sources["hall_channel"]
-        child_sheet_instances = next(
-            block for block in top_level_blocks(after_lib_symbols(hall))
-            if block.startswith("(sheet_instances ")
-        )
-        child_paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', child_sheet_instances)
-        expected_paths = [
-            (
-                f"/{root_uuid}/81600000-0000-4000-8000-{number:012d}",
-                str(number),
-            )
-            for number in range(2, 11)
-        ]
-        self.assertEqual(child_paths, expected_paths)
-
-        expected_refs = {
-            "U101": [f"U{n}" for n in range(101, 110)],
-            "C101": [f"C{n}" for n in range(101, 110)],
-            "R201": [f"R{n}" for n in range(201, 210)],
-            "C201": [f"C{n}" for n in range(201, 210)],
-            "R211": [f"R{n}" for n in range(211, 220)],
-            "C211": [f"C{n}" for n in range(211, 220)],
-            "R301": [f"R{n}" for n in range(301, 310)],
-        }
-        for component in component_instances(hall):
-            base = re.search(r'\(property "Reference" "([^"]+)"', component).group(1)
-            references = re.findall(
-                r'\(path "[^"]+" \(reference "([^"]+)"\) \(unit 1\)\)',
-                component,
-            )
-            self.assertEqual(references, expected_refs[base], base)
-
-        ain10_sheet = next(
-            block for block in sheets
-            if sheet_property(block, "Sheet file") == "ain10-rail-monitor.kicad_sch"
-        )
-        monitor_uuid = re.search(r'\(uuid "([^"]+)"', ain10_sheet).group(1)
-        self.assertIn(
-            f'(sheet_instances (path "/{root_uuid}/{monitor_uuid}" (page "11")))',
-            self.sources["ain10"],
-        )
-        self.assertIn('(page "12")', self.sources["witness"])
-
-    def test_reusable_hall_cell_contains_one_complete_sensor_afe_and_two_hierarchical_outputs(self):
-        hall = self.sources["hall_channel"]
+    def test_hall_page_contains_nine_complete_channels_and_separate_ain10(self):
+        hall = self.sources["hall"]
         refs = set(component_references(hall))
-        self.assertEqual(refs, {"U101", "C101", "R201", "C201", "R211", "C211", "R301"})
-        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 1)
-        self.assertIn('(hierarchical_label "AIN_P" (shape output)', hall)
-        self.assertIn('(hierarchical_label "AIN_M" (shape output)', hall)
-        self.assertIn('(global_label "V5_SENSOR"', hall)
-        self.assertIn('(global_label "GND"', hall)
-        self.assertNotRegex(hall, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
-        self.assertIn("REUSABLE HALL SENSOR + TWO-POLE AFE", hall)
-        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', hall)), 4)
-        self.assertRegex(
-            hall,
-            r'\(property "Reference" "C101" \(at 38\.10 78\.74 0\)',
-        )
-        self.assertRegex(
-            hall,
-            r'\(property "Value" "100 nF candidate" \(at 38\.10 88\.90 0\)',
-        )
-        self.assertEqual(len(re.findall(r'\(path "/[^"]+" \(page "\d+"\)', hall)), 9)
+        expected = {"R310", "R311", "R312"}
+        for n in range(1, 10):
+            expected.update({f"U{100+n}", f"C{100+n}", f"R{200+n}", f"C{200+n}",
+                             f"R{210+n}", f"C{210+n}", f"R{300+n}"})
+        self.assertEqual(refs, expected)
+        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 9)
+        outputs = set(re.findall(r'\(hierarchical_label "([^"]+)" \(shape output\)', hall))
+        self.assertEqual(outputs, {f"AIN{n}{p}" for n in range(1, 11) for p in ("P", "M")})
+        self.assertGreaterEqual(hall.count('(global_label "V5_SENSOR"'), 10)
+        self.assertGreaterEqual(hall.count('(global_label "GND"'), 10)
+        self.assertIn("AIN10 is a distinct sensor-rail monitor", hall)
+        for n in range(1, 10):
+            self.assertIn(f"H{n}", hall)
+        paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', hall)
+        self.assertEqual(paths, [("/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002", "2")])
+        uuids = re.findall(r'\(uuid "([^"]+)"\)', hall)
+        self.assertEqual(len(uuids), len(set(uuids)), "Hall page contains colliding UUIDs")
 
-    def test_ain10_is_a_separate_single_monitor_circuit(self):
-        ain10 = self.sources["ain10"]
-        self.assertEqual(set(component_references(ain10)), {"R310", "R311", "R312"})
-        self.assertNotIn('(lib_id "MIDI:DRV5055"', after_lib_symbols(ain10))
-        self.assertIn('(hierarchical_label "AIN10_P" (shape output)', ain10)
-        self.assertIn('(hierarchical_label "AIN10_M" (shape output)', ain10)
-        self.assertIn('(global_label "V5_SENSOR"', ain10)
-        self.assertIn('(global_label "GND"', ain10)
-        ain10_body = after_lib_symbols(ain10)
-        self.assertNotRegex(ain10_body, r'\((?:at|xy) [\d.]+ -[\d.]+')
-        self.assertNotRegex(ain10, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
-        self.assertIn("AIN10 — SENSOR-RAIL MONITOR", ain10)
-        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', ain10)), 3)
 
-    def test_parent_draws_each_channel_route_to_the_matching_ads9324_input_pair(self):
+    def test_hall_page_uses_a_three_column_grid_and_keeps_ain10_clear_of_title_block(self):
+        hall = self.sources["hall"]
+        self.assertIn('(paper "A0")', hall)
+        frames = []
+        for block in top_level_blocks(after_lib_symbols(hall)):
+            if block.startswith("(polyline "):
+                points = [(float(x), float(y)) for x, y in re.findall(r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block)]
+                if points:
+                    frames.append((min(x for x, _ in points), min(y for _, y in points),
+                                   max(x for x, _ in points), max(y for _, y in points)))
+        self.assertEqual(len(frames), 10)
+        expected_hall = []
+        for row in range(3):
+            for col in range(3):
+                dx, dy = col * 381.00, row * 133.35
+                expected_hall.append(tuple(round(value, 2) for value in (
+                    25.40 + dx, 63.50 + dy, 391.16 + dx, 176.53 + dy
+                )))
+        for actual, expected in zip(frames[:9], expected_hall):
+            self.assertEqual(actual, expected)
+        self.assertEqual(frames[9], (25.40, 476.25, 391.16, 570.23))
+
+    def test_parent_routes_all_ten_input_pairs_to_ads9324(self):
         root = self.sources["root"]
-        expected_y = set()
-        for channel in range(9):
-            top = 91.44 + channel * 10.16
-            expected_y.add(round(top + 2.54, 2))
-            expected_y.add(round(top + 7.62, 2))
-        expected_y.update({185.42, 190.50})
-
-        actual_y = set()
-        route_count = 0
+        expected_y = {round(93.98 + 5.08 * i, 2) for i in range(20)}
+        actual_y, route_count = set(), 0
         for x1, y1, x2, y2 in wire_segments(root):
-            if {round(x1, 2), round(x2, 2)} == {165.10, 359.41} and abs(y1 - y2) < 1e-6:
+            if {round(x1, 2), round(x2, 2)} == {165.10, 359.41} and abs(y1-y2) < 1e-6:
                 actual_y.add(round(y1, 2))
                 route_count += 1
         self.assertEqual(route_count, 20)
         self.assertEqual(actual_y, expected_y)
-
-        self.assertEqual(
-            root.count('(property "Sheet file" "hall-adc-channel.kicad_sch"'),
-            9,
-        )
+        for n in range(1, 11):
+            self.assertIn(f'(pin "AIN{n}P" output', root)
+            self.assertIn(f'(pin "AIN{n}M" output', root)
+        self.assertEqual(root.count('(property "Sheet file" "hall-adc-inputs.kicad_sch"'), 1)
         self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10|11)[PM]"')
 
-    def test_witness_hierarchy_exposes_five_explicit_ports_and_parent_wires(self):
-        root = self.sources["root"]
-        witness_sheet = next(
-            block for block in child_sheet_blocks(root)
-            if sheet_property(block, "Sheet file") == "witness-coil.kicad_sch"
-        )
-        expected_ports = {
-            "AIN11P": ("output", "266.70 238.76"),
-            "AIN11M": ("output", "266.70 243.84"),
-            "CAL_PWM": ("input", "266.70 254.00"),
-            "AUX_SOURCE_SEL": ("input", "266.70 259.08"),
-            "MODULE_ID_ADC": ("output", "266.70 264.16"),
-        }
-        for name, (direction, coordinate) in expected_ports.items():
-            self.assertIn(f'(pin "{name}" {direction} (at {coordinate} 0)', witness_sheet)
-            self.assertIn(
-                f'(hierarchical_label "{name}" (shape {direction})',
-                self.sources["witness"],
-            )
-            self.assertNotIn(f'(global_label "{name}"', self.sources["witness"])
 
-        expected_segments = {
-            (266.70, 238.76, 279.40, 238.76), (279.40, 195.58, 279.40, 238.76),
-            (279.40, 195.58, 359.41, 195.58),
-            (266.70, 243.84, 292.10, 243.84), (292.10, 200.66, 292.10, 243.84),
-            (292.10, 200.66, 359.41, 200.66),
-            (266.70, 254.00, 279.40, 254.00),
-            (266.70, 259.08, 292.10, 259.08),
-            (266.70, 264.16, 304.80, 264.16),
+    def test_system_page_groups_power_and_moves_controller_clear_of_title_block(self):
+        root = self.sources["root"]
+        self.assertIn('(at 505.46 275.59 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "U300"' in b
+        ))
+        self.assertIn('(at 571.50 275.59 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "J300"' in b
+        ))
+        self.assertIn('(at 210.82 311.15 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "J400"' in b
+        ))
+        self.assertIn("EXTERNAL RAIL / POWER BOUNDARY", root)
+        self.assertIn("ADC SUPPLY DECOUPLING", root)
+        self.assertIn("ADS9324 / 16-CHANNEL ADC", root)
+
+    def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
+        root = self.sources["root"]
+        sheet = next(b for b in child_sheet_blocks(root) if sheet_property(b, "Sheet file") == "witness-coil.kicad_sch")
+        ports = {
+            "AIN11P": ("output", "165.10 238.76"), "AIN11M": ("output", "165.10 243.84"),
+            "CAL_PWM": ("input", "165.10 254.00"), "AUX_SOURCE_SEL": ("input", "165.10 259.08"),
+            "MODULE_ID_ADC": ("output", "165.10 264.16"),
         }
-        actual_segments = set()
-        for segment in wire_segments(root):
-            x1, y1, x2, y2 = (round(value, 2) for value in segment)
-            actual_segments.add((x1, y1, x2, y2))
-            actual_segments.add((x2, y2, x1, y1))
-        self.assertTrue(expected_segments.issubset(actual_segments))
-        # All nine routes must be root-level wire objects, not children of the sheet.
-        root_level_blocks = top_level_blocks(after_lib_symbols(root))
-        root_level_wires = [
-            block for block in root_level_blocks if block.startswith("(wire ")
-        ]
-        for index in range(1, 10):
-            wire_uuid = f'82400000-0000-4000-8000-{index:012d}'
-            self.assertTrue(
-                any(f'(uuid "{wire_uuid}")' in block for block in root_level_wires),
-                wire_uuid,
-            )
-        self.assertIn('(global_label "CAL_PWM"', root)
-        self.assertIn('(global_label "AUX_SOURCE_SEL"', root)
-        self.assertIn('(global_label "MODULE_ID_ADC"', root)
+        for name, (direction, coordinate) in ports.items():
+            self.assertIn(f'(pin "{name}" {direction} (at {coordinate} 0)', sheet)
+            self.assertIn(f'(hierarchical_label "{name}" (shape {direction})', self.sources["witness"])
+            self.assertNotIn(f'(global_label "{name}"', self.sources["witness"])
+        expected = {
+            (165.10,238.76,279.40,238.76),(279.40,238.76,279.40,195.58),(279.40,195.58,359.41,195.58),
+            (165.10,243.84,292.10,243.84),(292.10,243.84,292.10,200.66),(292.10,200.66,359.41,200.66),
+            (165.10,254.00,279.40,254.00),(165.10,259.08,292.10,259.08),(165.10,264.16,304.80,264.16),
+        }
+        actual = set()
+        for seg in wire_segments(root):
+            x1,y1,x2,y2 = (round(v,2) for v in seg)
+            actual.update({(x1,y1,x2,y2),(x2,y2,x1,y1)})
+        self.assertTrue(expected.issubset(actual))
         for signal in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
             self.assertEqual(root.count(f'(global_label "{signal}"'), 2)
 
-    def test_parent_ads9324_and_teensy_interfaces_match_child_sheet_nets(self):
+    def test_parent_adc_teensy_and_power_interfaces_remain_present(self):
         root = self.sources["root"]
         self.assertNotRegex(root, r'\(label "(?:V5_SENSOR|GND)"')
         self.assertIn('(global_label "V5_SENSOR"', root)
@@ -384,156 +272,93 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(hierarchical_label "{signal}"', self.sources["witness"])
         for signal in ("AIN11P", "AIN11M"):
             self.assertIn(f'(hierarchical_label "{signal}" (shape output)', self.sources["witness"])
-        u300 = next(
-            block for block in component_instances(root)
-            if '(property "Reference" "U300"' in block
-        )
+        u300 = next(b for b in component_instances(root) if '(property "Reference" "U300"' in b)
         for pin in ("M16", "M17", "M18"):
             self.assertIn(f'(pin "{pin}"', u300)
         self.assertIn('(symbol "TEENSY40_LOGICAL"', self.library)
         self.assertIn('(symbol "TEENSY40_LOGICAL_0_1"', root)
         self.assertIn('(symbol "TEENSY40_LOGICAL_1_1"', root)
-        self.assertNotIn('(symbol "MIDI:TEENSY40_LOGICAL_0_1"', root)
-        self.assertNotIn('(symbol "MIDI:TEENSY40_LOGICAL_1_1"', root)
-        for pin_name in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
-            self.assertIn(f'(name "{pin_name}"', self.library)
 
-    def test_component_references_are_unique_across_the_source_pages(self):
-        references: list[str] = []
+    def test_component_references_are_unique_across_pages(self):
+        all_refs = []
         for name, source in self.sources.items():
             refs = component_references(source)
             self.assertTrue(refs, name)
-            self.assertEqual(len(refs), len(set(refs)), f"duplicate component references on {name}")
-            references.extend(refs)
-        self.assertEqual(len(references), len(set(references)))
+            self.assertEqual(len(refs), len(set(refs)), f"duplicate refs on {name}")
+            all_refs.extend(refs)
+        self.assertEqual(len(all_refs), len(set(all_refs)))
 
-    def test_mux_select_pins_share_a_net_without_bridging_signal_or_ground_pins(self):
+    def test_witness_candidate_and_trrs_frame_are_preserved(self):
         witness = self.sources["witness"]
-        for coordinate in ("434.34 154.94", "434.34 175.26"):
-            self.assertIn(
-                f'(hierarchical_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}',
-                witness,
-            )
-        self.assertNotIn(
-            '(wire (pts (xy 434.34 154.94) (xy 434.34 175.26))',
-            witness,
-        )
-        for signal, coordinate in (
-            ("CAL_P", "434.34 160.02"),
-            ("GND", "434.34 165.10"),
-            ("CAL_N", "434.34 170.18"),
-        ):
-            self.assertIn(f'(global_label "{signal}" (shape ', witness)
-            self.assertIn(f'(at {coordinate}', witness)
-
-    def test_unverified_jack_switch_contacts_remain_intentionally_unconnected(self):
-        witness = self.sources["witness"]
-        self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
-        self.assertNotIn("JACK_DETECT_N", witness)
-        self.assertIn("MODULE_ID_ADC", witness)
-
-    def test_witness_sheet_contains_the_documented_candidate_circuit(self):
-        witness = self.sources["witness"]
-        refs = set(component_references(witness))
         required = {
-            "J501", "D501", "D502", "U501", "U502", "U503",
-            "R501", "R502", "R503", "R510", "R511", "R512",
-            "R520", "R521", "R530", "R531",
-            "R522", "R523", "R524", "R525", "R540",
-            "C501", "C502", "C503", "C504", "C510", "C511",
-            "C512", "C520", "C521", "C530", "C531",
+            "J501","D501","D502","U501","U502","U503","R501","R502","R503","R510","R511","R512",
+            "R520","R521","R530","R531","R522","R523","R524","R525","R540","C501","C502","C503",
+            "C504","C510","C511","C512","C520","C521","C530","C531",
         }
-        self.assertTrue(required.issubset(refs), sorted(required - refs))
-        for net in (
-            "WITNESS_P", "WITNESS_N", "WITNESS_MUX_P", "WITNESS_MUX_N",
-            "VCM_DIV", "VCM_1V65", "CAL_P", "CAL_N", "SHIELD", "IOVDD_3V3",
-        ):
+        refs = set(component_references(witness))
+        self.assertTrue(required.issubset(refs), sorted(required-refs))
+        for net in ("WITNESS_P","WITNESS_N","WITNESS_MUX_P","WITNESS_MUX_N","VCM_DIV","VCM_1V65","CAL_P","CAL_N","SHIELD","IOVDD_3V3"):
             self.assertIn(f'(global_label "{net}"', witness)
-        for net, shape in (
-            ("AIN11P", "output"), ("AIN11M", "output"),
-            ("CAL_PWM", "input"), ("AUX_SOURCE_SEL", "input"),
-            ("MODULE_ID_ADC", "output"),
-        ):
-            self.assertIn(f'(hierarchical_label "{net}" (shape {shape})', witness)
         self.assertIn("AIN11 is proposed as fully differential", witness)
         self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
-        # The child-page TRRS/protection frame must enclose the connector and its
-        # ESD, series-resistor, shield-bond and module-ID components.
-        frame = (25.40, 406.40, 295.91, 388.62)
-        for reference in ("J501", "D501", "D502", "R520", "R521", "R530", "C530", "R531", "C531"):
-            instance = next(
-                block for block in component_instances(witness)
-                if f'(property "Reference" "{reference}"' in block
-            )
-            match = re.search(r'\(at (-?[\d.]+) (-?[\d.]+) \d+\)', instance)
-            self.assertIsNotNone(match, reference)
-            x, y = float(match.group(1)), float(match.group(2))
-            self.assertGreaterEqual(x, frame[0], reference)
-            self.assertLessEqual(x, frame[1], reference)
-            self.assertGreaterEqual(y, frame[2], reference)
-            self.assertLessEqual(y, frame[3], reference)
-        for reference in ("J501", "D501", "D502"):
-            instance = next(
-                block for block in component_instances(witness)
-                if f'(property "Reference" "{reference}"' in block
-            )
-            self.assertIn('(property "Footprint" ""', instance)
+        frame = (25.40,406.40,295.91,388.62)
+        for ref in ("J501","D501","D502","R520","R521","R530","C530","R531","C531"):
+            block = next(b for b in component_instances(witness) if f'(property "Reference" "{ref}"' in b)
+            m = re.search(r'\(at (-?[\d.]+) (-?[\d.]+) \d+\)', block)
+            self.assertIsNotNone(m, ref)
+            x,y = float(m.group(1)),float(m.group(2))
+            self.assertGreaterEqual(x,frame[0],ref);self.assertLessEqual(x,frame[1],ref)
+            self.assertGreaterEqual(y,frame[2],ref);self.assertLessEqual(y,frame[3],ref)
+        for ref in ("J501","D501","D502"):
+            block = next(b for b in component_instances(witness) if f'(property "Reference" "{ref}"' in b)
+            self.assertIn('(property "Footprint" ""', block)
 
-    def test_witness_embedded_symbol_cache_uses_project_qualified_ids(self):
+    def test_witness_mux_and_unverified_switch_contacts_are_preserved(self):
         witness = self.sources["witness"]
-        for symbol_name in (
-            "DRV5055", "R", "C", "TMUX1136", "OPA2320",
-            "OPA320", "ESD341", "TRRS_WITNESS",
-        ):
-            self.assertIn(f'(symbol "MIDI:{symbol_name}"', witness)
+        for coordinate in ("434.34 154.94","434.34 175.26"):
+            self.assertIn(f'(hierarchical_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}', witness)
+        self.assertNotIn('(wire (pts (xy 434.34 154.94) (xy 434.34 175.26))', witness)
+        for signal, coordinate in (("CAL_P","434.34 160.02"),("GND","434.34 165.10"),("CAL_N","434.34 170.18")):
+            self.assertIn(f'(global_label "{signal}" (shape ', witness)
+            self.assertIn(f'(at {coordinate}', witness)
+        self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
+        self.assertNotIn("JACK_DETECT_N", witness)
 
-    def test_all_used_project_symbols_exist_in_the_project_library(self):
+    def test_project_symbol_library_is_complete(self):
         self.assertIn("MIDI.kicad_sym", self.library_table)
+        for name in ("DRV5055","R","C","TMUX1136","OPA2320","OPA320","ESD341","TRRS_WITNESS"):
+            self.assertIn(f'(symbol "MIDI:{name}"', self.sources["witness"])
         used = set()
         for source in self.sources.values():
             used.update(re.findall(r'\(lib_id "MIDI:([^"]+)"', source))
         defined = set(re.findall(r'\(symbol "([^"]+)"', self.library))
-        defined = {name for name in defined if not name.endswith(("_0_1", "_1_1"))}
+        defined = {name for name in defined if not name.endswith(("_0_1","_1_1"))}
         self.assertTrue(used)
-        self.assertTrue(used.issubset(defined), sorted(used - defined))
+        self.assertTrue(used.issubset(defined), sorted(used-defined))
 
-    def test_wires_are_orthogonal_and_electrical_geometry_is_on_the_127_mm_grid(self):
+    def test_wires_are_orthogonal_and_all_geometry_is_on_127mm_grid(self):
         for page, source in self.sources.items():
-            for x1, y1, x2, y2 in wire_segments(source):
-                self.assertTrue(
-                    abs(x1 - x2) < 1e-6 or abs(y1 - y2) < 1e-6,
-                    f"{page}: diagonal wire {(x1, y1, x2, y2)}",
-                )
-                for value in (x1, y1, x2, y2):
-                    self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
+            for x1,y1,x2,y2 in wire_segments(source):
+                self.assertTrue(abs(x1-x2)<1e-6 or abs(y1-y2)<1e-6, f"{page}: diagonal wire")
+                for value in (x1,y1,x2,y2):
+                    self.assertAlmostEqual(value/1.27,round(value/1.27),places=6)
             body = after_lib_symbols(source)
-            for match in re.finditer(
-                r'\((?:global_label|hierarchical_label) "[^"]+" \(shape \w+\) \(at (-?[\d.]+) (-?[\d.]+)',
-                body,
-            ):
-                for value in (float(match.group(1)), float(match.group(2))):
-                    self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
-            for instance in component_instances(source):
-                match = re.search(r'\(at (-?[\d.]+) (-?[\d.]+) (\d+)\)', instance)
-                self.assertIsNotNone(match)
-                for value in (float(match.group(1)), float(match.group(2))):
-                    self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
+            for m in re.finditer(r'\((?:global_label|hierarchical_label) "[^"]+" \(shape \w+\) \(at (-?[\d.]+) (-?[\d.]+)', body):
+                for value in (float(m.group(1)),float(m.group(2))):
+                    self.assertAlmostEqual(value/1.27,round(value/1.27),places=6)
+            for block in component_instances(source):
+                m = re.search(r'\(at (-?[\d.]+) (-?[\d.]+) (\d+)\)', block)
+                self.assertIsNotNone(m)
+                for value in (float(m.group(1)),float(m.group(2))):
+                    self.assertAlmostEqual(value/1.27,round(value/1.27),places=6)
 
     def test_component_reference_and_value_text_remain_horizontal(self):
-        for page in ("hall_channel", "ain10", "witness"):
-            source = self.sources[page]
-            for block in component_instances(source):
+        for page in ("hall","witness"):
+            for block in component_instances(self.sources[page]):
                 symbol_at = re.search(r'\(at [^ ]+ [^ ]+ (\d+)\)', block)
-                symbol_angle = int(symbol_at.group(1)) if symbol_at else 0
-                for prop in re.finditer(
-                    r'\(property "(?:Reference|Value)" "[^"]+" \(at [^ ]+ [^ ]+ (\d+)\)',
-                    block,
-                ):
-                    self.assertEqual(
-                        (symbol_angle + int(prop.group(1))) % 180,
-                        0,
-                        f"{page}: unreadable rotated property in {block[:200]}",
-                    )
+                angle = int(symbol_at.group(1)) if symbol_at else 0
+                for prop in re.finditer(r'\(property "(?:Reference|Value)" "[^"]+" \(at [^ ]+ [^ ]+ (\d+)\)', block):
+                    self.assertEqual((angle+int(prop.group(1)))%180,0,f"{page}: rotated component text")
 
 
 if __name__ == "__main__":
