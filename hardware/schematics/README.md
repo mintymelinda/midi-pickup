@@ -1,50 +1,75 @@
-# Active Schematic-Level Work
+# Three-sheet schematic engineering handoff
 
-**Current schematic:** [active-multipickup.kicad_sch](active-multipickup.kicad_sch).  
-**Electrical authority:** [Synthetic circuit contract](synthetic-circuit-contract.md), [Stage 1 electrical interface contract](../../docs/stage1-electrical-interface-contract.md), and [machine-readable interface](stage1-electrical-interface.json).  
-**Work sequence:** [Synthetic circuit and oscillator validation roadmap](../../docs/synthetic-validation-roadmap.md).
+This directory contains the active KiCad schematic deliverable. The target is one coherent electrical design that a PCB-layout engineer can review and implement without reconstructing circuit intent from retired revisions, disconnected notes, or chat history.
 
-## Current KiCad hierarchy
+## Active hierarchy
 
-The current review drawing is split into three connected sheets:
+| Page | File | Responsibility | External nets |
+|---|---|---|---|
+| 1 — system | [active-multipickup.kicad_sch](active-multipickup.kicad_sch) | ADS9324 logical interface, Teensy 4.0 logical interface, USB/power boundaries and system I/O | AIN1–AIN11, controller I/O, rails and ground |
+| 2 — Hall / ADC | [hall-adc-inputs.kicad_sch](hall-adc-inputs.kicad_sch) | Nine independent DRV5055-family sensor channels, nine matched two-pole input networks and the separate AIN10 sensor-rail monitor | V5_SENSOR, GND, AIN1P/M–AIN10P/M |
+| 3 — witness | [witness-coil.kicad_sch](witness-coil.kicad_sch) | TRRS witness interface, ESD candidates, module ID, buffered VCM, calibration source, source mux and differential input filter | AIN11P/M, CAL_PWM, AUX_SOURCE_SEL, MODULE_ID_ADC, IOVDD_3V3, GND |
 
-- **Root overview:** [active-multipickup.kicad_sch](active-multipickup.kicad_sch). It retains the ADS9324 functional interface, its support/reference network, the Teensy controller and USB-MIDI logical interface.
-- **Reusable Hall-to-ADC channel:** [hall-adc-channel.kicad_sch](hall-adc-channel.kicad_sch). This is one complete DC-coupled DRV5055 channel: local 100 nF bypass, 680 Ω / 3.3 nF / 680 Ω / 3.3 nF AFE, 1.47 kΩ AIN_M return, and explicit wires from sensor pins through both filter poles to the differential ADC pair. It is instantiated once in this review drawing. Repeat the same hierarchical sheet eight additional times for Hall observations 2–9 and ADC inputs AIN2–AIN9.
-- **Independent AIN10 monitor:** [ain10-rail-monitor.kicad_sch](ain10-rail-monitor.kicad_sch). It contains the loaded 10 kΩ / 10 kΩ V5_SENSOR divider and the separate 4.99 kΩ AIN10M return. It is not part of the repeated Hall channel.
+There are exactly three active `.kicad_sch` files. AIN10 is a separate circuit block inside the Hall / ADC sheet; it is not a fourth page. The child sheets currently use matching project-wide global labels for their interfaces. The parent sheet deliberately shows the matching ADC and controller nets at the device pins.
 
-The Hall child sheet uses actual KiCad wires and explicit junctions for the output path, shunt capacitors and common return. Hierarchical labels are used only at the sub-sheet boundary; corresponding sheet pins in the parent are wired directly to the ADS9324 AIN1P/AIN1M and AIN10P/AIN10M pin endpoints. AIN2–AIN9 are deliberately marked no-connect in this one-cell review view until the eight further cell instances are added.
+## Channel allocation
 
-## Circuit decision boundaries
+| ADS9324 input | Purpose | Schematic treatment |
+|---|---|---|
+| AIN1–AIN7 | Seven string Hall observations | Seven independent string paths; no analog summing |
+| AIN8–AIN9 | Two outer Hall reference observations | Independent paths; no averaging |
+| AIN10 | Sensor-rail monitor | Separate divider and ADC return path |
+| AIN11P / AIN11M | Witness-coil auxiliary signal | Proposed fully differential input; **not released or firmware-locked** |
+| AIN12–AIN16 | Reserved | No active assignment |
 
-- DRV5055A2 and A3 remain comparison candidates; neither suffix is selected.
-- The 100 Ω Hall output resistance is a modelling assumption, not a DRV5055 datasheet output-resistance specification. The 1.47 kΩ return remains a candidate.
-- The ADS9324 and Teensy symbols are functional logical interfaces. Their identifiers are not package pin numbers. No footprint or physical pin assignment is implied.
-- Regulator parts, upstream power entry, sequencing and protection remain undecided.
-- ADC open-wire mode / pull-down strategy, external ESD and cable protection, and final controller GPIO mapping remain open.
-- No PCB, production BOM, placement/routing release or hardware validation is claimed.
+The ADS9324 supports per-channel input-type and input-range configuration. The proposed AIN11 setting is fully differential, ±5 V; the device's input impedance is 1 MΩ at each analog input pin. This is an allocation proposal only. It must be reflected in the machine-readable interface contract, acquisition firmware and ADS9324-specific analog validation before release. See the [TI ADS9324 data sheet](https://www.ti.com/lit/ds/symlink/ads9324.pdf), register `PGA_CONFIG_AIN11_12` at address `0x0A`.
 
-The reusable cell is the circuit template; channel instantiation and per-channel reference/input mapping remain separate parent-sheet integration work.
+## Current circuit authority
 
-## Run KiCad in Docker
+Read these sources in order:
 
-The official `kicad/kicad:9.0` image is used for command-line schematic validation. It is intended for `kicad-cli` automation, not for launching the graphical Eeschema UI.
+1. [Synthetic circuit contract](synthetic-circuit-contract.md) — current electrical interface assumptions, net naming and provenance rules.
+2. [Hall AFE candidate](hall-afe-candidate.md) — DRV5055 and ADS9324 Hall input values, source-impedance assumptions and simulation evidence.
+3. [Witness-coil candidate](witness-coil-candidate.md) — candidate devices, connector pinout, VCM/calibration network, AIN11 proposal and required re-validation.
+4. [Stage 1 electrical interface contract](../../docs/stage1-electrical-interface-contract.md) — ADC supply, startup, timing and data-frame contract.
+5. [Stage 3 SPICE reference](../../docs/stage3-spice-reference-cell.md) and [nine-channel SPICE status](../../docs/stage3-nine-channel-spice.md) — scope and limits of existing circuit simulations.
+6. [Synthetic validation roadmap](../../docs/synthetic-validation-roadmap.md) — authoritative sequence and acceptance gates.
 
-From the repository root:
+Simulation evidence under `hardware/spice/`, `simulations/ngspice/` and the signal-processing studies is retained where it still supports an active circuit decision. Old ADS131M08 witness simulations are explicitly historical evidence: they used a different ADC input load and do not validate the ADS9324 adaptation.
 
-```sh
-bash hardware/schematics/validate_with_kicad_docker.sh
-```
+## What is decided versus still open
 
-The command pulls/runs the KiCad container and writes:
+**Current baseline candidates shown in the sheets**
+- ADS9324 16-channel ADC and Teensy 4.0 controller modules.
+- Nine independent DRV5055-family sensor paths and AIN10 rail monitor.
+- Hall AFE candidate values and net names as recorded in the current contract.
+- Witness candidate devices: Same Sky SJ2-35894D-SMT-TR, two TI ESD341DPLR devices, TMUX1136DGSR, OPA2320AIDR and OPA320AIDBVR.
+- Witness VCM divider/buffer, PWM calibration driver, selector and differential AIN11 filter values.
 
-- `artifacts/active-schematic-kicad/erc.json` — KiCad ERC report including all severities.
-- `artifacts/active-schematic-kicad/svg/` — rendered schematic sheet(s).
-- `artifacts/active-schematic-kicad/netlist.xml` — KiCad-generated logical netlist.
+**Not ready for PCB layout or fabrication**
+- DRV5055 suffix (A2/A3) and final sensor-source impedance are not yet frozen; 100 Ω remains an explicit model assumption, not a sourced device limit.
+- The witness AIN11 allocation and ADS9324 input model require a new ADS9324-specific SPICE run. Existing witness simulations target ADS131M08 loading and must not be treated as validation of this circuit.
+- The Same Sky jack has no checked-in, dimension-verified KiCad footprint. The ESD341 DPL/X2SON footprint also remains unassigned; the earlier DPY footprint guess has been removed.
+- ADS9324 and Teensy symbols are logical interfaces, not package pinouts. The final ADC package pins, Teensy module pads/headers and physical GPIO assignments must be mapped and checked.
+- Power entry, analog/logic rail generation, sequencing, protection, current budget and external power connector still require a complete reviewed circuit.
+- USB, user-control and auxiliary I/O implementation must be reconciled with the final Teensy pin budget.
+- All footprints, pin numbers, no-connects, ERC output, exported netlist and schematic print/export still require review.
 
-The existing Synthetic model validation workflow now invokes this script when the active schematic or its supporting files change, then uploads these outputs as the `active-schematic-kicad-validation` artifact. ERC findings are captured for review; they are not yet configured as a zero-violations gate because the first pass must distinguish real circuit issues from intentionally logical-only block symbols and still-open electrical decisions.
+These are real release gates, not optional polish. Do not treat the current project as a fabrication package until they close.
 
-## Native KiCad project context
+## PCB-layout handoff checklist
 
-The schematic has a dedicated KiCad project file (`active-multipickup.kicad_pro`), a project-local symbol table (`sym-lib-table`), and a small custom symbol library (`MIDI.kicad_sym`) containing only the symbols used by this circuit. The project is self-contained and does not depend on any separate legacy CAD directory.
+A junior engineer should be able to open the project and determine, without guessing:
 
-The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. All sheet-level symbol, wire, label and junction coordinates are constrained to the 1.27 mm connection grid by contract tests. The full ERC report is retained; warnings are not silently treated as harmless.
+- the exact device/orderable part for every IC, connector and protection component;
+- every pin number, net, rail and intentionally unused pin;
+- the nine Hall channel identities and their mapping to AIN1–AIN9;
+- the separate sensor-rail monitor path to AIN10;
+- the witness signal path, connector contacts, calibration selector and AIN11 configuration;
+- the complete Teensy / ADS9324 digital interface, physical module connectors and reserved pins;
+- all supply sources, rail voltage/current limits, return paths and protection;
+- every package and footprint, including project-owned footprints verified against manufacturer land patterns;
+- which values are datasheet limits, typicals, calculations, candidates or assumptions; and
+- the required SPICE, ERC, netlist and documentation checks and their results.
+
+A visually attractive page is not sufficient. The hierarchy, connectivity, part values, pin map, footprints, bill of materials and validation evidence must all agree.

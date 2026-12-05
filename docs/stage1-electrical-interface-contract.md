@@ -5,7 +5,10 @@
 **Purpose:** Define what connects to what, the signal and power domains, conversion framing, startup, fault semantics and unresolved electrical decisions.  
 **Excluded:** footprints, packages for layout, pin-number selection for any non-ADC component, board outlines, placement, routing, mechanical geometry, fabrication and firmware implementation.
 
-**Current hierarchical drawing:** [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch) is the parent overview retaining the ADS9324 power/reference/control interface and Teensy/USB-MIDI logical interfaces. It instantiates one fully wired [reusable Hall-to-ADC channel](../hardware/schematics/hall-adc-channel.kicad_sch) connected to AIN1, plus a separate [AIN10 rail monitor](../hardware/schematics/ain10-rail-monitor.kicad_sch). AIN2–AIN9 remain explicitly no-connected in this review view until eight additional Hall channel child sheets are instantiated. The ADS9324/Teensy identifiers remain functional logical IDs, not package pin assignments; no footprints are assigned.
+**Current three-sheet schematic handoff:** [active-multipickup.kicad_sch](../hardware/schematics/active-multipickup.kicad_sch) is the system-level parent, [hall-adc-inputs.kicad_sch](../hardware/schematics/hall-adc-inputs.kicad_sch) contains nine independent Hall/AFE channels plus the separate AIN10 sensor-rail monitor, and [witness-coil.kicad_sch](../hardware/schematics/witness-coil.kicad_sch) contains the auxiliary witness candidate, calibration source, selector and differential input network. The ADS9324 and Teensy remain logical interfaces, not package pin maps; GPIO assignments, packages and footprints are not released.
+
+
+**Witness-channel status:** The witness sheet proposes ADS9324 AIN11P/AIN11M as a fully differential input. This is a schematic candidate only; AIN11 is not yet in the locked machine-readable Stage 1 channel map or acquisition firmware contract. Its ADS9324-specific load/range/common-mode/settling model and firmware allocation remain validation gates. The two TRRS jack switch contacts are intentionally left no-connect until their manufacturer-defined contact state is verified; the module-ID divider is the current presence/identity indication.
 
 ## 1. System-level signal contract
 
