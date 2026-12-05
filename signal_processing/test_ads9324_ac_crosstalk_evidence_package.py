@@ -78,6 +78,37 @@ class Ads9324AcCrosstalkEvidencePackageTests(unittest.TestCase):
         self.assertIn("baseline_analysis_window_cycles", run_required)
         self.assertNotIn("numeric_acceptance_threshold_db", schema["properties"])
 
+        raw_schema = json.loads(
+            (ROOT / "hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json")
+            .read_text(encoding="utf-8")
+        )
+        self.assertEqual(raw_schema["properties"]["schema_version"]["const"], "2.0")
+        self.assertEqual(raw_schema["properties"]["evidence_class"]["const"], "measured")
+        raw_required = raw_schema["properties"]["frequency_runs"]["items"]["required"]
+        self.assertIn("capture_path", raw_required)
+        self.assertIn("capture_sha256", raw_required)
+        self.assertNotIn("aggressor_fundamental_rms_v", raw_required)
+        raw_configuration = raw_schema["properties"]["configuration"]["properties"]
+        self.assertEqual(
+            raw_configuration["raw_capture_format"]["const"],
+            "midi-pickup-nine-channel-csv-v1",
+        )
+        self.assertIn("capture_sample_rate_hz", raw_configuration)
+
+    def test_package_includes_raw_capture_schema_analyzer_and_tests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "review.zip"
+            with patch.dict(os.environ, {"GITHUB_SHA": "test-revision"}):
+                build_package(output)
+            with ZipFile(output, "r") as archive:
+                names = set(archive.namelist())
+                index = archive.read("README-FIRST.md").decode("utf-8")
+            self.assertIn("hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json", names)
+            self.assertIn("signal_processing/ads9324_ac_crosstalk_raw_capture.py", names)
+            self.assertIn("signal_processing/test_ads9324_ac_crosstalk_raw_capture.py", names)
+            self.assertIn("raw-sample", index)
+            self.assertEqual(verify_package(output)["evidence_status"], "intake_contract_only_no_measured_ac_evidence")
+
     def test_package_keeps_the_unmet_evidence_gate_open(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "review.zip"
