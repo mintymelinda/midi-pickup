@@ -22,6 +22,10 @@ Source references:
 
 This public-source review found no vendor AC crosstalk specification for the ADS9324. A written TI response may be added later only if it explicitly reports AC channel-to-channel isolation and its test conditions.
 
+The TI [ADS9324EVM User's Guide, Rev. A](https://www.ti.com/lit/ug/slvudb0a/slvudb0a.pdf) documents synchronized data capture, time-domain and FFT views, selectable channel visibility, and CSV load/export in the Data Capture tab. It recommends at least 32k samples for frequency-domain work. The guide does **not** publish an AC crosstalk result, a crosstalk-specific test procedure, or the native CSV column format. The current [ADS9324EVM GUI listing](https://www.ti.com/tool/ADS9324EVM) identifies GUI version 1.4.0, released May 21, 2026; that software listing is not measurement evidence.
+
+The tool therefore defines a project-normalized raw-capture CSV contract. A future EVM export must be converted into that format by a traceable adapter; do not assume that a native EVM export is directly compatible or silently infer column order, code encoding, or sample rate.
+
 ## Measurement boundary
 
 A capture set must say where the aggressor is injected:
@@ -46,9 +50,36 @@ The acquisition frequencies and amplitudes are test-plan choices, not device spe
 
 ## Data format and analysis
 
-The strict contract is [`ads9324-ac-crosstalk-measurement.schema.json`](../hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json). The analyzer is [`ads9324_ac_crosstalk_evidence.py`](../signal_processing/ads9324_ac_crosstalk_evidence.py).
+Two input routes are available:
 
-Each frequency/aggressor record contains:
+- Version 1.0, [`ads9324-ac-crosstalk-measurement.schema.json`](../hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json) plus [`ads9324_ac_crosstalk_evidence.py`](../signal_processing/ads9324_ac_crosstalk_evidence.py), validates precomputed RMS/phase fields against hashed raw-file identities. It is retained for compatibility; the supplied amplitude extraction remains an engineering-review responsibility.
+- Version 2.0, [`ads9324-ac-crosstalk-raw-capture.schema.json`](../hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json) plus [`ads9324_ac_crosstalk_raw_capture.py`](../signal_processing/ads9324_ac_crosstalk_raw_capture.py), calculates the amplitudes and detection bounds directly from normalized, hashed nine-channel sample files. This is the preferred path for new captures.
+
+The version 2.0 normalized CSV header is exactly:
+
+~~~csv
+sample_index,AIN1,AIN2,AIN3,AIN4,AIN5,AIN6,AIN7,AIN8,AIN9
+~~~
+
+Each row is one simultaneous conversion frame; `sample_index` starts at zero and increments by one. All nine channel values are required on every row. The manifest declares one capture encoding for the complete set:
+
+- `volts`: floating-point volts at the ADC input boundary.
+- `twos_complement_16bit`: signed 16-bit ADC codes, converted using the declared positive full-scale value.
+- `offset_binary_16bit`: unsigned offset-binary ADC codes, converted using the declared positive full-scale value.
+
+Code conversion is explicit: signed codes use `code × VFS / 32768`; offset-binary codes use `(code − 32768) × VFS / 32768`. Samples at or beyond the declared voltage full-scale, or at a digital rail code, are rejected as clipped. The capture sample rate and its source are explicit metadata; it is not silently inferred from CONVST or oversampling settings. The parser requires the declared sample count, exact nine-channel header, finite values, consecutive indices and matching SHA-256 for every source file.
+
+Each raw version 2.0 frequency/aggressor record contains only the stimulus frequency, aggressor channel, sample counts, and baseline/capture paths and hashes. It does not accept operator-entered aggressor RMS or victim amplitudes. For each channel, the analyzer fits DC, sine and cosine components at the stimulus frequency using all samples. It subtracts the matched no-aggressor baseline phasor from the aggressor capture phasor, then calculates the RMS magnitude:
+
+\[
+V_\mathrm{RMS}=\frac{\sqrt{a^2+b^2}}{\sqrt{2}}
+\]
+
+The aggressor's measured amplitude is derived from its capture-minus-baseline fit. Each victim's same-frequency response is derived in the same way. A three-sigma radial bound from the baseline and aggressor-fit quadrature coefficient uncertainties forms the per-pair detection floor. Responses at or below that floor become upper bounds. This statistical detection limit is not an AC crosstalk acceptance threshold and does not establish instrument accuracy, fixture de-embedding, or device-only coupling.
+
+The version 1.0 schema and analyzer remain available as a compatibility route. Their manually supplied amplitude fields must be independently reviewed; raw-file hash checks alone do not prove how those amplitudes were extracted.
+
+Each frequency/aggressor record in the version 1.0 compatibility route contains:
 - Measured aggressor fundamental RMS voltage.
 - Eight victim fundamental RMS values, or explicit same-frequency upper bounds when below the noise floor.
 - The victim noise floor extracted from one matched no-aggressor baseline capture, with its path/hash and matching sample-count/analysis-window metadata repeated consistently for all nine aggressors at that frequency.
@@ -65,12 +96,21 @@ For a below-floor victim it calculates the same expression using the reported up
 
 The report deliberately sets `numeric_acceptance_threshold_db` to null and `acceptance_status` to `not_evaluated_no_reviewed_ac_crosstalk_threshold`. It validates traceability and coverage, not analog performance. Instrument accuracy, fixture coupling, calibration quality and the truth of the supplied amplitude extraction still require engineering review.
 
+For version 2.0, the raw-sample calculation uses a least-squares DC+sine+cosine fit; it does not use a fixed FFT-bin assumption. The three-sigma floor assumes the residuals are representative of local noise and that baseline and aggressor captures are independent. Nonstationary interference, deterministic spurs, clock jitter, source drift and fixture coupling can invalidate that statistical interpretation and must be reviewed separately. The report retains per-channel fit residuals and the sample-rate/analysis-window metadata so reviewers can judge fit quality.
+
 Run the software regression:
 
 ```sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_raw_capture.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
 python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
+
+Analyze the preferred version 2.0 raw-sample format:
+
+~~~sh
+python signal_processing/ads9324_ac_crosstalk_raw_capture.py --input path/to/ads9324-ac-crosstalk-raw-captures.json --capture-root path/to/normalized-raw-captures --report artifacts/stage3-ads9324-ac-crosstalk/raw-sample-report.json
+~~~
 ```
 
 Analyze a populated, reviewed measurement document:
