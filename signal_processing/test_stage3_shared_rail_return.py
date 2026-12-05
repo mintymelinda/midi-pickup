@@ -40,7 +40,12 @@ class SharedRailReturnModelTests(unittest.TestCase):
         )
         report = analyze_dc(network)
         total = 9 * 0.005
-        self.assertAlmostEqual(report["shared_positive_rail_bus_v"], 5.0 - 0.10 * total)
+        monitor_parallel = 1.0 / (1.0 / 10_000.0 + 1.0 / 1_000_000.0)
+        monitor_path = 10_000.0 + monitor_parallel
+        expected_bus = (5.0 - 0.10 * total) / (1.0 + 0.10 / monitor_path)
+        self.assertAlmostEqual(report["shared_positive_rail_bus_v"], expected_bus)
+        self.assertAlmostEqual(report["ain10_monitor_current_a"], expected_bus / monitor_path)
+        self.assertAlmostEqual(report["regulator_source_current_a"], total + expected_bus / monitor_path)
         self.assertAlmostEqual(
             report["shared_sensor_return_bus_v_relative_to_adc_ground"],
             0.20 * total,
