@@ -16,12 +16,12 @@ The current repository firmware remains a separate ADS131M08/SPI0 implementation
 
 The Stage 1 electrical interface contract describes sixteen simultaneous ADC channels and four data lanes D7:D4. For the current 96 kSPS cadence candidate:
 
-| ADS9324 output length | SCLK cycles per 16-channel frame | Data-only SCLK lower bound | 32-bit FlexIO words per lane per frame* | Approx. four-lane DMA payload* |
+| ADS9324 output length | SCLK cycles per 16-channel frame | Data-only SCLK lower bound | 32-bit packed words per frame across four lanes* | Approx. four-lane DMA payload* |
 |---|---:|---:|---:|---:|
 | 16-bit | 64 | 6.144 MHz | 8 | 3.072 MB/s |
 | 24-bit | 96 | 9.216 MHz | 12 | 4.608 MB/s |
 
-*Planning arithmetic only: four input bits sampled per SCLK and accumulated into 32-bit shifter words (eight SCLK edges per word per lane). The exact shifter chaining, FIFO/DMA packing and frame-finalization scheme must be implemented and verified. The MB/s figures count one 32-bit transfer word for each lane for each eight captured SCLK cycles; they do not represent a tested bus or RAM benchmark.
+*Planning arithmetic only: one four-bit sample (one bit from each lane) is accumulated per SCLK into a 32-bit parallel shifter word, giving eight SCLK edges per word. The exact shifter configuration, FIFO/DMA packing and frame-finalization scheme must be implemented and verified. The MB/s figures count one 32-bit packed word per eight captured SCLK cycles; they do not represent a tested bus or RAM benchmark.
 
 For the 24-bit serial format, the lower bound is (96 \times 96{,}000 = 9.216\) million SCLK cycles per second. This is a payload-only lower bound. It leaves no margin for DRDY/CS timing, setup/hold, inter-frame gaps, timer quantization or scheduling, so an implemented SCLK must be faster while remaining within the ADC's electrical limits.
 
