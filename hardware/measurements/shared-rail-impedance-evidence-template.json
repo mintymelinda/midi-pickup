@@ -1,0 +1,62 @@
+{
+  "$comment": "FILL-IN TEMPLATE ONLY. evidence_class=not_supplied intentionally fails the measured/extracted evidence gate. Do not change it to measured or extracted until a real, traceable acquisition or EM extraction exists.",
+  "schema_version": "1.0",
+  "evidence_class": "not_supplied",
+  "board": {
+    "board_identifier": "TO_BE_SUPPLIED",
+    "pcb_revision": "TO_BE_SUPPLIED",
+    "schematic_revision": "TO_BE_SUPPLIED",
+    "source_commit": "0000000000000000000000000000000000000000"
+  },
+  "provenance": {
+    "record_id": "TO_BE_SUPPLIED",
+    "generated_utc": "TO_BE_SUPPLIED",
+    "evidence_method": "TO_BE_SUPPLIED",
+    "instrument_or_solver": "TO_BE_SUPPLIED",
+    "version": "TO_BE_SUPPLIED",
+    "measurement_setup_or_mesh": "TO_BE_SUPPLIED",
+    "calibration_or_validation_reference": "TO_BE_SUPPLIED",
+    "boundary_notes": "TO_BE_SUPPLIED"
+  },
+  "configuration": {
+    "frequency_band_hz": [
+      0,
+      1000000
+    ],
+    "temperature_c": 25,
+    "sensor_rail_voltage_v": 5,
+    "source_boundary_description": "TO_BE_SUPPLIED",
+    "regulator_termination_description": "TO_BE_SUPPLIED",
+    "reference_node_description": "TO_BE_SUPPLIED",
+    "port_current_convention": "positive current injected into the board at each named node relative to ADC_AGND",
+    "local_sensor_decoupling_included": false,
+    "shared_rail_decoupling_included": false,
+    "ain10_monitor_load_included": false,
+    "regulator_output_impedance_included": false
+  },
+  "reference": {
+    "reference_node": "ADC_AGND",
+    "port_order": [
+      "VCC1",
+      "GND1",
+      "VCC2",
+      "GND2",
+      "VCC3",
+      "GND3",
+      "VCC4",
+      "GND4",
+      "VCC5",
+      "GND5",
+      "VCC6",
+      "GND6",
+      "VCC7",
+      "GND7",
+      "VCC8",
+      "GND8",
+      "VCC9",
+      "GND9"
+    ]
+  },
+  "source_files": [],
+  "frequency_points": []
+}
