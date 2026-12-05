@@ -91,6 +91,7 @@ The following items remain unresolved and prevent the P0 interface from being fr
 8. Experimental-only component and operating-condition selections, with a documented check against the current datasheet revisions and the unresolved DRV5055 supply-current conflict.
 9. Safe current limits, injection amplitudes, power sequencing and stop conditions for first power-on and fault tests.
 10. A controller capture implementation and pin allocation that prove the selected ADC's data interface; the FlexIO1 proposal is a candidate only, not a selected or validated implementation.
+11. ADC output-length, block-averaging OSR and digital-filter settings reconciled with the 96 kSPS output cadence, note-on latency and noise/SNR requirement; the no-oversampling 24-bit packet padding and selected frame/buffer format explicitly accounted for.
 
 **No-go:** Do not begin PCB placement/routing or fabricate an experimental board while any item above remains unresolved. Requirements or instrument planning may proceed, but the P0 acceptance gate is not passed until the owner/reviewer signs the interface baseline and measurement plan.
 
