@@ -83,7 +83,7 @@
         "additionalProperties": false,
         "required": [
           "frequency_hz", "aggressor_channel", "aggressor_fundamental_rms_v",
-          "baseline_capture_path", "baseline_capture_sha256", "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims"
+          "baseline_capture_path", "baseline_capture_sha256", "baseline_capture_sample_count", "baseline_analysis_window_cycles", "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims"
         ],
         "properties": {
           "frequency_hz": { "type": "number", "exclusiveMinimum": 0 },
@@ -91,6 +91,8 @@
           "aggressor_fundamental_rms_v": { "type": "number", "exclusiveMinimum": 0 },
           "baseline_capture_path": { "type": "string", "minLength": 1 },
           "baseline_capture_sha256": { "$ref": "#/$defs/sha256" },
+          "baseline_capture_sample_count": { "type": "integer", "minimum": 1 },
+          "baseline_analysis_window_cycles": { "type": "number", "exclusiveMinimum": 0 },
           "sample_count": { "type": "integer", "minimum": 1 },
           "analysis_window_cycles": { "type": "number", "exclusiveMinimum": 0 },
           "capture_path": { "type": "string", "minLength": 1 },
