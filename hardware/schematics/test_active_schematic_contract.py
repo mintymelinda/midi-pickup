@@ -91,6 +91,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(pin "{pin}"', self.root)
         self.assertIn('(global_label "V5_SENSOR"', self.root)
         self.assertIn('(global_label "GND"', self.root)
+        # Parent-level power rails use one label scope consistently; local/global
+        # duplicates trigger same_local_global_label warnings in KiCad ERC.
+        self.assertNotRegex(self.root, r'\(label "(?:V5_SENSOR|GND)"')
+        self.assertGreaterEqual(self.root.count('(global_label "V5_SENSOR"'), 3)
+        self.assertGreaterEqual(self.root.count('(global_label "GND"'), 16)
         self.assertIn("Repeat it eight more times", self.root)
         # Sheet-to-ADC connections are explicit wires, not labels placed at ADC pins.
         for wire in (
