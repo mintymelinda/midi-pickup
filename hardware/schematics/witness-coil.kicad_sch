@@ -619,8 +619,8 @@
 (global_label "MODULE_ID_ADC" (shape passive) (at 241.30 321.31 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000204"))
 (global_label "MODULE_ID_ADC" (shape passive) (at 279.40 313.69 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000205"))
 (global_label "GND" (shape input) (at 279.40 321.31 180) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000206"))
-(global_label "IOVDD_3V3" (shape input) (at 241.30 364.49 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000207"))
-(global_label "GND" (shape input) (at 279.40 372.11 180) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000210"))
+
+
 (global_label "AUX_SOURCE_SEL" (shape input) (at 434.34 154.94 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000212"))
 (global_label "AUX_SOURCE_SEL" (shape input) (at 434.34 175.26 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81700000-0000-4000-8000-000000000001"))
 (global_label "CAL_P" (shape passive) (at 434.34 160.02 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "81400000-0000-4000-8000-000000000213"))
