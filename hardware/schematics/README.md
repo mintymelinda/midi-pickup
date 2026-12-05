@@ -45,7 +45,7 @@ The command pulls/runs the KiCad container and writes:
 - `artifacts/active-schematic-kicad/svg/` — rendered schematic sheet(s).
 - `artifacts/active-schematic-kicad/netlist.xml` — KiCad-generated logical netlist.
 
-GitHub Actions runs this validation on changes to the active schematic and uploads these outputs as the `active-schematic-kicad-validation` artifact. ERC findings are captured for review; they are not yet configured as a zero-violations gate because the first pass must distinguish real circuit issues from intentionally logical-only block symbols and still-open electrical decisions.
+The existing Synthetic model validation workflow now invokes this script when the active schematic or its supporting files change, then uploads these outputs as the `active-schematic-kicad-validation` artifact. ERC findings are captured for review; they are not yet configured as a zero-violations gate because the first pass must distinguish real circuit issues from intentionally logical-only block symbols and still-open electrical decisions.
 
 ## Historical material
 
