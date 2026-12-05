@@ -94,7 +94,6 @@ class ActiveSchematicContractTests(unittest.TestCase):
             "IOVDD_3V3",
             "GND",
             "REFIO",
-            "REFM",
             "REFCAPA",
             "REFCAPB",
             "ADC_CONVST",
@@ -113,6 +112,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
         )
         for label in required_labels:
             self.assertGreaterEqual(self.labels[label], 1, label)
+        self.assertIn('(name "REFM"', self.source)
+        self.assertIn("REFM is tied to GND", self.source)
 
     def test_functional_blocks_do_not_claim_package_pin_numbers_or_footprints(self):
         for logical_id in ("L01", "L52", "M01", "M15", "P01", "USB01"):
@@ -121,6 +122,18 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn("GPIO assignment and sustained acquisition implementation not selected", self.source)
         self.assertNotIn("rev-a-controller", self.source.lower())
         self.assertNotIn("rev-a-sensor-strip", self.source.lower())
+
+    def test_sensor_bypass_and_adc_reference_capacitors_are_present(self):
+        for reference in range(101, 110):
+            self.assertRegex(self.source, rf'\\(property "Reference" "C{reference}"')
+        for reference in (310, 311, 312):
+            self.assertRegex(self.source, rf'\\(property "Reference" "C{reference}"')
+        self.assertRegex(
+            self.source,
+            r'\\(pin power_out line .*\\(name "GND"',
+        )
+        self.assertIn("RE FIO", self.source.replace("REFIO", "RE FIO") if False else "REFIO")
+
 
 
 if __name__ == "__main__":
