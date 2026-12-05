@@ -55,6 +55,8 @@ Required access:
 
 Keep `V5_SENSOR`, ADC 5 V analog, ADC 1.8 V analog, and 3.3 V digital I/O as separately observable domains. Provide safe configurable source/termination links and current measurement access so common-source, separate-source and regulator-boundary cases can be measured without modifying copper after fabrication. No regulator or shared-source topology is selected here.
 
+For the existing 18-port evidence contract, regulator output impedance is excluded from the PCB matrix. The regulator/source termination must be declared for each measurement, and regulator output impedance must be characterized or modelled separately. Do not combine regulator and PCB impedance into one result while retaining the current evidence schema/reference boundary.
+
 Do not reduce the 18-port network to a single aggregate supply test. The experiment must support the complete complex 18×18 `Z(f)` matrix or an independently validated extraction with the same port convention.
 
 ### 3.1.1 Stackup and trace witness coupons
