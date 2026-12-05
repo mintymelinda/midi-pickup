@@ -28,6 +28,8 @@ PACKAGE_SOURCES = {
     "signal_processing/test_stage3_shared_rail_return.py": "signal_processing/test_stage3_shared_rail_return.py",
     "signal_processing/stage3_shared_impedance_evidence.py": "signal_processing/stage3_shared_impedance_evidence.py",
     "signal_processing/stage3_shared_impedance_channel_mismatch.py": "signal_processing/stage3_shared_impedance_channel_mismatch.py",
+    "signal_processing/ads9324_channel_mismatch_profiles.py": "signal_processing/ads9324_channel_mismatch_profiles.py",
+    "signal_processing/test_ads9324_channel_mismatch_profiles.py": "signal_processing/test_ads9324_channel_mismatch_profiles.py",
     "signal_processing/test_stage3_shared_impedance_channel_mismatch.py": "signal_processing/test_stage3_shared_impedance_channel_mismatch.py",
     "signal_processing/test_stage3_shared_impedance_evidence.py": "signal_processing/test_stage3_shared_impedance_evidence.py",
     "signal_processing/test_handoff_documentation.py": "signal_processing/test_handoff_documentation.py",
@@ -50,6 +52,7 @@ README_FIRST = """# Stage 3 shared supply/return impedance evidence intake
 
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_profiles.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_channel_mismatch.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return_package.py' --verbose
