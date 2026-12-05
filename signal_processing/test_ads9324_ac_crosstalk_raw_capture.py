@@ -272,7 +272,7 @@ class Ads9324AcRawCaptureTests(unittest.TestCase):
 
     def test_missing_aggressor_frequency_pair_is_rejected(self):
         self.document["frequency_runs"].pop()
-        with self.assertRaisesRegex(ValueError, "at least one complete nine-aggressor"):
+        with self.assertRaisesRegex(ValueError, "at least nine aggressor captures"):
             validate_and_analyze_raw(self.document, self.root)
 
     def test_one_frequency_cannot_mix_baseline_capture_files(self):
