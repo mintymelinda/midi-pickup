@@ -24,7 +24,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-         self.assertIn("first twenty-four Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty-four Stage 3 increments are merged and completed", status)
         self.assertIn("PR #144 merged as `93c4410`", status)
         self.assertIn("post-merge `main` run [#1007]", status)
         self.assertIn("passed all 88 workflow steps", status)
