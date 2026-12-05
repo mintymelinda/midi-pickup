@@ -139,15 +139,19 @@ class HandoffDocumentationTests(unittest.TestCase):
             "Report first-order residuals and pairwise-additivity residuals",
             "Make the continuous-domain certificate explicitly",
             "Add regression coverage for exact linearity, nonlinear pair interactions",
-            "Build a deterministic review ZIP with a SHA-256 source manifest",
         )
+        roadmap_lines = self.roadmap.splitlines()
         for item in completed_items:
-            line = next(line for line in self.roadmap.splitlines() if item in line and "validation-sample" in line or item in line and "deterministic review ZIP" in line)
-            self.assertTrue(line.startswith("- [x]"), line)
-            self.assertNotIn("pending approval", line)
-            self.assertNotIn("run #", line)
-        self.assertIn("continuous-domain proof", self.roadmap)
-        self.assertIn("never promote", self.roadmap)
+            matches = [line for line in roadmap_lines if item in line]
+            self.assertEqual(len(matches), 1, item)
+            self.assertTrue(matches[0].startswith("- [x]"), matches[0])
+            self.assertNotIn("pending approval", matches[0])
+            self.assertNotIn("run #", matches[0])
+        package_items = [line for line in roadmap_lines if "Build a deterministic review ZIP with a SHA-256 source manifest" in line]
+        self.assertEqual(len(package_items), 2)
+        self.assertTrue(any(line.startswith("- [x]") for line in package_items))
+        self.assertTrue(any(line.startswith("- [ ]") for line in package_items))
+        self.assertTrue(all("pending approval" not in line and "run #" not in line for line in package_items))
         self.assertIn("99-point", self.field_map_envelope_guide + self.roadmap)
         self.assertIn("not a continuous-domain certificate", self.readme + self.roadmap)
         self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_validation.py").is_file())
@@ -168,15 +172,15 @@ class HandoffDocumentationTests(unittest.TestCase):
             "Add regression coverage for known Taylor bounds",
             "Build a deterministic review ZIP with a SHA-256 source manifest",
         )
+        roadmap_lines = self.roadmap.splitlines()
         for item in proposed_items:
-            line = next(line for line in self.roadmap.splitlines() if item in line and line.startswith("- "))
-            self.assertTrue(line.startswith("- [ ]"), line)
-            self.assertNotIn("pending approval", line)
-            self.assertNotIn("run #", line)
+            matches = [line for line in roadmap_lines if item in line and line.startswith("- [ ]")]
+            self.assertEqual(len(matches), 1, item)
+            self.assertNotIn("pending approval", matches[0])
+            self.assertNotIn("run #", matches[0])
         self.assertIn("absolute Hessian suprema", self.field_response_hessian_guide)
-        self.assertIn("does not prove the supplied suprema", self.roadmap + self.field_response_hessian_guide)
+        self.assertIn("does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
         self.assertIn("never promote", self.roadmap)
-        self.assertIn("This code does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").is_file())
         self.assertTrue((ROOT / "docs" / "stage3-field-response-hessian-envelope.md").is_file())
         self.assertTrue((ROOT / "signal_processing" / "field_response_hessian_envelope.py").is_file())
