@@ -28,7 +28,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #136 merged as `af86d29`", status)
         self.assertIn("PR #138 merged as `64055ad`", status)
         self.assertIn("Post-merge `main` validation run [#865]", status)
-        self.assertIn("is running against merge commit `64055ad`", status)
+        self.assertIn("passed all 77 steps on merge commit `64055ad`", status)
         self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
