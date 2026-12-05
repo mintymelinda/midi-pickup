@@ -11,19 +11,22 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_NAME = "midi-pickup-stage3-ads9324-ac-crosstalk-evidence"
-PACKAGE_VERSION = "1.0.0"
+PACKAGE_VERSION = "1.1.0"
 PACKAGE_SOURCES = {
     "README.md": "README.md",
     "docs/synthetic-validation-roadmap.md": "docs/synthetic-validation-roadmap.md",
     "docs/stage3-ads9324-channel-mismatch-crosstalk.md": "docs/stage3-ads9324-channel-mismatch-crosstalk.md",
     "docs/stage3-ads9324-ac-crosstalk-measurement.md": "docs/stage3-ads9324-ac-crosstalk-measurement.md",
     "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json": "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json",
+    "hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json": "hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json",
     "hardware/schematics/hall-afe-candidate.md": "hardware/schematics/hall-afe-candidate.md",
     "signal_processing/requirements.txt": "signal_processing/requirements.txt",
     "signal_processing/hall_afe_design.py": "signal_processing/hall_afe_design.py",
     "signal_processing/ads9324_channel_mismatch_crosstalk_study.py": "signal_processing/ads9324_channel_mismatch_crosstalk_study.py",
     "signal_processing/test_ads9324_channel_mismatch_crosstalk_study.py": "signal_processing/test_ads9324_channel_mismatch_crosstalk_study.py",
     "signal_processing/ads9324_ac_crosstalk_evidence.py": "signal_processing/ads9324_ac_crosstalk_evidence.py",
+    "signal_processing/ads9324_ac_crosstalk_raw_capture.py": "signal_processing/ads9324_ac_crosstalk_raw_capture.py",
+    "signal_processing/test_ads9324_ac_crosstalk_raw_capture.py": "signal_processing/test_ads9324_ac_crosstalk_raw_capture.py",
     "signal_processing/test_ads9324_ac_crosstalk_evidence.py": "signal_processing/test_ads9324_ac_crosstalk_evidence.py",
     "signal_processing/build_ads9324_ac_crosstalk_evidence_package.py": "signal_processing/build_ads9324_ac_crosstalk_evidence_package.py",
     "signal_processing/test_ads9324_ac_crosstalk_evidence_package.py": "signal_processing/test_ads9324_ac_crosstalk_evidence_package.py",
@@ -34,10 +37,10 @@ README_FIRST = """# ADS9324 AC crosstalk evidence review package
 
 1. Read docs/stage3-ads9324-ac-crosstalk-measurement.md.
 2. Review the TI SBASB22 evidence boundary: -100 dB is specified at DC only.
-3. Review the measurement-boundary distinction and the one-aggressor-at-a-time protocol.
-4. Inspect the strict nine-channel data schema and raw capture/source-network hashes.
-5. Review the analyzer's 72 directed-pair coverage and below-noise upper-bound handling.
-6. Confirm that no AC acceptance threshold or measured performance is claimed.
+3. Review the ADS9324EVM capture guidance and the project-normalized CSV format; native EVM CSV layout is not assumed.
+4. Inspect both the version 1.0 precomputed-value schema and version 2.0 raw-sample schema.
+5. Review the raw analyzer's DC+sine+cosine fit, baseline phasor subtraction, 3-sigma detection floor and 72 directed-pair coverage.
+6. Confirm that raw-sample calculations do not establish fixture de-embedding or an AC acceptance threshold.
 7. Inspect source-manifest.json for package membership, sizes, and SHA-256 digests.
 
 ## Validate locally
@@ -45,6 +48,7 @@ README_FIRST = """# ADS9324 AC crosstalk evidence review package
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_raw_capture.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
 python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
 
