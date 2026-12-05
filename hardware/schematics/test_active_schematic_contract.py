@@ -319,9 +319,60 @@ class ActiveSchematicContractTests(unittest.TestCase):
             root.count('(property "Sheet file" "hall-adc-channel.kicad_sch"'),
             9,
         )
-        self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10)[PM]"')
-        self.assertIn('(global_label "AIN11P"', root)
-        self.assertIn('(global_label "AIN11M"', root)
+        self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10|11)[PM]"')
+
+    def test_witness_hierarchy_exposes_five_explicit_ports_and_parent_wires(self):
+        root = self.sources["root"]
+        witness_sheet = next(
+            block for block in child_sheet_blocks(root)
+            if sheet_property(block, "Sheet file") == "witness-coil.kicad_sch"
+        )
+        expected_ports = {
+            "AIN11P": ("output", "266.70 238.76"),
+            "AIN11M": ("output", "266.70 243.84"),
+            "CAL_PWM": ("input", "266.70 254.00"),
+            "AUX_SOURCE_SEL": ("input", "266.70 259.08"),
+            "MODULE_ID_ADC": ("output", "266.70 264.16"),
+        }
+        for name, (direction, coordinate) in expected_ports.items():
+            self.assertIn(f'(pin "{name}" {direction} (at {coordinate} 0)', witness_sheet)
+            self.assertIn(
+                f'(hierarchical_label "{name}" (shape {direction})',
+                self.sources["witness"],
+            )
+            self.assertNotIn(f'(global_label "{name}"', self.sources["witness"])
+
+        expected_segments = {
+            (266.70, 238.76, 279.40, 238.76), (279.40, 195.58, 279.40, 238.76),
+            (279.40, 195.58, 359.41, 195.58),
+            (266.70, 243.84, 292.10, 243.84), (292.10, 200.66, 292.10, 243.84),
+            (292.10, 200.66, 359.41, 200.66),
+            (266.70, 254.00, 279.40, 254.00),
+            (266.70, 259.08, 292.10, 259.08),
+            (266.70, 264.16, 304.80, 264.16),
+        }
+        actual_segments = set()
+        for segment in wire_segments(root):
+            x1, y1, x2, y2 = (round(value, 2) for value in segment)
+            actual_segments.add((x1, y1, x2, y2))
+            actual_segments.add((x2, y2, x1, y1))
+        self.assertTrue(expected_segments.issubset(actual_segments))
+        # All nine routes must be root-level wire objects, not children of the sheet.
+        root_level_blocks = top_level_blocks(after_lib_symbols(root))
+        root_level_wires = [
+            block for block in root_level_blocks if block.startswith("(wire ")
+        ]
+        for index in range(1, 10):
+            wire_uuid = f'82400000-0000-4000-8000-{index:012d}'
+            self.assertTrue(
+                any(f'(uuid "{wire_uuid}")' in block for block in root_level_wires),
+                wire_uuid,
+            )
+        self.assertIn('(global_label "CAL_PWM"', root)
+        self.assertIn('(global_label "AUX_SOURCE_SEL"', root)
+        self.assertIn('(global_label "MODULE_ID_ADC"', root)
+        for signal in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
+            self.assertEqual(root.count(f'(global_label "{signal}"'), 2)
 
     def test_parent_ads9324_and_teensy_interfaces_match_child_sheet_nets(self):
         root = self.sources["root"]
@@ -330,7 +381,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertGreaterEqual(root.count('(global_label "GND"'), 14)
         for signal in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
             self.assertIn(f'(global_label "{signal}"', root)
-            self.assertIn(f'(global_label "{signal}"', self.sources["witness"])
+            self.assertIn(f'(hierarchical_label "{signal}"', self.sources["witness"])
+        for signal in ("AIN11P", "AIN11M"):
+            self.assertIn(f'(hierarchical_label "{signal}" (shape output)', self.sources["witness"])
         u300 = next(
             block for block in component_instances(root)
             if '(property "Reference" "U300"' in block
@@ -358,7 +411,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         witness = self.sources["witness"]
         for coordinate in ("434.34 154.94", "434.34 175.26"):
             self.assertIn(
-                f'(global_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}',
+                f'(hierarchical_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}',
                 witness,
             )
         self.assertNotIn(
@@ -393,13 +446,32 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertTrue(required.issubset(refs), sorted(required - refs))
         for net in (
             "WITNESS_P", "WITNESS_N", "WITNESS_MUX_P", "WITNESS_MUX_N",
-            "AIN11P", "AIN11M", "VCM_DIV", "VCM_1V65", "CAL_PWM",
-            "CAL_P", "CAL_N", "AUX_SOURCE_SEL",
-            "MODULE_ID_ADC", "SHIELD", "IOVDD_3V3",
+            "VCM_DIV", "VCM_1V65", "CAL_P", "CAL_N", "SHIELD", "IOVDD_3V3",
         ):
             self.assertIn(f'(global_label "{net}"', witness)
+        for net, shape in (
+            ("AIN11P", "output"), ("AIN11M", "output"),
+            ("CAL_PWM", "input"), ("AUX_SOURCE_SEL", "input"),
+            ("MODULE_ID_ADC", "output"),
+        ):
+            self.assertIn(f'(hierarchical_label "{net}" (shape {shape})', witness)
         self.assertIn("AIN11 is proposed as fully differential", witness)
         self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
+        # The child-page TRRS/protection frame must enclose the connector and its
+        # ESD, series-resistor, shield-bond and module-ID components.
+        frame = (25.40, 406.40, 295.91, 388.62)
+        for reference in ("J501", "D501", "D502", "R520", "R521", "R530", "C530", "R531", "C531"):
+            instance = next(
+                block for block in component_instances(witness)
+                if f'(property "Reference" "{reference}"' in block
+            )
+            match = re.search(r'\(at (-?[\d.]+) (-?[\d.]+) \d+\)', instance)
+            self.assertIsNotNone(match, reference)
+            x, y = float(match.group(1)), float(match.group(2))
+            self.assertGreaterEqual(x, frame[0], reference)
+            self.assertLessEqual(x, frame[1], reference)
+            self.assertGreaterEqual(y, frame[2], reference)
+            self.assertLessEqual(y, frame[3], reference)
         for reference in ("J501", "D501", "D502"):
             instance = next(
                 block for block in component_instances(witness)
