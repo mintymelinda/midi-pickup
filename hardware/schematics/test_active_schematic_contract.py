@@ -182,6 +182,27 @@ class ActiveSchematicContractTests(unittest.TestCase):
         uuids = re.findall(r'\(uuid "([^"]+)"\)', hall)
         self.assertEqual(len(uuids), len(set(uuids)), "Hall page contains colliding UUIDs")
 
+
+    def test_hall_page_uses_a_three_column_grid_and_keeps_ain10_clear_of_title_block(self):
+        hall = self.sources["hall"]
+        self.assertIn('(paper "A0")', hall)
+        frames = []
+        for block in top_level_blocks(after_lib_symbols(hall)):
+            if block.startswith("(polyline "):
+                points = [(float(x), float(y)) for x, y in re.findall(r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block)]
+                if points:
+                    frames.append((min(x for x, _ in points), min(y for _, y in points),
+                                   max(x for x, _ in points), max(y for _, y in points)))
+        self.assertEqual(len(frames), 10)
+        expected_hall = []
+        for row in range(3):
+            for col in range(3):
+                dx, dy = col * 381.00, row * 133.35
+                expected_hall.append((25.40 + dx, 63.50 + dy, 391.16 + dx, 176.53 + dy))
+        for actual, expected in zip(frames[:9], expected_hall):
+            self.assertEqual(actual, expected)
+        self.assertEqual(frames[9], (25.40, 476.25, 391.16, 570.23))
+
     def test_parent_routes_all_ten_input_pairs_to_ads9324(self):
         root = self.sources["root"]
         expected_y = {round(93.98 + 5.08 * i, 2) for i in range(20)}
@@ -197,6 +218,22 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(pin "AIN{n}M" output', root)
         self.assertEqual(root.count('(property "Sheet file" "hall-adc-inputs.kicad_sch"'), 1)
         self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10|11)[PM]"')
+
+
+    def test_system_page_groups_power_and_moves_controller_clear_of_title_block(self):
+        root = self.sources["root"]
+        self.assertIn('(at 505.46 275.59 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "U300"' in b
+        ))
+        self.assertIn('(at 571.50 275.59 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "J300"' in b
+        ))
+        self.assertIn('(at 210.82 311.15 0)', next(
+            b for b in component_instances(root) if '(property "Reference" "J400"' in b
+        ))
+        self.assertIn("EXTERNAL RAIL / POWER BOUNDARY", root)
+        self.assertIn("ADC SUPPLY DECOUPLING", root)
+        self.assertIn("ADS9324 / 16-CHANNEL ADC", root)
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
         root = self.sources["root"]

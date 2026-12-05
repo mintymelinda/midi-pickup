@@ -12,7 +12,7 @@ The previous per-channel child-sheet instances and separate AIN10 page have been
 
 ## Hall and ADC input page
 
-Page 2 contains nine copies of the DRV5055 + local bypass + two-pole passive AFE + matched ADC-return topology. Each channel has its own component references and hierarchical outputs:
+Page 2 is an A0 landscape drawing laid out as a three-column by three-row Hall-channel grid, with the separate AIN10 monitor below the left column. The nine DRV5055 + local bypass + two-pole passive AFE + matched ADC-return circuits retain independent component references and hierarchical outputs:
 
 | Observation | Role | ADS9324 logical input pair |
 |---|---|---|
@@ -29,7 +29,7 @@ Page 2 contains nine copies of the DRV5055 + local bypass + two-pole passive AFE
 
 The nine Hall channels retain unique references: U101–U109, C101–C109, R201–R209, C201–C209, R211–R219, C211–C219 and R301–R309. AIN10 remains its own 10 kΩ / 10 kΩ divider with a separate 4.99 kΩ negative-input return (R310–R312). V5_SENSOR and GND are shared rails; analog observations are not summed.
 
-The parent page has one Hall/ADC hierarchical block with twenty named output ports. All twenty are explicitly wired to the matching ADS9324 logical AIN1P/M through AIN10P/M pins. Each page-2 hierarchical output name matches its parent sheet pin.
+The parent page is composed around three readable areas: the ten-pair analog input bank and ADS9324, the witness/calibration interface, and grouped power/decoupling plus controller/USB-MIDI. The parent has one Hall/ADC hierarchical block with twenty named output ports. All twenty are explicitly wired to the matching ADS9324 logical AIN1P/M through AIN10P/M pins. Each page-2 hierarchical output name matches its parent sheet pin.
 
 The AIN return candidate is 1.47 kΩ and its nominal match assumes a 100 Ω Hall source resistance. That source resistance is a model assumption, not a sourced DRV5055 limit. See [Hall AFE candidate](hall-afe-candidate.md) for values, evidence and limitations.
 
