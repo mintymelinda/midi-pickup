@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from build_ads9324_ac_crosstalk_evidence_package import (
+    PACKAGE_NAME,
+    PACKAGE_SOURCES,
+    build_package,
+    verify_package,
+)
+
+
+class Ads9324AcCrosstalkEvidencePackageTests(unittest.TestCase):
+    def test_package_membership_and_manifest_are_verified(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "review.zip"
+            with patch.dict(os.environ, {"GITHUB_SHA": "test-revision"}):
+                result = build_package(output)
+            manifest = verify_package(output)
+            self.assertEqual(result["status"], "passed")
+            self.assertEqual(manifest["package"], PACKAGE_NAME)
+            self.assertEqual(manifest["revision"], "test-revision")
+            self.assertEqual(
+                {entry["path"] for entry in manifest["files"]},
+                set(PACKAGE_SOURCES) | {"README-FIRST.md"},
+            )
+            self.assertEqual(result["file_count"], len(PACKAGE_SOURCES) + 2)
+            self.assertEqual(
+                manifest["evidence_status"],
+                "intake_contract_only_no_measured_ac_evidence",
+            )
+            self.assertIsNone(manifest["numeric_acceptance_threshold_db"])
+
+    def test_rebuild_is_byte_identical_for_same_revision(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            first = Path(temporary) / "first.zip"
+            second = Path(temporary) / "second.zip"
+            with patch.dict(os.environ, {"GITHUB_SHA": "stable-revision"}):
+                build_package(first)
+                build_package(second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_manifest_detects_payload_tampering(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            original = Path(temporary) / "original.zip"
+            damaged = Path(temporary) / "damaged.zip"
+            with patch.dict(os.environ, {"GITHUB_SHA": "test-revision"}):
+                build_package(original)
+            with (
+                ZipFile(original, "r") as source,
+                ZipFile(damaged, "w", compression=ZIP_DEFLATED) as target,
+            ):
+                for name in source.namelist():
+                    data = source.read(name)
+                    if name == "README-FIRST.md":
+                        data = bytes([data[0] ^ 1]) + data[1:]
+                    target.writestr(name, data)
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                verify_package(damaged)
+
+    def test_package_keeps_the_unmet_evidence_gate_open(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "review.zip"
+            with patch.dict(os.environ, {"GITHUB_SHA": "test-revision"}):
+                build_package(output)
+            with ZipFile(output, "r") as archive:
+                index = archive.read("README-FIRST.md").decode("utf-8")
+                docs = archive.read("docs/synthetic-validation-roadmap.md").decode("utf-8")
+                names = set(archive.namelist())
+            self.assertIn("no physical crosstalk captures", index)
+            self.assertIn("no vendor AC isolation limit", index)
+            self.assertIn("- [ ] Add measured or vendor-supported AC crosstalk evidence", docs)
+            self.assertNotIn("measured-ac-crosstalk-captures.csv", names)
+
+
+if __name__ == "__main__":
+    unittest.main()
