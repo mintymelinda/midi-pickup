@@ -43,8 +43,8 @@ README_FIRST = """# Stage 3 shared supply/return impedance evidence intake
 4. Review the measured/extracted-only schema and the deliberately invalid not_supplied template.
 5. Review reciprocity/passivity checks and the 9x9 transfer-impedance propagation.
 6. Review the frequency-dependent per-victim AFE mismatch propagation, diagonal self effects, off-diagonal shared-rail effects and explicit direct-signal-crosstalk exclusion.
-6. Confirm that no physical/extracted impedance data, PCB layout or acceptance threshold is claimed.
-7. Inspect source-manifest.json for package membership, sizes and SHA-256 digests.
+7. Confirm that no physical/extracted impedance data, PCB layout or acceptance threshold is claimed.
+8. Inspect source-manifest.json for package membership, sizes and SHA-256 digests.
 
 ## Validate locally
 
