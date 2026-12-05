@@ -8,6 +8,8 @@ This roadmap supersedes all earlier Rev A, split-board, integrated-master, picku
 
 The project is resetting around a single objective: finish the electrical circuit and signal model to a defensible, reproducible **synthetic validation gate** before spending effort on physical footprints or PCB layout. A synthetic pass demonstrates that the stated models and assumptions are internally consistent; it does not prove real sensor performance or replace later bench validation.
 
+**Parallel physical workstream:** A purpose-built experimental characterization fixture and PCB are now separately authorized under the [Physical Characterization and Experimental Hardware Roadmap](physical-characterization-roadmap.md). This roadmap remains strictly synthetic/schematic in scope; it does not own or release the experimental hardware. The separate authorization does not imply production PCB approval, does not revive historical layouts, and does not relax any synthetic Stage 3 exit criterion.
+
 ## Project governance
 
 **Permanent main-branch requirement:** `main` must always be independently handoff-ready for a new engineer. A clean clone of `main` must explain the product goal, current scope and architecture, what has actually landed, what remains unproven or blocked, the highest-priority next work and its acceptance criteria, and how to set up and validate the project. This is continuous governance, not a final milestone. The [main-branch handoff standard](main-branch-handoff-standard.md) defines the review checklist and repository-truth rules.
@@ -306,9 +308,11 @@ Every target must be evaluated across the full defined corpus and multiple deter
 
 **Exit:** A reviewable, internally consistent schematic and synthetic validation report package. No PCB release is implied.
 
-## Stage 7 — Physical implementation authorization (future, not active)
+## Stage 7 — Production physical implementation authorization (future, not active)
 
-Only after Stage 6 is reviewed and accepted may the project open a separate physical-design roadmap covering part orderability, footprint/package review, mechanical fit, magnetic finite-element/field validation, PCB placement/routing, fabrication and bench testing. These activities are explicitly outside this roadmap and this PR.
+A limited experimental characterization assembly is separately authorized in [the Physical Characterization and Experimental Hardware Roadmap](physical-characterization-roadmap.md). That parallel lane may define, lay out, fabricate and bench-test a purpose-built experimental fixture/PCB only to generate traceable evidence for the models and open physical-evidence items. It does not authorize a production design, production BOM, manufacturing release, or reuse of obsolete Rev A/alternative layouts.
+
+Stage 7 remains the future gate for production-oriented physical implementation. Only after Stage 6 is reviewed and accepted may the project consider a production physical-design roadmap covering final part orderability, production footprint/package review, mechanical product fit, production PCB placement/routing, fabrication release, qualification and manufacturing validation. Experimental characterization results may inform that later review but do not automatically satisfy it.
 
 ## Pull-request CI policy
 
