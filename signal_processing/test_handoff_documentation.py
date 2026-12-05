@@ -146,8 +146,7 @@ class HandoffDocumentationTests(unittest.TestCase):
             self.assertNotIn("run #", matches[0])
         package_items = [line for line in roadmap_lines if "Build a deterministic review ZIP with a SHA-256 source manifest" in line]
         self.assertEqual(len(package_items), 2)
-        self.assertTrue(any(line.startswith("- [x]") for line in package_items))
-        self.assertTrue(any(line.startswith("- [ ]") for line in package_items))
+        self.assertTrue(all(line.startswith("- [x]") for line in package_items))
         self.assertTrue(all("pending approval" not in line and "run #" not in line for line in package_items))
         self.assertIn("99-point", self.field_map_linearity_guide)
         self.assertIn("not a continuous-domain certificate", self.field_map_linearity_guide)
@@ -167,7 +166,6 @@ class HandoffDocumentationTests(unittest.TestCase):
             "Keep source-supremum truth as an explicit external assumption",
             "Do not calculate relative error fractions",
             "Add regression coverage for known Taylor bounds",
-            "Build a deterministic review ZIP with a SHA-256 source manifest",
         )
         roadmap_lines = self.roadmap.splitlines()
         for item in completed_items:
@@ -177,6 +175,10 @@ class HandoffDocumentationTests(unittest.TestCase):
             self.assertNotIn("pending approval", matches[0])
             self.assertNotIn("run #", matches[0])
             self.assertNotIn("PR #139", matches[0])
+        package_items = [line for line in roadmap_lines if "Build a deterministic review ZIP with a SHA-256 source manifest" in line]
+        self.assertEqual(len(package_items), 2)
+        self.assertTrue(all(line.startswith("- [x]") for line in package_items))
+        self.assertTrue(all("pending approval" not in line and "run #" not in line and "PR #139" not in line for line in package_items))
         self.assertIn("absolute Hessian supremum", self.field_response_hessian_guide)
         self.assertIn("does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
         self.assertIn("never promote", self.roadmap)
