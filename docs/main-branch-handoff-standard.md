@@ -19,6 +19,8 @@ A new engineer must be able to find the following information in the repository:
 
 The README must be a useful entry point and point to the authoritative roadmap and deeper references. There must be one clearly identified source of truth for current work order and status; competing historical plans must be labelled as historical or superseded.
 
+When work is split across parallel tracks, each track must have a clearly bounded authoritative roadmap. The README must link both, state their distinct authority and dependencies, and identify which evidence or implementation crosses between them. A parallel roadmap must not silently change another roadmap's scope, acceptance gate or completion status. The experimental characterization roadmap may authorize prototype-only hardware while the synthetic roadmap remains synthetic; neither may imply production release.
+
 ## Main-branch truth rules
 
 - `main` is the handoff baseline. A reader must not need an unmerged branch, open pull request, chat transcript or maintainer explanation to understand the current project or its next step.
