@@ -360,6 +360,18 @@ class ActiveSchematicContractTests(unittest.TestCase):
             actual_segments.add((x1, y1, x2, y2))
             actual_segments.add((x2, y2, x1, y1))
         self.assertTrue(expected_segments.issubset(actual_segments))
+        # All fifteen routes must be root-level wire objects, not malformed
+        # children of the hierarchical sheet expression.
+        root_level_blocks = top_level_blocks(after_lib_symbols(root))
+        root_level_wires = [
+            block for block in root_level_blocks if block.startswith("(wire ")
+        ]
+        for index in range(1, 16):
+            wire_uuid = f'82400000-0000-4000-8000-{index:012d}'
+            self.assertTrue(
+                any(f'(uuid "{wire_uuid}")' in block for block in root_level_wires),
+                wire_uuid,
+            )
         self.assertIn('(global_label "CAL_PWM"', root)
         self.assertIn('(global_label "AUX_SOURCE_SEL"', root)
         self.assertIn('(global_label "MODULE_ID_ADC"', root)
