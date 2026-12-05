@@ -44,9 +44,13 @@ Important boundaries:
 - The roadmap's shared-impedance item remains unchecked.
 
 Start with docs/stage3-shared-supply-return-network.md.
-Run the model with python signal_processing/stage3_shared_rail_return.py
---output-dir artifacts/stage3-shared-rail-return after installing ngspice and
-the repository's Python requirements.
+
+After installing ngspice and the repository's Python requirements, run:
+
+```sh
+python signal_processing/stage3_shared_rail_return.py --output-dir artifacts/stage3-shared-rail-return
+python signal_processing/build_stage3_shared_rail_return_package.py --output artifacts/stage3-shared-supply-return-network-review-package.zip
+```
 """
 
 
