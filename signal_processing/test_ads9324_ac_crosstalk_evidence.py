@@ -10,7 +10,12 @@ def make_document(root: Path, frequencies=(1000.0,)) -> dict:
     network_bytes = b"test-only synthetic source-network placeholder"
     (root / "source-network.txt").write_bytes(network_bytes)
     capture_records = []
+    baseline_by_frequency = {}
     for frequency_index, frequency in enumerate(frequencies):
+        baseline_bytes = f"test-only synthetic baseline capture {frequency_index}\\n".encode()
+        baseline_name = f"baseline-{frequency_index}.csv"
+        (root / baseline_name).write_bytes(baseline_bytes)
+        baseline_by_frequency[frequency] = (baseline_name, hashlib.sha256(baseline_bytes).hexdigest())
         for aggressor in range(1, 10):
             content = f"test-only synthetic raw-capture placeholder {frequency_index} {aggressor}\n".encode()
             capture_name = f"capture-{frequency_index}-{aggressor}.csv"
@@ -36,6 +41,8 @@ def make_document(root: Path, frequencies=(1000.0,)) -> dict:
                 "frequency_hz": frequency,
                 "aggressor_channel": aggressor,
                 "aggressor_fundamental_rms_v": 0.5,
+                "baseline_capture_path": baseline_by_frequency[frequency][0],
+                "baseline_capture_sha256": baseline_by_frequency[frequency][1],
                 "sample_count": 9600,
                 "analysis_window_cycles": 100.0,
                 "capture_path": capture_name,
@@ -140,6 +147,29 @@ class Ads9324AcCrosstalkEvidenceTests(unittest.TestCase):
         victim["fundamental_rms_v"] = 1.0e-6
         victim["upper_bound_rms_v"] = None
         with self.assertRaisesRegex(ValueError, "must exceed its noise floor"):
+            validate_and_analyze(self.document, self.root)
+
+    def test_baseline_capture_hash_mismatch_is_rejected(self):
+        self.document["frequency_runs"][0]["baseline_capture_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "baseline_capture.sha256 does not match"):
+            validate_and_analyze(self.document, self.root)
+
+    def test_each_frequency_requires_one_consistent_baseline_capture(self):
+        other_bytes = b"different test-only baseline capture"
+        (self.root / "other-baseline.csv").write_bytes(other_bytes)
+        # Clone the channel-1 capture as channel 2, preserving all victim coverage.
+        replacement = dict(self.document["frequency_runs"][0])
+        replacement["aggressor_channel"] = 2
+        replacement["capture_path"] = "capture-0-2.csv"
+        replacement["capture_sha256"] = hashlib.sha256((self.root / "capture-0-2.csv").read_bytes()).hexdigest()
+        replacement["baseline_capture_path"] = "other-baseline.csv"
+        replacement["baseline_capture_sha256"] = hashlib.sha256(other_bytes).hexdigest()
+        replacement["victims"] = [v for v in replacement["victims"] if v["channel"] != 2] + [{
+            "channel": 2, "noise_floor_rms_v": 1e-5, "fundamental_rms_v": 1e-4,
+            "upper_bound_rms_v": None, "phase_deg": -35.0
+        }]
+        self.document["frequency_runs"].append(replacement)
+        with self.assertRaisesRegex(ValueError, "one consistent matched no-aggressor baseline"):
             validate_and_analyze(self.document, self.root)
 
     def test_path_traversal_is_rejected(self):
