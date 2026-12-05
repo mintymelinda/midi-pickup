@@ -121,6 +121,7 @@ class SharedRailReturnModelTests(unittest.TestCase):
         self.assertIn("R_SUPPLY_COMMON", netlist)
         self.assertIn("R_RETURN_COMMON", netlist)
         self.assertIn("R_MONITOR_TOP", netlist)
+        self.assertIn("set numdgt=15", netlist)
         self.assertIn("B_HALL9", netlist)
 
     def test_invalid_impedance_or_sensor_current_inputs_are_rejected(self):
