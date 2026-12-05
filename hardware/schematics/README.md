@@ -47,6 +47,8 @@ The command pulls/runs the KiCad container and writes:
 
 The existing Synthetic model validation workflow now invokes this script when the active schematic or its supporting files change, then uploads these outputs as the `active-schematic-kicad-validation` artifact. ERC findings are captured for review; they are not yet configured as a zero-violations gate because the first pass must distinguish real circuit issues from intentionally logical-only block symbols and still-open electrical decisions.
 
-## Historical material
+## Native KiCad project context
 
-The Rev A KiCad projects under hardware/kicad/ are obsolete historical artifacts. They are not sources for the current ADS9324 design and must not be edited or reused as a baseline.
+The schematic has a dedicated KiCad project file (`Active_MIDI_Pickup.kicad_pro`), a project-local symbol table (`sym-lib-table`), and a small custom symbol library (`MIDI.kicad_sym`) containing only the symbols used by this circuit. The project is self-contained and does not depend on any separate legacy CAD directory.
+
+The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. It records the full ERC report rather than treating all warnings as harmless. The current goal is to reduce the report to zero unexplained electrical/connectivity warnings before calling the schematic clean.
