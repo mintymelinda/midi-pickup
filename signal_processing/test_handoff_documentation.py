@@ -23,7 +23,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first twenty-one Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty-two Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
@@ -35,6 +35,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #139 merged as `51bf63f`", status)
         self.assertIn("post-merge `main` run [#901]", status)
         self.assertIn("passed all 80 workflow steps", status)
+        self.assertIn("PR #142 merged as `02005c2`", status)
+        self.assertIn("post-merge `main` run [#973]", status)
+        self.assertIn("passed all 86 workflow steps", status)
         self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
@@ -224,7 +227,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Version 2.0", self.ac_crosstalk_guide)
         self.assertIn("least-squares DC+sine+cosine", self.ac_crosstalk_guide)
         self.assertIn("native EVM export", self.ac_crosstalk_guide)
-        self.assertIn("does not publish an AC crosstalk result", self.ac_crosstalk_guide)
+        self.assertIn("publish an AC crosstalk result", self.ac_crosstalk_guide)
+        self.assertIn("that software listing is not measurement evidence", self.ac_crosstalk_guide)
         self.assertIn("native_baseline_capture_sha256", self.ac_crosstalk_guide)
         self.assertIn("normalization_tool_version", self.ac_crosstalk_guide)
         self.assertIn("both the normalized CSV path/hash and the original native export path/hash", self.ac_crosstalk_guide)
