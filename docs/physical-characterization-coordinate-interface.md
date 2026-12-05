@@ -51,7 +51,7 @@ There are two distinct orderings in the current repository. They must not be con
 1. The field-map input contract stores the nine geometry records in physical sequence: left outer reference, seven string observations, right outer reference.
 2. The Stage 1 electrical interface labels H1–H7 as the seven string observations, H8 as the left outer reference and H9 as the right outer reference; these map to ADC AIN1–AIN9 respectively.
 
-The translation below makes the relationship explicit. It is a proposed P0 mapping for review against the firmware/native channel definitions before data acquisition.
+The translation below makes the relationship explicit within the Stage 1 ADS9324 logical contract. It is a proposed Stage 1 mapping only, not a validated mapping to the current firmware; see the [P0 firmware and channel-map reconciliation](physical-characterization-p0-channel-map-reconciliation.md). Do not use it for acquisition until the ADC/frame architecture and firmware are reconciled.
 
 | Field-map record order (1-based) | Field-map `channel_id` | Stage 1 Hall channel | ADS9324 input | Physical role |
 |---:|---|---|---|---|
@@ -65,7 +65,7 @@ The translation below makes the relationship explicit. It is a proposed P0 mappi
 | 8 | `string_observation_7` | H7 | AIN7 | String 7 observation |
 | 9 | `outer_reference_right` | H9 | AIN9 | Right outer reference |
 
-Therefore the field-map record order translates to the electrical H/AIN order by the explicit permutation **[8, 1, 2, 3, 4, 5, 6, 7, 9]** (one-based channel numbers). Never zip the field-map sensor array directly to AIN1–AIN9 by index. This mapping must be checked against the actual firmware driver, ADC register/frame parser and native acquisition export before it is frozen.
+Therefore the field-map record order translates to the Stage 1 electrical H/AIN order by the explicit permutation **[8, 1, 2, 3, 4, 5, 6, 7, 9]** (one-based channel numbers). Never zip the field-map sensor array directly to AIN1–AIN9 by index. This is an internally consistent translation of the Stage 1 ADS9324 contract only. The current repository firmware uses a different ADS131M08 eight-input frame and does not implement this nine-Hall mapping; the permutation is not verified for that firmware.
 
 AIN10 is the V5_SENSOR rail monitor, not a tenth magnetic sensor. AIN11–AIN16 remain reserved in the current Stage 1 candidate.
 
