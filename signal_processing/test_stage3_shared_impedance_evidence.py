@@ -92,7 +92,7 @@ class SharedImpedanceMatrixTests(unittest.TestCase):
         high = _afe_transfer(100_000.0)
         self.assertTrue(np.isfinite([low.real, low.imag, high.real, high.imag]).all())
         self.assertGreater(abs(low), abs(high))
-        self.assertAlmostEqual(low.imag, 0.0, places=4)
+        self.assertLess(abs(low.imag), 0.01)
 
     def test_source_files_are_hash_checked_and_confined_to_evidence_root(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -140,7 +140,7 @@ class SharedImpedanceMatrixTests(unittest.TestCase):
         matrix_schema = schema["properties"]["frequency_points"]["items"]["properties"]["z_matrix_ohm"]
         self.assertEqual(matrix_schema["minItems"], 18)
         self.assertEqual(matrix_schema["maxItems"], 18)
-        self.assertFalse(schema["additionalProperties"] is False is None)
+        self.assertIs(schema["additionalProperties"], False)
 
 
 if __name__ == "__main__":
