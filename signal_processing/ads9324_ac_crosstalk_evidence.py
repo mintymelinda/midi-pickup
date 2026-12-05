@@ -160,7 +160,7 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     required_run_keys = {
         "frequency_hz", "aggressor_channel", "aggressor_fundamental_rms_v",
-        "baseline_capture_path", "baseline_capture_sha256", "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims",
+        "baseline_capture_path", "baseline_capture_sha256", "baseline_capture_sample_count", "baseline_analysis_window_cycles", "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims",
     }
     required_victim_keys = {"channel", "noise_floor_rms_v", "fundamental_rms_v", "upper_bound_rms_v"}
     optional_victim_keys = {"phase_deg"}
@@ -187,8 +187,12 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
             f"{run_field}.aggressor_fundamental_rms_v",
             positive=True,
         )
-        _integer(raw_run["sample_count"], f"{run_field}.sample_count")
-        _number(raw_run["analysis_window_cycles"], f"{run_field}.analysis_window_cycles", positive=True)
+        sample_count = _integer(raw_run["sample_count"], f"{run_field}.sample_count")
+        analysis_cycles = _number(raw_run["analysis_window_cycles"], f"{run_field}.analysis_window_cycles", positive=True)
+        baseline_sample_count = _integer(raw_run["baseline_capture_sample_count"], f"{run_field}.baseline_capture_sample_count")
+        baseline_analysis_cycles = _number(raw_run["baseline_analysis_window_cycles"], f"{run_field}.baseline_analysis_window_cycles", positive=True)
+        if baseline_sample_count != sample_count or baseline_analysis_cycles != analysis_cycles:
+            raise ValueError(f"{run_field} baseline and aggressor captures must use the same sample count and analysis window")
         baseline_path = _text(raw_run["baseline_capture_path"], f"{run_field}.baseline_capture_path")
         baseline_digest = _sha256(raw_run["baseline_capture_sha256"], f"{run_field}.baseline_capture_sha256")
         baseline_identity = (baseline_path, baseline_digest)
