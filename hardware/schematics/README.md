@@ -29,6 +29,26 @@ Local net labels join the repeated channel ends to the corresponding ADC inputs;
 
 The drawing is the current logical baseline for continuing the circuit. When a parameter is unresolved, the drawing carries the candidate or an explicit note instead of silently promoting it to a selected value.
 
-## Historical material
+## Run KiCad in Docker
 
-The Rev A KiCad projects under hardware/kicad/ are obsolete historical artifacts. They are not sources for the current ADS9324 design and must not be edited or reused as a baseline.
+The official `kicad/kicad:9.0` image is used for command-line schematic validation. It is intended for `kicad-cli` automation, not for launching the graphical Eeschema UI.
+
+From the repository root:
+
+```sh
+bash hardware/schematics/validate_with_kicad_docker.sh
+```
+
+The command pulls/runs the KiCad container and writes:
+
+- `artifacts/active-schematic-kicad/erc.json` — KiCad ERC report including all severities.
+- `artifacts/active-schematic-kicad/svg/` — rendered schematic sheet(s).
+- `artifacts/active-schematic-kicad/netlist.xml` — KiCad-generated logical netlist.
+
+The existing Synthetic model validation workflow now invokes this script when the active schematic or its supporting files change, then uploads these outputs as the `active-schematic-kicad-validation` artifact. ERC findings are captured for review; they are not yet configured as a zero-violations gate because the first pass must distinguish real circuit issues from intentionally logical-only block symbols and still-open electrical decisions.
+
+## Native KiCad project context
+
+The schematic has a dedicated KiCad project file (`active-multipickup.kicad_pro`), a project-local symbol table (`sym-lib-table`), and a small custom symbol library (`MIDI.kicad_sym`) containing only the symbols used by this circuit. The project is self-contained and does not depend on any separate legacy CAD directory.
+
+The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. All sheet-level symbol, wire, label and junction coordinates are constrained to the 1.27 mm connection grid by contract tests. The full ERC report is retained; warnings are not silently treated as harmless.

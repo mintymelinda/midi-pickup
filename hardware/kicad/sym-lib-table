@@ -1,3 +1,0 @@
-(sym_lib_table
-  (lib (name "MIDI") (type "KiCad") (uri "${KIPRJMOD}/MIDI.kicad_sym") (options "") (descr "MIDI pickup project symbols"))
-)
