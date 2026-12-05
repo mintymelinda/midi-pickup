@@ -189,3 +189,12 @@ Every parameter in the schematic and simulation files must carry one of these la
 **ADC source:** [TI ADS9324 datasheet, SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf).
 
 No part, topology or analog value is a released hardware selection until the roadmap's synthetic co-validation gates close.
+
+
+## 10. Witness-coil auxiliary input candidate
+
+The witness coil is a separate auxiliary performance observation, not an eighth string tracker. The current schematic candidate uses the project-specific TRRS module, two ESD341 protectors, TMUX1136 calibration/witness selector, OPA2320 calibration driver, OPA320 VCM buffer, symmetric differential filtering and explicit module-detect/ID circuits. Exact values, package candidates and connector pin mapping are in [the witness-coil candidate](witness-coil-candidate.md).
+
+The proposed ADS9324 connection is AIN11P/AIN11M configured as a per-channel fully differential ±5 V input. AIN1–AIN10 retain their single-ended Hall/monitor assignments; AIN12–AIN16 remain reserved. This is an integration proposal, not yet the released machine-readable channel contract.
+
+The previous witness SPICE runs used ADS131M08's 330 kΩ differential loading. ADS9324 presents 1 MΩ at each input pin. The witness block must not be marked electrically validated until its ADS9324-specific loading, range, common-mode and settling studies pass.
