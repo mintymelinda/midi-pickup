@@ -1,9 +1,17 @@
-# Historical Hardware Archive — Obsolete as Active Design
+# Active hardware schematic work
 
-**Status:** All prior Rev A and alternative hardware designs are obsolete as active designs. No hardware revision is currently approved.
+The active hardware deliverable is a three-sheet KiCad schematic project. The work is limited to completing and validating the electrical design before any PCB layout is authorized.
 
-The active work is limited to schematic-level circuit definition and synthetic signal/circuit validation. See [the current validation roadmap](../docs/synthetic-validation-roadmap.md) and [synthetic circuit contract](schematics/synthetic-circuit-contract.md).
+Start with [the three-sheet schematic engineering handoff](schematics/README.md). It defines the page hierarchy, nine Hall channels plus AIN10, the witness-coil circuit, the proposed AIN11 differential interface, current component candidates and release gates.
 
-The legacy component notes, KiCad projects, mechanical references and simulations are preserved below this directory for historical provenance. Their selected parts, topology, values, pin maps, board files and mechanical dimensions are not current requirements. Do not continue, route, render, fabricate or use these artifacts as a placement baseline. Re-derive any parameter before adopting it in the current schematic contract.
+Supporting evidence that remains relevant to the active schematic is kept in:
 
-Footprints, PCB layout, routing, mechanical fit and physical hardware design are deferred until the synthetic validation roadmap is complete and a separate authorization is given.
+- `hardware/schematics/` — KiCad project, circuit contract, AFE candidate data and handoff tests.
+- `hardware/spice/` — current ADS9324 and Hall front-end SPICE decks.
+- `simulations/ngspice/` — executable SPICE studies, including clearly identified historical ADS131M08 witness experiments.
+- `hardware/measurements/` and `hardware/magnetic-model/` — schemas and evidence interfaces used by active validation.
+- `docs/` — current electrical interface, synthetic validation roadmap and Stage 3 SPICE acceptance material.
+
+Retired Rev A PCB/mechanical files, superseded schematic pages and the old hardware design-note archive are not active design references. Do not use them as sources for component, footprint, pinout or board-layout decisions.
+
+No PCB layout is released by this schematic-review branch. Package/footprint completion, physical pin mapping, power architecture, ADS9324-specific witness validation, ERC and exported-netlist review remain release gates.
