@@ -165,7 +165,7 @@ class Ads9324AcCrosstalkEvidenceTests(unittest.TestCase):
         replacement["baseline_capture_path"] = "other-baseline.csv"
         replacement["baseline_capture_sha256"] = hashlib.sha256(other_bytes).hexdigest()
         replacement["victims"] = [v for v in replacement["victims"] if v["channel"] != 2] + [{
-            "channel": 2, "noise_floor_rms_v": 1e-5, "fundamental_rms_v": 1e-4,
+            "channel": 1, "noise_floor_rms_v": 1e-5, "fundamental_rms_v": 1e-4,
             "upper_bound_rms_v": None, "phase_deg": -35.0
         }]
         self.document["frequency_runs"].append(replacement)
