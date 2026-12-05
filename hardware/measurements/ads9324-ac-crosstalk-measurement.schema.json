@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mintymelinda/midi-pickup/blob/main/hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json",
+  "title": "ADS9324 measured AC crosstalk capture set",
+  "description": "Traceable nine-channel measured AC crosstalk data. This schema does not define an acceptance threshold or turn DC isolation into an AC specification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "evidence_class", "device", "provenance", "configuration", "frequency_runs"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "evidence_class": { "const": "measured" },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manufacturer", "part_number", "datasheet_revision", "device_identifier"],
+      "properties": {
+        "manufacturer": { "const": "Texas Instruments" },
+        "part_number": { "const": "ADS9324" },
+        "datasheet_revision": { "const": "SBASB22" },
+        "device_identifier": { "type": "string", "minLength": 1 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["measurement_id", "captured_utc", "setup_description", "signal_source", "measurement_instrument", "calibration_reference"],
+      "properties": {
+        "measurement_id": { "type": "string", "minLength": 1 },
+        "captured_utc": { "type": "string", "format": "date-time" },
+        "setup_description": { "type": "string", "minLength": 1 },
+        "signal_source": { "type": "string", "minLength": 1 },
+        "measurement_instrument": { "type": "string", "minLength": 1 },
+        "calibration_reference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "configuration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measurement_boundary", "input_mode", "input_range_peak_v", "bandwidth_mode",
+        "convst_rate_hz", "oversampling_ratio", "temperature_c", "avdd_5v_v",
+        "avdd_1v8_v", "iovdd_v", "reference_v", "source_network_reference",
+        "source_network_sha256", "active_channels", "adc_calibration"
+      ],
+      "properties": {
+        "measurement_boundary": { "enum": ["adc_input_pins", "hall_sensor_outputs"] },
+        "input_mode": { "enum": ["single_ended", "differential"] },
+        "input_range_peak_v": { "enum": [2.5, 5.0, 6.25, 10.0, 12.5] },
+        "bandwidth_mode": { "enum": ["low", "wide"] },
+        "convst_rate_hz": { "type": "number", "exclusiveMinimum": 0 },
+        "oversampling_ratio": { "type": "integer", "minimum": 1 },
+        "temperature_c": { "type": "number" },
+        "avdd_5v_v": { "type": "number", "minimum": 4.75, "maximum": 5.25 },
+        "avdd_1v8_v": { "type": "number", "minimum": 1.7, "maximum": 1.9 },
+        "iovdd_v": { "type": "number", "minimum": 1.7, "maximum": 3.6 },
+        "reference_v": { "type": "number", "exclusiveMinimum": 0 },
+        "source_network_reference": { "type": "string", "minLength": 1 },
+        "source_network_sha256": { "$ref": "#/$defs/sha256" },
+        "active_channels": {
+          "type": "array",
+          "const": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "items": { "type": "integer", "minimum": 1, "maximum": 9 }
+        },
+        "adc_calibration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["adc_cal_performed", "system_offset_enabled", "system_gain_enabled", "system_phase_enabled"],
+          "properties": {
+            "adc_cal_performed": { "type": "boolean" },
+            "system_offset_enabled": { "type": "boolean" },
+            "system_gain_enabled": { "type": "boolean" },
+            "system_phase_enabled": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "frequency_runs": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frequency_hz", "aggressor_channel", "aggressor_fundamental_rms_v",
+          "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims"
+        ],
+        "properties": {
+          "frequency_hz": { "type": "number", "exclusiveMinimum": 0 },
+          "aggressor_channel": { "type": "integer", "minimum": 1, "maximum": 9 },
+          "aggressor_fundamental_rms_v": { "type": "number", "exclusiveMinimum": 0 },
+          "sample_count": { "type": "integer", "minimum": 1 },
+          "analysis_window_cycles": { "type": "number", "exclusiveMinimum": 0 },
+          "capture_path": { "type": "string", "minLength": 1 },
+          "capture_sha256": { "$ref": "#/$defs/sha256" },
+          "victims": {
+            "type": "array",
+            "minItems": 8,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["channel", "noise_floor_rms_v", "fundamental_rms_v", "upper_bound_rms_v"],
+              "properties": {
+                "channel": { "type": "integer", "minimum": 1, "maximum": 9 },
+                "noise_floor_rms_v": { "type": "number", "exclusiveMinimum": 0 },
+                "fundamental_rms_v": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+                "upper_bound_rms_v": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+                "phase_deg": { "type": ["number", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
