@@ -123,7 +123,7 @@ Deliverables:
 
 ## Stage 3 — Circuit schematic and SPICE co-validation
 
-- [ ] Capture the active ADS9324 circuit as a connected multi-block KiCad schematic, including nine independent Hall channels, per-channel AFE networks, AIN10 monitoring, ADC power/reference/control interfaces and controller/USB-MIDI connections. (in progress in PR #157; one fully wired reusable Hall/AFE/AIN1 cell and a separate AIN10 monitor block are shown; eight more Hall cell instances and the shared ADC/controller blocks remain outstanding)
+- [ ] Capture the active ADS9324 circuit as a connected multi-block KiCad schematic, including nine independent Hall channels, per-channel AFE networks, AIN10 monitoring, ADC power/reference/control interfaces and controller/USB-MIDI connections. (in progress in PR #158; one fully wired reusable Hall/AFE/AIN1 cell and a separate AIN10 monitor block are shown; eight more Hall cell instances and the shared ADC/controller blocks remain outstanding)
 
 - [x] Add independent Hall rail, divider, sensor, magnet and ADC temperature axes with bounded rail-budget and AIN10 clipping checks. (completed)
 - [x] Add separate sensor/magnet/STC/quiescent-drift cases without conflating SRE/QRE 25°C conditions with full-range temperature coefficients. (completed)
