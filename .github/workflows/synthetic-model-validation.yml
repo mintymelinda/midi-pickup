@@ -145,7 +145,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
-      - name: Run active schematic through official KiCad 9 Docker CLI
+      - name: Run active schematic through official KiCad 10 Docker CLI
         run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
 
       - name: Upload active schematic ERC, SVG and netlist
