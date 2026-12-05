@@ -279,7 +279,7 @@ class Ads9324AcRawCaptureTests(unittest.TestCase):
         record = self.document["frequency_runs"][-1]
         record["baseline_capture_path"] = self.document["frequency_runs"][0]["capture_path"]
         record["baseline_capture_sha256"] = self.document["frequency_runs"][0]["capture_sha256"]
-        with self.assertRaisesRegex(ValueError, "one consistent baseline capture"):
+        with self.assertRaisesRegex(ValueError, "one consistent normalized and native baseline capture"):
             validate_and_analyze_raw(self.document, self.root)
 
     def test_raw_document_rejects_legacy_manual_amplitude_fields(self):
