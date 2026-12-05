@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_NAME = "midi-pickup-stage3-shared-rail-impedance-evidence"
-PACKAGE_VERSION = "1.0.0"
+PACKAGE_VERSION = "1.1.0"
 OPEN_ROADMAP_ROW = (
     "- [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance "
     "only after a schematic-level network is defined."
@@ -27,6 +27,10 @@ PACKAGE_SOURCES = {
     "signal_processing/stage3_shared_rail_return.py": "signal_processing/stage3_shared_rail_return.py",
     "signal_processing/test_stage3_shared_rail_return.py": "signal_processing/test_stage3_shared_rail_return.py",
     "signal_processing/stage3_shared_impedance_evidence.py": "signal_processing/stage3_shared_impedance_evidence.py",
+    "signal_processing/stage3_shared_impedance_channel_mismatch.py": "signal_processing/stage3_shared_impedance_channel_mismatch.py",
+    "signal_processing/ads9324_channel_mismatch_profiles.py": "signal_processing/ads9324_channel_mismatch_profiles.py",
+    "signal_processing/test_ads9324_channel_mismatch_profiles.py": "signal_processing/test_ads9324_channel_mismatch_profiles.py",
+    "signal_processing/test_stage3_shared_impedance_channel_mismatch.py": "signal_processing/test_stage3_shared_impedance_channel_mismatch.py",
     "signal_processing/test_stage3_shared_impedance_evidence.py": "signal_processing/test_stage3_shared_impedance_evidence.py",
     "signal_processing/test_handoff_documentation.py": "signal_processing/test_handoff_documentation.py",
 }
@@ -40,13 +44,16 @@ README_FIRST = """# Stage 3 shared supply/return impedance evidence intake
 3. Review the 18-port node-to-ADC_AGND convention and the VCC/GND load-current sign mapping.
 4. Review the measured/extracted-only schema and the deliberately invalid not_supplied template.
 5. Review reciprocity/passivity checks and the 9x9 transfer-impedance propagation.
-6. Confirm that no physical/extracted impedance data, PCB layout or acceptance threshold is claimed.
-7. Inspect source-manifest.json for package membership, sizes and SHA-256 digests.
+6. Review the frequency-dependent per-victim AFE mismatch propagation, diagonal self effects, off-diagonal shared-rail effects and explicit direct-signal-crosstalk exclusion.
+7. Confirm that no physical/extracted impedance data, PCB layout or acceptance threshold is claimed.
+8. Inspect source-manifest.json for package membership, sizes and SHA-256 digests.
 
 ## Validate locally
 
 python -m pip install -r signal_processing/requirements.txt
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_profiles.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_channel_mismatch.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return_package.py' --verbose
 python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence_package.py' --verbose
@@ -132,7 +139,7 @@ def build_package(output: Path) -> dict:
         "evidence_status": "intake_contract_only_no_physical_pcb_impedance",
         "physical_pcb_impedance_claimed": False,
         "roadmap_shared_impedance_status": "unchecked",
-        "analysis_status": "evidence_schema_and_transfer_impedance_calculator_only",
+        "analysis_status": "evidence_schema_with_frequency_dependent_modelled_AFE_mismatch_propagation",
         "files": [
             {
                 "path": name,

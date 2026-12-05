@@ -21,6 +21,8 @@ from typing import Any
 
 import numpy as np
 
+from stage3_shared_impedance_channel_mismatch import analyze_channel_mismatch_ain_transfer
+
 from stage3_shared_rail_return import (
     AFE_R1_OHM,
     AFE_R2_OHM,
@@ -214,6 +216,7 @@ def analyze_transfer_impedance(
     hall += np.diag(1.0 - np.asarray(QFRAC, dtype=np.float64)) @ gnd
     afe = _afe_transfer(frequency_hz)
     ain = hall * afe
+    channel_mismatch = analyze_channel_mismatch_ain_transfer(hall, frequency_hz)
 
     def off_diagonal_max(values: np.ndarray) -> float:
         mask = ~np.eye(values.shape[0], dtype=bool)
@@ -223,6 +226,7 @@ def analyze_transfer_impedance(
         "sensor_supply_droop_ohm_per_a": _encode_complex_matrix(supply_droop),
         "hall_output_stress_fixture_ohm_per_a": _encode_complex_matrix(hall),
         "ain_positive_stress_fixture_ohm_per_a": _encode_complex_matrix(ain),
+        "frequency_dependent_channel_mismatch": channel_mismatch,
         "afe_transfer": [float(afe.real), float(afe.imag)],
         "stress_fixture_ratiometric_fraction": list(QFRAC),
         "stress_fixture_ratiometric_fraction_limitation": (

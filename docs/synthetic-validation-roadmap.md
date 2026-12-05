@@ -163,6 +163,7 @@ Deliverables:
 - [x] Add deterministic report assertions, regression tests, CI generation and artifact upload. (completed)
 - [ ] Add measured or vendor-supported AC crosstalk evidence if available; do not extrapolate the DC isolation specification.
 - [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance only after a schematic-level network is defined.
+- [ ] Combine the frequency-dependent 18-port shared-rail transfer with each victim channel's deterministic passive-AFE mismatch, reporting diagonal self and off-diagonal shared-rail-induced effects separately from direct signal crosstalk. (in progress in PR #153; no physical impedance matrix or AC crosstalk evidence supplied)
 - [x] Define a strict schema for evidence class, source provenance, coordinate frame, nine sensor positions/axes, seven string tracks/displacement axes/ranges, nine 3D static-field vectors, and the 9×7×3 vector displacement-gradient tensor. (merged to `main`; exact-head run #677 passed all 71 workflow steps)
 - [x] Validate SI units, fixed channel/string ordering, vector dimensions and normalization, finite values, displacement-domain coverage, provenance hashes and evidence-specific metadata. (merged to `main`; exact-head run #677 passed all 71 workflow steps)
 - [x] Project the 3D derivative tensor onto each Hall sensitive axis to expose a physically interpretable 9×7 local response matrix in T/m. (merged to `main`; exact-head run #677 passed all 71 workflow steps)

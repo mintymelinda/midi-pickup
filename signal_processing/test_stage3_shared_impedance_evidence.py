@@ -92,6 +92,16 @@ class SharedImpedanceMatrixTests(unittest.TestCase):
         # QFRAC[0] is 0.5, so equal positive-rail droop and return rise cancel.
         self.assertAlmostEqual(hall[0, 0, 0], 0.0, places=12)
 
+    def test_shared_impedance_analysis_includes_per_channel_afe_mismatch(self):
+        result = analyze_transfer_impedance(passive_symmetric_matrix(8000.0), 8000.0)
+        combined = result["frequency_dependent_channel_mismatch"]
+        self.assertEqual(len(combined["per_victim_channel"]), 9)
+        self.assertEqual(combined["frequency_hz"], 8000.0)
+        self.assertIn("ain_positive_shared_rail_transfer_ohm_per_a", combined)
+        self.assertIs(combined["direct_signal_crosstalk_included"], False)
+        self.assertGreater(combined["afe_channel_magnitude_spread_db"], 0.0)
+        self.assertGreater(combined["maximum_off_diagonal_ain_transfer_ohm_per_a"], 0.0)
+
     def test_afe_transfer_is_finite_and_rolls_off_with_frequency(self):
         low = _afe_transfer(100.0)
         high = _afe_transfer(100_000.0)

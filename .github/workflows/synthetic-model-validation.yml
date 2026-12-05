@@ -123,12 +123,14 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_digital_filter_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_profiles.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_raw_capture.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_channel_mismatch.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose

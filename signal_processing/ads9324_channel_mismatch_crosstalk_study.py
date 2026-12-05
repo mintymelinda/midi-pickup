@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from hall_afe_design import HallAFEArchitecture
+from ads9324_channel_mismatch_profiles import channel_mismatch_profiles
 
 CHANNEL_COUNT = 9
 ADC_RANGE_PEAK_V = 5.0
@@ -48,29 +49,8 @@ def _db20(value: float) -> float:
 
 
 def _rc_channel_scenarios() -> list[dict[str, float | str]]:
-    # Deterministic tolerance patterns chosen to span independent component corners.
-    patterns = [
-        ("nominal", 1.00, 1.00, 1.00, 1.00),
-        ("all_low", 0.99, 0.99, 0.95, 0.95),
-        ("all_high", 1.01, 1.01, 1.05, 1.05),
-        ("r1_low_c1_high", 0.99, 1.00, 1.05, 1.00),
-        ("r1_high_c1_low", 1.01, 1.00, 0.95, 1.00),
-        ("r2_low_c2_high", 1.00, 0.99, 1.00, 1.05),
-        ("r2_high_c2_low", 1.00, 1.01, 1.00, 0.95),
-        ("resistors_low_caps_high", 0.99, 0.99, 1.05, 1.05),
-        ("resistors_high_caps_low", 1.01, 1.01, 0.95, 0.95),
-    ]
-    return [
-        {
-            "channel": index + 1,
-            "scenario": name,
-            "r1_scale": r1,
-            "r2_scale": r2,
-            "c1_scale": c1,
-            "c2_scale": c2,
-        }
-        for index, (name, r1, r2, c1, c2) in enumerate(patterns)
-    ]
+    """Backward-compatible alias to the standalone fixed profile table."""
+    return channel_mismatch_profiles()
 
 
 def _crosstalk_scenario(db: float, aggressors: int) -> dict[str, float | int]:
