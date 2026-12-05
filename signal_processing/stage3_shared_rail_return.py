@@ -271,6 +271,7 @@ def render_spice_netlist(network: SharedRailNetwork) -> str:
         "",
         ".options reltol=1e-8 abstol=1e-12 vntol=1e-10 numdgt=15",
         ".control",
+        "set numdgt=15",
         "op",
         "echo === SHARED RAIL/RETURN OPERATING POINT ===",
         "print v(v5_bus) v(gnd_bus) v(ain10_node)",
