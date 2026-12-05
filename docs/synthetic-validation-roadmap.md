@@ -250,17 +250,19 @@ The merged model reports 524,288 rail/monitor combinations, 288 sensor/magnet/qu
 
 **Acceptance boundary:** The 99-point plan is a finite audit set, not a full-factorial or continuous-domain proof. Passing its software tests proves only that the sampled residuals are calculated and reported reproducibly. Even zero residual at all 99 states cannot establish an interior error bound, exclude an interior nonlinear extremum or validate every seven-string chord state. The tool does not mutate `response_model.validation_status` or `validation_error_fraction`. No physical field data are included; synthetic fixtures are test-only.
 
-**Twenty-first increment (in progress in PR #139 on branch `stage3/continuous-domain-hessian-envelope`, now based directly on `main` after PR #138 merged):** Calculate a conservative whole-domain Taylor-remainder envelope from externally supplied absolute Hessian suprema for each of nine sensor field vectors and three field components. Bind each input to the exact canonical field-map document and the ordered seven-string displacement box. For each component, use all 49 ordered Hessian entries to compute \(0.5 \sum_{j,k} M_{icjk} a_j a_k\), then combine the three component bounds using the Euclidean norm.
+**Twenty-first increment (pending approval in PR #139; exact-head run [#877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693) passed all 80 workflow steps):** Calculate a conservative whole-domain Taylor-remainder envelope from externally supplied absolute Hessian suprema for each of nine sensor field vectors and three field components. Bind each input to the exact canonical field-map document and the ordered seven-string displacement box. For each component, use all 49 ordered Hessian entries to compute \(0.5 \sum_{j,k} M_{icjk} a_j a_k\), then combine the three component bounds using the Euclidean norm.
 
-- [ ] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests. (in progress in PR #139)
-- [ ] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation. (in progress in PR #139)
-- [ ] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract. (in progress in PR #139)
-- [ ] Calculate conservative component and vector remainder bounds across the entire declared displacement box. (in progress in PR #139)
-- [ ] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow. (in progress in PR #139)
-- [ ] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract. (in progress in PR #139)
-- [ ] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist. (in progress in PR #139)
-- [ ] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior. (in progress in PR #139)
-- [ ] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload. (in progress in PR #139)
+- [x] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests. (pending approval in PR #139; run #877 passed)
+- [x] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation. (pending approval in PR #139; run #877 passed)
+- [x] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract. (pending approval in PR #139; run #877 passed)
+- [x] Calculate conservative component and vector remainder bounds across the entire declared displacement box. (pending approval in PR #139; run #877 passed)
+- [x] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow. (pending approval in PR #139; run #877 passed)
+- [x] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract. (pending approval in PR #139; run #877 passed)
+- [x] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist. (pending approval in PR #139; run #877 passed)
+- [x] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior. (pending approval in PR #139; run #877 passed)
+- [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload. (pending approval in PR #139; run #877 passed)
+
+**Validation and review package:** Exact-head run [#877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693) passed all 80 workflow steps. CI uploaded the deterministic `stage3-field-response-hessian-envelope-review-package` [artifact](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693/artifacts/15904240632), 73,666 bytes, SHA-256 `4fe6f7a8e78d11910678cc83f01551f2bfabb7e73d926bd28f5912cd25a03a2a`. Increment 21 remains pending approval until its base is stable on `main` after PR #140 is merged and post-merge validation passes.
 
 **Acceptance boundary:** The numerical result is a mathematically conservative remainder envelope only if every supplied Hessian value truly bounds the corresponding absolute second derivative throughout the complete seven-dimensional box. This program validates schema, hashes, provenance shape and arithmetic; it does not independently prove those suprema or continuous coverage. No relative error fraction, minimum-string sensitivity, detection threshold or physical acceptance is inferred. Synthetic fixtures are software tests only.
 
