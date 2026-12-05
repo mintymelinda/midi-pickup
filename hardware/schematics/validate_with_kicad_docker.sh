@@ -31,14 +31,14 @@ docker run --rm \
   --env OUTPUT_DIR="$OUTPUT_CONTAINER_PATH" \
   --entrypoint /bin/sh \
   --volume "$ROOT_DIR:/workspace" \
-  --workdir /workspace \
+  --workdir /workspace/hardware/schematics \
   kicad/kicad:9.0 -eu -c '
     mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$OUTPUT_DIR/svg"
     kicad-cli version
     kicad-cli sch erc \
       --format json --severity-all \
       --output "$OUTPUT_DIR/erc.json" \
-      hardware/schematics/active-multipickup.kicad_sch
+      active-multipickup.kicad_sch
     kicad-cli sch export svg \
       --output "$OUTPUT_DIR/svg" --black-and-white \
       hardware/schematics/active-multipickup.kicad_sch
