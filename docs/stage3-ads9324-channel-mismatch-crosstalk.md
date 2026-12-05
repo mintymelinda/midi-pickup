@@ -25,6 +25,8 @@ The ADS9324 datasheet specifies isolation crosstalk of −100 dB at DC. For a 4.
 
 The datasheet does not give an AC crosstalk guarantee. The −80/−60/−40 dB AC rows are hypothetical sensitivity examples only; they are not measured, simulated silicon performance, or pass/fail limits. The intended magnetic spatial overlap between strings and sensors remains separate from electrical ADC/AFE crosstalk.
 
+The reviewed TI source and the next evidence-acquisition step are documented in the [Stage 3 AC crosstalk measurement contract](stage3-ads9324-ac-crosstalk-measurement.md). That tooling does not close the evidence requirement; there are still no measured AC captures or vendor AC limit in the repository.
+
 ## Reproduction
 
 ```sh
