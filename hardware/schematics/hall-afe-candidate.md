@@ -4,6 +4,8 @@
 **Authority:** [Synthetic Circuit and Oscillator Validation Roadmap](../../docs/synthetic-validation-roadmap.md) and [Synthetic Circuit Contract](synthetic-circuit-contract.md).  
 **Scope:** Electrical topology, logical nets, operating ranges, analytical transfer functions and deterministic model tests only. No package/footprint decisions, pin-number wiring, board geometry, placement, routing or mechanical work.
 
+**Connected schematic capture:** [active-multipickup.kicad_sch](active-multipickup.kicad_sch) is the current logical KiCad drawing for this candidate. Its ADS9324 and Teensy symbols use logical pin identifiers only; package pin numbers, footprints and regulator implementation remain unassigned.
+
 ## 1. Candidate architecture
 
 - **Sensor candidate:** nine identical TI DRV5055-family linear Hall sensors operated from a regulated 5.0 V sensor rail; A2 remains the baseline and A3 is now a required sensitivity comparison.

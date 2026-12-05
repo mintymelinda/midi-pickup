@@ -111,6 +111,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_synthetic_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_design.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage1_electrical_contract.py' --verbose
+          python -m unittest discover --start-directory hardware/schematics --pattern 'test_active_schematic_contract.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_harmonic_state_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage2_model.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_temperature.py' --verbose
