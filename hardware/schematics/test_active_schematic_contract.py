@@ -111,8 +111,10 @@ class ActiveSchematicContractTests(unittest.TestCase):
         # Sensor output pin -> first series resistor -> midpoint -> second resistor -> AIN_P.
         for wire in (
             '(wire (pts (xy 68.58 76.20) (xy 97.79 76.20))',
-            '(wire (pts (xy 105.41 76.20) (xy 148.59 76.20))',
-            '(wire (pts (xy 156.21 76.20) (xy 196.85 76.20))',
+            '(wire (pts (xy 105.41 76.20) (xy 127.00 76.20))',
+            '(wire (pts (xy 127.00 76.20) (xy 148.59 76.20))',
+            '(wire (pts (xy 156.21 76.20) (xy 177.80 76.20))',
+            '(wire (pts (xy 177.80 76.20) (xy 196.85 76.20))',
             '(wire (pts (xy 127.00 76.20) (xy 127.00 80.01))',
             '(wire (pts (xy 177.80 76.20) (xy 177.80 80.01))',
             '(wire (pts (xy 165.10 110.49) (xy 176.53 110.49))',
@@ -181,10 +183,26 @@ class ActiveSchematicContractTests(unittest.TestCase):
 
     def test_component_reference_and_value_text_remain_horizontal(self):
         for path, source in ((HALL_SHEET, self.hall), (AIN10_SHEET, self.ain10)):
-            for match in re.finditer(r'\(property "(?:Reference|Value)" "[^"]+" \(at [^)]+\)', source):
-                self.assertTrue(match.group(0).endswith(" 0)"), f"{path}: {match.group(0)}")
+            sheet_objects = after_lib_symbols(source)
+            # KiCad combines the symbol rotation and property angle. Their sum
+            # must be horizontal modulo 180 degrees.
+            symbol_blocks = re.findall(r'\(symbol \(lib_id "[^"]+"\)[\s\S]*?\n\)', sheet_objects)
+            for block in symbol_blocks:
+                instance = re.search(r'\(at [^ ]+ [^ ]+ (\d+)\)', block)
+                if not instance:
+                    continue
+                symbol_angle = int(instance.group(1))
+                for prop in re.finditer(r'\(property "(?:Reference|Value)" "[^"]+" \(at [^ ]+ [^ ]+ (\d+)\)', block):
+                    property_angle = int(prop.group(1))
+                    self.assertEqual(
+                        (symbol_angle + property_angle) % 180,
+                        0,
+                        f"{path}: unreadable rotated property in {block[:180]}",
+                    )
             for match in re.finditer(r'\(hierarchical_label "[^"]+" \(shape \w+\) \(at [^)]+ (\d+)\)', source):
                 self.assertIn(match.group(1), ("0", "180"), f"{path}: vertical hierarchical label")
+        self.assertIn('(xy 25.40 194.31)', self.hall)
+        self.assertIn('(xy 226.06 194.31)', self.hall)
 
 if __name__ == "__main__":
     unittest.main()
