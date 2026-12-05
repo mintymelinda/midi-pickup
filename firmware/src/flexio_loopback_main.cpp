@@ -165,6 +165,13 @@ void printCapture(std::uint8_t laneMask) {
 }
 }  // namespace
 void setup() {
+    static const std::uint8_t patterns[] = {0x01U, 0x02U, 0x04U, 0x08U, 0x0FU};
+    constexpr std::uint32_t kStressCaptureCount = 10'000U;
+    std::uint32_t completed = 0U;
+    std::uint32_t timeouts = 0U;
+    std::uint32_t bankMismatches = 0U;
+    std::uint32_t lastWords[sizeof(patterns) / sizeof(patterns[0])][kShifterCount] = {};
+
     Serial.begin(115200);
     const std::uint32_t serialStart = millis();
     while (!Serial && (millis() - serialStart) < 1500U) yield();
@@ -178,14 +185,44 @@ void setup() {
                   static_cast<unsigned long>(kCandidateSclkHz),
                   static_cast<unsigned long>(kDmaBankBytes));
     Serial.println("Wire pins 8..11 to 2,3,4,33; pin 7 to pin 6; scope pin 5.");
+    Serial.printf("Running %lu GPIO/DMA captures across five lane patterns...\n",
+                  static_cast<unsigned long>(kStressCaptureCount));
+
+    for (std::uint32_t capture = 0; capture < kStressCaptureCount; ++capture) {
+        const std::size_t patternIndex =
+            capture % (sizeof(patterns) / sizeof(patterns[0]));
+        const std::uint8_t mask = patterns[patternIndex];
+        if (!captureOneBank(mask)) {
+            ++timeouts;
+            continue;
+        }
+        ++completed;
+        const std::uint32_t expected = repeatedNibblePattern(mask);
+        for (std::uint8_t word = 0; word < kShifterCount; ++word) {
+            lastWords[patternIndex][word] = receiveWords[word];
+            if (receiveWords[word] != expected) ++bankMismatches;
+        }
+    }
+
+    Serial.printf("stress result: completed=%lu timeout/error=%lu bank-word mismatches=%lu\n",
+                  static_cast<unsigned long>(completed),
+                  static_cast<unsigned long>(timeouts),
+                  static_cast<unsigned long>(bankMismatches));
+    for (std::size_t patternIndex = 0;
+         patternIndex < sizeof(patterns) / sizeof(patterns[0]); ++patternIndex) {
+        Serial.printf("mask 0x%X expected 0x%08lX last bank:",
+                      patterns[patternIndex],
+                      static_cast<unsigned long>(repeatedNibblePattern(patterns[patternIndex])));
+        for (std::uint8_t word = 0; word < kShifterCount; ++word) {
+            Serial.printf(" %08lX", static_cast<unsigned long>(lastWords[patternIndex][word]));
+        }
+        Serial.println();
+    }
+    const bool passed = (completed == kStressCaptureCount) &&
+                        (timeouts == 0U) && (bankMismatches == 0U);
+    Serial.println(passed ? "GPIO/DMA bank stress: PASS" : "GPIO/DMA bank stress: FAIL");
+    Serial.println("SCLK frequency/edge/burst timing still requires a traceable scope capture.");
 }
 void loop() {
-    static const std::uint8_t patterns[] = {0x01U, 0x02U, 0x04U, 0x08U, 0x0FU};
-    static std::uint8_t patternIndex = 0U;
-    const std::uint8_t mask = patterns[patternIndex];
-    if (!captureOneBank(mask)) Serial.printf("capture timeout/error for mask 0x%X\n", mask);
-    else printCapture(mask);
-    patternIndex = static_cast<std::uint8_t>(
-        (patternIndex + 1U) % (sizeof(patterns) / sizeof(patterns[0])));
-    delay(250);
+    delay(1000);
 }
