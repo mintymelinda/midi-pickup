@@ -133,8 +133,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
         for name in ("V5_SENSOR", "AIN10P", "AIN10M", "GND"):
             self.assertIn(f'(hierarchical_label "{name}"', self.ain10)
         self.assertIn('(wire (pts (xy 45.72 76.20) (xy 72.39 76.20))', self.ain10)
-        self.assertIn('(wire (pts (xy 80.01 76.20) (xy 135.89 76.20))', self.ain10)
+        self.assertIn('(wire (pts (xy 80.01 76.20) (xy 107.95 76.20))', self.ain10)
+        self.assertIn('(wire (pts (xy 107.95 76.20) (xy 120.65 76.20))', self.ain10)
+        self.assertIn('(wire (pts (xy 128.27 76.20) (xy 168.91 76.20))', self.ain10)
         self.assertIn('(wire (pts (xy 128.27 110.49) (xy 168.91 110.49))', self.ain10)
+        self.assertNotRegex(self.ain10, r'\(xy ([0-9.]+) ([0-9.]+)\) \(xy \1 \2\)')
         self.assertIn("10 k", self.ain10)
         self.assertIn("4.99 k", self.ain10)
         self.assertNotIn("HALL_OUT", self.ain10)
