@@ -69,6 +69,8 @@ Run the software regression:
 
 ```sh
 python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
+python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
+python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
 ```
 
 Analyze a populated, reviewed measurement document:
@@ -81,6 +83,10 @@ python signal_processing/ads9324_ac_crosstalk_evidence.py \
 ```
 
 Unit-test capture files are intentionally synthetic and are used only to test validation logic. They are never accepted as physical evidence or included as a measurement artifact.
+
+## Review package
+
+CI builds and uploads `stage3-ads9324-ac-crosstalk-evidence-review-package`, a deterministic ZIP containing the current README, roadmap, measurement protocol, schema, analyzer, regression tests and the relevant AFE/crosstalk baseline. Its `source-manifest.json` records each included path, byte count and SHA-256. The package report explicitly records `intake_contract_only_no_measured_ac_evidence` and a null numeric acceptance threshold. The package does not include physical captures or claim crosstalk performance.
 
 ## Completion condition
 
