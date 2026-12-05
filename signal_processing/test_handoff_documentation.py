@@ -155,12 +155,16 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_twenty_first_increment_is_conditional_and_never_promotes_the_field_map(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twenty-first increment"))
-        self.assertIn("in progress in PR #139", heading)
-        self.assertIn("now based directly on `main`", heading)
+        self.assertIn("pending approval in PR #139", heading)
+        self.assertIn("exact-head run [#877]", heading)
+        self.assertIn("passed all 80 workflow steps", heading)
+        self.assertIn("4fe6f7a8e78d11910678cc83f01551f2bfabb7e73d926bd28f5912cd25a03a2a", self.roadmap)
         self.assertIn("absolute Hessian suprema", heading)
         self.assertIn("does not prove the supplied suprema", self.roadmap)
         self.assertIn("never promote", self.roadmap)
         self.assertIn("This code does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
+        self.assertIn("pending approval in PR #139", self.field_response_hessian_guide)
+        self.assertIn("exact-head run [#877]", self.field_response_hessian_guide)
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").is_file())
         self.assertTrue((ROOT / "docs" / "stage3-field-response-hessian-envelope.md").is_file())
         self.assertTrue((ROOT / "signal_processing" / "field_response_hessian_envelope.py").is_file())
