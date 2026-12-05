@@ -70,10 +70,18 @@ class HandoffDocumentationTests(unittest.TestCase):
             "signal_processing/build_magnetic_field_map_contract_package.py",
             "signal_processing/test_magnetic_field_map_contract_package.py",
             "hardware/magnetic-model/field-response-input.schema.json",
+            "hardware/magnetic-model/field-response-validation.schema.json",
+            "docs/stage3-field-map-linearity-audit.md",
+            "signal_processing/magnetic_field_map_validation.py",
+            "signal_processing/test_magnetic_field_map_validation.py",
+            "signal_processing/build_magnetic_field_map_validation_package.py",
+            "signal_processing/test_magnetic_field_map_validation_package.py",
             "docs/stage3-magnetic-field-map-contract.md",
         ):
             self.assertTrue((ROOT / relative_path).is_file(), relative_path)
         self.assertIn("stage3-magnetic-field-map-contract.md", self.readme)
+        self.assertIn("stage3-field-map-linearity-audit.md", self.readme)
+        self.assertIn("field-response-validation.schema.json", self.readme)
         self.assertIn("test_magnetic_field_map_contract_package.py", self.readme)
         self.assertIn("stage3-magnetic-field-map-contract-review-package", self.readme)
         self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_envelope.py").is_file())
@@ -111,6 +119,24 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
+
+    def test_twentieth_increment_is_finite_point_only_and_never_promotes_contract(self):
+        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twentieth increment"))
+        self.assertIn("pending approval in stacked PR #138", heading)
+        self.assertIn("exact-head run [#817]", heading)
+        self.assertIn("passed all 77 workflow steps", heading)
+        self.assertIn("e9443d20be2918e0f9eeb61e18937a1eaf5f2bb82749133690c890b0ddabd62a", self.roadmap)
+        self.assertIn("99 states total", heading)
+        self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
+        self.assertIn("continuous-domain proof", self.roadmap)
+        self.assertIn("never promote", self.roadmap)
+        self.assertIn("99-point", self.field_map_envelope_guide + self.roadmap)
+        self.assertIn("not a continuous-domain certificate", self.readme + self.roadmap)
+        self.assertTrue((ROOT / "signal_processing" / "magnetic_field_map_validation.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_validation.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "build_magnetic_field_map_validation_package.py").is_file())
+        self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_validation_package.py").is_file())
+        self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-validation.schema.json").is_file())
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mintymelinda/midi-pickup/blob/main/hardware/magnetic-model/field-response-validation.schema.json",
+  "title": "Independent finite-point validation samples for the 9x7 first-order field response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "field_map_document_sha256",
+    "sampling_plan_version",
+    "sampling_plan_sha256",
+    "evidence_class",
+    "provenance",
+    "samples"
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "seven_displacements": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "number"
+      }
+    },
+    "nine_vectors": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/$defs/vec3"
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "field_map_document_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "sampling_plan_version": {
+      "const": "baseline-single-pairwise-endpoints-v1"
+    },
+    "sampling_plan_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "evidence_class": {
+      "enum": [
+        "fea",
+        "measured"
+      ]
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_type",
+        "producer_name",
+        "producer_version",
+        "created_utc",
+        "source_reference",
+        "source_sha256",
+        "configuration_sha256"
+      ],
+      "properties": {
+        "source_type": {
+          "enum": [
+            "fea",
+            "measured"
+          ]
+        },
+        "producer_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "configuration_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "solver_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "solver_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "mesh_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "convergence_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instrument_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instrument_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calibration_reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "measurement_method": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "const": "fea"
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "solver_name",
+              "solver_version",
+              "model_sha256",
+              "mesh_sha256",
+              "convergence_reference"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "const": "measured"
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "instrument_name",
+              "instrument_model",
+              "calibration_reference",
+              "measurement_method"
+            ]
+          }
+        }
+      ]
+    },
+    "samples": {
+      "type": "array",
+      "minItems": 99,
+      "maxItems": 99,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sample_id",
+          "displacements_m",
+          "sensor_field_vector_t"
+        ],
+        "properties": {
+          "sample_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displacements_m": {
+            "$ref": "#/$defs/seven_displacements"
+          },
+          "sensor_field_vector_t": {
+            "$ref": "#/$defs/nine_vectors"
+          }
+        }
+      }
+    }
+  }
+}
