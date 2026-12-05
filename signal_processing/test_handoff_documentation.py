@@ -20,12 +20,15 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first nineteen Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
         self.assertIn("Stage 3 remains active", status)
         self.assertIn("PR #136 merged as `af86d29`", status)
+        self.assertIn("PR #138 merged as `64055ad`", status)
+        self.assertIn("Post-merge `main` validation run [#865]", status)
+        self.assertIn("is running against merge commit `64055ad`", status)
         self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
@@ -131,10 +134,13 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_twentieth_increment_is_finite_point_only_and_never_promotes_contract(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twentieth increment"))
-        self.assertIn("pending approval in stacked PR #138", heading)
-        self.assertIn("exact-head run [#817]", heading)
-        self.assertIn("passed all 77 workflow steps", heading)
-        self.assertIn("e9443d20be2918e0f9eeb61e18937a1eaf5f2bb82749133690c890b0ddabd62a", self.roadmap)
+        self.assertIn("merged and completed on `main` in PR #138 as merge commit `64055ad`", heading)
+        self.assertIn("exact-head run [#834]", heading)
+        self.assertIn("passed all 77 steps", heading)
+        self.assertIn("88bf76504912bd481da73872ce60f6a2de7922befd56e8fd714504cfe1fba966", self.roadmap)
+        self.assertIn("completed on `main` in PR #138", self.roadmap)
+        self.assertIn("post-merge `main` run #865 is in progress", heading)
+        self.assertIn("stage3-field-map-linearity-review-package", self.roadmap)
         self.assertIn("99 states total", heading)
         self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
         self.assertIn("continuous-domain proof", self.roadmap)
@@ -149,7 +155,8 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_twenty_first_increment_is_conditional_and_never_promotes_the_field_map(self):
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twenty-first increment"))
-        self.assertIn("in progress in stacked PR #139", heading)
+        self.assertIn("in progress in PR #139", heading)
+        self.assertIn("now based directly on `main`", heading)
         self.assertIn("absolute Hessian suprema", heading)
         self.assertIn("does not prove the supplied suprema", self.roadmap)
         self.assertIn("never promote", self.roadmap)
@@ -162,7 +169,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "test_field_response_hessian_envelope_package.py").is_file())
         self.assertIn("field-response-hessian-bound.schema.json", self.readme)
         self.assertIn("conditional remainder calculator", self.readme)
-        self.assertIn("expanded upward by one ULP", self.field_response_hessian_guide)
+        self.assertIn("expanded upward by one binary64 ULP", self.field_response_hessian_guide)
         self.assertIn("FEA-only metadata on analytical records", self.field_response_hessian_guide)
         self.assertIn("upward-rounded binary64 arithmetic", self.roadmap)
 
@@ -173,9 +180,10 @@ class HandoffDocumentationTests(unittest.TestCase):
 
 
     def test_nineteenth_increment_is_completed_on_main_after_merge(self):
-        self.assertIn("pending approval in PR #137", self.roadmap)
-        self.assertIn("run [#769]", self.roadmap)
+        self.assertIn("completed on `main` in PR #137 as merge commit `6cbca2a`", self.roadmap)
+        self.assertIn("run [#789]", self.roadmap)
         self.assertIn("passed all 74 steps", self.roadmap)
+        self.assertIn("post-merge validation is included in run #865", self.roadmap)
 
         heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Nineteenth increment"))
         self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
