@@ -184,3 +184,10 @@ not claimed bench results; CI compiles the image only. See
 AIN7 has three mutually exclusive differential sources: the averaged outer Hall sensors referenced to VCM_1V65, the internal OPA2320 calibration driver, and the external TRRS witness coil. U4 selects calibration versus witness; U6 selects that existing pair versus ambient. AUX_SOURCE_SEL is high for calibration and low for witness. AUX_AMBIENT_SEL is active-low: low selects ambient, high preserves the U4 path.
 
 R215 and R216 are 10 kΩ pull-ups to +3V3_A, so both selectors default high through MCU reset and select the safe calibration path. The production Teensy startup explicitly drives both GPIOs high before enabling ADC clocks/SPI. The host-tested AuxiliaryInputSelector models Ambient, Calibration, Witness, Transition and Fault, with witness priority and sample rejection until settling. Runtime witness detection, user-facing ambient-mode requests, and measured analog settling/discard timing remain to be integrated/validated before relying on source changes in a physical instrument.
+
+
+## Experimental FlexIO1 GPIO loopback target
+
+`flexio_loopback_main.cpp` and the `teensy40-flexio-loopback-test` PlatformIO environment form a separate bench-only image. The environment compiles only that source file and does not link `main.cpp` or the ADS131M08 transport. The host-side plan assertions are in `tests/flexio_loopback_plan_test.cpp`; the target image executes a 10,000-capture constant-pattern DMA stress run and reports the last eight-word bank for each pattern. The dedicated workflow runs the host test and compiles this isolated target.
+
+This is not ADS9324 acquisition firmware and no physical test result is implied by a successful build or host test. Follow the [P0 loopback prototype bench procedure](../docs/physical-characterization-p0-flexio-loopback-prototype.md) and attach scope/logic-analyzer traces, serial output and instrument metadata before making a hardware timing or capture claim. The 24-bit/96-SCLK partial-bank path remains deliberately unsupported.
