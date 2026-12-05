@@ -204,7 +204,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
                     )
             for match in re.finditer(r'\(hierarchical_label "[^"]+" \(shape \w+\) \(at [^)]+ (\d+)\)', source):
                 self.assertIn(match.group(1), ("0", "180"), f"{path}: vertical hierarchical label")
-        self.assertIn('(xy 25.40 194.31)', self.hall)
+        self.assertIn('(xy 25.4 194.31)', self.hall)
         self.assertIn('(xy 226.06 194.31)', self.hall)
 
 if __name__ == "__main__":
