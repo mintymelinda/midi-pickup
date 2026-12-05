@@ -103,6 +103,16 @@ On the standard Teensy 4.0 pinout, FLEXIO2_D04–D07 are mapped to MicroMod-only
 
 FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, but the reference manual's Table 4-3 DMA request list does not list a FlexIO3 DMA request. This study does not claim a DMA-backed FlexIO3 alternative. Do not infer DMA support for a peripheral instance solely from the presence of pin-mux functions or an interrupt vector.
 
+## 6. Existing Teensy FlexIO DMA implementation precedent
+
+A public Teensy 4 FlexIO implementation note by @miciwan describes four-bit parallel receive on i.MX RT1060, with parallel input shifters chained to adjacent shifters as additional FIFO stages. The example configures the DMA source at the first SHIFTBUF register and transfers a contiguous block of eight 32-bit SHIFTBUF words (32 bytes) using one eDMA TCD. It enables a single shifter-status DMA source with `SHIFTSDEN |= 1 << 0`, explaining that the synchronized shifters move together. The author reports testing the parallel capture at 25 MHz; they also note signal-integrity/grounding problems in their 50 MHz experiment.
+
+This is a useful implementation precedent for the **one-DMA-request / contiguous eight-word buffer-drain** pattern. It supports the idea that a status flag from the end of a synchronized shifter group can signal readiness for an entire SHIFTBUF0–7 block, instead of enabling eight separate DMA request sources. It does not validate the proposed FlexIO1 pin group, the ADS9324 master-generated SCLK, our SHIFTER7→6…0 chain configuration, or the exact 64-beat frame boundary. The example uses FlexIO2, different pin assignments, multiple parallel/serial input groups and an external clock/data-valid arrangement.
+
+For this candidate, **SHIFTSDEN bit 0 as the sole DMA request source** is a plausible starting experiment only if the configured SHIFTER0 status flag is proven to assert after all eight buffer words contain the corresponding same-frame data. The loopback prototype must verify FIFO ordering, stale-word exclusion, exact request cadence and one-shot/continuous TCD behavior. Do not enable all eight SSFs reflexively: the DMAMUX combines FlexIO1 requests into an OR group, so simultaneous/per-shifter request behavior must be demonstrated rather than treated as eight independently routed DMA channels.
+
+Source: [TeensyUser FlexIO implementation note](https://github-wiki-see.page/m/TeensyUser/doc/wiki/FLEXIO), especially the receive setup and DMA transfer sections. This is a community implementation record, not an NXP/TI specification.
+
 ## 6. Work required to turn the candidate into evidence
 
 1. Implement a minimal FlexIO1 receive prototype for four test inputs, including timer-generated SCLK on the selected output pin, programmable sample edge and deterministic frame termination.
@@ -110,11 +120,11 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 3. Select the ADC block-average OSR, external/internal oversampling clock and DOUT_LENGTH only after confirming 96 kSPS output compatibility and the required noise/latency target. The no-OSR 24-bit packet carries a 16-bit result plus eight zeros. Then add an ADS9324-specific frame parser that validates all sixteen channel identities, selected output length, lane order, frame boundaries, diagnostics and timestamps; reject an incomplete or misaligned frame as a whole.
 4. Select DOUT_LENGTH=16 or 24 and calculate the complete timing budget from the current TI datasheet, including CONVST, DRDY, CS, SCLK, lane data-valid, previous-data-valid and the RT1062's 0.5–1.5 FlexIO-clock input synchronizer constraints at the MCU pins.
 5. Allocate the remaining ADC control/readback pins (CONVST, DRDY, CS_N, SDI, SDOUT, RESET and any required diagnostics), and audit mux conflicts, board loading, pin-33 access, signal integrity and 3.3 V digital compatibility.
-6. Use aligned, DMA-accessible buffers and explicit cache-coherency handling; measure buffer turnover, DMA contention, interrupt latency, dropped frames and sustained memory bandwidth.
+6. Use aligned, DMA-accessible buffers and explicit cache-coherency handling. First test the single-SSF/contiguous-eight-SHIFTBUF DMA pattern (candidate `SHIFTSDEN = 1 << 0`) against loopback data and prove that SHIFTER0 status occurs only after the whole frame bank is ready; measure buffer turnover, DMA contention, interrupt latency, dropped frames and sustained memory bandwidth.
 7. Run at 96 kSPS with the real ADC or a traceable four-lane hardware stimulus while USB MIDI, per-string DSP and diagnostic telemetry are active. Capture scope/logic-analyzer traces at the ADC pins and MCU pins, and identify the firmware build and hardware revision in every record.
 8. Independently review the captures and update the Stage 1 interface, P0 measurement matrix and P4d acceptance record only from reproducible target evidence.
 
-## 7. Disposition
+## 8. Disposition
 
 - **ADC data format:** The no-oversampling 24-bit packet carries a 16-bit result plus eight trailing zero bits; the 16-bit output format reduces the readout from 96 to 64 SCLK beats per 16-channel frame. OSR 8 is the largest listed block-average ratio compatible with the nominal 96 kSPS target by datasheet output-rate limit (125 kSPS); OSR 16 is below target (62.5 kSPS). No mode is selected.
 - **Feasibility:** A plausible four-lane parallel receive path exists in the Teensy 4.0 pin/peripheral resources via FlexIO1.
@@ -124,9 +134,10 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 - **Architecture selection:** Not made. The Stage 1 ADS9324 candidate and existing ADS131M08 firmware remain distinct until the owner/reviewer approves one coherent acquisition architecture.
 - **P0:** Remains **not accepted**. This study resolves none of the physical geometry, calibration, instrument, safety or independent-review gates and does not authorize experimental PCB placement/routing.
 
-## 8. Source references
+## 9. Source references
 
 - Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), especially the serial interface, four-lane timing and output-format sections (including Figures 5-3 and 7-34, and Table 8-8).
 - NXP, [i.MX RT1060 Processor Reference Manual, Rev. 3](https://www.pjrc.com/teensy/IMXRT1060RM_rev3.pdf), Table 4-3 (FlexIO DMA request routing), Table 10-1 (FlexIO pin mux), Table 50-4 and §50.6.1.12 (shifter-status DMA generation), §50.3.3.1 (parallel receive shifter restrictions), and §50.3.3.2 (input synchronization).
 - NXP, [AN12686 — Using FlexIO to emulate Parallel Camera Interface on i.MX RT](https://www.nxp.com/docs/en/application-note/AN12686.pdf), for general FlexIO shifter, timer, parallel receive and DMA configuration patterns. Its example target is not the Teensy 4.0; RT1062 assignments must come from the reference manual.
+- @miciwan, [Teensy 4 FlexIO implementation note](https://github-wiki-see.page/m/TeensyUser/doc/wiki/FLEXIO), community implementation of four-bit parallel receive, shifter-chain buffering and contiguous DMA transfer of eight SHIFTBUF words. Different pins/clock/data-valid configuration; precedent only.
 - PJRC, [Teensy 4.0 pinout](https://www.pjrc.com/teensy/pinout.html), for board-level access to the selected pins.
