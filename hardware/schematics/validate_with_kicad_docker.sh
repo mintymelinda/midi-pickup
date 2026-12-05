@@ -20,9 +20,11 @@ fi
 mkdir -p "$ROOT_DIR/$OUTPUT_DIR"
 OUTPUT_CONTAINER_PATH="/workspace/$OUTPUT_DIR"
 
-# The official kicad/kicad image is intended for kicad-cli automation.
-# This runs ERC and exports SVG + KiCad XML netlist; it does not launch the GUI.
-docker pull kicad/kicad:9.0
+# Use the official rolling stable KiCad 10 image. The 10.0 tag tracks the
+# newest stable 10.0.x patch release; avoid nightly and release-candidate builds.
+# This image is intended for kicad-cli automation, not GUI use.
+KICAD_IMAGE="kicad/kicad:10.0"
+docker pull "$KICAD_IMAGE"
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
@@ -32,7 +34,7 @@ docker run --rm \
   --entrypoint /bin/sh \
   --volume "$ROOT_DIR:/workspace" \
   --workdir /workspace/hardware/schematics \
-  kicad/kicad:9.0 -eu -c '
+  "$KICAD_IMAGE" -eu -c '
     mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$OUTPUT_DIR/svg"
     kicad-cli version
     kicad-cli sch erc \
