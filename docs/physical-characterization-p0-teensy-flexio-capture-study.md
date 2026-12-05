@@ -27,6 +27,38 @@ For the 24-bit serial format, the lower bound is 96 SCLK cycles per frame × 96,
 
 The Stage 1 contract keeps DOUT_LENGTH=16 versus 24 and the safe receiving edge/SCLK selection open. These must be resolved against the current TI datasheet revision and exact ADC configuration before firmware constants are frozen.
 
+## 3. ADC output length and oversampling are coupled decisions
+
+TI's ADS9324 datasheet (SBASB22, December 2025), §7.3.14, states that with oversampling disabled the 16-bit conversion result is sent MSB-first in a 24-bit packet with the final eight bits zero. Therefore a 24-bit packet must not be assumed to contain 24 meaningful conversion bits in the no-oversampling configuration.
+
+For four data lanes and sixteen reported channels:
+
+| Wire output format | SCLK beats per frame | Payload-only SCLK at 96 kframes/s | 32-bit packed bytes per frame |
+|---|---:|---:|---:|
+| 16-bit | 64 | 6.144 MHz | 32 bytes |
+| 24-bit | 96 | 9.216 MHz | 48 bytes |
+
+When oversampling is enabled, the ADC's optional block-averaging filter trades output rate for noise/dynamic-range improvement. TI Table 7-8 gives these examples for the ±5 V range:
+
+| Block-averaging OSR | SNR (datasheet) | Maximum output data rate | Compatible with a 96 kSPS output target? |
+|---:|---:|---:|---|
+| 1 / no averaging | 87.5 dB | 1 MSPS | Yes |
+| 2 | 89.5 dB | 500 kSPS | Yes |
+| 4 | 91.2 dB | 250 kSPS | Yes |
+| 8 | 92.7 dB | 125 kSPS | Yes, subject to full conversion/readout timing |
+| 16 | 94.0 dB | 62.5 kSPS | No |
+| 32 | 96.7 dB | 31.25 kSPS | No |
+| 64 | 99.1 dB | 15.625 kSPS | No |
+| 128 | 101.6 dB | 7.8125 kSPS | No |
+
+At the proposed 96 kSPS output cadence, OSR 8 is the largest listed block-average ratio that clears the nominal output-rate target; OSR 16 and above do not. This is only a datasheet rate comparison. The selected OSR, external/internal oversampling clock mode, effective CONVST cadence, digital-filter response/group delay, data-valid timing and actual output behavior must all be reconciled with the MIDI note-on/pitch-window budget.
+
+This means the FlexIO receive implementation must not freeze a 16- or 24-bit frame size in advance of the ADC filter decision. In the no-OSR case, 16-bit output is the lower-payload candidate; a 24-bit packet carries eight zero pad bits. With block averaging enabled, confirm the meaning and placement of the 24-bit output bits for the exact chosen mode and whether their added value justifies the 50% longer four-lane readout. Do not infer additional effective resolution from the DOUT_LENGTH setting alone.
+
+**Open configuration gate:** no DOUT_LENGTH, OSR, digital filter, CONVST rate or corresponding FlexIO frame/buffer format is selected by this study. Freeze them only after synthetic/system-level noise and latency needs are compared with TI's exact register configuration and a measured target timing budget.
+
+Source: Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), §7.3.11.2, Table 7-8, §7.3.14 and Table 8-8.
+
 ## 3. Candidate FlexIO1 pin and peripheral map
 
 NXP's i.MX RT1060 reference manual, Table 10-1, assigns the following Teensy 4.0 pins:
@@ -75,7 +107,7 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 
 1. Implement a minimal FlexIO1 receive prototype for four test inputs, including timer-generated SCLK on the selected output pin, programmable sample edge and deterministic frame termination.
 2. Prove the RT1062 shifter/timer configuration using SHIFTER7 as the candidate direct parallel pin input (`INSRC=0`, `PWIDTH=3`, `PINSEL=4`), with SHIFTER6–0 as adjacent higher-order input stages (`INSRC=1`); verify shift direction, lane ordering, per-shifter SSF/SHIFTSDEN configuration, DMAMUX request coalescing, DMA bank/partial flush behavior and timer re-arm using loopback patterns before connecting an ADC.
-3. Add an ADS9324-specific frame parser that validates all sixteen channel identities, output length, lane order, frame boundaries, diagnostics and timestamps; reject an incomplete or misaligned frame as a whole.
+3. Select the ADC block-average OSR, external/internal oversampling clock and DOUT_LENGTH only after confirming 96 kSPS output compatibility and the required noise/latency target. The no-OSR 24-bit packet carries a 16-bit result plus eight zeros. Then add an ADS9324-specific frame parser that validates all sixteen channel identities, selected output length, lane order, frame boundaries, diagnostics and timestamps; reject an incomplete or misaligned frame as a whole.
 4. Select DOUT_LENGTH=16 or 24 and calculate the complete timing budget from the current TI datasheet, including CONVST, DRDY, CS, SCLK, lane data-valid, previous-data-valid and the RT1062's 0.5–1.5 FlexIO-clock input synchronizer constraints at the MCU pins.
 5. Allocate the remaining ADC control/readback pins (CONVST, DRDY, CS_N, SDI, SDOUT, RESET and any required diagnostics), and audit mux conflicts, board loading, pin-33 access, signal integrity and 3.3 V digital compatibility.
 6. Use aligned, DMA-accessible buffers and explicit cache-coherency handling; measure buffer turnover, DMA contention, interrupt latency, dropped frames and sustained memory bandwidth.
@@ -84,6 +116,7 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 
 ## 7. Disposition
 
+- **ADC data format:** The no-oversampling 24-bit packet carries a 16-bit result plus eight trailing zero bits; the 16-bit output format reduces the readout from 96 to 64 SCLK beats per 16-channel frame. OSR 8 is the largest listed block-average ratio compatible with the nominal 96 kSPS target by datasheet output-rate limit (125 kSPS); OSR 16 is below target (62.5 kSPS). No mode is selected.
 - **Feasibility:** A plausible four-lane parallel receive path exists in the Teensy 4.0 pin/peripheral resources via FlexIO1.
 - **Implementation:** Not implemented.
 - **Timing:** Not demonstrated at 96 kSPS.
