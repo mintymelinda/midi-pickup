@@ -23,7 +23,7 @@ The Stage 1 electrical interface contract describes sixteen simultaneous ADC cha
 
 *Planning arithmetic only: one four-bit sample (one bit from each lane) is accumulated per SCLK into a 32-bit parallel shifter word, giving eight SCLK edges per word. The exact shifter configuration, FIFO/DMA packing and frame-finalization scheme must be implemented and verified. The MB/s figures count one 32-bit packed word per eight captured SCLK cycles; they do not represent a tested bus or RAM benchmark.
 
-For the 24-bit serial format, the lower bound is (96 \times 96{,}000 = 9.216\) million SCLK cycles per second. This is a payload-only lower bound. It leaves no margin for DRDY/CS timing, setup/hold, inter-frame gaps, timer quantization or scheduling, so an implemented SCLK must be faster while remaining within the ADC's electrical limits.
+For the 24-bit serial format, the lower bound is 96 SCLK cycles per frame × 96,000 frames per second = 9,216,000 SCLK cycles per second (9.216 MHz). This is a payload-only lower bound. It leaves no margin for DRDY/CS timing, setup/hold, inter-frame gaps, timer quantization or scheduling, so an implemented SCLK must be faster while remaining within the ADC's electrical limits.
 
 The Stage 1 contract keeps DOUT_LENGTH=16 versus 24 and the safe receiving edge/SCLK selection open. These must be resolved against the current TI datasheet revision and exact ADC configuration before firmware constants are frozen.
 
