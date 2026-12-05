@@ -24,7 +24,12 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first twenty-three Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty-four Stage 3 increments are merged and completed", status)
+        self.assertIn("PR #144 merged as `93c4410`", status)
+        self.assertIn("post-merge `main` run [#1007]", status)
+        self.assertIn("passed all 88 workflow steps", status)
+        self.assertIn("measured/extracted-only 18-port shared-rail impedance evidence contract", status)
+        self.assertIn("board-specific impedance remains unverified", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
