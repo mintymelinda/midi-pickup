@@ -1,6 +1,6 @@
 # Stage 3 — Conditional whole-domain Hessian remainder envelope
 
-**Status:** Twenty-first Stage 3 increment, pending approval in PR #139; exact-head run [#877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693) passed all 80 workflow steps. PR #139 is based directly on `main`.
+**Status:** Conditional calculation method only. It does not independently establish continuous-domain Hessian bounds or validate the physical field map.
 
 ## Purpose
 
@@ -69,4 +69,4 @@ CI builds \`stage3-field-response-hessian-envelope-review-package\`, a determini
 
 ## CI review artifact
 
-The deterministic review package is [available from exact-head run #877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693/artifacts/15904240632). ZIP SHA-256: `4fe6f7a8e78d11910678cc83f01551f2bfabb7e73d926bd28f5912cd25a03a2a`.
+The pull-request workflow builds and uploads the deterministic review package for the revision under test. Its manifest records the exact source files and SHA-256 digests; use the artifact from the relevant workflow run when reviewing a proposed change.
