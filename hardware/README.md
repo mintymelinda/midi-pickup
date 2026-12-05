@@ -1,9 +1,7 @@
-# Historical Hardware Archive — Obsolete as Active Design
+# Active hardware schematic work
 
-**Status:** All prior Rev A and alternative hardware designs are obsolete as active designs. No hardware revision is currently approved.
+Hardware work is currently limited to the three-sheet logical circuit definition required for PCB-layout handoff. No legacy Rev A/alternative board or mechanical design is an active baseline.
 
-The active work is limited to schematic-level circuit definition and synthetic signal/circuit validation. See [the current validation roadmap](../docs/synthetic-validation-roadmap.md) and [synthetic circuit contract](schematics/synthetic-circuit-contract.md).
+Open [the schematic engineering handoff](schematics/README.md) first. It defines the three-file hierarchy, component candidates, evidence boundaries, and PCB-layout acceptance criteria.
 
-The legacy component notes, KiCad projects, mechanical references and simulations are preserved below this directory for historical provenance. Their selected parts, topology, values, pin maps, board files and mechanical dimensions are not current requirements. Do not continue, route, render, fabricate or use these artifacts as a placement baseline. Re-derive any parameter before adopting it in the current schematic contract.
-
-Footprints, PCB layout, routing, mechanical fit and physical hardware design are deferred until the synthetic validation roadmap is complete and a separate authorization is given.
+The active project files and evidence are under `hardware/schematics/`, `hardware/spice/`, and the linked current validation documents. Retired design-note archives and old controller/PCB/mechanical plans are not part of the active handoff.
