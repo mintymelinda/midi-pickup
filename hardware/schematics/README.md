@@ -4,30 +4,26 @@
 **Electrical authority:** [Synthetic circuit contract](synthetic-circuit-contract.md), [Stage 1 electrical interface contract](../../docs/stage1-electrical-interface-contract.md), and [machine-readable interface](stage1-electrical-interface.json).  
 **Work sequence:** [Synthetic circuit and oscillator validation roadmap](../../docs/synthetic-validation-roadmap.md).
 
-## What is drawn
+## Current KiCad hierarchy
 
-The active KiCad sheet is a connected logical circuit capture, not a block-only flowchart. It contains:
+The current review drawing is split into three connected sheets:
 
-- Nine independent DRV5055-family sensor symbols (seven string observations and two outer references), each with V5_SENSOR, GND, OUT and a 100 nF candidate local bypass capacitor.
-- Nine independent DC-coupled analog input paths. Each path contains the candidate 680 ohm / 3.3 nF / 680 ohm / 3.3 nF two-pole ladder and a 1.47 kohm AINnM return.
-- The AIN10 sensor-rail monitor with its loaded 10 kohm / 10 kohm divider and 4.99 kohm negative return.
-- An ADS9324 functional symbol with all sixteen AINnP/AINnM pairs, power domains, reference network, REFSEL tie, reset, conversion, register and four-lane data interfaces. AIN11-AIN16 are explicitly left unassigned.
-- Candidate 0.1 uF + 1 uF bypass pairs on AVDD_5V_ADC, AVDD_1V8_ADC and IOVDD_3V3, plus the 4.7 uF REFIO and 1 uF REFCAPA/REFCAPB network. REFM is explicitly tied to common GND.
-- A Teensy 4.0 controller/DSP functional symbol and the USB-MIDI device interface.
-- Separate logical sensor and ADC supply rails plus the 3.3 V I/O rail.
+- **Root overview:** [active-multipickup.kicad_sch](active-multipickup.kicad_sch). It retains the ADS9324 functional interface, its support/reference network, the Teensy controller and USB-MIDI logical interface.
+- **Reusable Hall-to-ADC channel:** [hall-adc-channel.kicad_sch](hall-adc-channel.kicad_sch). This is one complete DC-coupled DRV5055 channel: local 100 nF bypass, 680 Ω / 3.3 nF / 680 Ω / 3.3 nF AFE, 1.47 kΩ AIN_M return, and explicit wires from sensor pins through both filter poles to the differential ADC pair. It is instantiated once in this review drawing. Repeat the same hierarchical sheet eight additional times for Hall observations 2–9 and ADC inputs AIN2–AIN9.
+- **Independent AIN10 monitor:** [ain10-rail-monitor.kicad_sch](ain10-rail-monitor.kicad_sch). It contains the loaded 10 kΩ / 10 kΩ V5_SENSOR divider and the separate 4.99 kΩ AIN10M return. It is not part of the repeated Hall channel.
 
-Local net labels join the repeated channel ends to the corresponding ADC inputs; the AFE midpoint labels join each pair of series resistors to the first shunt capacitor. The analog strings are not summed before conversion.
+The Hall child sheet uses actual KiCad wires and explicit junctions for the output path, shunt capacitors and common return. Hierarchical labels are used only at the sub-sheet boundary; corresponding sheet pins in the parent are wired directly to the ADS9324 AIN1P/AIN1M and AIN10P/AIN10M pin endpoints. AIN2–AIN9 are deliberately marked no-connect in this one-cell review view until the eight further cell instances are added.
 
-## What the drawing does not claim
+## Circuit decision boundaries
 
-- DRV5055A2 and A3 remain candidates; no suffix is selected.
-- The 100 ohm Hall output resistance is a modelling assumption. The 1.47 kohm return remains a candidate derived from that assumption and the two 680 ohm resistors.
-- The ADS9324 and Teensy symbols are **functional logical interface symbols**. Their pin identifiers are logical IDs, not package pin numbers. No device footprint or physical pin assignment is implied.
-- V5_SENSOR, AVDD_5V_ADC, AVDD_1V8_ADC, and IOVDD_3V3 are distinct nets. Regulator parts, upstream power entry, sequencing and protection remain undecided.
-- ADC open-wire mode / pull-down strategy, external ESD and cable protection, unused-channel bias treatment, and final controller GPIO mapping remain open.
-- No PCB, placement, routing, production BOM, or hardware validation is included.
+- DRV5055A2 and A3 remain comparison candidates; neither suffix is selected.
+- The 100 Ω Hall output resistance is a modelling assumption, not a DRV5055 datasheet output-resistance specification. The 1.47 kΩ return remains a candidate.
+- The ADS9324 and Teensy symbols are functional logical interfaces. Their identifiers are not package pin numbers. No footprint or physical pin assignment is implied.
+- Regulator parts, upstream power entry, sequencing and protection remain undecided.
+- ADC open-wire mode / pull-down strategy, external ESD and cable protection, and final controller GPIO mapping remain open.
+- No PCB, production BOM, placement/routing release or hardware validation is claimed.
 
-The drawing is the current logical baseline for continuing the circuit. When a parameter is unresolved, the drawing carries the candidate or an explicit note instead of silently promoting it to a selected value.
+The reusable cell is the circuit template; channel instantiation and per-channel reference/input mapping remain separate parent-sheet integration work.
 
 ## Run KiCad in Docker
 

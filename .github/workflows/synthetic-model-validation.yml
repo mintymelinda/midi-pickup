@@ -145,6 +145,17 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
+      - name: Run active schematic through official KiCad 9 Docker CLI
+        run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
+
+      - name: Upload active schematic ERC, SVG and netlist
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-schematic-kicad-validation
+          path: artifacts/active-schematic-kicad/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run Hall AFE SPICE reference-cell regression
         run: python -m unittest discover --start-directory signal_processing --pattern 'test_hall_afe_spice.py' --verbose
 
@@ -1017,17 +1028,6 @@ jobs:
           assert Path("artifacts/stage2-plant-observation-review-package.zip").is_file()
           print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
-
-      - name: Run active schematic through official KiCad 9 Docker CLI
-        run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
-
-      - name: Upload active schematic ERC, SVG and netlist
-        uses: actions/upload-artifact@v4
-        with:
-          name: active-schematic-kicad-validation
-          path: artifacts/active-schematic-kicad/
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Upload synthetic model report
         uses: actions/upload-artifact@v4
