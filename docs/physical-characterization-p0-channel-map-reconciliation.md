@@ -68,7 +68,7 @@ This controller feasibility does not make the two ADC/frame contracts compatible
 - The current ADS131M08 firmware mapping is verified only as seven string samples plus one auxiliary sample in its own eight-channel frame.
 - There is no verified translation between those two architectures.
 - A source-level Teensy 4.0 FlexIO1 route is a candidate only; the exact shifter/DMA implementation, pin access, timing and electrical evidence remain open.
-- The architecture decision and subsequent firmware/channel-schema reconciliation remain open P0 work.
+- P0 remains **not accepted**; the architecture decision and subsequent firmware/channel-schema reconciliation remain open P0 work.
 - Physical data collection and PCB placement/routing remain blocked until the complete P0 acceptance gate is independently reviewed and approved.
 
 ## 7. Source files reviewed
