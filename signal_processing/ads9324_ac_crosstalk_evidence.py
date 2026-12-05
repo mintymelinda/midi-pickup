@@ -156,10 +156,11 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
 
     seen: set[tuple[float, int]] = set()
     frequency_to_aggressors: dict[float, set[int]] = {}
+    baseline_capture_by_frequency: dict[float, tuple[str, str]] = {}
     results: list[dict[str, Any]] = []
     required_run_keys = {
         "frequency_hz", "aggressor_channel", "aggressor_fundamental_rms_v",
-        "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims",
+        "baseline_capture_path", "baseline_capture_sha256", "sample_count", "analysis_window_cycles", "capture_path", "capture_sha256", "victims",
     }
     required_victim_keys = {"channel", "noise_floor_rms_v", "fundamental_rms_v", "upper_bound_rms_v"}
     optional_victim_keys = {"phase_deg"}
@@ -188,6 +189,18 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
         )
         _integer(raw_run["sample_count"], f"{run_field}.sample_count")
         _number(raw_run["analysis_window_cycles"], f"{run_field}.analysis_window_cycles", positive=True)
+        baseline_path = _text(raw_run["baseline_capture_path"], f"{run_field}.baseline_capture_path")
+        baseline_digest = _sha256(raw_run["baseline_capture_sha256"], f"{run_field}.baseline_capture_sha256")
+        baseline_identity = (baseline_path, baseline_digest)
+        previous_baseline = baseline_capture_by_frequency.setdefault(frequency, baseline_identity)
+        if previous_baseline != baseline_identity:
+            raise ValueError(f"frequency {frequency} Hz must use one consistent matched no-aggressor baseline capture")
+        _verify_hashed_file(
+            capture_root,
+            baseline_path,
+            baseline_digest,
+            f"{run_field}.baseline_capture",
+        )
         _verify_hashed_file(
             capture_root,
             raw_run["capture_path"],
