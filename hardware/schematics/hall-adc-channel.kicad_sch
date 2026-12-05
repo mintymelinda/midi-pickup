@@ -189,7 +189,7 @@
  )
  (text "HALL-TO-ADC CHANNEL CELL" (at 30.48 17.78 0) (effects (font (size 2 2) (bold yes)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000001"))
  (text "One fully wired, DC-coupled DRV5055 observation and its ADS9324 differential input pair" (at 30.48 27.94 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000002"))
- (polyline (pts (xy 25.4 38.1) (xy 226.06 38.1) (xy 226.06 194.31) (xy 25.4 140.97) (xy 25.4 38.1)) (stroke (width 0.254) (type default)) (fill (type none)) (uuid "80000000-0000-4000-8000-000000000003"))
+ (polyline (pts (xy 25.4 38.1) (xy 226.06 38.1) (xy 226.06 194.31) (xy 25.4 194.31) (xy 25.4 38.1)) (stroke (width 0.254) (type default)) (fill (type none)) (uuid "80000000-0000-4000-8000-000000000003"))
  (text "SENSOR + LOCAL BYPASS" (at 35.56 45.72 0) (effects (font (size 1.27 1.27) (bold yes)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000004"))
  (text "TWO-POLE PASSIVE AFE" (at 99.06 45.72 0) (effects (font (size 1.27 1.27) (bold yes)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000005"))
  (text "R201 / C201 and R202 / C202; values remain candidates" (at 99.06 53.34 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "80000000-0000-4000-8000-000000000006"))
