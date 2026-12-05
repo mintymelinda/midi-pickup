@@ -13,9 +13,16 @@ from typing import Any
 import numpy as np
 
 from ads9324_channel_mismatch_crosstalk_study import channel_mismatch_profiles
-from hall_afe_design import HallAFEArchitecture
+from stage3_shared_rail_return import (
+    AFE_R1_OHM,
+    AFE_R2_OHM,
+    ADC_INPUT_CAPACITANCE_F,
+    ADC_INPUT_RESISTANCE_OHM,
+    HALL_SOURCE_OHM_ASSUMPTION,
+)
 
 CHANNEL_COUNT = 9
+AFE_SHUNT_CAPACITANCE_F = 3.3e-9
 
 
 def _encode_complex_matrix(matrix: np.ndarray) -> list[list[list[float]]]:
@@ -39,8 +46,6 @@ def _polar(value: complex) -> dict[str, float]:
 def analyze_channel_mismatch_ain_transfer(
     hall_output_transfer_ohm_per_a: np.ndarray,
     frequency_hz: float,
-    *,
-    architecture: HallAFEArchitecture | None = None,
 ) -> dict[str, Any]:
     """Apply each victim channel's complex AFE transfer to the Hall 9x9 matrix.
 
@@ -60,24 +65,35 @@ def analyze_channel_mismatch_ain_transfer(
     if not np.isfinite(hall.real).all() or not np.isfinite(hall.imag).all():
         raise ValueError("hall_output_transfer_ohm_per_a must contain only finite complex values")
 
-    model = architecture if architecture is not None else HallAFEArchitecture()
     profiles = channel_mismatch_profiles()
     if len(profiles) != CHANNEL_COUNT or [row["channel"] for row in profiles] != list(range(1, 10)):
         raise ValueError("channel mismatch profiles must define channels 1 through 9 exactly once")
 
-    source_resistance = model.sensor.source_resistance_ohm_assumption
-    load_resistance = model.adc.input_resistance_ohm
-    load_capacitance = model.adc.input_capacitance_f
+    source_resistance = HALL_SOURCE_OHM_ASSUMPTION
+    load_resistance = ADC_INPUT_RESISTANCE_OHM
+    load_capacitance = ADC_INPUT_CAPACITANCE_F
 
     def passive_afe_transfer(**scales: float) -> complex:
-        value = model.filter.transfer(
-            frequency,
-            source_resistance_ohm=source_resistance,
-            load_resistance_ohm=load_resistance,
-            load_capacitance_f=load_capacitance,
-            **scales,
+        r1 = AFE_R1_OHM * scales.get("r1_scale", 1.0)
+        r2 = AFE_R2_OHM * scales.get("r2_scale", 1.0)
+        c1 = AFE_SHUNT_CAPACITANCE_F * scales.get("c1_scale", 1.0)
+        c2 = AFE_SHUNT_CAPACITANCE_F * scales.get("c2_scale", 1.0)
+        omega = 2.0 * math.pi * frequency
+        y_source = 1.0 / source_resistance
+        y_r1 = 1.0 / r1
+        y_r2 = 1.0 / r2
+        y_adc = 1.0 / load_resistance + 1j * omega * load_capacitance
+        nodal = np.asarray(
+            [
+                [y_source + y_r1, -y_r1, 0.0],
+                [-y_r1, y_r1 + y_r2 + 1j * omega * c1, -y_r2],
+                [0.0, -y_r2, y_r2 + y_adc + 1j * omega * c2],
+            ],
+            dtype=np.complex128,
         )
-        return complex(np.asarray(value).item())
+        source = np.asarray([y_source, 0.0, 0.0], dtype=np.complex128)
+        solution = np.linalg.solve(nodal, source)
+        return complex(solution[2])
 
     afe_by_channel = [
         passive_afe_transfer(
