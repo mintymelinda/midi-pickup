@@ -6,7 +6,7 @@
 
 ## Current direction
 
-The physical strings are the oscillators. The nine-sensor Hall array observes seven strings independently plus two outer reference channels. DSP research will maintain an adaptive harmonic oscillator state for each string and convert the state into MIDI note, pitch-bend and release events. The product remains MIDI; direct audio synthesis is not a goal.
+The physical strings are the oscillators. The nine-sensor Hall array observes seven strings independently plus two outer reference channels. DSP research will maintain an adaptive harmonic oscillator state for each string and convert the state into MIDI note, pitch-bend and release events. The product remains MIDI; direct audio synthesis is not a goal. The existing `firmware/` acquisition path is a separate ADS131M08 eight-input implementation (seven strings plus one auxiliary sample), not the Stage 1 ADS9324 nine-Hall-plus-AIN10 interface; see the [P0 firmware/channel-map reconciliation](docs/physical-characterization-p0-channel-map-reconciliation.md).
 
 The synthetic circuit and end-to-end signal model remains governed by the [synthetic validation roadmap](docs/synthetic-validation-roadmap.md). In parallel, the approved [physical characterization roadmap](docs/physical-characterization-roadmap.md) authorizes a purpose-built experimental fixture and PCB to obtain traceable field-map, minimum-string, shared-impedance, AC-crosstalk and ADC/controller-timing evidence. This is experimental-only: no production PCB, production BOM, manufacturing release or revival of obsolete Rev A designs is authorized.
 
@@ -19,7 +19,8 @@ The synthetic circuit and end-to-end signal model remains governed by the [synth
 - [Synthetic circuit and oscillator validation roadmap](docs/synthetic-validation-roadmap.md) — authoritative work sequence, scope boundary, acceptance gates and CI policy.
 - [Physical characterization and experimental hardware roadmap](docs/physical-characterization-roadmap.md) — separately authorized experimental fixture/PCB and traceable physical evidence workstream; not a production release.
 - [Physical characterization P0 measurement matrix](docs/physical-characterization-p0-measurement-matrix.md) — ordered measurement requirements, raw-data/provenance expectations and evidence destinations.
-- [Experimental pickup coordinate/mechanical interface](docs/physical-characterization-coordinate-interface.md) — right-handed frame, datums, field-map channel order and translation to electrical AIN channels; actual geometry remains unmeasured.
+- [Experimental pickup coordinate/mechanical interface](docs/physical-characterization-coordinate-interface.md) — right-handed frame, datums and proposed Stage 1 field-map/AIN translation; current firmware compatibility remains unverified.
+- [P0 firmware and channel-map reconciliation](docs/physical-characterization-p0-channel-map-reconciliation.md) — documents the ADS131M08 7+1 firmware frame versus the ADS9324 nine-Hall-plus-AIN10 Stage 1 candidate and the required architecture decision.
 - [Main-branch handoff standard](docs/main-branch-handoff-standard.md) — permanent requirement that `main` remains independently understandable and actionable for a new engineer.
 - [Oscillator-state estimation research](docs/oscillator-state-estimation-research.md) — literature findings, proposed state model and estimator comparison.
 - [Synthetic circuit contract](hardware/schematics/synthetic-circuit-contract.md) — logical circuit/signal contract with parameter provenance; no footprints or layout.

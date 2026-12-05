@@ -1,6 +1,6 @@
 # Physical Characterization and Experimental Hardware Roadmap
 
-**Status:** Owner-approved parallel workstream (2026-12-04). The roadmap and scope are being added to the repository; no experimental board or mechanical fixture has been designed, fabricated, or validated yet.  
+**Status:** Owner-approved parallel workstream (2026-12-04). The roadmap scope and first two P0 planning deliverables are documented on `main`; no experimental board or mechanical fixture has been designed, fabricated, or validated yet.  
 **Purpose:** Produce traceable physical evidence for the current nine-sensor / seven-string Hall pickup and its analog/ADC observation path.  
 **Authority:** This roadmap authorizes requirements work, mechanical fixture design, experimental PCB schematic/layout, fabrication, assembly, and controlled bench characterization for the specific purpose of validating the current circuit and signal models. It does **not** authorize a production PCB, production BOM, manufacturing release, or revival of an obsolete board design.
 
@@ -40,8 +40,8 @@ The first action is to complete Phase P0 and freeze the experimental interfaces.
 
 **Goal:** Convert the existing logical circuit and field-map contracts into a measurable experimental specification without pretending unresolved candidates have been selected.
 
-- [ ] Draft the [requirements-to-measurement matrix](physical-characterization-p0-measurement-matrix.md), linking each physical question to its evidence contract, measurement boundary/method, raw data, provenance/uncertainty and review output. (in progress in PR #146)
-- [ ] Define the [canonical coordinate/mechanical interface](physical-characterization-coordinate-interface.md): right-handed fixture frame, functional datum hierarchy, field-map channel order, explicit translation to Stage 1 H/AIN channels, sensor-axis and string-displacement sign conventions. (in progress in PR #146; actual coordinates and datum features remain unmeasured/unselected)
+- [x] Draft the [requirements-to-measurement matrix](physical-characterization-p0-measurement-matrix.md), linking each physical question to its evidence contract, measurement boundary/method, raw data, provenance/uncertainty and review output.
+- [x] Define the [canonical coordinate/mechanical interface](physical-characterization-coordinate-interface.md): right-handed fixture frame, functional datum hierarchy, field-map channel order, explicit translation to Stage 1 H/AIN channels, sensor-axis and string-displacement sign conventions.
 - [ ] Populate the actual nine sensor active-point positions, sensitive axes, seven string centre-lines, magnet pose/orientation and per-string displacement vectors/ranges from the physical assembly and metrology. (requires P1 fixture and geometry)
 - [ ] Reconcile the nine sensing positions and two outer reference observations with the actual string spacing, string envelope, magnet geometry and mechanical mounting concept. Treat 10.2 mm as a concept constraint until this reconciliation is complete.
 - [ ] Define a repeatable displacement reference and how string displacement or a calibrated surrogate is measured at every test point.
@@ -50,7 +50,7 @@ The first action is to complete Phase P0 and freeze the experimental interfaces.
 - [ ] Define safe board operating limits, current-limited bring-up procedure, fault-injection boundaries and explicit stop conditions.
 - [ ] Review and approve the experimental electrical and mechanical interface baseline before starting PCB placement/routing.
 
-**P0 status:** The matrix and coordinate convention are drafted in the linked documents; both P0 tasks are in progress in PR #146. They do not populate physical coordinates or prove that the proposed channel permutation matches firmware/native data. The measurement and interface freeze is **not accepted** yet.
+**P0 status:** The requirements-to-measurement matrix and coordinate/mechanical interface are complete as planning artifacts. Source reconciliation found that the current ADS131M08 firmware implements a different eight-input interface; the proposed ADS9324 field-map-to-AIN permutation is not verified against that firmware. The drafts do not populate physical coordinates or freeze the experimental measurement interface. P0 remains **not accepted**.
 
 **P0 acceptance:** The versioned experiment matrix and interface-baseline package are independently reviewed; field-map and electrical channel identifiers are confirmed against firmware/native acquisition; the datum and displacement measurement method is mechanically realizable; instruments, ranges, bandwidths, sample rates, calibration and uncertainty are selected; safe operating/injection limits are approved; and all unresolved decisions have owners/dispositions. No board-layout task may be marked ready before this gate passes.
 
@@ -190,4 +190,4 @@ A new engineer starting this work should:
 4. Keep experimental BOM choices, physical observations and model assumptions separately labelled.
 5. Hand off all results with exact board, fixture, instrument, firmware and source identities so another engineer can reproduce or reject them.
 
-The current P0 drafts are the [requirements-to-measurement matrix](physical-characterization-p0-measurement-matrix.md) and [coordinate/mechanical interface](physical-characterization-coordinate-interface.md). Next, review the proposed field-map-to-ADC permutation against the firmware and native capture definitions, then materialize the functional datum scheme into a repeatable fixture design. Do not begin PCB placement/routing until the full P0 acceptance list is approved.
+The matrix and coordinate/mechanical interface are the first two completed P0 planning deliverables. The next action is to resolve the mismatch documented in [P0 firmware and channel-map reconciliation](physical-characterization-p0-channel-map-reconciliation.md): agree whether the experimental electronics will follow the Stage 1 ADS9324 nine-Hall-plus-AIN10 interface or whether that interface must be revised to match a different ADC architecture, then update the channel schema, firmware and tests accordingly. Do not begin data acquisition or PCB placement/routing until the full P0 acceptance list is approved.

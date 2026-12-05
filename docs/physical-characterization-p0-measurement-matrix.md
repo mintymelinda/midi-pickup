@@ -81,7 +81,7 @@ A measurement campaign is accepted for model integration only when an independen
 
 The following items remain unresolved and prevent the P0 interface from being frozen:
 
-1. **Physical channel-to-sensor mapping review.** The field-map dataset order is left reference, string observations 1–7, right reference; Stage 1's electrical AIN order is string observations 1–7, left reference, right reference. The coordinate document proposes an explicit translation. Confirm it against the native channel definitions, firmware mapping and the final fixture before acquisition.
+1. **ADC/firmware architecture reconciliation.** The Stage 1 candidate is ADS9324 with nine Hall observations (AIN1–AIN9) plus the sensor-rail monitor (AIN10); its proposed field-map-to-AIN permutation is [8, 1, 2, 3, 4, 5, 6, 7, 9]. The current repository firmware instead configures ADS131M08 and decodes seven string inputs plus one auxiliary input. Its frame decoder and sensor profile do not implement the Stage 1 nine-Hall/AIN10 assignment. No direct mapping between these architectures is verified; do not repurpose the firmware auxiliary slot as an outer reference or rail monitor. Select the experimental ADC/interface architecture and reconcile the channel schema, driver, frame parser and tests before acquisition. See the [P0 firmware and channel-map reconciliation](physical-characterization-p0-channel-map-reconciliation.md).
 2. Actual instrument models, probes, adapters, calibration services and their uncertainty budgets.
 3. Actual string set, string identities/order, gauge, material/construction, tuning and excitation protocol for the minimum-string campaign.
 4. Magnet manufacturer/grade/material, physical geometry, magnetization direction, lot and mechanical retention approach.
