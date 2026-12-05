@@ -1,6 +1,6 @@
 # Physical Characterization and Experimental Hardware Roadmap
 
-**Status:** Owner-approved parallel workstream (2026-12-04). The roadmap scope and first two P0 planning deliverables are documented on `main`; no experimental board or mechanical fixture has been designed, fabricated, or validated yet.  
+**Status:** Owner-approved parallel workstream (2026-12-04). PR #145 established the roadmap scope. PR #146 (merge `d88af7b`) delivered the first two P0 planning artifacts; exact-head run #1016 and post-merge `main` run #1017 passed all 88 workflow steps. PR #147 (merge `cb6b808`) documented the current firmware/Stage 1 channel-map mismatch; exact-head run #1020 and post-merge `main` run #1021 passed all 88 workflow steps. The first two P0 planning deliverables are complete on `main`, but P0 remains **not accepted**. No experimental board or mechanical fixture has been designed, fabricated, or validated yet.  
 **Purpose:** Produce traceable physical evidence for the current nine-sensor / seven-string Hall pickup and its analog/ADC observation path.  
 **Authority:** This roadmap authorizes requirements work, mechanical fixture design, experimental PCB schematic/layout, fabrication, assembly, and controlled bench characterization for the specific purpose of validating the current circuit and signal models. It does **not** authorize a production PCB, production BOM, manufacturing release, or revival of an obsolete board design.
 
