@@ -19,6 +19,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.field_response_hessian_guide = (ROOT / "docs" / "stage3-field-response-hessian-envelope.md").read_text(encoding="utf-8")
         cls.field_map_linearity_guide = (ROOT / "docs" / "stage3-field-map-linearity-audit.md").read_text(encoding="utf-8")
         cls.ac_crosstalk_guide = (ROOT / "docs" / "stage3-ads9324-ac-crosstalk-measurement.md").read_text(encoding="utf-8")
+        cls.shared_rail_return_guide = (ROOT / "docs" / "stage3-shared-supply-return-network.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -232,6 +233,28 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
+
+
+    def test_shared_rail_return_network_is_dc_only_and_keeps_pcb_item_open(self):
+        self.assertIn("schematic-level DC topology", self.shared_rail_return_guide)
+        self.assertIn("No physical shared-supply or ground-return impedance has been measured", self.shared_rail_return_guide)
+        self.assertIn("does not measure sensor-local ground rise", self.shared_rail_return_guide)
+        row = next(
+            line for line in self.roadmap.splitlines()
+            if "Extend the mismatch budget with verified PCB shared-supply/ground impedance" in line
+        )
+        self.assertTrue(row.startswith("- [ ]"), row)
+        for path in (
+            "docs/stage3-shared-supply-return-network.md",
+            "signal_processing/stage3_shared_rail_return.py",
+            "signal_processing/test_stage3_shared_rail_return.py",
+            "signal_processing/build_stage3_shared_rail_return_package.py",
+            "signal_processing/test_stage3_shared_rail_return_package.py",
+        ):
+            self.assertTrue((ROOT / path).is_file(), path)
+        self.assertIn("stage3-shared-supply-return-network.md", self.readme)
+        self.assertIn("build_stage3_shared_rail_return_package.py", self.readme)
+
 
 if __name__ == "__main__":
     unittest.main()
