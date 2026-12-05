@@ -259,6 +259,14 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertNotRegex(hall, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
         self.assertIn("REUSABLE HALL SENSOR + TWO-POLE AFE", hall)
         self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', hall)), 4)
+        self.assertRegex(
+            hall,
+            r'\(property "Reference" "C101" \(at 38\.10 78\.74 0\)',
+        )
+        self.assertRegex(
+            hall,
+            r'\(property "Value" "100 nF candidate" \(at 38\.10 88\.90 0\)',
+        )
         self.assertEqual(len(re.findall(r'\(path "/[^"]+" \(page "\d+"\)', hall)), 9)
 
     def test_ain10_is_a_separate_single_monitor_circuit(self):
