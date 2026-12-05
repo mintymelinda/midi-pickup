@@ -51,7 +51,7 @@ class SharedRailReturnModelTests(unittest.TestCase):
             0.20 * total,
         )
         channel = report["channels"][0]
-        self.assertAlmostEqual(channel["local_vcc_v"], 5.0 - 0.10 * total - 0.05 * 0.005)
+        self.assertAlmostEqual(channel["local_vcc_v"], expected_bus - 0.05 * 0.005)
         self.assertAlmostEqual(
             channel["local_ground_v_relative_to_adc_ground"],
             0.20 * total + 0.03 * 0.005,
@@ -161,7 +161,12 @@ class SharedRailReturnSpiceTests(unittest.TestCase):
             )
         comparison = _compare_case(analyze_dc(network), spice)
         self.assertEqual(comparison["comparison_count"], 39)
-        self.assertLessEqual(comparison["maximum_absolute_node_error_v"], comparison["tolerance_v"])
+        worst = max(comparison["comparisons"], key=lambda row: row["absolute_error_v"])
+        self.assertLessEqual(
+            comparison["maximum_absolute_node_error_v"],
+            comparison["tolerance_v"],
+            msg=f"worst SPICE node disagreement: {worst}",
+        )
         self.assertTrue(comparison["passed"])
         self.assertIn("ngspice", spice["version_line"].lower())
 
