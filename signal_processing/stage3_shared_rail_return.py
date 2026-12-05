@@ -306,6 +306,9 @@ def run_ngspice(
     if not ngspice:
         raise RuntimeError("ngspice is required for the Stage 3 shared rail/return cross-check")
 
+    # Resolve before using case_dir as cwd; otherwise a relative log path
+    # is interpreted relative to case_dir a second time by ngspice.
+    output_dir = output_dir.resolve()
     case_dir = output_dir / case_name
     case_dir.mkdir(parents=True, exist_ok=True)
     deck_path = case_dir / "shared-rail-return.cir"
