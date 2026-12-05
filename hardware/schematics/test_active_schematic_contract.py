@@ -8,6 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SCHEMATIC = ROOT / "active-multipickup.kicad_sch"
+PROJECT = ROOT / "Active_MIDI_Pickup.kicad_pro"
+SYMBOL_LIBRARY = ROOT / "MIDI.kicad_sym"
+SYMBOL_TABLE = ROOT / "sym-lib-table"
 
 
 def _balanced_sexpr(source: str) -> bool:
@@ -45,6 +48,59 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn("(kicad_sch", self.source)
         self.assertIn('(paper "A2")', self.source)
         self.assertIn('(title "Active Seven-String MIDI Pickup', self.source)
+
+
+    def test_active_project_is_self_contained_and_has_no_legacy_revision_identity(self):
+        self.assertTrue(PROJECT.is_file())
+        self.assertTrue(SYMBOL_LIBRARY.is_file())
+        self.assertTrue(SYMBOL_TABLE.is_file())
+        library = SYMBOL_LIBRARY.read_text(encoding="utf-8")
+        table = SYMBOL_TABLE.read_text(encoding="utf-8")
+        used_symbols = set(re.findall(r'\\(lib_id "MIDI:([^"]+)"', self.source))
+        library_symbols = set(re.findall(r'\\(symbol "([^"]+)"', library))
+        self.assertTrue(used_symbols)
+        self.assertTrue(used_symbols.issubset(library_symbols))
+        self.assertIn('(lib (name "MIDI")', table)
+        self.assertIn('(uri "${KIPRJMOD}/MIDI.kicad_sym")', table)
+        self.assertIn('(rev "Logical draft")', self.source)
+        self.assertNotIn("Rev A", self.source)
+        self.assertNotIn("rev-a-", self.source.lower())
+
+    def test_sheet_level_connection_geometry_uses_127_mm_grid(self):
+        start = self.source.index("(lib_symbols")
+        depth = 0
+        in_string = False
+        escaped = False
+        end = None
+        for index in range(start, len(self.source)):
+            character = self.source[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif character == "\\\\":
+                    escaped = True
+                elif character == '"':
+                    in_string = False
+                continue
+            if character == '"':
+                in_string = True
+            elif character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+                if depth == 0:
+                    end = index + 1
+                    break
+        self.assertIsNotNone(end, "lib_symbols block must be balanced")
+        sheet_objects = self.source[end:]
+        coordinates = re.findall(
+            r'\\((?:at|xy|start|end)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)',
+            sheet_objects,
+        )
+        self.assertGreater(len(coordinates), 100)
+        for x_text, y_text in coordinates:
+            for value in (float(x_text), float(y_text)):
+                self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6, msg=f"off-grid coordinate {value}")
 
     def test_nine_independent_hall_sensors_are_present(self):
         references = re.findall(r'\(property "Reference" "(U10[1-9])"', self.source)
