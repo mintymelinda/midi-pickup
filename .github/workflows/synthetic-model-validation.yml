@@ -121,6 +121,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
@@ -642,6 +643,9 @@ jobs:
       - name: Build Stage 3 conditional Hessian remainder envelope review package
         run: python signal_processing/build_field_response_hessian_envelope_package.py --output artifacts/stage3-field-response-hessian-envelope-review-package.zip
 
+      - name: Build Stage 3 ADS9324 AC crosstalk evidence review package
+        run: python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
+
       - name: Verify Stage 3 conditional Hessian remainder envelope review package
         run: |
           python - <<'PY'
@@ -1160,5 +1164,15 @@ jobs:
         with:
           name: stage3-drv5055-wire-fault
           path: artifacts/stage3-drv5055-wire-fault/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 ADS9324 AC crosstalk evidence review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-ads9324-ac-crosstalk-evidence-review-package
+          path: |
+            artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
+            artifacts/ads9324-ac-crosstalk-evidence-package-report.json
           if-no-files-found: error
           retention-days: 30
