@@ -211,6 +211,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
             ["hall-adc-channel.kicad_sch"] * 9
             + ["ain10-rail-monitor.kicad_sch", "witness-coil.kicad_sch"],
         )
+        sheet_uuids = [
+            re.search(r'\(uuid "([^"]+)"', block).group(1)
+            for block in sheets
+        ]
+        self.assertEqual(sheet_uuids, sorted(sheet_uuids))
 
         root_uuid = re.search(r'\(uuid "([^"]+)"', root).group(1)
         hall = self.sources["hall_channel"]
