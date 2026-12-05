@@ -17,9 +17,9 @@ The model contains:
 - Nine explicit Hall supply-current loads, one per sensor.
 - Nine individual sensor-return branch impedances connected to one common sensor-return bus.
 - One common return impedance between the sensor-return bus and ADC analog ground.
-- Nine ratiometric Hall output sources referenced to their own local sensor-return nodes.
+- Nine Hall observation sources whose ADC-ground-referenced voltage includes the corresponding local sensor-return rise.
 - The existing 100 Ω Hall-output resistance assumption, 680 Ω + 680 Ω passive AFE, and 1 MΩ ADS9324 input load.
-- The AIN10 10 kΩ / 10 kΩ sensor-rail monitor, loaded by the 1 MΩ ADC input.
+- The AIN10 10 kΩ / 10 kΩ sensor-rail monitor, loaded by the 1 MΩ ADC input; its divider current is included in common positive-source loading.
 
 The shared positive and return impedances and each channel's branch impedances are independent model inputs. The per-channel supply-current vector is also independently configurable; no production distribution is inferred.
 
@@ -33,9 +33,26 @@ I_\mathrm{array}=\sum_{i=1}^{9} I_i
 
 With common positive supply resistance \(R_{S,c}\), common return resistance \(R_{G,c}\), per-channel supply resistance \(R_{S,i}\), and per-channel return resistance \(R_{G,i}\):
 
+The AIN10 monitor draws current from the shared positive rail. Its effective DC path to ADC analog ground is:
+
 \[
-V_\mathrm{bus}=V_\mathrm{source}-R_{S,c}I_\mathrm{array}
+R_M=R_\mathrm{top}+(R_\mathrm{bottom}\parallel R_\mathrm{ADC})
+\qquad
+I_M=\frac{V_\mathrm{bus}}{R_M}
 \]
+
+The shared positive-source equation therefore includes both the nine sensor loads and the AIN10 divider load:
+
+\[
+V_\mathrm{bus}
+=
+V_\mathrm{source}-R_{S,c}(I_\mathrm{array}+I_M)
+=
+\frac{V_\mathrm{source}-R_{S,c}I_\mathrm{array}}
+{1+R_{S,c}/R_M}
+\]
+
+The shared return bus carries the modeled Hall supply currents; the AIN10 monitor return is connected directly to ADC analog ground:
 
 \[
 V_\mathrm{ground}=R_{G,c}I_\mathrm{array}
@@ -75,7 +92,9 @@ G_\mathrm{AFE,DC}
 {100\,\Omega+680\,\Omega+680\,\Omega+1\,\mathrm{M}\Omega}
 \]
 
-AIN10 measures the shared positive rail bus relative to ADC analog ground through its loaded divider. It sees common positive-rail droop. It does **not** measure sensor-local ground rise or the individual sensor branch drop. The monitor therefore cannot by itself remove all shared-return or branch-induced Hall offsets.
+AIN10 measures the shared positive rail bus relative to ADC analog ground through its loaded divider. The monitor current contributes to the common positive-source drop. It sees common positive-rail droop, but does **not** measure sensor-local ground rise or the individual sensor branch drop. The monitor therefore cannot by itself remove all shared-return or branch-induced Hall offsets.
+
+The behavioral Hall output source is expressed relative to ADC analog ground as local-return rise plus the sensor's clipped ratiometric output. It is an observation source for the DC node comparison; its output-load current is not folded into the separate datasheet ICC constant-current scenarios. The 100 Ω output source and passive AFE still establish the modeled ADC input loading.
 
 ## Sensor supply-current evidence
 
