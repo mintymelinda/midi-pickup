@@ -1,6 +1,0 @@
-(footprint "PickupMountingHole_3.2mm" (version 20241229) (generator pcbnew)
-  (layer "F.Cu")
-  (attr board_only exclude_from_pos_files exclude_from_bom)
-  (fp_circle (center 0 0) (end 1.6 0) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
-  (pad "" np_thru_hole circle (at 0 0) (size 3.2 3.2) (drill 3.2) (layers "*.Cu" "*.Mask"))
-)
