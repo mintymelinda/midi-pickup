@@ -295,6 +295,14 @@ class ActiveSchematicContractTests(unittest.TestCase):
             )
             self.assertIn('(property "Footprint" ""', instance)
 
+    def test_witness_embedded_symbol_cache_uses_project_qualified_ids(self):
+        witness = self.sources["witness"]
+        for symbol_name in (
+            "DRV5055", "R", "C", "TMUX1136", "OPA2320",
+            "OPA320", "ESD341", "TRRS_WITNESS",
+        ):
+            self.assertIn(f'(symbol "MIDI:{symbol_name}"', witness)
+
     def test_all_used_project_symbols_exist_in_the_project_library(self):
         self.assertIn("MIDI.kicad_sym", self.library_table)
         used = set()
