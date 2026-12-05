@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from ads9324_channel_mismatch_crosstalk_study import channel_mismatch_profiles
+from ads9324_channel_mismatch_profiles import channel_mismatch_profiles
 from stage3_shared_rail_return import (
     AFE_R1_OHM,
     AFE_R2_OHM,
