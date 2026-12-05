@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -62,6 +63,18 @@ class Ads9324AcCrosstalkEvidencePackageTests(unittest.TestCase):
                     target.writestr(name, data)
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 verify_package(damaged)
+
+    def test_measurement_schema_is_valid_json_and_requires_real_measured_evidence(self):
+        from build_ads9324_ac_crosstalk_evidence_package import ROOT
+        schema = json.loads(
+            (ROOT / "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json")
+            .read_text(encoding="utf-8")
+        )
+        self.assertEqual(schema["properties"]["evidence_class"]["const"], "measured")
+        run_required = schema["properties"]["frequency_runs"]["items"]["required"]
+        self.assertIn("baseline_capture_path", run_required)
+        self.assertIn("baseline_capture_sha256", run_required)
+        self.assertNotIn("numeric_acceptance_threshold_db", schema["properties"])
 
     def test_package_keeps_the_unmet_evidence_gate_open(self):
         with tempfile.TemporaryDirectory() as temporary:
