@@ -53,7 +53,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("FLEXIO1_D08", self.p0_capture_study)
         self.assertIn("9.216 MHz", self.p0_capture_study)
         self.assertIn("4.608 MB/s", self.p0_capture_study)
-        self.assertIn("not implemented", self.p0_capture_study)
+        self.assertIn("Not implemented", self.p0_capture_study)
         self.assertIn("P0:** Remains **not accepted**", self.p0_capture_study)
         self.assertIn("FlexIO1 route is a candidate only", self.p0_channel_map)
         self.assertIn("P0 remains **not accepted**", self.p0_channel_map)
