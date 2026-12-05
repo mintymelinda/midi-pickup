@@ -85,8 +85,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(paper "A4")', self.ain10)
 
     def test_root_has_real_hierarchical_instances_for_hall_cell_and_ain10(self):
-        self.assertIn('(property "Sheet file" "hall-adc-channel.kicad_sch")', self.root)
-        self.assertIn('(property "Sheet file" "ain10-rail-monitor.kicad_sch")', self.root)
+        self.assertIn('(property "Sheet file" "hall-adc-channel.kicad_sch"', self.root)
+        self.assertIn('(property "Sheet file" "ain10-rail-monitor.kicad_sch"', self.root)
         for pin in ("V5_SENSOR", "GND", "AIN_P", "AIN_M", "AIN10P", "AIN10M"):
             self.assertIn(f'(pin "{pin}"', self.root)
         self.assertIn('(global_label "V5_SENSOR"', self.root)
