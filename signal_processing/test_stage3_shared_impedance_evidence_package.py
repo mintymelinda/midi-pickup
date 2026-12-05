@@ -104,7 +104,7 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
                         manifest["physical_pcb_impedance_claimed"] = True
                         data = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
                     target.writestr(name, data)
-            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            with self.assertRaisesRegex(ValueError, "must not claim verified physical PCB impedance"):
                 verify_package(damaged)
 
 
