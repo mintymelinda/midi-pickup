@@ -56,15 +56,22 @@ P0 cannot freeze the acquisition interface until the owner/reviewer selects and 
 
 No converter, replacement ADC topology, firmware migration or production design is selected by this document.
 
-## 5. P0 disposition
+## 5. Controller capture feasibility is a separate question
+
+The current ADS131M08 firmware's SPI0 implementation does not prove that the Teensy 4.0 can or cannot receive the Stage 1 ADS9324 interface. A separate source-level study identifies a plausible four-bit FlexIO1 receive group (Teensy pins 2, 3, 4 and 33), a candidate timer-output SCLK pin (pin 5), and FlexIO1 DMA request routing. The pin-33 underside-pad access and the actual shifter/DMA/frame implementation are still open. No 96 kSPS target timing or electrical validation has been performed. See the [P0 Teensy 4.0 FlexIO capture feasibility study](physical-characterization-p0-teensy-flexio-capture-study.md).
+
+This controller feasibility does not make the two ADC/frame contracts compatible. The existing ADS131M08 firmware still lacks separate channels for both outer references and AIN10, and P0 still requires a coherent architecture decision.
+
+## 6. P0 disposition
 
 - The Stage 1 field-map permutation remains a **proposed Stage 1 logical mapping**.
 - The current ADS131M08 firmware mapping is verified only as seven string samples plus one auxiliary sample in its own eight-channel frame.
 - There is no verified translation between those two architectures.
+- A source-level Teensy 4.0 FlexIO1 route is a candidate only; the exact shifter/DMA implementation, pin access, timing and electrical evidence remain open.
 - The architecture decision and subsequent firmware/channel-schema reconciliation remain open P0 work.
 - Physical data collection and PCB placement/routing remain blocked until the complete P0 acceptance gate is independently reviewed and approved.
 
-## 6. Source files reviewed
+## 7. Source files reviewed
 
 - `docs/stage1-electrical-interface-contract.md`
 - `hardware/schematics/stage1-electrical-interface.json`
@@ -73,4 +80,5 @@ No converter, replacement ADC topology, firmware migration or production design 
 - `firmware/src/ads131m08/frame_decoder.cpp`
 - `firmware/include/input/sensor_profile.hpp`
 - `firmware/src/main.cpp`
+- [P0 Teensy 4.0 FlexIO capture feasibility study](physical-characterization-p0-teensy-flexio-capture-study.md)
 
