@@ -57,6 +57,18 @@ Keep `V5_SENSOR`, ADC 5 V analog, ADC 1.8 V analog, and 3.3 V digital I/O as sep
 
 Do not reduce the 18-port network to a single aggregate supply test. The experiment must support the complete complex 18×18 `Z(f)` matrix or an independently validated extraction with the same port convention.
 
+### 3.1.1 Stackup and trace witness coupons
+
+Keep the system-level 18-port measurement distinct from a simple trace coupon. The 18-port matrix captures the coupled rail/return network, including its defined source boundary, branches, local/shared decoupling and loading. A coupon can validate the fabricated stackup and selected interconnect models, but it cannot replace that matrix.
+
+Reserve panel space, where practical, for electrically isolated witness structures built with the same approved stackup and copper process as the experimental board:
+
+- A four-terminal DC resistance structure for representative supply and return copper paths.
+- A representative paired supply/return trace or plane transition, including the selected via structure and reference-plane arrangement.
+- A suitable two-port VNA/TDR coupon or calibration structures (open/short/load/thru as supported by the selected measurement method) to characterize the fixture, launch and interconnect.
+
+The exact geometry, line type, coupon dimensions and measurement band must be derived from the frozen stackup and the measurement instrument; do not insert arbitrary 50 Ω geometry into a low-impedance power-distribution network. Tie every coupon to the same board/stackup revision and archive its CAD and raw measurement. Use coupon results to validate stackup/launch assumptions and EM extraction, not to claim that the full nine-branch board impedance has been measured.
+
 ### 3.2 Nine matched analog observation paths
 
 Provide nine independent Hall-output-to-ADC paths. Each channel needs:
