@@ -202,6 +202,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
                 self.assertIn(f'(global_label "AIN{channel}{suffix}"', hall)
         self.assertIn('(global_label "V5_SENSOR"', hall)
         self.assertIn('(global_label "GND"', hall)
+        self.assertNotIn('(label "V5_SENSOR"', hall)
+        self.assertNotIn('(label "GND"', hall)
         self.assertIn("NINE INDEPENDENT HALL OBSERVATIONS", hall)
         self.assertNotIn("Repeat this same hierarchical sheet eight more times", hall)
 
