@@ -18,6 +18,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.field_map_envelope_guide = (ROOT / "docs" / "stage3-field-map-envelope-integration.md").read_text(encoding="utf-8")
         cls.field_response_hessian_guide = (ROOT / "docs" / "stage3-field-response-hessian-envelope.md").read_text(encoding="utf-8")
         cls.field_map_linearity_guide = (ROOT / "docs" / "stage3-field-map-linearity-audit.md").read_text(encoding="utf-8")
+        cls.ac_crosstalk_guide = (ROOT / "docs" / "stage3-ads9324-ac-crosstalk-measurement.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -193,6 +194,24 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("expanded upward by one binary64 ULP", self.field_response_hessian_guide)
         self.assertIn("FEA-only metadata on analytical records", self.field_response_hessian_guide)
         self.assertIn("upward-rounded binary64 arithmetic", self.roadmap)
+
+    def test_ac_crosstalk_measurement_contract_does_not_claim_evidence(self):
+        self.assertIn("The Stage 3 AC-crosstalk requirement remains open", self.ac_crosstalk_guide)
+        self.assertIn("at DC", self.ac_crosstalk_guide)
+        self.assertIn("no AC crosstalk acceptance threshold", self.ac_crosstalk_guide)
+        ac_row = next(
+            line for line in self.roadmap.splitlines()
+            if "Add measured or vendor-supported AC crosstalk evidence" in line
+        )
+        self.assertTrue(ac_row.startswith("- [ ]"), ac_row)
+        for path in (
+            "docs/stage3-ads9324-ac-crosstalk-measurement.md",
+            "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json",
+            "signal_processing/ads9324_ac_crosstalk_evidence.py",
+            "signal_processing/test_ads9324_ac_crosstalk_evidence.py",
+        ):
+            self.assertTrue((ROOT / path).is_file(), path)
+        self.assertIn("stage3-ads9324-ac-crosstalk-measurement.md", self.readme)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
