@@ -82,6 +82,35 @@ The q_i values are inherited from the current Stage 3 deterministic stress fixtu
 
 No channel current-noise or load-transient spectrum is supplied by this contract. Therefore the analyzer reports transfer impedance per ampere; it does not invent a time-domain voltage error or a numeric mismatch acceptance result. Once traceable sensor-current spectra exist, they can be multiplied by the transfer matrix to produce a frequency-domain disturbance budget.
 
+## Frequency-dependent per-channel mismatch propagation
+
+Each input frequency point now carries a second, distinct analog transfer result that combines the supplied shared-rail matrix with the deterministic nine-channel passive-AFE mismatch assignment.
+
+Let \(Z_{\mathrm{Hall},ij}(f)\) be the existing 9×9 transfer impedance from sensor-current perturbation \(j\) to Hall-output disturbance at victim channel \(i\). The component-corner assignment gives each victim channel its own complex passive transfer \(H_{\mathrm{AFE},i}(f)\), using that channel's R1/R2/C1/C2 scales, the 100 Ω Hall source-resistance assumption and the ADS9324 1 MΩ / 10 pF input load. The AINP-node transfer is:
+
+\[
+Z_{\mathrm{AINP},ij}(f)
+=
+H_{\mathrm{AFE},i}(f) Z_{\mathrm{Hall},ij}(f)
+\]
+
+The mismatch delta from the existing uniform nominal AFE reference is:
+
+\[
+\Delta Z_{\mathrm{AINP},ij}(f)
+=
+\left(H_{\mathrm{AFE},i}(f)-H_{\mathrm{AFE,nom}}(f)\right)
+Z_{\mathrm{Hall},ij}(f)
+\]
+
+The implementation applies AFE transfer by **victim row**. Its columns remain the nine aggressor sensor-current perturbations. For every supplied frequency point it reports each victim's AFE magnitude/phase, diagonal self-transfer, worst off-diagonal shared-rail-induced transfer, the mismatch delta from uniform nominal, and aggregate maximum values.
+
+This is a mixed evidence calculation when real measured/extracted impedance is eventually supplied: the board matrix retains its source evidence provenance, while the AFE transfer and nine corner assignments remain modelled. The nine patterns are the same deterministic stress patterns as the existing channel-mismatch study; one is assigned to each victim channel. They are not an exhaustive corner set, Monte Carlo distribution, measured component population, or production yield model.
+
+**Do not interpret off-diagonal values here as direct signal crosstalk.** They are caused only by the supplied shared supply/return impedance matrix and sensor load-current perturbations. Direct signal-path coupling, ADS9324 channel-isolation crosstalk, magnetic coupling and PCB layout coupling remain separate mechanisms. The analyzer's \(-100\ \mathrm{dB}\) datasheet isolation datum remains DC-only, and no AC crosstalk limit is inferred.
+
+The report retains transfer impedance in ohms (V/A). It does not multiply by an invented sensor-current spectrum or produce an output-noise/detection threshold. The shared-impedance roadmap row remains open because there is still no traceable board-specific impedance matrix, and the mismatch calculation does not promote an evidence class or acceptance status.
+
 ## Run locally
 
 ~~~sh
