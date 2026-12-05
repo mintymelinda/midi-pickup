@@ -48,11 +48,12 @@ The acquisition frequencies and amplitudes are test-plan choices, not device spe
 
 The strict contract is [`ads9324-ac-crosstalk-measurement.schema.json`](../hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json). The analyzer is [`ads9324_ac_crosstalk_evidence.py`](../signal_processing/ads9324_ac_crosstalk_evidence.py).
 
-Each frequency/aggressor capture contains:
+Each frequency/aggressor record contains:
 - Measured aggressor fundamental RMS voltage.
 - Eight victim fundamental RMS values, or explicit same-frequency upper bounds when below the noise floor.
-- The victim noise floor, sample count, analysed cycle count, capture path and SHA-256.
-- A single simultaneous capture of all nine ADC channels.
+- The victim noise floor extracted from one matched no-aggressor baseline capture, with its path and SHA-256 repeated consistently for all nine aggressors at that frequency.
+- Sample count, analysed cycle count, aggressor capture path and SHA-256.
+- A single simultaneous capture of all nine ADC channels for the aggressor run.
 
 For a resolved victim, the report calculates:
 
