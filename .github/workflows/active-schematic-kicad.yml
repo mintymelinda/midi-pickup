@@ -1,0 +1,40 @@
+name: Active schematic KiCad CLI validation
+
+on:
+  pull_request:
+    paths:
+      - "hardware/schematics/**"
+      - ".github/workflows/active-schematic-kicad.yml"
+  push:
+    branches: [main]
+    paths:
+      - "hardware/schematics/**"
+      - ".github/workflows/active-schematic-kicad.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: active-schematic-kicad-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kicad-cli:
+    name: ERC, SVG export and logical netlist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run official KiCad 9 CLI in Docker
+        run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
+
+      - name: Upload ERC, SVG and netlist outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-schematic-kicad-validation
+          path: artifacts/active-schematic-kicad/
+          if-no-files-found: error
+          retention-days: 30
