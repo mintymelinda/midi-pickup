@@ -20,10 +20,11 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.field_map_linearity_guide = (ROOT / "docs" / "stage3-field-map-linearity-audit.md").read_text(encoding="utf-8")
         cls.ac_crosstalk_guide = (ROOT / "docs" / "stage3-ads9324-ac-crosstalk-measurement.md").read_text(encoding="utf-8")
         cls.shared_rail_return_guide = (ROOT / "docs" / "stage3-shared-supply-return-network.md").read_text(encoding="utf-8")
+        cls.shared_impedance_evidence_guide = (ROOT / "docs" / "stage3-shared-rail-impedance-evidence.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first twenty-two Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty-three Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
@@ -38,6 +39,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #142 merged as `02005c2`", status)
         self.assertIn("post-merge `main` run [#973]", status)
         self.assertIn("passed all 86 workflow steps", status)
+        self.assertIn("PR #143 merged as `812582f`", status)
+        self.assertIn("post-merge `main` run [#992]", status)
+        self.assertIn("all 86 workflow steps", status)
         self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
@@ -270,6 +274,24 @@ class HandoffDocumentationTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn("stage3-shared-supply-return-network.md", self.readme)
         self.assertIn("build_stage3_shared_rail_return_package.py", self.readme)
+        for path in (
+            "docs/stage3-shared-rail-impedance-evidence.md",
+            "hardware/measurements/shared-rail-impedance-evidence.schema.json",
+            "hardware/measurements/shared-rail-impedance-evidence-template.json",
+            "signal_processing/stage3_shared_impedance_evidence.py",
+            "signal_processing/test_stage3_shared_impedance_evidence.py",
+            "signal_processing/build_stage3_shared_impedance_evidence_package.py",
+            "signal_processing/test_stage3_shared_impedance_evidence_package.py",
+        ):
+            self.assertTrue((ROOT / path).is_file(), path)
+        self.assertIn("shared-rail-impedance-evidence.md", self.readme)
+        self.assertIn("shared-rail-impedance-evidence.schema.json", self.readme)
+        self.assertIn("18×18 impedance matrix", self.shared_impedance_evidence_guide)
+        self.assertIn("Only measured and extracted are accepted", self.shared_impedance_evidence_guide)
+        self.assertIn("the analyzer reports transfer impedance per ampere", self.shared_impedance_evidence_guide)
+        self.assertIn("The roadmap row remains unchecked", self.shared_impedance_evidence_guide)
+        self.assertIn("evidence class is not_supplied", self.shared_impedance_evidence_guide)
+        self.assertIn("board_impedance_verification_status", (ROOT / "signal_processing" / "stage3_shared_impedance_evidence.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
