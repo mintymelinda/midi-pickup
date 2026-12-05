@@ -56,12 +56,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertTrue(SYMBOL_TABLE.is_file())
         library = SYMBOL_LIBRARY.read_text(encoding="utf-8")
         table = SYMBOL_TABLE.read_text(encoding="utf-8")
-        used_symbols = set(re.findall(r'\\(lib_id "MIDI:([^"]+)"', self.source))
-        library_symbols = set(re.findall(r'\\(symbol "([^"]+)"', library))
+        used_symbols = set(re.findall(r'\(lib_id "MIDI:([^"]+)"', self.source))
+        library_symbols = set(re.findall(r'\(symbol "([^"]+)"', library))
         self.assertTrue(used_symbols)
         self.assertTrue(used_symbols.issubset(library_symbols))
         self.assertIn('(lib (name "MIDI")', table)
-        self.assertIn('(uri "${KIPRJMOD}/MIDI.kicad_sym")', table)
+        self.assertIn('(uri "\${KIPRJMOD}/MIDI.kicad_sym")', table)
         self.assertIn('(rev "Logical draft")', self.source)
         self.assertNotIn("Rev A", self.source)
         self.assertNotIn("rev-a-", self.source.lower())
@@ -77,7 +77,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
             if in_string:
                 if escaped:
                     escaped = False
-                elif character == "\\\\":
+                elif character == "\\":
                     escaped = True
                 elif character == '"':
                     in_string = False
@@ -94,7 +94,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIsNotNone(end, "lib_symbols block must be balanced")
         sheet_objects = self.source[end:]
         coordinates = re.findall(
-            r'\\((?:at|xy|start|end)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)',
+            r'\((?:at|xy|start|end)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)',
             sheet_objects,
         )
         self.assertGreater(len(coordinates), 100)
