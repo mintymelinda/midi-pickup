@@ -59,7 +59,7 @@ This means the FlexIO receive implementation must not freeze a 16- or 24-bit fra
 
 Source: Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), §7.3.11.2, Table 7-8, §7.3.14 and Table 8-8.
 
-## 3. Candidate FlexIO1 pin and peripheral map
+## 4. Candidate FlexIO1 pin and peripheral map
 
 NXP's i.MX RT1060 reference manual, Table 10-1, assigns the following Teensy 4.0 pins:
 
@@ -75,7 +75,7 @@ The four data signals are consecutive FlexIO1 pin indices D04–D07, which match
 
 **Primary trade-off:** pin 33 is not part of the standard outside-edge header row; it is an underside pad. A carrier/adapter must provide a reliable connection and strain relief. The selected pins must also be reviewed against every controller signal, USB/MIDI support requirement, debug/test access and any final carrier restrictions. No existing obsolete controller-board pin assignment is presumed to carry over.
 
-## 4. Why FlexIO is a plausible capture engine
+## 5. Why FlexIO is a plausible capture engine
 
 The NXP FlexIO architecture provides programmable shifters and timers. NXP AN12686 demonstrates parallel receive, selectable input pin groups, programmable shifting edges, timer-driven interface clocks and DMA movement from FlexIO shifter buffers into RAM. Its example is not a Teensy 4.0 design; use it for the peripheral programming model, and use the RT1060 reference manual for actual RT1062 pin mux, clocks and DMA request routing.
 
@@ -95,7 +95,7 @@ NXP AN12686 remains useful for general shifter/timer/DMA programming patterns, b
 
 This proposal deliberately does not prescribe a finished shifter count or DMA descriptor arrangement. That depends on the selected ADS9324 output length, the FlexIO receive/shift semantics, DMA request aggregation, buffer packing and the required frame boundary. The DMA request table is not evidence that a particular four-lane descriptor chain has already been written or tested.
 
-## 5. Secondary pin group and alternatives
+## 6. Secondary pin group and alternatives
 
 The RT1060 pin-mux table also maps FLEXIO2_D00–D03 to Teensy pins 10, 12, 11 and 13, and Table 4-3 lists FlexIO2 DMA request sources on DMAMUX channel 1. This is a possible data-pin group, but its pins overlap the old firmware's SPI0 pins 10–13. The old SPI implementation is not the Stage 1 interface and its obsolete design notes are not binding; nevertheless this option needs an explicit pin and SCLK-generation plan.
 
@@ -103,7 +103,7 @@ On the standard Teensy 4.0 pinout, FLEXIO2_D04–D07 are mapped to MicroMod-only
 
 FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, but the reference manual's Table 4-3 DMA request list does not list a FlexIO3 DMA request. This study does not claim a DMA-backed FlexIO3 alternative. Do not infer DMA support for a peripheral instance solely from the presence of pin-mux functions or an interrupt vector.
 
-## 6. Existing Teensy FlexIO DMA implementation precedent
+## 7. Existing Teensy FlexIO DMA implementation precedent
 
 A public Teensy 4 FlexIO implementation note by @miciwan describes four-bit parallel receive on i.MX RT1060, with parallel input shifters chained to adjacent shifters as additional FIFO stages. The example configures the DMA source at the first SHIFTBUF register and transfers a contiguous block of eight 32-bit SHIFTBUF words (32 bytes) using one eDMA TCD. It enables a single shifter-status DMA source with `SHIFTSDEN |= 1 << 0`, explaining that the synchronized shifters move together. The author reports testing the parallel capture at 25 MHz; they also note signal-integrity/grounding problems in their 50 MHz experiment.
 
@@ -113,7 +113,7 @@ For this candidate, **SHIFTSDEN bit 0 as the sole DMA request source** is a plau
 
 Source: [TeensyUser FlexIO implementation note](https://github-wiki-see.page/m/TeensyUser/doc/wiki/FLEXIO), especially the receive setup and DMA transfer sections. This is a community implementation record, not an NXP/TI specification.
 
-## 6. Work required to turn the candidate into evidence
+## 8. Work required to turn the candidate into evidence
 
 1. Implement a minimal FlexIO1 receive prototype for four test inputs, including timer-generated SCLK on the selected output pin, programmable sample edge and deterministic frame termination.
 2. Prove the RT1062 shifter/timer configuration using SHIFTER7 as the candidate direct parallel pin input (`INSRC=0`, `PWIDTH=3`, `PINSEL=4`), with SHIFTER6–0 as adjacent higher-order input stages (`INSRC=1`); verify shift direction, lane ordering, per-shifter SSF/SHIFTSDEN configuration, DMAMUX request coalescing, DMA bank/partial flush behavior and timer re-arm using loopback patterns before connecting an ADC.
@@ -124,7 +124,7 @@ Source: [TeensyUser FlexIO implementation note](https://github-wiki-see.page/m/T
 7. Run at 96 kSPS with the real ADC or a traceable four-lane hardware stimulus while USB MIDI, per-string DSP and diagnostic telemetry are active. Capture scope/logic-analyzer traces at the ADC pins and MCU pins, and identify the firmware build and hardware revision in every record.
 8. Independently review the captures and update the Stage 1 interface, P0 measurement matrix and P4d acceptance record only from reproducible target evidence.
 
-## 8. Disposition
+## 9. Disposition
 
 - **ADC data format:** The no-oversampling 24-bit packet carries a 16-bit result plus eight trailing zero bits; the 16-bit output format reduces the readout from 96 to 64 SCLK beats per 16-channel frame. OSR 8 is the largest listed block-average ratio compatible with the nominal 96 kSPS target by datasheet output-rate limit (125 kSPS); OSR 16 is below target (62.5 kSPS). No mode is selected.
 - **Feasibility:** A plausible four-lane parallel receive path exists in the Teensy 4.0 pin/peripheral resources via FlexIO1.
@@ -134,7 +134,7 @@ Source: [TeensyUser FlexIO implementation note](https://github-wiki-see.page/m/T
 - **Architecture selection:** Not made. The Stage 1 ADS9324 candidate and existing ADS131M08 firmware remain distinct until the owner/reviewer approves one coherent acquisition architecture.
 - **P0:** Remains **not accepted**. This study resolves none of the physical geometry, calibration, instrument, safety or independent-review gates and does not authorize experimental PCB placement/routing.
 
-## 9. Source references
+## 10. Source references
 
 - Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), especially the serial interface, four-lane timing and output-format sections (including Figures 5-3 and 7-34, and Table 8-8).
 - NXP, [i.MX RT1060 Processor Reference Manual, Rev. 3](https://www.pjrc.com/teensy/IMXRT1060RM_rev3.pdf), Table 4-3 (FlexIO DMA request routing), Table 10-1 (FlexIO pin mux), Table 50-4 and §50.6.1.12 (shifter-status DMA generation), §50.3.3.1 (parallel receive shifter restrictions), and §50.3.3.2 (input synchronization).
