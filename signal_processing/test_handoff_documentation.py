@@ -62,7 +62,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("DMAMUX channel-0 OR group", self.p0_capture_study)
         self.assertIn("SHIFTSDEN |= 1 << 0", self.p0_capture_study)
         self.assertIn("contiguous block of eight 32-bit SHIFTBUF words", self.p0_capture_study)
-        self.assertIn("tested the parallel capture at 25 MHz", self.p0_capture_study)
+        self.assertIn("author reports testing the parallel capture at 25 MHz", self.p0_capture_study)
         self.assertIn("does not validate the proposed FlexIO1 pin group", self.p0_capture_study)
         self.assertIn("eight per-shifter enable bits imply eight independent eDMA channels", self.p0_capture_study)
         self.assertIn("§50.3.3.1", self.p0_capture_study)
