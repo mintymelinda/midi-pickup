@@ -125,15 +125,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
 
     def test_sensor_bypass_and_adc_reference_capacitors_are_present(self):
         for reference in range(101, 110):
-            self.assertRegex(self.source, rf'\\(property "Reference" "C{reference}"')
+            self.assertIn(f'(property "Reference" "C{reference}"', self.source)
         for reference in (310, 311, 312):
-            self.assertRegex(self.source, rf'\\(property "Reference" "C{reference}"')
-        self.assertRegex(
-            self.source,
-            r'\\(pin power_out line .*\\(name "GND"',
-        )
-        self.assertIn("RE FIO", self.source.replace("REFIO", "RE FIO") if False else "REFIO")
-
+            self.assertIn(f'(property "Reference" "C{reference}"', self.source)
+        self.assertIn('(pin power_out line (at 20.32 -10.16 180)', self.source)
+        self.assertIn("REFM is tied to GND", self.source)
 
 
 if __name__ == "__main__":
