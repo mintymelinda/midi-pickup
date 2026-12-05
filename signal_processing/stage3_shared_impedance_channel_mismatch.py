@@ -212,6 +212,7 @@ def analyze_channel_mismatch_ain_transfer(
             "The input Hall-output matrix inherits the source analyzer's QFRAC ratiometric stress-fixture values, not measured per-sensor calibration.",
             "The 100 ohm Hall output source resistance remains an explicit assumption, not a DRV5055 guaranteed output-resistance specification.",
             "The passive AFE uses the current 680 ohm/680 ohm and 3.3 nF/3.3 nF nominal values with deterministic component corners; it does not establish selected parts.",
+            "The QFRAC supply-to-Hall-output mapping is a frequency-independent stress-fixture relationship; the Hall sensor dynamic pole/phase response is not applied to this rail-disturbance path.",
             "The ADS9324 internal digital response and scalar delay are not applied to this analog AINP-node transfer.",
             "No sensor current-noise spectrum is supplied, so results remain transfer impedance per ampere and are not converted into an output-noise or detection threshold.",
             "No measured or extracted shared-impedance data are created by this function; source evidence class and acceptance remain controlled by the caller's evidence intake path.",
