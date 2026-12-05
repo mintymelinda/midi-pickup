@@ -40,8 +40,8 @@ The first action is to complete Phase P0 and freeze the experimental interfaces.
 
 **Goal:** Convert the existing logical circuit and field-map contracts into a measurable experimental specification without pretending unresolved candidates have been selected.
 
-- [x] Draft the [requirements-to-measurement matrix](physical-characterization-p0-measurement-matrix.md), linking each physical question to its evidence contract, measurement boundary/method, raw data, provenance/uncertainty and review output. (pending approval in PR #146)
-- [x] Define the [canonical coordinate/mechanical interface](physical-characterization-coordinate-interface.md): right-handed fixture frame, functional datum hierarchy, field-map channel order, explicit translation to Stage 1 H/AIN channels, sensor-axis and string-displacement sign conventions. (pending approval in PR #146; actual coordinates and datum features remain unmeasured/unselected)
+- [ ] Draft the [requirements-to-measurement matrix](physical-characterization-p0-measurement-matrix.md), linking each physical question to its evidence contract, measurement boundary/method, raw data, provenance/uncertainty and review output. (in progress in PR #146)
+- [ ] Define the [canonical coordinate/mechanical interface](physical-characterization-coordinate-interface.md): right-handed fixture frame, functional datum hierarchy, field-map channel order, explicit translation to Stage 1 H/AIN channels, sensor-axis and string-displacement sign conventions. (in progress in PR #146; actual coordinates and datum features remain unmeasured/unselected)
 - [ ] Populate the actual nine sensor active-point positions, sensitive axes, seven string centre-lines, magnet pose/orientation and per-string displacement vectors/ranges from the physical assembly and metrology. (requires P1 fixture and geometry)
 - [ ] Reconcile the nine sensing positions and two outer reference observations with the actual string spacing, string envelope, magnet geometry and mechanical mounting concept. Treat 10.2 mm as a concept constraint until this reconciliation is complete.
 - [ ] Define a repeatable displacement reference and how string displacement or a calibrated surrogate is measured at every test point.
@@ -50,7 +50,7 @@ The first action is to complete Phase P0 and freeze the experimental interfaces.
 - [ ] Define safe board operating limits, current-limited bring-up procedure, fault-injection boundaries and explicit stop conditions.
 - [ ] Review and approve the experimental electrical and mechanical interface baseline before starting PCB placement/routing.
 
-**P0 status:** The matrix and coordinate convention are drafted in the linked documents and are pending review. They do not populate physical coordinates or prove that the proposed channel permutation matches firmware/native data. The measurement and interface freeze is **not accepted** yet.
+**P0 status:** The matrix and coordinate convention are drafted in the linked documents; both P0 tasks are in progress in PR #146. They do not populate physical coordinates or prove that the proposed channel permutation matches firmware/native data. The measurement and interface freeze is **not accepted** yet.
 
 **P0 acceptance:** The versioned experiment matrix and interface-baseline package are independently reviewed; field-map and electrical channel identifiers are confirmed against firmware/native acquisition; the datum and displacement measurement method is mechanically realizable; instruments, ranges, bandwidths, sample rates, calibration and uncertainty are selected; safe operating/injection limits are approved; and all unresolved decisions have owners/dispositions. No board-layout task may be marked ready before this gate passes.
 
