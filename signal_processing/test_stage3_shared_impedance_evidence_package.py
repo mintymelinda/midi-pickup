@@ -25,6 +25,9 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
             manifest = verify_package(output)
             self.assertEqual(result["status"], "passed")
             self.assertEqual(manifest["package"], PACKAGE_NAME)
+            self.assertEqual(manifest["package_version"], "1.1.0")
+            self.assertIn("signal_processing/stage3_shared_impedance_channel_mismatch.py", PACKAGE_SOURCES)
+            self.assertIn("signal_processing/test_stage3_shared_impedance_channel_mismatch.py", PACKAGE_SOURCES)
             self.assertEqual(manifest["revision"], "test-revision")
             self.assertEqual(
                 {entry["path"] for entry in manifest["files"]},
@@ -73,6 +76,7 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
             with ZipFile(output, "r") as archive:
                 roadmap = archive.read("docs/synthetic-validation-roadmap.md").decode("utf-8")
                 guide = archive.read("docs/stage3-shared-rail-impedance-evidence.md").decode("utf-8")
+                mismatch_source = archive.read("signal_processing/stage3_shared_impedance_channel_mismatch.py").decode("utf-8")
                 template = json.loads(
                     archive.read(
                         "hardware/measurements/shared-rail-impedance-evidence-template.json"
@@ -84,6 +88,8 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
                 roadmap,
             )
             self.assertIn("No active PCB layout", guide)
+            self.assertIn("Frequency-dependent per-channel mismatch propagation", guide)
+            self.assertIn("direct_signal_crosstalk_included", mismatch_source)
             self.assertEqual(template["evidence_class"], "not_supplied")
             self.assertNotIn(
                 "hardware/measurements/measured-shared-rail-impedance.json",
