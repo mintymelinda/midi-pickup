@@ -51,7 +51,7 @@ The strict contract is [`ads9324-ac-crosstalk-measurement.schema.json`](../hardw
 Each frequency/aggressor record contains:
 - Measured aggressor fundamental RMS voltage.
 - Eight victim fundamental RMS values, or explicit same-frequency upper bounds when below the noise floor.
-- The victim noise floor extracted from one matched no-aggressor baseline capture, with its path and SHA-256 repeated consistently for all nine aggressors at that frequency.
+- The victim noise floor extracted from one matched no-aggressor baseline capture, with its path/hash and matching sample-count/analysis-window metadata repeated consistently for all nine aggressors at that frequency.
 - Sample count, analysed cycle count, aggressor capture path and SHA-256.
 - A single simultaneous capture of all nine ADC channels for the aggressor run.
 
