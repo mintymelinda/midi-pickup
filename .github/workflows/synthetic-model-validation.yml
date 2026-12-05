@@ -1016,6 +1016,17 @@ jobs:
           print("Synthetic oscillator, Hall AFE, Stage 1/2 contracts and review packages passed.")
           PY
 
+      - name: Run active schematic through official KiCad 9 Docker CLI
+        run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
+
+      - name: Upload active schematic ERC, SVG and netlist
+        uses: actions/upload-artifact@v4
+        with:
+          name: active-schematic-kicad-validation
+          path: artifacts/active-schematic-kicad/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload synthetic model report
         uses: actions/upload-artifact@v4
         with:
