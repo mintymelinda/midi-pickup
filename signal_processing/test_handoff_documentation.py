@@ -288,7 +288,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("shared-rail-impedance-evidence.schema.json", self.readme)
         self.assertIn("18×18 impedance matrix", self.shared_impedance_evidence_guide)
         self.assertIn("Only measured and extracted are accepted", self.shared_impedance_evidence_guide)
-        self.assertIn("The report keeps transfer impedance per ampere", self.shared_impedance_evidence_guide)
+        self.assertIn("the analyzer reports transfer impedance per ampere", self.shared_impedance_evidence_guide)
         self.assertIn("The roadmap row remains unchecked", self.shared_impedance_evidence_guide)
         self.assertIn("evidence class is not_supplied", self.shared_impedance_evidence_guide)
         self.assertIn("board_impedance_verification_status", (ROOT / "signal_processing" / "stage3_shared_impedance_evidence.py").read_text(encoding="utf-8"))
