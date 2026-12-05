@@ -18,6 +18,8 @@ The synthetic circuit and end-to-end signal model remains governed by the [synth
 
 - [Synthetic circuit and oscillator validation roadmap](docs/synthetic-validation-roadmap.md) — authoritative work sequence, scope boundary, acceptance gates and CI policy.
 - [Physical characterization and experimental hardware roadmap](docs/physical-characterization-roadmap.md) — separately authorized experimental fixture/PCB and traceable physical evidence workstream; not a production release.
+- [Physical characterization P0 measurement matrix](docs/physical-characterization-p0-measurement-matrix.md) — ordered measurement requirements, raw-data/provenance expectations and evidence destinations.
+- [Experimental pickup coordinate/mechanical interface](docs/physical-characterization-coordinate-interface.md) — right-handed frame, datums, field-map channel order and translation to electrical AIN channels; actual geometry remains unmeasured.
 - [Main-branch handoff standard](docs/main-branch-handoff-standard.md) — permanent requirement that `main` remains independently understandable and actionable for a new engineer.
 - [Oscillator-state estimation research](docs/oscillator-state-estimation-research.md) — literature findings, proposed state model and estimator comparison.
 - [Synthetic circuit contract](hardware/schematics/synthetic-circuit-contract.md) — logical circuit/signal contract with parameter provenance; no footprints or layout.
