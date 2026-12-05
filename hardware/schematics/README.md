@@ -17,6 +17,22 @@ The nine Hall pages are **nine instances of the same child schematic file**. The
 
 AIN10 is deliberately not part of the repeated cell. It has one independent page and one unique pair of hierarchical outputs, AIN10_P and AIN10_M. The witness page remains a separate auxiliary path.
 
+### Witness-sheet hierarchy and external connections
+
+The witness sheet rectangle on page 1 is a KiCad hierarchical-sheet container, not a place where the child circuit is drawn inline. The complete witness circuit is on child page 12. The parent container exposes five real hierarchical pins; the child uses matching hierarchical labels for those same five interfaces:
+
+| Child interface | Direction at child sheet | Parent connection |
+|---|---|---|
+| AIN11P | Output | ADS9324 logical input U200 / L21 |
+| AIN11M | Output | ADS9324 logical input U200 / L22 |
+| CAL_PWM | Input | Teensy logical output U300 / M16 |
+| AUX_SOURCE_SEL | Input | Teensy logical output U300 / M17 |
+| MODULE_ID_ADC | Output | Teensy logical input U300 / M18 |
+
+Each of the five parent sheet pins is connected with explicit orthogonal wire segments to the corresponding ADC or controller pin endpoint. These interfaces no longer depend on project-wide global labels to bridge the parent and child sheets. Shared supply and local circuit nets remain global labels where appropriate.
+
+On child page 12, the lower-left **TRRS / PROTECTION / DETECTION** frame contains the TRRS connector, ESD devices, witness-series resistors, shield bond components and module-ID network. That boundary is a child-page visual grouping; it is distinct from the parent hierarchical-sheet rectangle.
+
 ## Explicit parent-level Hall-to-ADC routing
 
 The parent page shows each child-sheet instance and wires both of its outputs directly to the matching ADS9324 logical input pins. This is not an implied sequence or a note-only mapping.
