@@ -230,7 +230,7 @@
 )
  (wire (pts (xy 45.72 76.20) (xy 72.39 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000045"))
  (wire (pts (xy 80.01 76.20) (xy 135.89 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000046"))
- (wire (pts (xy 143.51 76.20) (xy 168.91 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000047"))
+ (wire (pts (xy 128.27 76.20) (xy 168.91 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000047"))
  (wire (pts (xy 107.95 76.20) (xy 107.95 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000048"))
  (wire (pts (xy 107.95 76.20) (xy 107.95 76.20)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000049"))
  (wire (pts (xy 107.95 110.49) (xy 120.65 110.49)) (stroke (width 0) (type default)) (uuid "80000000-0000-4000-8000-000000000050"))
