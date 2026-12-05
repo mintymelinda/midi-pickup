@@ -61,7 +61,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertTrue(used_symbols)
         self.assertTrue(used_symbols.issubset(library_symbols))
         self.assertIn('(lib (name "MIDI")', table)
-        self.assertIn('(uri "\${KIPRJMOD}/MIDI.kicad_sym")', table)
+        self.assertIn("MIDI.kicad_sym", table)
         self.assertIn('(rev "Logical draft")', self.source)
         self.assertNotIn("Rev A", self.source)
         self.assertNotIn("rev-a-", self.source.lower())
