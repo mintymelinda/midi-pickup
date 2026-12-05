@@ -47,7 +47,8 @@ def _db20(value: float) -> float:
     return 20.0 * math.log10(value)
 
 
-def _rc_channel_scenarios() -> list[dict[str, float | str]]:
+def channel_mismatch_profiles() -> list[dict[str, float | int | str]]:
+    """Return the deterministic R/C corner pattern assigned to each victim channel."""
     # Deterministic tolerance patterns chosen to span independent component corners.
     patterns = [
         ("nominal", 1.00, 1.00, 1.00, 1.00),
@@ -71,6 +72,11 @@ def _rc_channel_scenarios() -> list[dict[str, float | str]]:
         }
         for index, (name, r1, r2, c1, c2) in enumerate(patterns)
     ]
+
+
+def _rc_channel_scenarios() -> list[dict[str, float | str]]:
+    """Backward-compatible alias; keep the existing report profile unchanged."""
+    return channel_mismatch_profiles()
 
 
 def _crosstalk_scenario(db: float, aggressors: int) -> dict[str, float | int]:
