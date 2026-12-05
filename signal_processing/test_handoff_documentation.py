@@ -43,6 +43,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue(matrix_item.startswith("- [x]"), matrix_item)
         self.assertTrue(coordinate_item.startswith("- [x]"), coordinate_item)
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
+        self.assertIn("first two P0 planning deliverables are documented on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
 
     def test_main_status_records_stage3_post_merge_validation(self):
