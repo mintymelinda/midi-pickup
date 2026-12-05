@@ -264,8 +264,11 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
     full_scale_peak_v = _number(config["input_range_peak_v"], "input_range_peak_v", positive=True)
     encoding = config["capture_encoding"]
 
-    baseline_cache: dict[tuple[str, str, int], tuple[np.ndarray, dict[str, np.ndarray]]] = {}
-    frequency_to_baseline: dict[float, tuple[str, str, int]] = {}
+    baseline_cache: dict[
+        tuple[str, str, int, str, str],
+        tuple[np.ndarray, dict[str, np.ndarray]],
+    ] = {}
+    frequency_to_baseline: dict[float, tuple[str, str, int, str, str]] = {}
     normalized_runs: list[dict[str, Any]] = []
     capture_quality: list[dict[str, Any]] = []
 
