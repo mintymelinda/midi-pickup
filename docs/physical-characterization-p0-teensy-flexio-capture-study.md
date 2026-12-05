@@ -1,0 +1,87 @@
+# P0 — Teensy 4.0 Four-Lane Capture Feasibility Study
+
+**Status:** Preliminary source-level feasibility assessment; no firmware prototype, hardware implementation, target timing result or controller architecture selection is claimed.  
+**Review baseline:** PR #148 handoff branch, based on `main` commit `cb6b808`.  
+**Purpose:** Determine whether the Teensy 4.0 baseline has a plausible hardware-assisted path for receiving the ADS9324's four simultaneous conversion-data lanes.
+
+## 1. Finding
+
+The i.MX RT1062 inside the Teensy 4.0 has a credible **FlexIO1 parallel-receive candidate** for the Stage 1 ADS9324 D7:D4 four-lane output. The relevant pin-mux table maps four consecutive FlexIO1 data signals to Teensy pins 2, 3, 4 and 33, and maps FlexIO1_D08 to pin 5. The RT1060 reference manual also assigns FlexIO1 DMA request sources in the DMAMUX.
+
+This is enough to reject the claim that the Teensy 4.0 has no conceivable four-lane capture path. It is **not** enough to conclude that the design meets 96 kSPS, ADS9324 timing, USB-MIDI concurrency or sustained DMA requirements. No FlexIO driver or prototype is implemented in this study.
+
+The current repository firmware remains a separate ADS131M08/SPI0 implementation. This assessment does not silently migrate or reinterpret that firmware.
+
+## 2. ADC wire-rate requirement
+
+The Stage 1 electrical interface contract describes sixteen simultaneous ADC channels and four data lanes D7:D4. For the current 96 kSPS cadence candidate:
+
+| ADS9324 output length | SCLK cycles per 16-channel frame | Data-only SCLK lower bound | 32-bit FlexIO words per lane per frame* | Approx. four-lane DMA payload* |
+|---|---:|---:|---:|---:|
+| 16-bit | 64 | 6.144 MHz | 8 | 3.072 MB/s |
+| 24-bit | 96 | 9.216 MHz | 12 | 4.608 MB/s |
+
+*Planning arithmetic only: four input bits sampled per SCLK and accumulated into 32-bit shifter words (eight SCLK edges per word per lane). The exact shifter chaining, FIFO/DMA packing and frame-finalization scheme must be implemented and verified. The MB/s figures count one 32-bit transfer word for each lane for each eight captured SCLK cycles; they do not represent a tested bus or RAM benchmark.
+
+For the 24-bit serial format, the lower bound is (96 \times 96{,}000 = 9.216\) million SCLK cycles per second. This is a payload-only lower bound. It leaves no margin for DRDY/CS timing, setup/hold, inter-frame gaps, timer quantization or scheduling, so an implemented SCLK must be faster while remaining within the ADC's electrical limits.
+
+The Stage 1 contract keeps DOUT_LENGTH=16 versus 24 and the safe receiving edge/SCLK selection open. These must be resolved against the current TI datasheet revision and exact ADC configuration before firmware constants are frozen.
+
+## 3. Candidate FlexIO1 pin and peripheral map
+
+NXP's i.MX RT1060 reference manual, Table 10-1, assigns the following Teensy 4.0 pins:
+
+| FlexIO signal | Teensy 4.0 pin | Candidate function | Physical / mux consideration |
+|---|---:|---|---|
+| FLEXIO1_D04 | 2 | Four-lane data input bit 0 | ALT4 FlexIO1 |
+| FLEXIO1_D05 | 3 | Four-lane data input bit 1 | ALT4 FlexIO1 |
+| FLEXIO1_D06 | 4 | Four-lane data input bit 2 | ALT4 FlexIO1 |
+| FLEXIO1_D07 | 33 | Four-lane data input bit 3 | ALT4 FlexIO1; pin 33 is an underside pad |
+| FLEXIO1_D08 | 5 | Candidate timer-output SCLK | ALT4 FlexIO1; timer output routing/configuration remains untested |
+
+The four data signals are consecutive FlexIO1 pin indices D04–D07, which matches the consecutive-pin requirement described in NXP's FlexIO parallel-receive application note. D08 is the next FlexIO1 pin and is a candidate output for the timer-generated shift clock. The board-level lane order can be routed to match the ADS9324 D7:D4 outputs, but the bit permutation and sampled edge must be captured in the eventual firmware contract.
+
+**Primary trade-off:** pin 33 is not part of the standard outside-edge header row; it is an underside pad. A carrier/adapter must provide a reliable connection and strain relief. The selected pins must also be reviewed against every controller signal, USB/MIDI support requirement, debug/test access and any final carrier restrictions. No existing obsolete controller-board pin assignment is presumed to carry over.
+
+## 4. Why FlexIO is a plausible capture engine
+
+The NXP FlexIO architecture provides programmable shifters and timers. NXP AN12686 demonstrates parallel receive, selectable input pin groups, programmable shifting edges, timer-driven interface clocks and DMA movement from FlexIO shifter buffers into RAM. Its example is not a Teensy 4.0 design; use it for the peripheral programming model, and use the RT1060 reference manual for actual RT1062 pin mux, clocks and DMA request routing.
+
+The RT1060 reference manual's Table 4-3 lists FlexIO1 DMA request sources on DMAMUX channel 0. In principle, a receive implementation can configure a parallel-width-four shifter path, use a FlexIO timer as the shift-clock source, and transfer completed shifter data to a bounded RAM buffer using DMA. The implementation must prove that all four lanes remain aligned and that a complete sixteen-channel ADC frame is delimited, labelled and published atomically.
+
+This proposal deliberately does not prescribe a finished shifter count or DMA descriptor arrangement. That depends on the selected ADS9324 output length, the FlexIO receive/shift semantics, DMA request aggregation, buffer packing and the required frame boundary. The DMA request table is not evidence that a particular four-lane descriptor chain has already been written or tested.
+
+## 5. Secondary pin group and alternatives
+
+The RT1060 pin-mux table also maps FLEXIO2_D00–D03 to Teensy pins 10, 12, 11 and 13, and Table 4-3 lists FlexIO2 DMA request sources on DMAMUX channel 1. This is a possible data-pin group, but its pins overlap the old firmware's SPI0 pins 10–13. The old SPI implementation is not the Stage 1 interface and its obsolete design notes are not binding; nevertheless this option needs an explicit pin and SCLK-generation plan.
+
+On the standard Teensy 4.0 pinout, FLEXIO2_D04–D07 are mapped to MicroMod-only pins 40–43, not exposed as ordinary Teensy 4.0 pins. Therefore the FlexIO2 group does not offer the same simple adjacent data-plus-D08 clock arrangement on the Teensy 4.0 module.
+
+FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, but the reference manual's Table 4-3 DMA request list does not list a FlexIO3 DMA request. This study does not claim a DMA-backed FlexIO3 alternative. Do not infer DMA support for a peripheral instance solely from the presence of pin-mux functions or an interrupt vector.
+
+## 6. Work required to turn the candidate into evidence
+
+1. Implement a minimal FlexIO1 receive prototype for four test inputs, including timer-generated SCLK on the selected output pin, programmable sample edge and deterministic frame termination.
+2. Prove the exact RT1062 shifter/timer configuration, shift direction, lane ordering, DMA request behavior, shifter chaining and buffer packing using loopback patterns before connecting an ADC.
+3. Add an ADS9324-specific frame parser that validates all sixteen channel identities, output length, lane order, frame boundaries, diagnostics and timestamps; reject an incomplete or misaligned frame as a whole.
+4. Select DOUT_LENGTH=16 or 24 and calculate the complete timing budget from the current TI datasheet, including CONVST, DRDY, CS, SCLK, lane data-valid and previous-data-valid constraints at the MCU pins.
+5. Allocate the remaining ADC control/readback pins (CONVST, DRDY, CS_N, SDI, SDOUT, RESET and any required diagnostics), and audit mux conflicts, board loading, pin-33 access, signal integrity and 3.3 V digital compatibility.
+6. Use aligned, DMA-accessible buffers and explicit cache-coherency handling; measure buffer turnover, DMA contention, interrupt latency, dropped frames and sustained memory bandwidth.
+7. Run at 96 kSPS with the real ADC or a traceable four-lane hardware stimulus while USB MIDI, per-string DSP and diagnostic telemetry are active. Capture scope/logic-analyzer traces at the ADC pins and MCU pins, and identify the firmware build and hardware revision in every record.
+8. Independently review the captures and update the Stage 1 interface, P0 measurement matrix and P4d acceptance record only from reproducible target evidence.
+
+## 7. Disposition
+
+- **Feasibility:** A plausible four-lane parallel receive path exists in the Teensy 4.0 pin/peripheral resources via FlexIO1.
+- **Implementation:** Not implemented.
+- **Timing:** Not demonstrated at 96 kSPS.
+- **Electrical validation:** Not performed.
+- **Architecture selection:** Not made. The Stage 1 ADS9324 candidate and existing ADS131M08 firmware remain distinct until the owner/reviewer approves one coherent acquisition architecture.
+- **P0:** Remains **not accepted**. This study resolves none of the physical geometry, calibration, instrument, safety or independent-review gates and does not authorize experimental PCB placement/routing.
+
+## 8. Source references
+
+- Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), especially the serial interface, four-lane timing and output-format sections (including Figures 5-3 and 7-34, and Table 8-8).
+- NXP, [i.MX RT1060 Processor Reference Manual, Rev. 3](https://www.pjrc.com/teensy/IMXRT1060RM_rev3_annotations.pdf), Table 4-3 (FlexIO DMA request routing), Table 10-1 (FlexIO pin mux), and FlexIO clock/control sections.
+- NXP, [AN12686 — Using FlexIO to emulate Parallel Camera Interface on i.MX RT](https://www.nxp.com/docs/en/application-note/AN12686.pdf), for general FlexIO shifter, timer, parallel receive and DMA configuration patterns. Its example target is not the Teensy 4.0; RT1062 assignments must come from the reference manual.
+- PJRC, [Teensy 4.0 pinout](https://www.pjrc.com/teensy/pinout.html), for board-level access to the selected pins.
