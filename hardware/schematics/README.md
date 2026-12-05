@@ -12,6 +12,7 @@ The active KiCad sheet is a connected logical circuit capture, not a block-only 
 - Nine independent DC-coupled analog input paths. Each path contains the candidate 680 ohm / 3.3 nF / 680 ohm / 3.3 nF two-pole ladder and a 1.47 kohm AINnM return.
 - The AIN10 sensor-rail monitor with its loaded 10 kohm / 10 kohm divider and 4.99 kohm negative return.
 - An ADS9324 functional symbol with all sixteen AINnP/AINnM pairs, power domains, reference network, REFSEL tie, reset, conversion, register and four-lane data interfaces. AIN11-AIN16 are explicitly left unassigned.
+- Candidate 0.1 uF + 1 uF bypass pairs on AVDD_5V_ADC, AVDD_1V8_ADC and IOVDD_3V3, plus the 4.7 uF REFIO and 1 uF REFCAPA/REFCAPB network. REFM is explicitly tied to common GND.
 - A Teensy 4.0 controller/DSP functional symbol and the USB-MIDI device interface.
 - Separate logical sensor and ADC supply rails plus the 3.3 V I/O rail.
 
