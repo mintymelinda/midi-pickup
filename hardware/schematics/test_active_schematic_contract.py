@@ -21,7 +21,7 @@ def _balanced_sexpr(source: str) -> bool:
         if in_string:
             if escaped:
                 escaped = False
-            elif character == "\\\\":
+            elif character == "\\":
                 escaped = True
             elif character == '"':
                 in_string = False
@@ -47,7 +47,7 @@ def _after_lib_symbols(source: str) -> str:
         if in_string:
             if escaped:
                 escaped = False
-            elif character == "\\\\":
+            elif character == "\\":
                 escaped = True
             elif character == '"':
                 in_string = False
