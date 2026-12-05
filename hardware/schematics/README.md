@@ -1,14 +1,33 @@
-# Current Schematic-Level Work
+# Active Schematic-Level Work
 
-**Active schematic authority:** [Synthetic circuit contract](synthetic-circuit-contract.md).  
-**Active work sequence:** [Synthetic circuit and oscillator validation roadmap](../../docs/synthetic-validation-roadmap.md).
+**Current schematic:** [active-multipickup.kicad_sch](active-multipickup.kicad_sch).  
+**Electrical authority:** [Synthetic circuit contract](synthetic-circuit-contract.md), [Stage 1 electrical interface contract](../../docs/stage1-electrical-interface-contract.md), and [machine-readable interface](stage1-electrical-interface.json).  
+**Work sequence:** [Synthetic circuit and oscillator validation roadmap](../../docs/synthetic-validation-roadmap.md).
 
-Only logical circuit definition, net/signal contracts, analytical calculations, deterministic synthetic models, and SPICE/schematic validation are in scope. No selected footprints, package courtyards, PCB outline, placement, routing, or mechanical constraints are included.
+## What is drawn
 
-The former [Rev A analog-input draft](rev-a-analog-input.md) is obsolete historical material. It is retained for provenance only and must not be used as the current circuit specification.
+The active KiCad sheet is a connected logical circuit capture, not a block-only flowchart. It contains:
 
-## Current logical flow
+- Nine independent DRV5055-family sensor symbols (seven string observations and two outer references), each with V5_SENSOR, GND, OUT and a 100 nF candidate local bypass capacitor.
+- Nine independent DC-coupled analog input paths. Each path contains the candidate 680 ohm / 3.3 nF / 680 ohm / 3.3 nF two-pole ladder and a 1.47 kohm AINnM return.
+- The AIN10 sensor-rail monitor with its loaded 10 kohm / 10 kohm divider and 4.99 kohm negative return.
+- An ADS9324 functional symbol with all sixteen AINnP/AINnM pairs, power domains, reference network, REFSEL tie, reset, conversion, register and four-lane data interfaces. AIN11-AIN16 are explicitly left unassigned.
+- A Teensy 4.0 controller/DSP functional symbol and the USB-MIDI device interface.
+- Separate logical sensor and ADC supply rails plus the 3.3 V I/O rail.
 
-Seven physical strings → nine independent Hall observations (seven string channels plus two outer references) → per-channel analog conditioning → simultaneous ADC acquisition → seven independent oscillator-state estimators → note/bend/release policy → USB MIDI/MPE.
+Local net labels join the repeated channel ends to the corresponding ADC inputs; the AFE midpoint labels join each pair of series resistors to the first shunt capacitor. The analog strings are not summed before conversion.
 
-The first active circuit candidate is [the nine-channel Hall AFE and ADS9324 schematic](hall-afe-candidate.md). Its supporting model is signal_processing/hall_afe_design.py. The DRV5055A2, ADS9324, 680 Ω / 3.3 nF passive filter and 96 kSPS sample cadence are candidates and assumptions under test, not yet released selections. Datasheet values, assumptions, calculated values and candidate values remain distinguished in every model and report.
+## What the drawing does not claim
+
+- DRV5055A2 and A3 remain candidates; no suffix is selected.
+- The 100 ohm Hall output resistance is a modelling assumption. The 1.47 kohm return remains a candidate derived from that assumption and the two 680 ohm resistors.
+- The ADS9324 and Teensy symbols are **functional logical interface symbols**. Their pin identifiers are logical IDs, not package pin numbers. No device footprint or physical pin assignment is implied.
+- V5_SENSOR, AVDD_5V_ADC, AVDD_1V8_ADC, and IOVDD_3V3 are distinct nets. Regulator parts, upstream power entry, sequencing and protection remain undecided.
+- ADC open-wire mode / pull-down strategy, external ESD and cable protection, unused-channel bias treatment, and final controller GPIO mapping remain open.
+- No PCB, placement, routing, production BOM, or hardware validation is included.
+
+The drawing is the current logical baseline for continuing the circuit. When a parameter is unresolved, the drawing carries the candidate or an explicit note instead of silently promoting it to a selected value.
+
+## Historical material
+
+The Rev A KiCad projects under hardware/kicad/ are obsolete historical artifacts. They are not sources for the current ADS9324 design and must not be edited or reused as a baseline.
