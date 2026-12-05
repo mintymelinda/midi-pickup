@@ -158,8 +158,6 @@ Deliverables:
 - [x] Apply the ADS9324 −100 dB DC isolation-crosstalk limit to single-aggressor and coherent multi-aggressor arithmetic; label AC scenarios as hypothetical only. (completed)
 - [x] Add deterministic report assertions, regression tests, CI generation and artifact upload. (completed)
 - [ ] Add measured or vendor-supported AC crosstalk evidence if available; do not extrapolate the DC isolation specification.
-  - The [measurement protocol and data contract](stage3-ads9324-ac-crosstalk-measurement.md) plus the [capture schema](../hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json) and [analyzer](../signal_processing/ads9324_ac_crosstalk_evidence.py) prepare the intake path only. The row remains open until traceable AC vendor data or reviewed physical captures exist.
-  - The deterministic [review-package builder](../signal_processing/build_ads9324_ac_crosstalk_evidence_package.py) and its tests verify a SHA-256-manifested handoff archive; packaging does not close the evidence requirement.
 - [ ] Extend the mismatch budget with verified PCB shared-supply/ground impedance only after a schematic-level network is defined.
 - [x] Define a strict schema for evidence class, source provenance, coordinate frame, nine sensor positions/axes, seven string tracks/displacement axes/ranges, nine 3D static-field vectors, and the 9×7×3 vector displacement-gradient tensor. (merged to `main`; exact-head run #677 passed all 71 workflow steps)
 - [x] Validate SI units, fixed channel/string ordering, vector dimensions and normalization, finite values, displacement-domain coverage, provenance hashes and evidence-specific metadata. (merged to `main`; exact-head run #677 passed all 71 workflow steps)
