@@ -54,7 +54,7 @@ P0 cannot freeze the acquisition interface until the owner/reviewer selects and 
 2. **Revise the Stage 1 ADC architecture.** If a different converter arrangement is selected, update the Stage 1 electrical contract, machine-readable channel map, observation/evidence schemas, frame format, timing budget and tests. The revised architecture must still account for seven independent string observations, two independent outer references and the rail monitor. An eight-input ADS131M08 frame alone does not provide ten simultaneous assigned observations.
 3. **Make the firmware profile agree with the chosen interface.** Distinguish retained seven-plus-auxiliary firmware from the approved experimental path in code and documentation. Do not label an unimplemented mapping as current, and do not call compile-only or host-model checks physical validation.
 
-No converter, replacement ADC topology, firmware migration or production design is selected by this document.
+No converter or firmware architecture is selected by this document. The recommended experimental direction is to use the Stage 1 ADS9324 nine-Hall-plus-AIN10 contract and keep the current ADS131M08 firmware isolated as a separate seven-plus-auxiliary path, subject to owner approval. The proposed minimum measurement-board boundary and P0 sequence are recorded in [P0 experimental acquisition architecture](physical-characterization-p0-acquisition-architecture.md).
 
 ## 5. Controller capture feasibility is a separate question
 
