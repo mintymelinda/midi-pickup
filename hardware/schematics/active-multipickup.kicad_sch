@@ -545,7 +545,7 @@
  (pin "CAL_PWM" input (at 165.10 254.00 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "82300000-0000-4000-8000-000000000003"))
  (pin "AUX_SOURCE_SEL" input (at 165.10 259.08 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "82300000-0000-4000-8000-000000000004"))
  (pin "MODULE_ID_ADC" output (at 165.10 264.16 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "82300000-0000-4000-8000-000000000005"))
- (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001" (page "12"))))
+ (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001" (page "3"))))
 )
 (wire (pts (xy 165.10 238.76) (xy 279.40 238.76)) (stroke (width 0) (type default)) (uuid "82400000-0000-4000-8000-000000000001"))
 (wire (pts (xy 279.40 238.76) (xy 279.40 195.58)) (stroke (width 0) (type default)) (uuid "82400000-0000-4000-8000-000000000002"))
