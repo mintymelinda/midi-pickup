@@ -127,6 +127,8 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return_package.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_impedance_evidence_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
@@ -686,6 +688,8 @@ jobs:
 
       - name: Build Stage 3 shared Hall supply/return review package
         run: python signal_processing/build_stage3_shared_rail_return_package.py --output artifacts/stage3-shared-supply-return-network-review-package.zip
+      - name: Build Stage 3 shared rail impedance evidence review package
+        run: python signal_processing/build_stage3_shared_impedance_evidence_package.py --output artifacts/stage3-shared-rail-impedance-evidence-review.zip
       - name: Verify Stage 3 conditional Hessian remainder envelope review package
         run: |
           python - <<'PY'
@@ -1214,6 +1218,16 @@ jobs:
           path: |
             artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
             artifacts/ads9324-ac-crosstalk-evidence-package-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 shared rail impedance evidence review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-shared-rail-impedance-evidence-review-package
+          path: |
+            artifacts/stage3-shared-rail-impedance-evidence-review.zip
+            artifacts/stage3-shared-rail-impedance-evidence-package-report.json
           if-no-files-found: error
           retention-days: 30
 
