@@ -111,7 +111,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Eighteenth Stage 3 increment, merged to `main` in PR #134 as `42ad49a`", self.map_contract_guide)
         self.assertIn("post-merge `main` run [#683]", self.map_contract_guide)
         self.assertIn("passed all 71 workflow steps", self.map_contract_guide)
-        self.assertIn("does not supply magnet dimensions", self.map_contract_guide)
+        self.assertIn("does **not** supply magnet dimensions", self.map_contract_guide)
         self.assertIn("No placeholder numbers are presented as physical evidence", self.map_contract_guide)
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
