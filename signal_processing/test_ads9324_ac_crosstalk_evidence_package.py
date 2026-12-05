@@ -74,6 +74,8 @@ class Ads9324AcCrosstalkEvidencePackageTests(unittest.TestCase):
         run_required = schema["properties"]["frequency_runs"]["items"]["required"]
         self.assertIn("baseline_capture_path", run_required)
         self.assertIn("baseline_capture_sha256", run_required)
+        self.assertIn("baseline_capture_sample_count", run_required)
+        self.assertIn("baseline_analysis_window_cycles", run_required)
         self.assertNotIn("numeric_acceptance_threshold_db", schema["properties"])
 
     def test_package_keeps_the_unmet_evidence_gate_open(self):
