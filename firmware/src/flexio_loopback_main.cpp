@@ -108,7 +108,18 @@ void setLanePattern(std::uint8_t mask) {
                          (mask & (1U << lane)) != 0U ? HIGH : LOW);
     }
 }
+void clearPriorCaptureState() {
+    // A DMA read drains SHIFTBUF0..7 and clears their status flags. Drain any
+    // residual words/status left by an interrupted or partial previous run.
+    for (std::uint8_t i = 0; i < kShifterCount; ++i) {
+        (void)IMXRT_FLEXIO1_S.SHIFTBUF[i];
+    }
+    IMXRT_FLEXIO1_S.SHIFTERR = 0xFFU;
+    IMXRT_FLEXIO1_S.TIMSTAT = 1U;
+}
+
 bool captureOneBank(std::uint8_t laneMask) {
+    clearPriorCaptureState();
     captureComplete = false;
     captureError = false;
     captureDma.disable();
@@ -123,7 +134,7 @@ bool captureOneBank(std::uint8_t laneMask) {
     setLanePattern(laneMask);
     delayMicroseconds(2);
     digitalWriteFast(kFrameTriggerOutputPin, HIGH);
-    delayMicroseconds(2);
+    delayMicroseconds(20);
     digitalWriteFast(kFrameTriggerOutputPin, LOW);
     const std::uint32_t startedUs = micros();
     while (!captureComplete && !captureError) {
