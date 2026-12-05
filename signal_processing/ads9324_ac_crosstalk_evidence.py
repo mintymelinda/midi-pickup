@@ -111,7 +111,7 @@ def validate_and_analyze(document: Any, capture_root: Path) -> dict[str, Any]:
         "measurement_boundary", "input_mode", "input_range_peak_v", "bandwidth_mode",
         "convst_rate_hz", "oversampling_ratio", "temperature_c", "avdd_5v_v",
         "avdd_1v8_v", "iovdd_v", "reference_v", "source_network_reference",
-        "source_network_sha256", "active_channels", "adc_calibration",
+        "source_network_path", "source_network_sha256", "active_channels", "adc_calibration",
     }
     config = _object(top["configuration"], "configuration", config_keys)
     if config["measurement_boundary"] not in {"adc_input_pins", "hall_sensor_outputs"}:
