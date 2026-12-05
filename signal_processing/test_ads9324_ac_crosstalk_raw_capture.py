@@ -35,6 +35,10 @@ def make_raw_document(root: Path, *, frequencies=(1000.0,), sample_count=9600) -
     baseline = rng.normal(0.0, 2.0e-5, size=(sample_count, 9))
     baseline_path = root / "baseline-0.csv"
     baseline_digest = _write_capture(baseline_path, baseline)
+    native_baseline_path = root / "native-baseline-0.bin"
+    native_baseline_bytes = b"synthetic test-only native baseline export"
+    native_baseline_path.write_bytes(native_baseline_bytes)
+    native_baseline_digest = hashlib.sha256(native_baseline_bytes).hexdigest()
     source_network = b"test fixture only: explicit source and termination network\n"
     (root / "source-network.txt").write_bytes(source_network)
 
@@ -50,6 +54,10 @@ def make_raw_document(root: Path, *, frequencies=(1000.0,), sample_count=9600) -
             name = f"baseline-{frequency_index}.csv"
             current_baseline_path = name
             current_baseline_digest = _write_capture(root / name, baseline_data)
+            native_baseline_path = root / f"native-baseline-{frequency_index}.bin"
+            native_baseline_bytes = f"synthetic test-only native baseline export {frequency_index}".encode()
+            native_baseline_path.write_bytes(native_baseline_bytes)
+            native_baseline_digest = hashlib.sha256(native_baseline_bytes).hexdigest()
         current_angle = 2.0 * math.pi * frequency * np.arange(sample_count) / sample_rate
         for aggressor in range(1, 10):
             capture = rng.normal(0.0, 2.0e-5, size=(sample_count, 9))
@@ -68,6 +76,10 @@ def make_raw_document(root: Path, *, frequencies=(1000.0,), sample_count=9600) -
                 )
             capture_path = f"capture-{frequency_index}-{aggressor}.csv"
             capture_digest = _write_capture(root / capture_path, capture)
+            native_capture_path = f"native-capture-{frequency_index}-{aggressor}.bin"
+            native_capture_bytes = f"synthetic test-only native aggressor export {frequency_index} {aggressor}".encode()
+            (root / native_capture_path).write_bytes(native_capture_bytes)
+            native_capture_digest = hashlib.sha256(native_capture_bytes).hexdigest()
             runs.append({
                 "frequency_hz": frequency,
                 "aggressor_channel": aggressor,
@@ -77,6 +89,10 @@ def make_raw_document(root: Path, *, frequencies=(1000.0,), sample_count=9600) -
                 "sample_count": sample_count,
                 "capture_path": capture_path,
                 "capture_sha256": capture_digest,
+                "native_baseline_capture_path": str(native_baseline_path.relative_to(root)),
+                "native_baseline_capture_sha256": native_baseline_digest,
+                "native_capture_path": native_capture_path,
+                "native_capture_sha256": native_capture_digest,
             })
 
     return {
@@ -122,6 +138,10 @@ def make_raw_document(root: Path, *, frequencies=(1000.0,), sample_count=9600) -
             "capture_encoding": "volts",
             "capture_sample_rate_hz": sample_rate,
             "capture_sample_rate_reference": "synthetic fixture metadata; production value must be instrument/clock traceable",
+            "native_capture_format": "synthetic test-only opaque source-export placeholder",
+            "normalization_tool": "test-fixture-writer",
+            "normalization_tool_version": "1.0-test",
+            "normalization_description": "Test-only generated samples; not a native EVM conversion or physical measurement.",
         },
         "frequency_runs": runs,
     }
@@ -162,6 +182,18 @@ class Ads9324AcRawCaptureTests(unittest.TestCase):
         capture = self.root / self.document["frequency_runs"][0]["capture_path"]
         capture.write_text(capture.read_text(encoding="utf-8") + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "does not match the referenced raw capture"):
+            validate_and_analyze_raw(self.document, self.root)
+
+    def test_native_source_export_tampering_is_rejected(self):
+        record = self.document["frequency_runs"][0]
+        native = self.root / record["native_capture_path"]
+        native.write_bytes(native.read_bytes() + b"tampered")
+        with self.assertRaisesRegex(ValueError, "does not match the referenced raw capture"):
+            validate_and_analyze_raw(self.document, self.root)
+
+    def test_native_source_hash_is_required_to_trace_normalized_capture(self):
+        del self.document["frequency_runs"][0]["native_capture_sha256"]
+        with self.assertRaisesRegex(ValueError, "keys mismatch"):
             validate_and_analyze_raw(self.document, self.root)
 
     def test_csv_header_must_be_exact_normalized_nine_channel_contract(self):
