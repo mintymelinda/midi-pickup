@@ -56,7 +56,8 @@ class SharedRailReturnModelTests(unittest.TestCase):
             channel["local_ground_v_relative_to_adc_ground"],
             0.20 * total + 0.03 * 0.005,
         )
-        self.assertLess(channel["ain_error_vs_ideal_v"], 0.0)
+        # Local return rise is larger than the ratiometric supply-drop term in this corner.
+        self.assertGreater(channel["ain_error_vs_ideal_v"], 0.0)
 
     def test_ain10_positive_rail_monitor_does_not_observe_return_bus_rise(self):
         ideal = analyze_dc(SharedRailNetwork())
