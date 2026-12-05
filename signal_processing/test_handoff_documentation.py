@@ -209,9 +209,12 @@ class HandoffDocumentationTests(unittest.TestCase):
             "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json",
             "signal_processing/ads9324_ac_crosstalk_evidence.py",
             "signal_processing/test_ads9324_ac_crosstalk_evidence.py",
+            "signal_processing/build_ads9324_ac_crosstalk_evidence_package.py",
+            "signal_processing/test_ads9324_ac_crosstalk_evidence_package.py",
         ):
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn("stage3-ads9324-ac-crosstalk-measurement.md", self.readme)
+        self.assertIn("build_ads9324_ac_crosstalk_evidence_package.py", self.readme)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
