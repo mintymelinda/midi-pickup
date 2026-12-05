@@ -132,7 +132,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("88bf76504912bd481da73872ce60f6a2de7922befd56e8fd714504cfe1fba966", self.roadmap)
         self.assertIn("completed on `main` in PR #138", self.roadmap)
         self.assertIn("post-merge `main` run [#865]", heading)
-        self.assertIn("passed all 77 workflow steps", heading)
+        self.assertIn("passed all 77 steps", heading)
         self.assertIn("stage3-field-map-linearity-review-package", self.roadmap)
         self.assertIn("99 states total", heading)
         self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
