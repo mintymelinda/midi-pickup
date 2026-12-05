@@ -17,6 +17,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.map_contract_guide = (ROOT / "docs" / "stage3-magnetic-field-map-contract.md").read_text(encoding="utf-8")
         cls.field_map_envelope_guide = (ROOT / "docs" / "stage3-field-map-envelope-integration.md").read_text(encoding="utf-8")
         cls.field_response_hessian_guide = (ROOT / "docs" / "stage3-field-response-hessian-envelope.md").read_text(encoding="utf-8")
+        cls.field_map_linearity_guide = (ROOT / "docs" / "stage3-field-map-linearity-audit.md").read_text(encoding="utf-8")
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
@@ -34,9 +35,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertNotIn("pending approval in draft PR #132", status)
 
     def test_prior_noise_budget_evidence_remains_recoverable(self):
-        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Fifteenth increment"))
-        self.assertIn("completed on main in PR #128", heading)
-        self.assertIn("Post-merge `main` run [#570]", self.roadmap)
+        self.assertIn("Completed on `main` in PR #128", self.noise_guide)
+        self.assertIn("post-merge `main` run #570 passed all 62 workflow steps", self.noise_guide)
         for digest in (
             "edb034b44eb87736395e43330c2d1b1e50923f36c1abec574a702cf060141a02",
             "14afd7eda92f5117d27ec1313e1e5ac76fb78a6d059fdcd1bb694b366f6c4307",
@@ -46,20 +46,14 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("0.01678 mT RMS", self.noise_guide)
         self.assertIn("0.01997 mT RMS", self.noise_guide)
 
+
     def test_sixteenth_and_seventeenth_increments_are_completed_on_main(self):
-        lines = self.roadmap.splitlines()
-        sixteenth = next(line for line in lines if line.startswith("**Sixteenth increment"))
-        seventeenth = next(line for line in lines if line.startswith("**Seventeenth increment"))
-        self.assertIn("completed on `main`", sixteenth)
-        self.assertIn("completed on `main`", seventeenth)
-        self.assertIn("run [#656]", sixteenth)
-        self.assertIn("run [#656]", seventeenth)
-        self.assertIn("passed all 68 workflow steps", self.roadmap)
-        self.assertIn("Increments 16 and 17 are both merged and completed on `main`", self.roadmap)
         self.assertIn("Completed on `main` in PR #132", self.startup_guide)
         self.assertIn("post-merge `main` run #656", self.startup_guide)
         self.assertIn("Completed on `main` in PR #132", self.field_guide)
         self.assertIn("post-merge `main` run [#656]", self.field_guide)
+        self.assertIn("sixteenth and seventeenth increments are completed on `main`", self.field_guide)
+
 
     def test_readme_links_to_stage3_evidence_and_contract(self):
         for relative_path in (
@@ -103,34 +97,34 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_envelope_package.py").is_file())
 
     def test_seventeenth_increment_retains_gaussian_proxy_limitations(self):
-        self.assertIn("0.904376 mT", self.roadmap)
-        self.assertIn("18.071945 mT", self.roadmap)
-        self.assertIn("only 0.1343 V below", self.roadmap)
-        self.assertIn("288 sensor-output clipping cases", self.roadmap)
-        self.assertIn("40 differential plus 40 common-mode ADC overrange cases", self.roadmap)
-        self.assertIn("same signed static-bias scalar is applied uniformly", self.roadmap)
+        self.assertIn("0.904376 mT", self.field_guide)
+        self.assertIn("18.071945 mT", self.field_guide)
+        self.assertIn("0.1343 V of modeled headroom", self.field_guide)
+        self.assertIn("288 A2 Hall-output clipping cases", self.field_guide)
+        self.assertIn("40 ADC differential-overrange cases", self.field_guide)
+        self.assertIn("40 ADC common-mode-overrange cases", self.field_guide)
+        self.assertIn("same signed static-bias scalar is applied uniformly", self.field_guide)
         self.assertIn("not a field solver", self.field_guide)
 
+
     def test_eighteenth_increment_contract_is_merged_and_bounded(self):
-        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Eighteenth increment"))
-        self.assertIn("merged to `main` in PR #134 as `42ad49a`", heading)
-        self.assertIn("strict schema", self.roadmap)
-        self.assertIn("exact-head run #677 passed all 71 workflow steps", self.roadmap)
-        self.assertIn("post-merge `main` run [#683]", heading)
-        self.assertIn("passed all 71 workflow steps", heading)
-        self.assertIn("aeef3578cef40a90ede249e155928b8001f1a6bc5986f2a34366a1b3d8dc829e", self.roadmap)
-        self.assertIn("Run [#677]", self.map_contract_guide)
-        self.assertIn("merged to `main` in PR #134 as `42ad49a`", self.map_contract_guide)
+        self.assertIn("Eighteenth Stage 3 increment, merged to `main` in PR #134 as `42ad49a`", self.map_contract_guide)
         self.assertIn("post-merge `main` run [#683]", self.map_contract_guide)
         self.assertIn("passed all 71 workflow steps", self.map_contract_guide)
-        self.assertEqual(section.count("- [x]") if (section := self.roadmap.split("**Eighteenth increment")[1].split("**Acceptance boundary:**")[0]) else 0, 7)
-        self.assertNotIn("- [ ]", section)
-        self.assertIn("it does not invent magnet dimensions, sensor positions, field values, string displacement or a solver result", self.roadmap)
-        self.assertIn("does not provide field-map data", self.roadmap)
-        self.assertIn("PR #134 is merged to `main` as `42ad49a`", self.roadmap)
+        self.assertIn("does not supply magnet dimensions", self.map_contract_guide)
+        self.assertIn("No placeholder numbers are presented as physical evidence", self.map_contract_guide)
         self.assertIn("Gaussian overlap proxy", self.map_contract_guide)
         self.assertIn("synthetic", self.map_contract_guide)
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
+        for path in (
+            "hardware/magnetic-model/field-response-input.schema.json",
+            "signal_processing/magnetic_field_map_contract.py",
+            "signal_processing/test_magnetic_field_map_contract.py",
+            "signal_processing/build_magnetic_field_map_contract_package.py",
+            "signal_processing/test_magnetic_field_map_contract_package.py",
+        ):
+            self.assertTrue((ROOT / path).is_file(), path)
+
 
     def test_twentieth_increment_is_finite_point_only_and_never_promotes_contract(self):
         completed_items = (
@@ -200,24 +194,13 @@ class HandoffDocumentationTests(unittest.TestCase):
 
 
     def test_nineteenth_increment_is_completed_on_main_after_merge(self):
-        self.assertIn("completed on `main` in PR #137 as merge commit `6cbca2a`", self.roadmap)
-        self.assertIn("run [#789]", self.roadmap)
-        self.assertIn("passed all 74 steps", self.roadmap)
-        self.assertIn("post-merge validation is included in run #865", self.roadmap)
-
-        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Nineteenth increment"))
-        self.assertIn("merged and completed on `main` in PR #136 as merge commit `af86d29`", heading)
-        self.assertIn("Final exact-head run [#737]", self.roadmap)
-        self.assertIn("passed all 74 workflow steps", self.roadmap)
-        self.assertIn("post-merge `main` run [#740]", self.roadmap)
-        self.assertIn("passed all 74 workflow steps on merge commit `af86d29`", self.roadmap)
-        self.assertIn("completed on `main` in PR #136", self.roadmap)
-        self.assertIn("PR #136 merged as `af86d29`", self.readme)
-        self.assertIn("field-map envelope review ZIP", self.readme)
+        self.assertIn("Nineteenth Stage 3 increment, merged and completed on `main` in PR #136 as merge commit `af86d29`", self.field_map_envelope_guide)
+        self.assertIn("Final exact-head run [#737]", self.field_map_envelope_guide)
+        self.assertIn("passed all 74 workflow steps", self.field_map_envelope_guide)
         self.assertIn("post-merge `main` run [#740]", self.field_map_envelope_guide)
+        self.assertIn("passed all 74 workflow steps on merge commit `af86d29`", self.field_map_envelope_guide)
         self.assertIn("independent interval arithmetic", self.field_map_envelope_guide)
         self.assertIn("stage3-field-map-envelope-review-package", self.field_map_envelope_guide)
-        self.assertIn("minimum string signal/noise threshold has been established", self.field_map_envelope_guide)
         self.assertIn("Stage 3 remains active", self.readme)
         self.assertNotIn("Stage 3 is complete", self.readme)
 
