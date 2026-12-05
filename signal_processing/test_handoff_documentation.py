@@ -25,6 +25,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.p0_coordinate = (ROOT / "docs" / "physical-characterization-coordinate-interface.md").read_text(encoding="utf-8")
         cls.p0_matrix = (ROOT / "docs" / "physical-characterization-p0-measurement-matrix.md").read_text(encoding="utf-8")
         cls.p0_channel_map = (ROOT / "docs" / "physical-characterization-p0-channel-map-reconciliation.md").read_text(encoding="utf-8")
+        cls.p0_capture_study = (ROOT / "docs" / "physical-characterization-p0-teensy-flexio-capture-study.md").read_text(encoding="utf-8")
         cls.firmware_readme = (ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
 
     def test_p0_channel_mapping_distinguishes_stage1_from_current_firmware(self):
@@ -45,6 +46,20 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
         self.assertIn("The first two P0 planning deliverables are complete on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
+
+    def test_p0_teensy_flexio_capture_study_preserves_evidence_boundaries(self):
+        self.assertIn("FLEXIO1_D04", self.p0_capture_study)
+        self.assertIn("FLEXIO1_D07", self.p0_capture_study)
+        self.assertIn("FLEXIO1_D08", self.p0_capture_study)
+        self.assertIn("9.216 MHz", self.p0_capture_study)
+        self.assertIn("4.608 MB/s", self.p0_capture_study)
+        self.assertIn("not implemented", self.p0_capture_study)
+        self.assertIn("P0:** Remains **not accepted**", self.p0_capture_study)
+        self.assertIn("FlexIO1 route is a candidate only", self.p0_channel_map)
+        self.assertIn("P0 remains **not accepted**", self.p0_channel_map)
+        self.assertIn("p0-teensy-flexio-capture-study.md", self.readme)
+        self.assertIn("pin 33 is an underside pad", self.p0_capture_study)
+        self.assertIn("Source-level pin feasibility or host tests do not satisfy this row", self.p0_matrix)
 
     def test_physical_characterization_merge_and_validation_are_recorded(self):
         self.assertIn("PR #145", self.readme)
