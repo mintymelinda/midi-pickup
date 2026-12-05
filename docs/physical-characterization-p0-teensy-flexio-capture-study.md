@@ -49,7 +49,11 @@ The NXP FlexIO architecture provides programmable shifters and timers. NXP AN126
 
 The RT1060 reference manual's Table 4-3 lists FlexIO1 DMA request sources on DMAMUX channel 0. In principle, a receive implementation can configure a parallel-width-four shifter path, use a FlexIO timer as the shift-clock source, and transfer completed shifter data to a bounded RAM buffer using DMA. The implementation must prove that all four lanes remain aligned and that a complete sixteen-channel ADC frame is delimited, labelled and published atomically.
 
-**Shifter-topology constraint:** NXP AN12686's FlexIO overview says that only SHIFTER3 and SHIFTER7 support direct parallel input from pins; other shifters may be chained as adjacent high-order receive/FIFO stages, except SHIFTER7 cannot take input from a higher-order shifter. The note's camera implementation is for i.MX RT1010, not RT1062. Treat these positions as an implementation warning, not a verified RT1062 shifter assignment: check the RT1062 FlexIO chapter and matching SDK driver before choosing the direct-input shifter, chain direction, receive width or DMA source. A viable pin group alone does not prove the proposed shifter chain can be built.
+**RT1062 shifter-topology constraint (target-specific):** The i.MX RT1060 Processor Reference Manual Rev. 3, §50.3.3.1, explicitly restricts direct parallel sampling from pins (`SHIFTCFG[INSRC]=0`) to **SHIFTER3 or SHIFTER7**. Other shifters support parallel shifting only when fed from the adjacent higher-order shifter (`INSRC=1`). The receive design must therefore place its direct four-pin input on SHIFTER3 or SHIFTER7 and derive the remaining chain direction, count and word order from the RT1062 rules. A pin group and DMA request alone do not prove that the chosen shifter chain is valid.
+
+**RT1062 input-synchronizer timing constraint:** §50.3.3.2 states that an external FlexIO pin input is synchronized to the FlexIO functional clock before use and incurs **0.5–1.5 FlexIO clock cycles** of latency; the manual identifies 1.5 cycles as the maximum setup-time requirement. The actual FlexIO functional-clock frequency must be selected and this synchronizer behavior included in the ADS9324 receiver-pin timing budget alongside data-valid, previous-data-valid, sample edge and board delay. Do not treat the output SCLK frequency alone as proof of input timing margin.
+
+NXP AN12686 remains useful for general shifter/timer/DMA programming patterns, but its implemented camera example targets i.MX RT1010 rather than RT1062. The RT1060 reference manual, not the RT1010 example configuration, is authoritative for this candidate.
 
 This proposal deliberately does not prescribe a finished shifter count or DMA descriptor arrangement. That depends on the selected ADS9324 output length, the FlexIO receive/shift semantics, DMA request aggregation, buffer packing and the required frame boundary. The DMA request table is not evidence that a particular four-lane descriptor chain has already been written or tested.
 
@@ -64,9 +68,9 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 ## 6. Work required to turn the candidate into evidence
 
 1. Implement a minimal FlexIO1 receive prototype for four test inputs, including timer-generated SCLK on the selected output pin, programmable sample edge and deterministic frame termination.
-2. Prove the exact RT1062 shifter/timer configuration, shift direction, lane ordering, DMA request behavior, shifter chaining and buffer packing using loopback patterns before connecting an ADC.
+2. Prove the RT1062 shifter/timer configuration using SHIFTER3 or SHIFTER7 as the direct parallel pin input, including the selected chain direction/count, shift direction, lane ordering, DMA request behavior and buffer packing using loopback patterns before connecting an ADC.
 3. Add an ADS9324-specific frame parser that validates all sixteen channel identities, output length, lane order, frame boundaries, diagnostics and timestamps; reject an incomplete or misaligned frame as a whole.
-4. Select DOUT_LENGTH=16 or 24 and calculate the complete timing budget from the current TI datasheet, including CONVST, DRDY, CS, SCLK, lane data-valid and previous-data-valid constraints at the MCU pins.
+4. Select DOUT_LENGTH=16 or 24 and calculate the complete timing budget from the current TI datasheet, including CONVST, DRDY, CS, SCLK, lane data-valid, previous-data-valid and the RT1062's 0.5–1.5 FlexIO-clock input synchronizer constraints at the MCU pins.
 5. Allocate the remaining ADC control/readback pins (CONVST, DRDY, CS_N, SDI, SDOUT, RESET and any required diagnostics), and audit mux conflicts, board loading, pin-33 access, signal integrity and 3.3 V digital compatibility.
 6. Use aligned, DMA-accessible buffers and explicit cache-coherency handling; measure buffer turnover, DMA contention, interrupt latency, dropped frames and sustained memory bandwidth.
 7. Run at 96 kSPS with the real ADC or a traceable four-lane hardware stimulus while USB MIDI, per-string DSP and diagnostic telemetry are active. Capture scope/logic-analyzer traces at the ADC pins and MCU pins, and identify the firmware build and hardware revision in every record.
@@ -84,6 +88,6 @@ FlexIO3 pin-mux functions appear in the RT1060 pin-mux/interrupt documentation, 
 ## 8. Source references
 
 - Texas Instruments, [ADS9324 datasheet SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), especially the serial interface, four-lane timing and output-format sections (including Figures 5-3 and 7-34, and Table 8-8).
-- NXP, [i.MX RT1060 Processor Reference Manual, Rev. 3](https://www.pjrc.com/teensy/IMXRT1060RM_rev3_annotations.pdf), Table 4-3 (FlexIO DMA request routing), Table 10-1 (FlexIO pin mux), and FlexIO clock/control sections.
+- NXP, [i.MX RT1060 Processor Reference Manual, Rev. 3](https://www.pjrc.com/teensy/IMXRT1060RM_rev3.pdf), Table 4-3 (FlexIO DMA request routing), Table 10-1 (FlexIO pin mux), §50.3.3.1 (parallel receive shifter restrictions), and §50.3.3.2 (input synchronization).
 - NXP, [AN12686 — Using FlexIO to emulate Parallel Camera Interface on i.MX RT](https://www.nxp.com/docs/en/application-note/AN12686.pdf), for general FlexIO shifter, timer, parallel receive and DMA configuration patterns. Its example target is not the Teensy 4.0; RT1062 assignments must come from the reference manual.
 - PJRC, [Teensy 4.0 pinout](https://www.pjrc.com/teensy/pinout.html), for board-level access to the selected pins.
