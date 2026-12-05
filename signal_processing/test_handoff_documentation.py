@@ -61,6 +61,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("complete complex 18×18", architecture)
         self.assertIn("Stackup and trace witness coupons", architecture)
         self.assertIn("cannot replace that matrix", architecture)
+        self.assertIn("regulator output impedance is excluded", architecture)
         self.assertIn("all 72 directed aggressor-to-victim pairs", architecture)
         self.assertIn("FlexIO1 loopback prototype", architecture)
         self.assertIn("does not mark any P0 checkbox complete", architecture)
