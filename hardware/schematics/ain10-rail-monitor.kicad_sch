@@ -243,8 +243,6 @@
  (pin "2" (uuid "81300000-0000-4000-8000-000000000547"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81700000-0000-4000-8000-000000000002" (reference "R312") (unit 1))))
 )
-(global_label "V5_SENSOR" (shape passive) (at 43.18 -481.33 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81300000-0000-4000-8000-000000000551"))
-(global_label "GND" (shape passive) (at 43.18 -422.91 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "81300000-0000-4000-8000-000000000552"))
 (hierarchical_label "AIN10_P" (shape output) (at 330.20 102.87 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81300000-0000-4000-8000-000000000571"))
 (hierarchical_label "AIN10_M" (shape output) (at 330.20 110.49 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81300000-0000-4000-8000-000000000572"))
  (sheet_instances (path "/00000000-0000-4000-8000-000000000001/81700000-0000-4000-8000-000000000002" (page "11")))
