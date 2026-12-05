@@ -456,6 +456,8 @@ def validate_and_analyze_raw(document: Any, capture_root: Path) -> dict[str, Any
             if key not in {
                 "raw_capture_format", "capture_encoding",
                 "capture_sample_rate_hz", "capture_sample_rate_reference",
+                "native_capture_format", "normalization_tool",
+                "normalization_tool_version", "normalization_description",
             }
         },
         "frequency_runs": normalized_runs,
