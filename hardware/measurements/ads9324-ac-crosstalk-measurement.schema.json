@@ -40,7 +40,7 @@
         "measurement_boundary", "input_mode", "input_range_peak_v", "bandwidth_mode",
         "convst_rate_hz", "oversampling_ratio", "temperature_c", "avdd_5v_v",
         "avdd_1v8_v", "iovdd_v", "reference_v", "source_network_reference",
-        "source_network_sha256", "active_channels", "adc_calibration"
+        "source_network_path", "source_network_sha256", "active_channels", "adc_calibration"
       ],
       "properties": {
         "measurement_boundary": { "enum": ["adc_input_pins", "hall_sensor_outputs"] },
@@ -55,6 +55,7 @@
         "iovdd_v": { "type": "number", "minimum": 1.7, "maximum": 3.6 },
         "reference_v": { "type": "number", "exclusiveMinimum": 0 },
         "source_network_reference": { "type": "string", "minLength": 1 },
+        "source_network_path": { "type": "string", "minLength": 1 },
         "source_network_sha256": { "$ref": "#/$defs/sha256" },
         "active_channels": {
           "type": "array",
@@ -100,6 +101,10 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["channel", "noise_floor_rms_v", "fundamental_rms_v", "upper_bound_rms_v"],
+              "oneOf": [
+                { "properties": { "fundamental_rms_v": { "type": "number", "exclusiveMinimum": 0 }, "upper_bound_rms_v": { "type": "null" } } },
+                { "properties": { "fundamental_rms_v": { "type": "null" }, "upper_bound_rms_v": { "type": "number", "exclusiveMinimum": 0 } } }
+              ],
               "properties": {
                 "channel": { "type": "integer", "minimum": 1, "maximum": 9 },
                 "noise_floor_rms_v": { "type": "number", "exclusiveMinimum": 0 },
