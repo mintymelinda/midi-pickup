@@ -43,6 +43,8 @@ def make_document(root: Path, frequencies=(1000.0,)) -> dict:
                 "aggressor_fundamental_rms_v": 0.5,
                 "baseline_capture_path": baseline_by_frequency[frequency][0],
                 "baseline_capture_sha256": baseline_by_frequency[frequency][1],
+                "baseline_capture_sample_count": 9600,
+                "baseline_analysis_window_cycles": 100.0,
                 "sample_count": 9600,
                 "analysis_window_cycles": 100.0,
                 "capture_path": capture_name,
@@ -147,6 +149,11 @@ class Ads9324AcCrosstalkEvidenceTests(unittest.TestCase):
         victim["fundamental_rms_v"] = 1.0e-6
         victim["upper_bound_rms_v"] = None
         with self.assertRaisesRegex(ValueError, "must exceed its noise floor"):
+            validate_and_analyze(self.document, self.root)
+
+    def test_baseline_and_aggressor_analysis_windows_must_match(self):
+        self.document["frequency_runs"][0]["baseline_capture_sample_count"] = 4800
+        with self.assertRaisesRegex(ValueError, "same sample count and analysis window"):
             validate_and_analyze(self.document, self.root)
 
     def test_baseline_capture_hash_mismatch_is_rejected(self):
