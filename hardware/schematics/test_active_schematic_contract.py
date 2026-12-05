@@ -268,6 +268,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(hierarchical_label "AIN10_M" (shape output)', ain10)
         self.assertIn('(global_label "V5_SENSOR"', ain10)
         self.assertIn('(global_label "GND"', ain10)
+        self.assertNotRegex(ain10, r'\((?:at|xy) [\d.]+ -[\d.]+')
         self.assertNotRegex(ain10, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
         self.assertIn("AIN10 — SENSOR-RAIL MONITOR", ain10)
 
