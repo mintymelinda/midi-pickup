@@ -49,7 +49,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertLess(handoff.find("FlexIO loopback prototype"), handoff.find("ADS9324 channel schema"))
         self.assertNotIn("owner disposition", handoff)
         self.assertIn("PR #150", handoff)
-        self.assertIn("p0-acquisition-architecture.md", handoff)
+        self.assertIn("p0-acquisition-architecture.md", self.physical_roadmap)
         self.assertIn("The first two P0 planning deliverables are complete on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
 
