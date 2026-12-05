@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 
 from ads9324_channel_mismatch_crosstalk_study import channel_mismatch_profiles
+from stage3_shared_impedance_evidence import _afe_transfer
 from stage3_shared_impedance_channel_mismatch import (
     analyze_channel_mismatch_ain_transfer,
 )
@@ -57,6 +58,13 @@ class SharedImpedanceChannelMismatchTests(unittest.TestCase):
         np.testing.assert_allclose(ain - nominal, delta, rtol=1e-12, atol=1e-15)
         self.assertTrue(np.allclose(delta[0], 0.0))
         self.assertGreater(float(np.max(np.abs(delta[1:]))), 0.0)
+
+    def test_nominal_channel_matches_existing_shared_impedance_afe_transfer(self):
+        result = analyze_channel_mismatch_ain_transfer(self.hall, 8_000.0)
+        nominal = complex(*result["nominal_afe_transfer"])
+        reference = _afe_transfer(8_000.0)
+        self.assertAlmostEqual(nominal.real, reference.real, places=12)
+        self.assertAlmostEqual(nominal.imag, reference.imag, places=12)
 
     def test_diagonal_and_off_diagonal_shared_rail_effects_are_separate(self):
         result = analyze_channel_mismatch_ain_transfer(self.hall, 8_000.0)
