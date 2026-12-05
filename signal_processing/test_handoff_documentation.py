@@ -38,7 +38,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         item = items[0]
         self.assertIn("(completed in PR #161, merged to main.", item)
         for detail in (
-            "one reusable DRV5055 + two-pole AFE child source is instantiated nine times",
+            "One reusable DRV5055 + two-pole AFE child source is instantiated nine times",
             "H1–H9 each route to the corresponding ADS9324 AIN1P/M–AIN9P/M pair",
             "AIN10 remains separate",
             "90/90 steps",
