@@ -26,6 +26,8 @@ on:
       - "docs/stage3-field-map-envelope-integration.md"
       - "docs/stage3-field-map-linearity-audit.md"
       - "docs/stage3-field-response-hessian-envelope.md"
+      - "docs/stage3-shared-supply-return-network.md"
+      - "docs/stage3-shared-supply-return-network.md"
       - "hardware/magnetic-model/**"
       - "hardware/measurements/**"
       - "docs/stage3-ads9324-ac-crosstalk-measurement.md"
@@ -122,6 +124,8 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence_package.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_shared_rail_return_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
@@ -646,6 +650,41 @@ jobs:
       - name: Build Stage 3 ADS9324 AC crosstalk evidence review package
         run: python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
 
+
+      - name: Generate Stage 3 shared Hall supply/return network evidence
+        run: python signal_processing/stage3_shared_rail_return.py --output-dir artifacts/stage3-shared-rail-return
+
+      - name: Verify Stage 3 shared Hall supply/return network report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("artifacts/stage3-shared-rail-return/shared-rail-return-report.json")
+              .read_text(encoding="utf-8")
+          )
+          assert report["status"] == "passed"
+          assert report["acceptance_status"] == "dc_network_equations_match_ngspice_no_physical_impedance_acceptance"
+          assert report["network_definition"]["physical_pcb_impedance_claimed"] is False
+          assert report["network_definition"]["frequency_dependent_impedance_included"] is False
+          assert len(report["scenarios"]) == 3
+          for scenario in report["scenarios"]:
+              assert scenario["comparison"]["passed"]
+              assert scenario["comparison"]["comparison_count"] == 39
+              assert scenario["comparison"]["maximum_absolute_node_error_v"] <= 2e-7
+              assert scenario["network_inputs"]["physical_impedance_evidence"] == "not_supplied"
+          assert {row["current_scenario"]["evidence_class"] for row in report["scenarios"]} == {
+              "datasheet_table_typical",
+              "datasheet_table_maximum",
+              "approximate_visual_read_of_typical_characteristics_graph",
+          }
+          assert report["limitations"]
+          print("Shared Hall supply/return analytical and ngspice DC checks passed; no physical impedance claimed.")
+          PY
+
+      - name: Build Stage 3 shared Hall supply/return review package
+        run: python signal_processing/build_stage3_shared_rail_return_package.py --output artifacts/stage3-shared-supply-return-network-review-package.zip
       - name: Verify Stage 3 conditional Hessian remainder envelope review package
         run: |
           python - <<'PY'
@@ -1174,5 +1213,17 @@ jobs:
           path: |
             artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
             artifacts/ads9324-ac-crosstalk-evidence-package-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 shared Hall supply/return review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-shared-supply-return-network-review-package
+          path: |
+            artifacts/stage3-shared-supply-return-network-review-package.zip
+            artifacts/stage3-shared-supply-return-package-report.json
+            artifacts/stage3-shared-rail-return/shared-rail-return-report.json
+            artifacts/stage3-shared-rail-return/shared-rail-return-reference.cir
           if-no-files-found: error
           retention-days: 30
