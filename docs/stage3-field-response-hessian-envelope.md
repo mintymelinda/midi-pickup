@@ -1,6 +1,6 @@
 # Stage 3 — Conditional whole-domain Hessian remainder envelope
 
-**Status:** Twenty-first Stage 3 increment, in progress on branch \`stage3/continuous-domain-hessian-envelope\`, stacked on PR #138.
+**Status:** Twenty-first Stage 3 increment, in progress in PR #139 on branch `stage3/continuous-domain-hessian-envelope`, now based directly on `main` after PR #138 merged as `64055ad`.
 
 ## Purpose
 
