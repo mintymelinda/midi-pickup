@@ -1,6 +1,6 @@
 # Stage 3 — Conditional whole-domain Hessian remainder envelope
 
-**Status:** Twenty-first Stage 3 increment, in progress in PR #139 on branch `stage3/continuous-domain-hessian-envelope`, now based directly on `main` after PR #138 merged as `64055ad`.
+**Status:** Twenty-first Stage 3 increment, pending approval in PR #139; exact-head run [#877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693) passed all 80 workflow steps. PR #139 is based directly on `main`.
 
 ## Purpose
 
@@ -65,3 +65,8 @@ The result is an absolute field-vector remainder bound in tesla, conditional on 
 ## Review package
 
 CI builds \`stage3-field-response-hessian-envelope-review-package\`, a deterministic ZIP with the schema, implementation, tests, required field-map contract dependency, roadmap and review guide. A SHA-256 source manifest verifies package membership and file content. No FEA or physical measurement data is packaged.
+
+
+## CI review artifact
+
+The deterministic review package is [available from exact-head run #877](https://github.com/mintymelinda/midi-pickup/actions/runs/47453336693/artifacts/15904240632). ZIP SHA-256: `4fe6f7a8e78d11910678cc83f01551f2bfabb7e73d926bd28f5912cd25a03a2a`.
