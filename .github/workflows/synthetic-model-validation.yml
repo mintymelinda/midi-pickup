@@ -27,6 +27,8 @@ on:
       - "docs/stage3-field-map-linearity-audit.md"
       - "docs/stage3-field-response-hessian-envelope.md"
       - "hardware/magnetic-model/**"
+      - "hardware/measurements/**"
+      - "docs/stage3-ads9324-ac-crosstalk-measurement.md"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
       - "docs/oscillator-state-estimation-research.md"
@@ -118,6 +120,7 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_digital_filter_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_input_range_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_channel_mismatch_crosstalk_study.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_ac_crosstalk_evidence.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_stage3_noise_budget_study.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_handoff_documentation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_startup_sample_alignment_study.py' --verbose
