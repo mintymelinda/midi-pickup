@@ -310,7 +310,8 @@ def validate_and_analyze_evidence(document: Any, evidence_root: Path) -> dict[st
     if band_max <= band_min:
         raise ValueError("configuration.frequency_band_hz maximum must exceed minimum")
     _number(config["temperature_c"], "configuration.temperature_c")
-    _number(config["sensor_rail_voltage_v"], "configuration.sensor_rail_voltage_v", minimum=0.0)
+    if _number(config["sensor_rail_voltage_v"], "configuration.sensor_rail_voltage_v", minimum=0.0) <= 0.0:
+        raise ValueError("configuration.sensor_rail_voltage_v must be greater than zero")
     for field in (
         "source_boundary_description", "regulator_termination_description",
         "reference_node_description", "port_current_convention",
