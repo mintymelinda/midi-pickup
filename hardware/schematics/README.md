@@ -29,7 +29,7 @@ The witness sheet rectangle on page 1 is a KiCad hierarchical-sheet container, n
 | AUX_SOURCE_SEL | Input | Teensy logical output U300 / M17 |
 | MODULE_ID_ADC | Output | Teensy logical input U300 / M18 |
 
-Each of the five parent sheet pins is connected with explicit orthogonal wire segments to the corresponding ADC or controller pin endpoint. These interfaces no longer depend on project-wide global labels to bridge the parent and child sheets. Shared supply and local circuit nets remain global labels where appropriate.
+The AIN11P/M pins are connected with explicit orthogonal wire segments to the ADS9324 logical inputs U200/L21 and U200/L22. The three Teensy-side control signals use short parent-page wire stubs from the sheet pins to functional global-net labels; those labels match the existing labels on U300/M16–M18. This avoids drawing long wires through the U300/J300 logical-symbol cluster while preserving one electrically connected net for each signal. The child-to-parent interface itself is hierarchical for all five signals. Shared supply and local circuit nets remain global labels where appropriate.
 
 On child page 12, the lower-left **TRRS / PROTECTION / DETECTION** frame contains the TRRS connector, ESD devices, witness-series resistors, shield bond components and module-ID network. That boundary is a child-page visual grouping; it is distinct from the parent hierarchical-sheet rectangle.
 
