@@ -44,7 +44,7 @@ class HandoffDocumentationTests(unittest.TestCase):
             "90/90 steps",
             "zero ERC violations",
             "33 warning-level footprint_link_issues",
-            "physical package/pin mapping",
+            "Physical package/pin mapping",
             "no PCB or manufacturing release",
         ):
             self.assertIn(detail, item)
