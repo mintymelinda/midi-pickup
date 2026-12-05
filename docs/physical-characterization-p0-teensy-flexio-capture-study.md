@@ -49,6 +49,8 @@ The NXP FlexIO architecture provides programmable shifters and timers. NXP AN126
 
 The RT1060 reference manual's Table 4-3 lists FlexIO1 DMA request sources on DMAMUX channel 0. In principle, a receive implementation can configure a parallel-width-four shifter path, use a FlexIO timer as the shift-clock source, and transfer completed shifter data to a bounded RAM buffer using DMA. The implementation must prove that all four lanes remain aligned and that a complete sixteen-channel ADC frame is delimited, labelled and published atomically.
 
+**Shifter-topology constraint:** NXP AN12686's FlexIO overview says that only SHIFTER3 and SHIFTER7 support direct parallel input from pins; other shifters may be chained as adjacent high-order receive/FIFO stages, except SHIFTER7 cannot take input from a higher-order shifter. The note's camera implementation is for i.MX RT1010, not RT1062. Treat these positions as an implementation warning, not a verified RT1062 shifter assignment: check the RT1062 FlexIO chapter and matching SDK driver before choosing the direct-input shifter, chain direction, receive width or DMA source. A viable pin group alone does not prove the proposed shifter chain can be built.
+
 This proposal deliberately does not prescribe a finished shifter count or DMA descriptor arrangement. That depends on the selected ADS9324 output length, the FlexIO receive/shift semantics, DMA request aggregation, buffer packing and the required frame boundary. The DMA request table is not evidence that a particular four-lane descriptor chain has already been written or tested.
 
 ## 5. Secondary pin group and alternatives
