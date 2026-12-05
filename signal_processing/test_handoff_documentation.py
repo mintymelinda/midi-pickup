@@ -210,12 +210,21 @@ class HandoffDocumentationTests(unittest.TestCase):
             "hardware/measurements/ads9324-ac-crosstalk-measurement.schema.json",
             "signal_processing/ads9324_ac_crosstalk_evidence.py",
             "signal_processing/test_ads9324_ac_crosstalk_evidence.py",
+            "hardware/measurements/ads9324-ac-crosstalk-raw-capture.schema.json",
+            "signal_processing/ads9324_ac_crosstalk_raw_capture.py",
+            "signal_processing/test_ads9324_ac_crosstalk_raw_capture.py",
             "signal_processing/build_ads9324_ac_crosstalk_evidence_package.py",
             "signal_processing/test_ads9324_ac_crosstalk_evidence_package.py",
         ):
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn("stage3-ads9324-ac-crosstalk-measurement.md", self.readme)
         self.assertIn("build_ads9324_ac_crosstalk_evidence_package.py", self.readme)
+        self.assertIn("raw-capture.schema.json", self.readme)
+        self.assertIn("ads9324_ac_crosstalk_raw_capture.py", self.readme)
+        self.assertIn("Version 2.0", self.ac_crosstalk_guide)
+        self.assertIn("least-squares DC+sine+cosine", self.ac_crosstalk_guide)
+        self.assertIn("native EVM export", self.ac_crosstalk_guide)
+        self.assertIn("does not publish an AC crosstalk result", self.ac_crosstalk_guide)
 
     def test_no_premature_stage3_exit_claim(self):
         self.assertIn("Stage 3 remains active", self.readme)
