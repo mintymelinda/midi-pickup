@@ -26,6 +26,7 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.p0_matrix = (ROOT / "docs" / "physical-characterization-p0-measurement-matrix.md").read_text(encoding="utf-8")
         cls.p0_channel_map = (ROOT / "docs" / "physical-characterization-p0-channel-map-reconciliation.md").read_text(encoding="utf-8")
         cls.p0_capture_study = (ROOT / "docs" / "physical-characterization-p0-teensy-flexio-capture-study.md").read_text(encoding="utf-8")
+        cls.p0_acquisition_architecture = (ROOT / "docs" / "physical-characterization-p0-acquisition-architecture.md").read_text(encoding="utf-8")
         cls.firmware_readme = (ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
 
     def test_p0_channel_mapping_distinguishes_stage1_from_current_firmware(self):
@@ -46,6 +47,21 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
         self.assertIn("The first two P0 planning deliverables are complete on `main`", self.physical_roadmap)
         self.assertIn("p0-channel-map-reconciliation.md", self.readme)
+
+    def test_p0_acquisition_architecture_preserves_owner_and_evidence_gates(self):
+        architecture = self.p0_acquisition_architecture
+        self.assertIn("subject to explicit owner approval", architecture)
+        self.assertIn("ADS9324", architecture)
+        self.assertIn("ADS131M08", architecture)
+        self.assertIn("Do not repurpose", self.firmware_readme)
+        self.assertIn("VCC1, GND1", architecture)
+        self.assertIn("complete complex 18×18", architecture)
+        self.assertIn("all 72 directed aggressor-to-victim pairs", architecture)
+        self.assertIn("FlexIO1 loopback prototype", architecture)
+        self.assertIn("does not mark any P0 checkbox complete", architecture)
+        self.assertIn("p0-acquisition-architecture.md", self.readme)
+        self.assertIn("P0 remains **not accepted**", self.physical_roadmap)
+        self.assertNotIn("Stage 3 is complete", self.readme)
 
     def test_p0_teensy_flexio_capture_study_preserves_evidence_boundaries(self):
         self.assertIn("FLEXIO1_D04", self.p0_capture_study)
