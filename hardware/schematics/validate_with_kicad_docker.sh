@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-SCHEMATIC="$ROOT_DIR/hardware/schematics/active-multipickup.kicad_sch"
+SCHEMATIC="$ROOT_DIR/active-multipickup.kicad_sch"
 OUTPUT_DIR="${1:-artifacts/active-schematic-kicad}"
 
 case "$OUTPUT_DIR" in
@@ -41,10 +41,10 @@ docker run --rm \
       active-multipickup.kicad_sch
     kicad-cli sch export svg \
       --output "$OUTPUT_DIR/svg" --black-and-white \
-      hardware/schematics/active-multipickup.kicad_sch
+      active-multipickup.kicad_sch
     kicad-cli sch export netlist \
       --format kicadxml --output "$OUTPUT_DIR/netlist.xml" \
-      hardware/schematics/active-multipickup.kicad_sch
+      active-multipickup.kicad_sch
   '
 
 test -s "$ROOT_DIR/$OUTPUT_DIR/erc.json"
