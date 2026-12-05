@@ -59,7 +59,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         resistor_refs = set(re.findall(r'\(property "Reference" "(R\d+)"', self.source))
         capacitor_refs = set(re.findall(r'\(property "Reference" "(C\d+)"', self.source))
         self.assertEqual(len(resistor_refs), 30)
-        self.assertEqual(len(capacitor_refs), 30)
+        self.assertEqual(len(capacitor_refs), 36)
 
         for channel in range(1, 10):
             self.assertGreaterEqual(self.labels[f"AFE_MID_{channel}"], 3)
@@ -128,6 +128,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(property "Reference" "C{reference}"', self.source)
         for reference in (310, 311, 312):
             self.assertIn(f'(property "Reference" "C{reference}"', self.source)
+        for reference in range(320, 326):
+            self.assertIn(f'(property "Reference" "C{reference}"', self.source)
+        self.assertIn("0.1uF + 1uF candidate bypass", self.source)
         self.assertIn('(pin power_out line (at 20.32 -10.16 180)', self.source)
         self.assertIn("REFM is tied to GND", self.source)
 
