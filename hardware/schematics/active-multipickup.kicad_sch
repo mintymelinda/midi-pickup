@@ -560,7 +560,7 @@
  (pin "AIN10_M" output (at 165.10 190.50 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000022"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81700000-0000-4000-8000-000000000002" (page "11"))))
 )
-(sheet (at 38.1 228.6) (size 228.6 91.44) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid "81400000-0000-4000-8000-000000000001")
+(sheet (at 38.1 228.6) (size 228.6 91.44) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid "82000000-0000-4000-8000-000000000001")
  (property "Sheet name" "Witness coil + calibration + AIN11 differential input" (at 152.4 227.33 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
  (property "Sheet file" "witness-coil.kicad_sch" (at 152.4 321.31 0) (effects (font (size 1.27 1.27)) (justify left top)))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001" (page "12"))))
