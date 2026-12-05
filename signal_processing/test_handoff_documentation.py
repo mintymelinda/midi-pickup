@@ -133,20 +133,19 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("Stage 3 exit gate remains open", self.map_contract_guide)
 
     def test_twentieth_increment_is_finite_point_only_and_never_promotes_contract(self):
-        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twentieth increment"))
-        self.assertIn("merged and completed on `main` in PR #138 as merge commit `64055ad`", heading)
-        self.assertIn("exact-head run [#834]", heading)
-        self.assertIn("passed all 77 steps", heading)
-        self.assertIn("88bf76504912bd481da73872ce60f6a2de7922befd56e8fd714504cfe1fba966", self.roadmap)
-        self.assertIn("completed on `main` in PR #138", self.roadmap)
-        self.assertIn("post-merge `main` run #865 is in progress", heading)
-        self.assertIn("stage3-field-map-linearity-review-package", self.roadmap)
-        self.assertIn("pending approval in stacked PR #138", heading)
-        self.assertIn("exact-head run [#817]", heading)
-        self.assertIn("passed all 77 workflow steps", heading)
-        self.assertIn("e9443d20be2918e0f9eeb61e18937a1eaf5f2bb82749133690c890b0ddabd62a", self.roadmap)
-        self.assertIn("99 states total", heading)
-        self.assertIn("not a full-factorial or continuous-domain proof", self.roadmap)
+        completed_items = (
+            "Define a strict validation-sample schema bound to the canonical field-map document",
+            "Require exact sample-plan coverage, nine finite 3D field vectors per sample",
+            "Report first-order residuals and pairwise-additivity residuals",
+            "Make the continuous-domain certificate explicitly",
+            "Add regression coverage for exact linearity, nonlinear pair interactions",
+            "Build a deterministic review ZIP with a SHA-256 source manifest",
+        )
+        for item in completed_items:
+            line = next(line for line in self.roadmap.splitlines() if item in line and "validation-sample" in line or item in line and "deterministic review ZIP" in line)
+            self.assertTrue(line.startswith("- [x]"), line)
+            self.assertNotIn("pending approval", line)
+            self.assertNotIn("run #", line)
         self.assertIn("continuous-domain proof", self.roadmap)
         self.assertIn("never promote", self.roadmap)
         self.assertIn("99-point", self.field_map_envelope_guide + self.roadmap)
@@ -157,18 +156,27 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_validation_package.py").is_file())
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-validation.schema.json").is_file())
 
-    def test_twenty_first_increment_is_conditional_and_never_promotes_the_field_map(self):
-        heading = next(line for line in self.roadmap.splitlines() if line.startswith("**Twenty-first increment"))
-        self.assertIn("pending approval in PR #139", heading)
-        self.assertIn("exact-head run [#877]", heading)
-        self.assertIn("passed all 80 workflow steps", heading)
-        self.assertIn("4fe6f7a8e78d11910678cc83f01551f2bfabb7e73d926bd28f5912cd25a03a2a", self.roadmap)
-        self.assertIn("absolute Hessian suprema", heading)
-        self.assertIn("does not prove the supplied suprema", self.roadmap)
+    def test_twenty_first_increment_remains_unchecked_until_merged(self):
+        proposed_items = (
+            "Define a strict 9×3×7×7 non-negative Hessian-supremum schema",
+            "Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance",
+            "Export a fillable nine-sensor Hessian-bound template",
+            "Calculate conservative component and vector remainder bounds",
+            "Apply upward-rounded binary64 arithmetic",
+            "Keep source-supremum truth as an explicit external assumption",
+            "Do not calculate relative error fractions",
+            "Add regression coverage for known Taylor bounds",
+            "Build a deterministic review ZIP with a SHA-256 source manifest",
+        )
+        for item in proposed_items:
+            line = next(line for line in self.roadmap.splitlines() if item in line and line.startswith("- "))
+            self.assertTrue(line.startswith("- [ ]"), line)
+            self.assertNotIn("pending approval", line)
+            self.assertNotIn("run #", line)
+        self.assertIn("absolute Hessian suprema", self.field_response_hessian_guide)
+        self.assertIn("does not prove the supplied suprema", self.roadmap + self.field_response_hessian_guide)
         self.assertIn("never promote", self.roadmap)
         self.assertIn("This code does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
-        self.assertIn("pending approval in PR #139", self.field_response_hessian_guide)
-        self.assertIn("exact-head run [#877]", self.field_response_hessian_guide)
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-hessian-bound.schema.json").is_file())
         self.assertTrue((ROOT / "docs" / "stage3-field-response-hessian-envelope.md").is_file())
         self.assertTrue((ROOT / "signal_processing" / "field_response_hessian_envelope.py").is_file())
