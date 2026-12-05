@@ -92,7 +92,7 @@ G_\mathrm{AFE,DC}
 {100\,\Omega+680\,\Omega+680\,\Omega+1\,\mathrm{M}\Omega}
 \]
 
-AIN10 measures the shared positive rail bus relative to ADC analog ground through its loaded divider. The monitor current contributes to the common positive-source drop. It sees common positive-rail droop, but does **not** measure sensor-local ground rise or the individual sensor branch drop. The monitor therefore cannot by itself remove all shared-return or branch-induced Hall offsets.
+AIN10 measures the shared positive rail bus relative to ADC analog ground through its loaded divider. The monitor current contributes to the common positive-source drop. It sees common positive-rail droop, but does not measure sensor-local ground rise or the individual sensor branch drop. The monitor therefore cannot by itself remove all shared-return or branch-induced Hall offsets.
 
 The behavioral Hall output source is expressed relative to ADC analog ground as local-return rise plus the sensor's clipped ratiometric output. It is an observation source for the DC node comparison; its output-load current is not folded into the separate datasheet ICC constant-current scenarios. The 100 Ω output source and passive AFE still establish the modeled ADC input loading.
 
