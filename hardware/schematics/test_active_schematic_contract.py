@@ -347,12 +347,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
             (279.40, 195.58, 359.41, 195.58),
             (266.70, 243.84, 292.10, 243.84), (292.10, 200.66, 292.10, 243.84),
             (292.10, 200.66, 359.41, 200.66),
-            (266.70, 254.00, 304.80, 254.00), (304.80, 254.00, 304.80, 365.76),
-            (304.80, 365.76, 546.10, 365.76),
-            (266.70, 259.08, 292.10, 259.08), (292.10, 259.08, 292.10, 370.84),
-            (292.10, 370.84, 546.10, 370.84),
-            (266.70, 264.16, 279.40, 264.16), (279.40, 264.16, 279.40, 375.92),
-            (279.40, 375.92, 546.10, 375.92),
+            (266.70, 254.00, 279.40, 254.00),
+            (266.70, 259.08, 292.10, 259.08),
+            (266.70, 264.16, 304.80, 264.16),
         }
         actual_segments = set()
         for segment in wire_segments(root):
@@ -360,13 +357,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
             actual_segments.add((x1, y1, x2, y2))
             actual_segments.add((x2, y2, x1, y1))
         self.assertTrue(expected_segments.issubset(actual_segments))
-        # All fifteen routes must be root-level wire objects, not malformed
-        # children of the hierarchical sheet expression.
+        # All nine routes must be root-level wire objects, not children of the sheet.
         root_level_blocks = top_level_blocks(after_lib_symbols(root))
         root_level_wires = [
             block for block in root_level_blocks if block.startswith("(wire ")
         ]
-        for index in range(1, 16):
+        for index in range(1, 10):
             wire_uuid = f'82400000-0000-4000-8000-{index:012d}'
             self.assertTrue(
                 any(f'(uuid "{wire_uuid}")' in block for block in root_level_wires),
@@ -375,6 +371,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(global_label "CAL_PWM"', root)
         self.assertIn('(global_label "AUX_SOURCE_SEL"', root)
         self.assertIn('(global_label "MODULE_ID_ADC"', root)
+        for signal in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
+            self.assertEqual(root.count(f'(global_label "{signal}"'), 2)
 
     def test_parent_ads9324_and_teensy_interfaces_match_child_sheet_nets(self):
         root = self.sources["root"]
