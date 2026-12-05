@@ -6,28 +6,36 @@
 
 ## What is drawn
 
-The active KiCad sheet is a connected logical circuit capture, not a block-only flowchart. It contains:
+The active A3 KiCad sheet is now a **detailed circuit example**, not the complete nine-channel system drawing.
 
-- Nine independent DRV5055-family sensor symbols (seven string observations and two outer references), each with V5_SENSOR, GND, OUT and a 100 nF candidate local bypass capacitor.
-- Nine independent DC-coupled analog input paths. Each path contains the candidate 680 ohm / 3.3 nF / 680 ohm / 3.3 nF two-pole ladder and a 1.47 kohm AINnM return.
-- The AIN10 sensor-rail monitor with its loaded 10 kohm / 10 kohm divider and 4.99 kohm negative return.
-- An ADS9324 functional symbol with all sixteen AINnP/AINnM pairs, power domains, reference network, REFSEL tie, reset, conversion, register and four-lane data interfaces. AIN11-AIN16 are explicitly left unassigned.
-- Candidate 0.1 uF + 1 uF bypass pairs on AVDD_5V_ADC, AVDD_1V8_ADC and IOVDD_3V3, plus the 4.7 uF REFIO and 1 uF REFCAPA/REFCAPB network. REFM is explicitly tied to common GND.
-- A Teensy 4.0 controller/DSP functional symbol and the USB-MIDI device interface.
-- Separate logical sensor and ADC supply rails plus the 3.3 V I/O rail.
+**Block 1 — reusable Hall-to-ADC channel (one of nine):**
 
-Local net labels join the repeated channel ends to the corresponding ADC inputs; the AFE midpoint labels join each pair of series resistors to the first shunt capacitor. The analog strings are not summed before conversion.
+- One DRV5055-family sensor, with its V5_SENSOR and GND pins connected by explicit wires.
+- C101 is the 100 nF local sensor-supply bypass, wired directly across the sensor rails.
+- The Hall OUT pin is wired through R201 (680 ohm), the first 3.3 nF shunt C201, R202 (680 ohm), and the second 3.3 nF shunt C202 to the ADS9324 AIN1P logical input.
+- The ADS9324 AIN1M logical input returns to GND through R301 (1.47 kohm).
+- The two series resistors, both shunt capacitors, the sensor, the bypass and both ADC input pins are connected with actual schematic wires. Net labels are used only to identify the external V5_SENSOR/GND rails, not to fake the internal connections.
 
-## What the drawing does not claim
+The sheet explicitly states that this complete channel cell is to be repeated **eight more times** for the other eight Hall positions, changing the channel references and ADS9324 differential input pair as appropriate.
 
+**Block 2 — independent AIN10 sensor-rail monitor:**
+
+- R310/R311 form the V5_SENSOR 10 kohm / 10 kohm divider.
+- The divider midpoint is wired directly to the ADS9324 AIN10P logical input.
+- AIN10M is wired through its own R312 4.99 kohm return to GND.
+- This is a separate monitor block, not part of the repeated Hall cell.
+
+The ADC input-pair symbols are logical boundaries only. They do not assign physical package pins or connector footprints.
+
+## What remains outside this detail sheet
+
+- The eight remaining Hall channel instances have not yet been expanded into the complete system schematic; the repeated-cell rule is explicitly documented on the drawing.
+- The full ADS9324 symbol with shared power, reference, reset, conversion, register and data-lane connections is a subsequent schematic block.
+- Teensy 4.0 controller/DSP and USB-MIDI interfaces are not drawn on this channel-detail sheet.
 - DRV5055A2 and A3 remain candidates; no suffix is selected.
-- The 100 ohm Hall output resistance is a modelling assumption. The 1.47 kohm return remains a candidate derived from that assumption and the two 680 ohm resistors.
-- The ADS9324 and Teensy symbols are **functional logical interface symbols**. Their pin identifiers are logical IDs, not package pin numbers. No device footprint or physical pin assignment is implied.
-- V5_SENSOR, AVDD_5V_ADC, AVDD_1V8_ADC, and IOVDD_3V3 are distinct nets. Regulator parts, upstream power entry, sequencing and protection remain undecided.
-- ADC open-wire mode / pull-down strategy, external ESD and cable protection, unused-channel bias treatment, and final controller GPIO mapping remain open.
-- No PCB, placement, routing, production BOM, or hardware validation is included.
-
-The drawing is the current logical baseline for continuing the circuit. When a parameter is unresolved, the drawing carries the candidate or an explicit note instead of silently promoting it to a selected value.
+- The 100 ohm Hall output resistance is a modelling assumption. The 1.47 kohm AIN1M return remains a candidate derived from that assumption and the two 680 ohm series resistors.
+- The AIN10 10 kohm divider and 4.99 kohm negative return are candidate values; the loaded divider ratio remains subject to calibration and tolerance analysis.
+- No footprints, package pin assignments, PCB, placement, routing, production BOM or physical hardware validation are included.
 
 ## Run KiCad in Docker
 
@@ -51,4 +59,4 @@ The existing Synthetic model validation workflow now invokes this script when th
 
 The schematic has a dedicated KiCad project file (`active-multipickup.kicad_pro`), a project-local symbol table (`sym-lib-table`), and a small custom symbol library (`MIDI.kicad_sym`) containing only the symbols used by this circuit. The project is self-contained and does not depend on any separate legacy CAD directory.
 
-The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. All sheet-level symbol, wire, label and junction coordinates are constrained to the 1.27 mm connection grid by contract tests. The full ERC report is retained; warnings are not silently treated as harmless.
+The Docker validation runs from `hardware/schematics/` so KiCad resolves the project-local symbol library. All sheet-level symbol, wire, label and junction coordinates are constrained to the 1.27 mm connection grid by contract tests. The full ERC report is retained for review; the rendered SVG and exported netlist are inspected as part of schematic acceptance.
