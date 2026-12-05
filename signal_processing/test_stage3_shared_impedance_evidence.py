@@ -22,7 +22,12 @@ from stage3_shared_impedance_evidence import (
 def passive_symmetric_matrix(frequency_hz: float = 1000.0) -> np.ndarray:
     """Deterministic numerical fixture for math tests only, not PCB evidence."""
     resistance = np.eye(18, dtype=np.float64) * 0.045
-    resistance += np.ones((18, 18), dtype=np.float64) * 0.0015
+    supply_ports = np.arange(0, 18, 2)
+    return_ports = np.arange(1, 18, 2)
+    resistance[np.ix_(supply_ports, supply_ports)] += 0.0010
+    resistance[np.ix_(return_ports, return_ports)] += 0.0020
+    resistance[np.ix_(supply_ports, return_ports)] += 0.0002
+    resistance[np.ix_(return_ports, supply_ports)] += 0.0002
     inductance = np.eye(18, dtype=np.float64) * 18e-9
     inductance += np.ones((18, 18), dtype=np.float64) * 0.8e-9
     return resistance + 1j * (2.0 * np.pi * frequency_hz * inductance)
