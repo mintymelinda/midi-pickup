@@ -11,13 +11,11 @@ SYMBOL_LIBRARY = ROOT / "MIDI.kicad_sym"
 SYMBOL_TABLE = ROOT / "sym-lib-table"
 SCHEMATICS = {
     "root": ROOT / "active-multipickup.kicad_sch",
-    "hall": ROOT / "hall-adc-inputs.kicad_sch",
+    "hall_channel": ROOT / "hall-adc-channel.kicad_sch",
+    "ain10": ROOT / "ain10-rail-monitor.kicad_sch",
     "witness": ROOT / "witness-coil.kicad_sch",
 }
-RETIRED_SCHEMATICS = (
-    ROOT / "hall-adc-channel.kicad_sch",
-    ROOT / "ain10-rail-monitor.kicad_sch",
-)
+RETIRED_SCHEMATICS = (ROOT / "hall-adc-inputs.kicad_sch",)
 
 
 def balanced_sexpr(source: str) -> bool:
@@ -66,7 +64,7 @@ def after_lib_symbols(source: str) -> str:
         elif character == ")":
             depth -= 1
             if depth == 0:
-                return source[index + 1 :]
+                return source[index + 1 :].strip().removesuffix(")").rstrip()
     raise AssertionError("lib_symbols block is unbalanced")
 
 
@@ -107,6 +105,7 @@ def top_level_blocks(source: str) -> list[str]:
         blocks.append(source[start:index])
     return blocks
 
+
 def component_instances(source: str) -> list[str]:
     return [
         block for block in top_level_blocks(after_lib_symbols(source))
@@ -123,6 +122,13 @@ def component_references(source: str) -> list[str]:
     return references
 
 
+def child_sheet_blocks(source: str) -> list[str]:
+    return [
+        block for block in top_level_blocks(after_lib_symbols(source))
+        if block.startswith("(sheet ")
+    ]
+
+
 def wire_segments(source: str) -> list[tuple[float, float, float, float]]:
     body = after_lib_symbols(source)
     return [
@@ -135,6 +141,13 @@ def wire_segments(source: str) -> list[tuple[float, float, float, float]]:
     ]
 
 
+def sheet_property(block: str, name: str) -> str:
+    match = re.search(rf'\(property "{re.escape(name)}" "([^"]+)"', block)
+    if not match:
+        raise AssertionError(f"sheet missing {name}")
+    return match.group(1)
+
+
 class ActiveSchematicContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -145,7 +158,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         cls.library = SYMBOL_LIBRARY.read_text(encoding="utf-8")
         cls.library_table = SYMBOL_TABLE.read_text(encoding="utf-8")
 
-    def test_project_contains_exactly_the_three_active_schematic_pages(self):
+    def test_project_contains_four_active_schematic_sources_and_no_duplicated_sheet(self):
         for name, path in SCHEMATICS.items():
             with self.subTest(page=name):
                 self.assertTrue(path.is_file(), str(path))
@@ -154,69 +167,167 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertTrue(PROJECT.is_file())
         self.assertEqual(
             {path.name for path in ROOT.glob("*.kicad_sch")},
-            {"active-multipickup.kicad_sch", "hall-adc-inputs.kicad_sch", "witness-coil.kicad_sch"},
+            {
+                "active-multipickup.kicad_sch",
+                "hall-adc-channel.kicad_sch",
+                "ain10-rail-monitor.kicad_sch",
+                "witness-coil.kicad_sch",
+            },
         )
         for path in RETIRED_SCHEMATICS:
             self.assertFalse(path.exists(), f"superseded sheet still present: {path}")
 
-    def test_parent_hierarchy_contains_the_two_required_child_sheets(self):
+    def test_parent_reuses_one_hall_cell_nine_times_and_keeps_ain10_separate(self):
         root = self.sources["root"]
-        sheet_blocks = [
-            block for block in top_level_blocks(after_lib_symbols(root))
-            if block.startswith("(sheet ")
+        sheets = child_sheet_blocks(root)
+        files = [sheet_property(block, "Sheet file") for block in sheets]
+        self.assertEqual(files.count("hall-adc-channel.kicad_sch"), 9)
+        self.assertEqual(files.count("ain10-rail-monitor.kicad_sch"), 1)
+        self.assertEqual(files.count("witness-coil.kicad_sch"), 1)
+        self.assertEqual(len(sheets), 11)
+
+        channel_sheets = [
+            block for block in sheets
+            if sheet_property(block, "Sheet file") == "hall-adc-channel.kicad_sch"
         ]
-        sheet_files = {
-            re.search(r'\(property "Sheet file" "([^"]+)"', block).group(1)
-            for block in sheet_blocks
-        }
-        self.assertEqual(sheet_files, {"hall-adc-inputs.kicad_sch", "witness-coil.kicad_sch"})
+        expected_names = [
+            "H1 / STRING 1 → AIN1",
+            "H2 / STRING 2 → AIN2",
+            "H3 / STRING 3 → AIN3",
+            "H4 / STRING 4 → AIN4",
+            "H5 / STRING 5 → AIN5",
+            "H6 / STRING 6 → AIN6",
+            "H7 / STRING 7 → AIN7",
+            "H8 / LEFT REFERENCE → AIN8",
+            "H9 / RIGHT REFERENCE → AIN9",
+        ]
+        self.assertEqual([sheet_property(block, "Sheet name") for block in channel_sheets], expected_names)
+        self.assertEqual(
+            [int(re.search(r'\(page "(\d+)"\)', block).group(1)) for block in sheets],
+            list(range(2, 13)),
+        )
+        self.assertEqual(
+            [sheet_property(block, "Sheet file") for block in sheets],
+            ["hall-adc-channel.kicad_sch"] * 9
+            + ["ain10-rail-monitor.kicad_sch", "witness-coil.kicad_sch"],
+        )
+        sheet_uuids = [
+            re.search(r'\(uuid "([^"]+)"', block).group(1)
+            for block in sheets
+        ]
+        self.assertEqual(sheet_uuids, sorted(sheet_uuids))
+
         root_uuid = re.search(r'\(uuid "([^"]+)"', root).group(1)
-        for block, page_name in zip(sheet_blocks, ("hall", "witness"), strict=True):
-            child_uuid = re.search(r'\(uuid "([^"]+)"', block).group(1)
-            child = self.sources[page_name]
-            self.assertIn(f'(sheet_instances (path "/{root_uuid}/{child_uuid}"', child)
-            for instance in component_instances(child):
-                self.assertIn(f'(path "/{root_uuid}/{child_uuid}"', instance)
+        hall = self.sources["hall_channel"]
+        child_sheet_instances = next(
+            block for block in top_level_blocks(after_lib_symbols(hall))
+            if block.startswith("(sheet_instances ")
+        )
+        child_paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', child_sheet_instances)
+        expected_paths = [
+            (
+                f"/{root_uuid}/81600000-0000-4000-8000-{number:012d}",
+                str(number),
+            )
+            for number in range(2, 11)
+        ]
+        self.assertEqual(child_paths, expected_paths)
 
-    def test_every_component_reference_is_unique_across_the_three_pages(self):
-        references: list[str] = []
-        for name, source in self.sources.items():
-            refs = component_references(source)
-            self.assertTrue(refs, name)
-            self.assertEqual(len(refs), len(set(refs)), f"duplicate component references on {name}")
-            references.extend(refs)
-        self.assertEqual(len(references), len(set(references)))
+        expected_refs = {
+            "U101": [f"U{n}" for n in range(101, 110)],
+            "C101": [f"C{n}" for n in range(101, 110)],
+            "R201": [f"R{n}" for n in range(201, 210)],
+            "C201": [f"C{n}" for n in range(201, 210)],
+            "R211": [f"R{n}" for n in range(211, 220)],
+            "C211": [f"C{n}" for n in range(211, 220)],
+            "R301": [f"R{n}" for n in range(301, 310)],
+        }
+        for component in component_instances(hall):
+            base = re.search(r'\(property "Reference" "([^"]+)"', component).group(1)
+            references = re.findall(
+                r'\(path "[^"]+" \(reference "([^"]+)"\) \(unit 1\)\)',
+                component,
+            )
+            self.assertEqual(references, expected_refs[base], base)
 
-    def test_hall_sheet_contains_nine_independent_channels_and_the_ain10_monitor(self):
-        hall = self.sources["hall"]
+        ain10_sheet = next(
+            block for block in sheets
+            if sheet_property(block, "Sheet file") == "ain10-rail-monitor.kicad_sch"
+        )
+        monitor_uuid = re.search(r'\(uuid "([^"]+)"', ain10_sheet).group(1)
+        self.assertIn(
+            f'(sheet_instances (path "/{root_uuid}/{monitor_uuid}" (page "11")))',
+            self.sources["ain10"],
+        )
+        self.assertIn('(page "12")', self.sources["witness"])
+
+    def test_reusable_hall_cell_contains_one_complete_sensor_afe_and_two_hierarchical_outputs(self):
+        hall = self.sources["hall_channel"]
         refs = set(component_references(hall))
-        self.assertEqual({f"U{100 + channel}" for channel in range(1, 10)},
-                         {reference for reference in refs if reference.startswith("U10")})
-        self.assertEqual({f"J{100 + channel}" for channel in range(1, 10)},
-                         {reference for reference in refs if reference.startswith("J10") and reference != "J110"})
-        for reference in ("R310", "R311", "R312", "J110"):
-            self.assertIn(reference, refs)
-        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 9)
-        for channel in range(1, 11):
-            for suffix in ("P", "M"):
-                self.assertIn(f'(global_label "AIN{channel}{suffix}"', hall)
+        self.assertEqual(refs, {"U101", "C101", "R201", "C201", "R211", "C211", "R301"})
+        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 1)
+        self.assertIn('(hierarchical_label "AIN_P" (shape output)', hall)
+        self.assertIn('(hierarchical_label "AIN_M" (shape output)', hall)
         self.assertIn('(global_label "V5_SENSOR"', hall)
         self.assertIn('(global_label "GND"', hall)
-        self.assertNotIn('(label "V5_SENSOR"', hall)
-        self.assertNotIn('(label "GND"', hall)
-        self.assertIn("NINE INDEPENDENT HALL OBSERVATIONS", hall)
-        self.assertNotIn("Repeat this same hierarchical sheet eight more times", hall)
+        self.assertNotRegex(hall, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
+        self.assertIn("REUSABLE HALL SENSOR + TWO-POLE AFE", hall)
+        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', hall)), 4)
+        self.assertRegex(
+            hall,
+            r'\(property "Reference" "C101" \(at 38\.10 78\.74 0\)',
+        )
+        self.assertRegex(
+            hall,
+            r'\(property "Value" "100 nF candidate" \(at 38\.10 88\.90 0\)',
+        )
+        self.assertEqual(len(re.findall(r'\(path "/[^"]+" \(page "\d+"\)', hall)), 9)
+
+    def test_ain10_is_a_separate_single_monitor_circuit(self):
+        ain10 = self.sources["ain10"]
+        self.assertEqual(set(component_references(ain10)), {"R310", "R311", "R312"})
+        self.assertNotIn('(lib_id "MIDI:DRV5055"', after_lib_symbols(ain10))
+        self.assertIn('(hierarchical_label "AIN10_P" (shape output)', ain10)
+        self.assertIn('(hierarchical_label "AIN10_M" (shape output)', ain10)
+        self.assertIn('(global_label "V5_SENSOR"', ain10)
+        self.assertIn('(global_label "GND"', ain10)
+        ain10_body = after_lib_symbols(ain10)
+        self.assertNotRegex(ain10_body, r'\((?:at|xy) [\d.]+ -[\d.]+')
+        self.assertNotRegex(ain10, r'\((?:global_label|hierarchical_label) "AIN[1-9][PM]"')
+        self.assertIn("AIN10 — SENSOR-RAIL MONITOR", ain10)
+        self.assertEqual(len(re.findall(r'\(text "[^"]+" \(at 215\.90 ', ain10)), 3)
+
+    def test_parent_draws_each_channel_route_to_the_matching_ads9324_input_pair(self):
+        root = self.sources["root"]
+        expected_y = set()
+        for channel in range(9):
+            top = 91.44 + channel * 10.16
+            expected_y.add(round(top + 2.54, 2))
+            expected_y.add(round(top + 7.62, 2))
+        expected_y.update({185.42, 190.50})
+
+        actual_y = set()
+        route_count = 0
+        for x1, y1, x2, y2 in wire_segments(root):
+            if {round(x1, 2), round(x2, 2)} == {165.10, 359.41} and abs(y1 - y2) < 1e-6:
+                actual_y.add(round(y1, 2))
+                route_count += 1
+        self.assertEqual(route_count, 20)
+        self.assertEqual(actual_y, expected_y)
+
+        self.assertEqual(
+            root.count('(property "Sheet file" "hall-adc-channel.kicad_sch"'),
+            9,
+        )
+        self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10)[PM]"')
+        self.assertIn('(global_label "AIN11P"', root)
+        self.assertIn('(global_label "AIN11M"', root)
 
     def test_parent_ads9324_and_teensy_interfaces_match_child_sheet_nets(self):
         root = self.sources["root"]
-        # The current parent uses cross-sheet global labels, not the legacy
-        # child-sheet boundary labels from the retired two-child hierarchy.
         self.assertNotRegex(root, r'\(label "(?:V5_SENSOR|GND)"')
         self.assertIn('(global_label "V5_SENSOR"', root)
         self.assertGreaterEqual(root.count('(global_label "GND"'), 14)
-        for channel in range(1, 12):
-            for suffix in ("P", "M"):
-                self.assertIn(f'(global_label "AIN{channel}{suffix}"', root)
         for signal in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
             self.assertIn(f'(global_label "{signal}"', root)
             self.assertIn(f'(global_label "{signal}"', self.sources["witness"])
@@ -234,11 +345,17 @@ class ActiveSchematicContractTests(unittest.TestCase):
         for pin_name in ("CAL_PWM", "AUX_SOURCE_SEL", "MODULE_ID_ADC"):
             self.assertIn(f'(name "{pin_name}"', self.library)
 
+    def test_component_references_are_unique_across_the_source_pages(self):
+        references: list[str] = []
+        for name, source in self.sources.items():
+            refs = component_references(source)
+            self.assertTrue(refs, name)
+            self.assertEqual(len(refs), len(set(refs)), f"duplicate component references on {name}")
+            references.extend(refs)
+        self.assertEqual(len(references), len(set(references)))
 
     def test_mux_select_pins_share_a_net_without_bridging_signal_or_ground_pins(self):
         witness = self.sources["witness"]
-        # U501 pins 1 and 5 are collinear with pins 2–4. A straight
-        # vertical wire between them would short CAL_P, GND and CAL_N.
         for coordinate in ("434.34 154.94", "434.34 175.26"):
             self.assertIn(
                 f'(global_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}',
@@ -253,19 +370,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
             ("GND", "434.34 165.10"),
             ("CAL_N", "434.34 170.18"),
         ):
-            self.assertIn(
-                f'(global_label "{signal}" (shape ',
-                witness,
-            )
+            self.assertIn(f'(global_label "{signal}" (shape ', witness)
             self.assertIn(f'(at {coordinate}', witness)
-
 
     def test_unverified_jack_switch_contacts_remain_intentionally_unconnected(self):
         witness = self.sources["witness"]
-        self.assertEqual(
-            after_lib_symbols(witness).count("(no_connect (at "),
-            2,
-        )
+        self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
         self.assertNotIn("JACK_DETECT_N", witness)
         self.assertIn("MODULE_ID_ADC", witness)
 
@@ -325,7 +435,10 @@ class ActiveSchematicContractTests(unittest.TestCase):
                 for value in (x1, y1, x2, y2):
                     self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
             body = after_lib_symbols(source)
-            for match in re.finditer(r'\(global_label "[^"]+" \(shape \w+\) \(at (-?[\d.]+) (-?[\d.]+)', body):
+            for match in re.finditer(
+                r'\((?:global_label|hierarchical_label) "[^"]+" \(shape \w+\) \(at (-?[\d.]+) (-?[\d.]+)',
+                body,
+            ):
                 for value in (float(match.group(1)), float(match.group(2))):
                     self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
             for instance in component_instances(source):
@@ -335,7 +448,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
                     self.assertAlmostEqual(value / 1.27, round(value / 1.27), places=6)
 
     def test_component_reference_and_value_text_remain_horizontal(self):
-        for page in ("hall", "witness"):
+        for page in ("hall_channel", "ain10", "witness"):
             source = self.sources[page]
             for block in component_instances(source):
                 symbol_at = re.search(r'\(at [^ ]+ [^ ]+ (\d+)\)', block)

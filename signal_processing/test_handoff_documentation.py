@@ -29,6 +29,26 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.p0_acquisition_architecture = (ROOT / "docs" / "physical-characterization-p0-acquisition-architecture.md").read_text(encoding="utf-8")
         cls.firmware_readme = (ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
 
+    def test_stage3_schematic_hierarchy_is_pending_approval_in_pr(self):
+        items = [
+            line for line in self.roadmap.splitlines()
+            if line.startswith("- [ ] Complete the connected ADS9324 multi-block KiCad schematic:")
+        ]
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertIn("(pending approval in PR #161;", item)
+        for detail in (
+            "one reusable DRV5055 + two-pole AFE child source is instantiated nine times",
+            "H1–H9 each route to the corresponding ADS9324 AIN1P/M–AIN9P/M pair",
+            "AIN10 remains a separate monitor",
+            "90/90 steps",
+            "zero ERC violations",
+            "physical package/pin mapping",
+            "no PCB or manufacturing release",
+        ):
+            self.assertIn(detail, item)
+        self.assertNotIn("AIN2–AIN9 are intentionally no-connect", item)
+
     def test_p0_channel_mapping_distinguishes_stage1_from_current_firmware(self):
         self.assertIn("ADS9324", self.p0_channel_map)
         self.assertIn("ADS131M08", self.p0_channel_map)
