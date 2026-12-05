@@ -113,7 +113,11 @@
         "source_boundary_description",
         "regulator_termination_description",
         "reference_node_description",
-        "port_current_convention"
+        "port_current_convention",
+        "local_sensor_decoupling_included",
+        "shared_rail_decoupling_included",
+        "ain10_monitor_load_included",
+        "regulator_output_impedance_included"
       ],
       "properties": {
         "frequency_band_hz": {
@@ -153,6 +157,18 @@
         },
         "port_current_convention": {
           "const": "positive current injected into the board at each named node relative to ADC_AGND"
+        },
+        "local_sensor_decoupling_included": {
+          "type": "boolean"
+        },
+        "shared_rail_decoupling_included": {
+          "type": "boolean"
+        },
+        "ain10_monitor_load_included": {
+          "type": "boolean"
+        },
+        "regulator_output_impedance_included": {
+          "const": false
         }
       }
     },
