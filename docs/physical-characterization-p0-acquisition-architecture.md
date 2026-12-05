@@ -1,8 +1,8 @@
 # P0 — Experimental acquisition architecture and minimum electronics build
 
-**Status:** Engineering recommendation for owner review. It is not an ADC/firmware approval, component selection, schematic release, or PCB layout authorization.  
+**Status:** Owner-approved experimental acquisition architecture. Approved 2026-12-05 and merged in PR #150 as `40bd97c`. This selects the ADS9324 nine-Hall-plus-AIN10 interface as the experimental target only; it is not a production ADC selection, production firmware approval, schematic release, or PCB layout authorization.  
 **Authority:** [Physical characterization and experimental hardware roadmap](physical-characterization-roadmap.md), [P0 measurement matrix](physical-characterization-p0-measurement-matrix.md), [Stage 1 electrical interface](stage1-electrical-interface-contract.md), and [P0 channel-map reconciliation](physical-characterization-p0-channel-map-reconciliation.md).  
-**Review baseline:** `main` at `941f2b8f55dce3aa998a0130fde5fd56a7e4506c`.
+**Approval baseline:** `main` merge commit `40bd97cf0aaa29f4a1182e7e2f2a46e20a06ef8c` (PR #150). Exact-head run #1050 and post-merge `main` run #1051 both passed all 88 workflow steps.
 
 ## 1. Decision this document is trying to close
 
@@ -15,7 +15,7 @@ Those are different architectures, not interchangeable channel labels. Channel 7
 
 ## 2. Recommended experimental acquisition target
 
-**Recommendation: use the existing ADS9324 / nine-Hall-plus-AIN10 Stage 1 interface as the experimental electrical target, subject to explicit owner approval.**
+**Approved experimental target: use the existing ADS9324 / nine-Hall-plus-AIN10 Stage 1 interface as the experimental electrical target.**
 
 Reasons:
 
@@ -88,7 +88,7 @@ The nine-channel crosstalk campaign must be capable of measuring all 72 directed
 
 ### 3.3 ADC and controller boundary
 
-If the ADS9324 recommendation is approved, the board should support the Stage 1 logical assignment:
+The approved experimental target uses the Stage 1 logical assignment:
 
 | ADC inputs | Function |
 |---|---|
@@ -123,7 +123,7 @@ A PCB result is not automatically a vendor-silicon characterization. The measure
 
 The P0 gate remains the entry criterion for placement/routing. The work should proceed in this order:
 
-1. **Owner architecture disposition:** approve or reject the ADS9324 experimental target and its nine-Hall-plus-AIN10 channel contract. If rejected, update Stage 1, the field-map translation, data schemas and the measurement matrix together before hardware design.
+1. **Owner architecture disposition — complete:** the owner approved the ADS9324 experimental target and nine-Hall-plus-AIN10 contract; PR #150 merged this disposition as `40bd97c`. It remains experimental-only. Do not revise Stage 1, the field-map translation or schemas unless later evidence requires a documented architecture change.
 2. **Controller proof:** implement the minimum Teensy 4.0 FlexIO loopback prototype from the existing feasibility study. Prove the exact frame trigger, SCLK burst, shifter/DMA order, frame boundary and cache-safe buffer turnover. Do not connect the ADC until loopback data is deterministic.
 3. **ADC mode closure:** compare the actual supported OSR / output format / DOUT_LENGTH choices at the required cadence. Reconcile noise and latency benefits with complete CONVST-to-readout timing; do not select by payload-only SCLK arithmetic.
 4. **Measurement setup:** name the actual VNA/impedance analyzer or equivalent injection/measurement method, oscilloscope/digitizer, probes, adapters, calibration services, raw formats, measurement bands and uncertainty budgets. Show that the setup can cover the required matrix and crosstalk measurement boundaries.
@@ -131,7 +131,7 @@ The P0 gate remains the entry criterion for placement/routing. The work should p
 6. **Safety and configuration:** approve current limits, source/termination states, fault-injection boundaries, discharge/ESD practices and explicit stop conditions for first power-on.
 7. **Independent interface review:** approve the experiment matrix, channel contract, schematic/netlist boundary, measurement plan and uncertainty records. Only then may P2 schematic/placement/routing proceed.
 
-The first two P0 planning artifacts are complete on `main`; the channel architecture, controller proof, measurement/instrument setup, physical datum implementation, safe operating conditions and independent approval remain open. This document does not mark any P0 checkbox complete.
+The two initial P0 planning artifacts are complete on `main`, and the owner-approved ADS9324 experimental acquisition disposition is recorded by PR #150. This closes the architecture-choice question only. The ADS9324 driver/frame parser/channel-schema implementation, Teensy 4.0 FlexIO loopback proof, ADC mode/timing closure, measurement/instrument setup, physical datum implementation, safe operating conditions and independent interface review remain open. No P0 acceptance checkbox is marked complete by this disposition.
 
 ## 6. Explicit non-goals
 
