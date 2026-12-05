@@ -96,6 +96,11 @@ class SharedRailNetwork:
         return math.fsum(self.sensor_currents_a)
 
 
+def _monitor_path_ohm() -> float:
+    parallel = 1.0 / (1.0 / MONITOR_BOTTOM_OHM + 1.0 / MONITOR_ADC_INPUT_OHM)
+    return MONITOR_TOP_OHM + parallel
+
+
 def _monitor_ratio() -> float:
     parallel = 1.0 / (1.0 / MONITOR_BOTTOM_OHM + 1.0 / MONITOR_ADC_INPUT_OHM)
     return parallel / (MONITOR_TOP_OHM + parallel)
@@ -115,13 +120,24 @@ def _clamp_sensor_output(local_supply_v: float, requested_v: float) -> float:
 def analyze_dc(network: SharedRailNetwork) -> dict[str, Any]:
     """Calculate the schematic DC network and the per-channel Hall observations."""
     array_current = network.array_current_a
-    bus_voltage = network.source_voltage_v - network.supply_common_ohm * array_current
+    monitor_path = _monitor_path_ohm()
+    # AIN10's divider is connected to the shared positive rail and draws
+    # current through the common source impedance. Solve the loaded rail node.
+    bus_voltage = (
+        network.source_voltage_v - network.supply_common_ohm * array_current
+    ) / (1.0 + network.supply_common_ohm / monitor_path)
+    monitor_current = bus_voltage / monitor_path
+    source_current = array_current + monitor_current
     ground_bus_voltage = network.return_common_ohm * array_current
     if bus_voltage <= ground_bus_voltage:
         raise ValueError("shared supply droop exceeds the available sensor rail")
 
     gain = _afe_dc_gain()
     rail_monitor_ratio = _monitor_ratio()
+    shared_supply_bus_sensitivity = (
+        -(array_current + network.source_voltage_v / monitor_path)
+        / (1.0 + network.supply_common_ohm / monitor_path) ** 2
+    )
     channels: list[dict[str, Any]] = []
     for offset, channel in enumerate(CHANNELS):
         current = float(network.sensor_currents_a[offset])
@@ -173,7 +189,7 @@ def analyze_dc(network: SharedRailNetwork) -> dict[str, Any]:
                 SENSOR_OUTPUT_HEADROOM_V <= hall_local <= local_supply - SENSOR_OUTPUT_HEADROOM_V
             ),
             "small_signal_error_sensitivity_v_per_ohm": {
-                "shared_supply": -gain * QFRAC[offset] * array_current,
+                "shared_supply": gain * QFRAC[offset] * shared_supply_bus_sensitivity,
                 "per_channel_supply": -gain * QFRAC[offset] * current,
                 "shared_return": gain * (1.0 - QFRAC[offset]) * array_current,
                 "per_channel_return": gain * (1.0 - QFRAC[offset]) * current,
@@ -184,6 +200,8 @@ def analyze_dc(network: SharedRailNetwork) -> dict[str, Any]:
     return {
         "source_voltage_v": network.source_voltage_v,
         "array_current_a": array_current,
+        "ain10_monitor_current_a": monitor_current,
+        "regulator_source_current_a": source_current,
         "shared_positive_rail_bus_v": bus_voltage,
         "shared_sensor_return_bus_v_relative_to_adc_ground": ground_bus_voltage,
         "sensor_supply_span_at_bus_v": bus_voltage - ground_bus_voltage,
@@ -221,11 +239,18 @@ def render_spice_netlist(network: SharedRailNetwork) -> str:
         expression = (
             f"({qfrac:.15g} * V(VCC{i}, GND{i}) + {sensitivity:.15g} * {field:.15g})"
         )
+        clamped_local = (
+            f"({expression} < 0.2 ? 0.2 : {expression} > "
+            f"(V(VCC{i}, GND{i}) - 0.2) ? (V(VCC{i}, GND{i}) - 0.2) : {expression})"
+        )
         lines.extend([
             f"R_SUPPLY_BRANCH{i} V5_BUS VCC{i} {r_supply:.15g}",
             f"R_RETURN_BRANCH{i} GND{i} GND_BUS {r_return:.15g}",
             f"I_SENSOR{i} VCC{i} GND{i} DC {current:.15g}",
-            f"B_HALL{i} HALL{i} GND{i} V = {expression} < 0.2 ? 0.2 : {expression} > (V(VCC{i}, GND{i}) - 0.2) ? (V(VCC{i}, GND{i}) - 0.2) : {expression}",
+            # The behavioral Hall output is referenced to ADC ground and
+            # includes the local-return offset. Its output-load current is
+            # outside the datasheet ICC current source by model definition.
+            f"B_HALL{i} HALL{i} 0 V = V(GND{i}) + {clamped_local}",
             f"R_HALL_SOURCE{i} HALL{i} AFE_SOURCE{i} {HALL_SOURCE_OHM_ASSUMPTION:.15g}",
             f"R_AFE1_{i} AFE_SOURCE{i} AFE_MID{i} {AFE_R1_OHM:.15g}",
             f"C_AFE1_{i} AFE_MID{i} 0 3.3n",
@@ -440,9 +465,10 @@ def build_study_report(
                 "Nine explicit branch impedances connect the shared rail to individual Hall sensor supply pins.",
                 "Nine individual sensor return impedances connect to one shared return bus.",
                 "One shared return impedance connects that bus to ADC analog ground.",
-                "Each sensor is represented by a constant-current supply load and a ratiometric Hall output source referenced to its local return.",
+                "Each sensor is represented by a constant-current supply load and a ratiometric Hall output whose ADC-ground-referenced voltage includes local-return rise.",
+                "The behavioral Hall output is a voltage observation source; its AFE output-load current is not folded into the datasheet ICC supply-current scenarios.",
                 "The existing 100 ohm Hall source assumption, 680/680 ohm passive AFE and ADS9324 1 Mohm input load remain explicit in the DC observation path.",
-                "AIN10 senses the common positive rail bus relative to ADC analog ground; it does not sense the local sensor return rise.",
+                "AIN10 senses the common positive rail bus relative to ADC analog ground; its divider current loads the common source, but it does not sense local sensor-return rise.",
             ],
             "resistance_inputs_are_unassigned_until_supplied": {
                 "supply_common_ohm": supply_common_ohm,
@@ -470,6 +496,7 @@ def build_study_report(
             "The shared and branch resistances are explicit model inputs, not inferred or selected hardware values.",
             "This is a DC resistive topology; it excludes inductance, frequency-dependent plane impedance, local bypass dynamics and regulator control-loop response.",
             "The sensor current is represented as a constant current load; current transients and sensor-to-sensor supply-current distributions are not specified.",
+            "The controlled Hall output is ADC-ground referenced with local-return offset; its output-load current is not folded into the separate datasheet ICC current scenarios.",
             "Hall sensor current table and typical-graph evidence remain separate and unresolved.",
             "The idealized ADC/AFE network is reused only for DC node comparison; it is not a vendor macromodel.",
             "AIN10 measures the positive rail relative to ADC analog ground and cannot by itself observe sensor-local return rise or per-channel branch drop.",
