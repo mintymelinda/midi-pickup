@@ -106,7 +106,11 @@
         "raw_capture_format",
         "capture_encoding",
         "capture_sample_rate_hz",
-        "capture_sample_rate_reference"
+        "capture_sample_rate_reference",
+        "native_capture_format",
+        "normalization_tool",
+        "normalization_tool_version",
+        "normalization_description"
       ],
       "properties": {
         "measurement_boundary": {
@@ -237,6 +241,22 @@
         "capture_sample_rate_reference": {
           "type": "string",
           "minLength": 1
+        },
+        "native_capture_format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization_tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization_tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization_description": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -254,7 +274,11 @@
           "baseline_capture_sample_count",
           "sample_count",
           "capture_path",
-          "capture_sha256"
+          "capture_sha256",
+          "native_baseline_capture_path",
+          "native_capture_path",
+          "native_baseline_capture_sha256",
+          "native_capture_sha256"
         ],
         "properties": {
           "frequency_hz": {
@@ -286,6 +310,20 @@
             "minLength": 1
           },
           "capture_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "native_baseline_capture_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "native_capture_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "native_baseline_capture_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "native_capture_sha256": {
             "$ref": "#/$defs/sha256"
           }
         }
