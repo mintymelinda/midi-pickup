@@ -1,7 +1,7 @@
 # Stage 3 — Nine-channel Hall AFE and ADS9324 noise budget
 
-**Status:** Merged in PR #128; exact-head run #493 passed all 62 steps, post-merge main validation pending; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold selected.  
-**Stack:** Fifteenth Stage 3 increment, stacked on PR #127 (stage3/ads9324-channel-mismatch-crosstalk).  
+**Status:** Completed on `main` in PR #128. Exact-head run #493 and post-merge `main` run #570 passed all 62 workflow steps; no sensor suffix, passive value, ADC configuration or numeric system-noise threshold is selected.
+
 **Authority:** TI [DRV5055 Rev C](https://www.ti.com/lit/ds/symlink/drv5055.pdf), TI [ADS9324 SBASB22](https://www.ti.com/lit/ds/symlink/ads9324.pdf), [Stage 2 noise model](../signal_processing/stage2_model.py), and [Hall AFE candidate](../hardware/schematics/hall-afe-candidate.md).
 
 ## Why this increment exists

@@ -25,6 +25,7 @@ on:
       - "docs/stage3-magnetic-field-map-contract.md"
       - "docs/stage3-field-map-envelope-integration.md"
       - "docs/stage3-field-map-linearity-audit.md"
+      - "docs/stage3-field-response-hessian-envelope.md"
       - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
@@ -57,6 +58,7 @@ on:
       - "docs/stage3-magnetic-field-map-contract.md"
       - "docs/stage3-field-map-envelope-integration.md"
       - "docs/stage3-field-map-linearity-audit.md"
+      - "docs/stage3-field-response-hessian-envelope.md"
       - "hardware/magnetic-model/**"
       - "docs/stage1-electrical-interface-contract.md"
       - "README.md"
@@ -124,6 +126,8 @@ jobs:
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_validation_package.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_field_response_hessian_envelope.py' --verbose
+          python -m unittest discover --start-directory signal_processing --pattern 'test_field_response_hessian_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_envelope_package.py' --verbose
           python -m unittest discover --start-directory signal_processing --pattern 'test_magnetic_field_map_contract_package.py' --verbose
 
@@ -632,6 +636,35 @@ jobs:
           print("Stage 3 finite-point field linearity review package and SHA-256 manifest verified.")
           PY
 
+      - name: Build Stage 3 conditional Hessian remainder envelope review package
+        run: python signal_processing/build_field_response_hessian_envelope_package.py --output artifacts/stage3-field-response-hessian-envelope-review-package.zip
+
+      - name: Verify Stage 3 conditional Hessian remainder envelope review package
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          report = json.loads(Path("artifacts/field-response-hessian-envelope-package-report.json").read_text(encoding="utf-8"))
+          package = Path("artifacts/stage3-field-response-hessian-envelope-review-package.zip")
+          assert report["status"] == "passed"
+          assert report["evidence_status"] == "conditional_hessian_remainder_from_unverified_suprema"
+          assert package.is_file() and package.stat().st_size > 0
+          with ZipFile(package) as archive:
+              assert archive.testzip() is None
+              names = set(archive.namelist())
+              assert "source-manifest.json" in names
+              assert "hardware/magnetic-model/field-response-hessian-bound.schema.json" in names
+              assert "signal_processing/field_response_hessian_envelope.py" in names
+              assert "signal_processing/test_field_response_hessian_envelope.py" in names
+              manifest = json.loads(archive.read("source-manifest.json"))
+              assert manifest["status"] == "conditional_hessian_remainder_from_unverified_suprema"
+              assert "hessian-measurements.json" not in names
+              assert "measured-field-dataset.json" not in names
+          print("Stage 3 conditional Hessian remainder review package and SHA-256 manifest verified.")
+          PY
+
       - name: Enforce model-report sanity checks
         run: |
           python - <<'PY'
@@ -1098,6 +1131,16 @@ jobs:
           path: |
             artifacts/stage3-field-map-linearity-review-package.zip
             artifacts/field-map-linearity-package-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Stage 3 conditional Hessian remainder envelope review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-field-response-hessian-envelope-review-package
+          path: |
+            artifacts/stage3-field-response-hessian-envelope-review-package.zip
+            artifacts/field-response-hessian-envelope-package-report.json
           if-no-files-found: error
           retention-days: 30
 
