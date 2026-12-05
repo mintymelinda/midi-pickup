@@ -28,6 +28,8 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
             self.assertEqual(manifest["package_version"], "1.1.0")
             self.assertIn("signal_processing/stage3_shared_impedance_channel_mismatch.py", PACKAGE_SOURCES)
             self.assertIn("signal_processing/test_stage3_shared_impedance_channel_mismatch.py", PACKAGE_SOURCES)
+            self.assertIn("signal_processing/ads9324_channel_mismatch_profiles.py", PACKAGE_SOURCES)
+            self.assertIn("signal_processing/test_ads9324_channel_mismatch_profiles.py", PACKAGE_SOURCES)
             self.assertEqual(manifest["revision"], "test-revision")
             self.assertEqual(
                 {entry["path"] for entry in manifest["files"]},
@@ -77,6 +79,8 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
                 roadmap = archive.read("docs/synthetic-validation-roadmap.md").decode("utf-8")
                 guide = archive.read("docs/stage3-shared-rail-impedance-evidence.md").decode("utf-8")
                 mismatch_source = archive.read("signal_processing/stage3_shared_impedance_channel_mismatch.py").decode("utf-8")
+                profile_source = archive.read("signal_processing/ads9324_channel_mismatch_profiles.py").decode("utf-8")
+                profile_test_source = archive.read("signal_processing/test_ads9324_channel_mismatch_profiles.py").decode("utf-8")
                 template = json.loads(
                     archive.read(
                         "hardware/measurements/shared-rail-impedance-evidence-template.json"
@@ -90,6 +94,8 @@ class SharedImpedanceEvidencePackageTests(unittest.TestCase):
             self.assertIn("No active PCB layout", guide)
             self.assertIn("Frequency-dependent per-channel mismatch propagation", guide)
             self.assertIn("direct_signal_crosstalk_included", mismatch_source)
+            self.assertIn("def channel_mismatch_profiles", profile_source)
+            self.assertIn("channel_mismatch_profiles", profile_test_source)
             self.assertEqual(template["evidence_class"], "not_supplied")
             self.assertNotIn(
                 "hardware/measurements/measured-shared-rail-impedance.json",
