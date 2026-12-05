@@ -29,21 +29,22 @@ class HandoffDocumentationTests(unittest.TestCase):
         cls.p0_acquisition_architecture = (ROOT / "docs" / "physical-characterization-p0-acquisition-architecture.md").read_text(encoding="utf-8")
         cls.firmware_readme = (ROOT / "firmware" / "README.md").read_text(encoding="utf-8")
 
-    def test_stage3_schematic_hierarchy_is_pending_approval_in_pr(self):
+    def test_stage3_schematic_hierarchy_is_completed_after_merge(self):
         items = [
             line for line in self.roadmap.splitlines()
-            if line.startswith("- [ ] Complete the connected ADS9324 multi-block KiCad schematic:")
+            if line.startswith("- [x] Complete the connected ADS9324 multi-block KiCad schematic:")
         ]
         self.assertEqual(len(items), 1)
         item = items[0]
-        self.assertIn("(pending approval in PR #161;", item)
+        self.assertIn("(completed in PR #161, merged to main.", item)
         for detail in (
-            "one reusable DRV5055 + two-pole AFE child source is instantiated nine times",
+            "One reusable DRV5055 + two-pole AFE child source is instantiated nine times",
             "H1–H9 each route to the corresponding ADS9324 AIN1P/M–AIN9P/M pair",
-            "AIN10 remains a separate monitor",
+            "AIN10 remains separate",
             "90/90 steps",
             "zero ERC violations",
-            "physical package/pin mapping",
+            "33 warning-level footprint_link_issues",
+            "Physical package/pin mapping",
             "no PCB or manufacturing release",
         ):
             self.assertIn(detail, item)
