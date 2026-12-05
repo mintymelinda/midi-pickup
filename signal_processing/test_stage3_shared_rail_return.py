@@ -154,12 +154,18 @@ class SharedRailReturnSpiceTests(unittest.TestCase):
             return_branch_ohm=0.008,
             sensor_currents_a=(0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.004, 0.003, 0.005),
         )
-        with tempfile.TemporaryDirectory(prefix="midi-pickup-shared-rail-spice-") as temporary:
+        with tempfile.TemporaryDirectory(
+            prefix="midi-pickup-shared-rail-spice-", dir=Path.cwd()
+        ) as temporary:
+            # Pass a relative path to exercise the CLI's normal relative output-dir use.
+            relative_output_dir = Path(temporary).relative_to(Path.cwd())
             spice = run_ngspice(
                 network,
-                output_dir=Path(temporary),
+                output_dir=relative_output_dir,
                 case_name="nonzero-unequal-loads",
             )
+            self.assertTrue(Path(spice["log_path"]).is_absolute())
+            self.assertTrue(Path(spice["log_path"]).is_file())
         comparison = _compare_case(analyze_dc(network), spice)
         self.assertEqual(comparison["comparison_count"], 39)
         worst = max(comparison["comparisons"], key=lambda row: row["absolute_error_v"])
