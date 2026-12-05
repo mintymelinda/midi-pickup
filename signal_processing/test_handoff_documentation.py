@@ -21,7 +21,7 @@ class HandoffDocumentationTests(unittest.TestCase):
 
     def test_main_status_records_stage3_post_merge_validation(self):
         status = next(line for line in self.readme.splitlines() if line.startswith("**Main-branch status:**"))
-        self.assertIn("first twenty Stage 3 increments are merged and completed", status)
+        self.assertIn("first twenty-one Stage 3 increments are merged and completed", status)
         self.assertIn("PR #132 merged as `b0d74bd`", status)
         self.assertIn("post-merge run [#656]", status)
         self.assertIn("passed all 68 steps", status)
@@ -30,6 +30,9 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertIn("PR #138 merged as `64055ad`", status)
         self.assertIn("Post-merge `main` validation run [#865]", status)
         self.assertIn("passed all 77 steps on merge commit `64055ad`", status)
+        self.assertIn("PR #139 merged as `51bf63f`", status)
+        self.assertIn("post-merge `main` run [#901]", status)
+        self.assertIn("passed all 80 workflow steps", status)
         self.assertIn("Post-merge `main` run [#740]", status)
         self.assertIn("passed all 74 steps on merge commit `af86d29`", status)
         self.assertNotIn("pending approval in draft PR #132", status)
@@ -154,8 +157,8 @@ class HandoffDocumentationTests(unittest.TestCase):
         self.assertTrue((ROOT / "signal_processing" / "test_magnetic_field_map_validation_package.py").is_file())
         self.assertTrue((ROOT / "hardware" / "magnetic-model" / "field-response-validation.schema.json").is_file())
 
-    def test_twenty_first_increment_remains_unchecked_until_merged(self):
-        proposed_items = (
+    def test_twenty_first_increment_is_completed_on_main_without_promoting_field_map(self):
+        completed_items = (
             "Define a strict 9×3×7×7 non-negative Hessian-supremum schema",
             "Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance",
             "Export a fillable nine-sensor Hessian-bound template",
@@ -167,11 +170,13 @@ class HandoffDocumentationTests(unittest.TestCase):
             "Build a deterministic review ZIP with a SHA-256 source manifest",
         )
         roadmap_lines = self.roadmap.splitlines()
-        for item in proposed_items:
-            matches = [line for line in roadmap_lines if item in line and line.startswith("- [ ]")]
+        for item in completed_items:
+            matches = [line for line in roadmap_lines if item in line]
             self.assertEqual(len(matches), 1, item)
+            self.assertTrue(matches[0].startswith("- [x]"), matches[0])
             self.assertNotIn("pending approval", matches[0])
             self.assertNotIn("run #", matches[0])
+            self.assertNotIn("PR #139", matches[0])
         self.assertIn("absolute Hessian supremum", self.field_response_hessian_guide)
         self.assertIn("does not prove the supplied Hessian suprema", self.field_response_hessian_guide)
         self.assertIn("never promote", self.roadmap)

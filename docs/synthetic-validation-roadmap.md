@@ -178,15 +178,15 @@ Deliverables:
 - [x] Make the continuous-domain certificate explicitly `not_established`; never promote the input contract or invent a numeric acceptance threshold.
 - [x] Add regression coverage for exact linearity, nonlinear pair interactions, invalid sample sets and provenance mismatch.
 - [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload.
-- [ ] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests.
-- [ ] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation.
-- [ ] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract.
-- [ ] Calculate conservative component and vector remainder bounds across the entire declared displacement box.
-- [ ] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow.
-- [ ] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract.
-- [ ] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist.
-- [ ] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior.
-- [ ] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload.
+- [x] Define a strict 9×3×7×7 non-negative Hessian-supremum schema with FEA/analytical provenance and exact map/domain digests.
+- [x] Enforce exact nine-channel sensor order and mutually exclusive FEA/analytical provenance in both JSON Schema and runtime validation.
+- [x] Export a fillable nine-sensor Hessian-bound template tied to a reviewed field-map contract.
+- [x] Calculate conservative component and vector remainder bounds across the entire declared displacement box.
+- [x] Apply upward-rounded binary64 arithmetic to positive inputs and every multiplication, accumulation and norm step, including positive-product underflow.
+- [x] Keep source-supremum truth as an explicit external assumption; never promote `verified_with_error_bound` or mutate the field-map contract.
+- [x] Do not calculate relative error fractions until traceable minimum-string dynamic-field bounds exist.
+- [x] Add regression coverage for known Taylor bounds, provenance, map/domain mismatch, malformed tensors and no-promotion behavior.
+- [x] Build a deterministic review ZIP with a SHA-256 source manifest and CI artifact upload.
 - [x] Add the AINM return resistor as a separate Johnson-noise source through an explicit R_IN || C_IN loading approximation. (completed; post-merge main run #570 passed)
 - [x] Combine Hall, R1/R2, AINM return, ADC SNR-equivalent and quantization contributions without double-counting quantization or reference noise. (completed; post-merge main run #570 passed)
 - [x] Sweep nine channel patterns, A2/A3/A4 sensitivities, three ADC input-resistance corners, resistor temperature, return-resistor tolerance and ADC response envelopes. (completed; post-merge main run #570 passed)
