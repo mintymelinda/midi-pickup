@@ -26,7 +26,10 @@ jobs:
       - name: Check out MIDI pickup
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Use the pull-request branch ref rather than a detached event SHA:
+          # the later MCP-generated KiCad project commit must be based on the
+          # latest branch head for a fast-forward push.
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Check out pinned KiCad MCP server
         uses: actions/checkout@v4
