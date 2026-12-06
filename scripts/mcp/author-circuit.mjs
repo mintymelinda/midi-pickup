@@ -146,6 +146,12 @@ async function wireOrthogonal(schematicPath, start, end, offsetX = 0) {
   await wire(schematicPath, waypoints, true);
 }
 
+function pinNumberByName(pins, name) {
+  const match = Object.entries(pins).find(([, value]) => value.name === name);
+  if (!match) throw new Error("Could not find symbol pin named " + name);
+  return match[0];
+}
+
 function pinAtLeft(pins) {
   return Object.entries(pins).sort((a, b) => a[1].x - b[1].x)[0][0];
 }
@@ -467,10 +473,10 @@ async function buildProject() {
     { symbol: "Device:R", reference: "R32", value: "5.1k Rd CC2", position: { x: 111.76, y: 137.16 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB1", value: "Sensor rail bead (candidate)", position: { x: 175.26, y: 83.82 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB2", value: "ADC rail bead (candidate)", position: { x: 175.26, y: 116.84 }, rotation: 0 },
-    { symbol: "Device:C", reference: "C22", value: "10uF bulk (candidate)", position: { x: 147.32, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C1", value: "10uF bulk (candidate)", position: { x: 147.32, y: 165.1 }, rotation: 0 },
     { symbol: "MIDI_Pickup:TPS7A20_DBV_1V8", reference: "U11", value: "TPS7A2018PDBVR (candidate)", position: { x: 248.92, y: 124.46 } },
-    { symbol: "Device:C", reference: "C23", value: "1uF LDO input", position: { x: 218.44, y: 165.1 }, rotation: 0 },
-    { symbol: "Device:C", reference: "C24", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C2", value: "1uF LDO input", position: { x: 218.44, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C3", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
   ];
   await addComponents(powerPath, powerComponents);
 
@@ -479,21 +485,28 @@ async function buildProject() {
   const r1 = await getPins(powerPath, "R31");
   const r2 = await getPins(powerPath, "R32");
   const f1In = pinAtLeft(f1);
+  const jVbus = pinNumberByName(j1, "VBUS");
+  const jGnd = pinNumberByName(j1, "GND");
+  const jCc1 = pinNumberByName(j1, "CC1");
+  const jCc2 = pinNumberByName(j1, "CC2");
+  const jDplus = pinNumberByName(j1, "D+");
+  const jDminus = pinNumberByName(j1, "D-");
+  const jShield = pinNumberByName(j1, "SHIELD");
   const r1Top = pinAtTop(r1);
   const r2Top = pinAtTop(r2);
-  await wire(powerPath, [point(j1["VBUS"]), [f1[f1In].x, j1["VBUS"].y], point(f1[f1In])]);
-  await wireOrthogonal(powerPath, j1["CC1"], r1[r1Top], 5.08);
-  await wireOrthogonal(powerPath, j1["CC2"], r2[r2Top], 10.16);
+  await wire(powerPath, [point(j1[jVbus]), [f1[f1In].x, j1[jVbus].y], point(f1[f1In])]);
+  await wireOrthogonal(powerPath, j1[jCc1], r1[r1Top], 5.08);
+  await wireOrthogonal(powerPath, j1[jCc2], r2[r2Top], 10.16);
 
   const powerConnections = {
     J1: {
-      VBUS: "USB_5V_RAW",
-      GND: "GND",
-      CC1: "USB_CC1",
-      CC2: "USB_CC2",
-      "D+": "USB_DP",
-      "D-": "USB_DM",
-      SHIELD: "GND",
+      [jVbus]: "USB_5V_RAW",
+      [jGnd]: "GND",
+      [jCc1]: "USB_CC1",
+      [jCc2]: "USB_CC2",
+      [jDplus]: "USB_DP",
+      [jDminus]: "USB_DM",
+      [jShield]: "GND",
     },
     F1: { "2": "+5V_SYS" },
     R31: { [pinAtBottom(r1)]: "GND" },
@@ -505,7 +518,6 @@ async function buildProject() {
       "1": "+5V_ADC",
       "2": "GND",
       "3": "+5V_ADC",
-      "4": "GND",
       "5": "+1V8_ADC",
     },
     C2: { "1": "+5V_ADC", "2": "GND" },
@@ -589,12 +601,9 @@ async function buildProject() {
     const retBottom = pinAtBottom(retPins);
 
     await wire(hallPath, [point(u["2"]), point(r1Pins[r1Left])]);
-    await wire(hallPath, [
-      point(r1Pins[r1Right]),
-      point(c1Pins[c1Top]),
-      point(r2Pins[r2Left]),
-    ]);
-    await wire(hallPath, [point(r2Pins[r2Right]), point(c2Pins[c2Top])]);
+    await wireOrthogonal(hallPath, r1Pins[r1Right], c1Pins[c1Top], 5.08);
+    await wireOrthogonal(hallPath, c1Pins[c1Top], r2Pins[r2Left], 5.08);
+    await wireOrthogonal(hallPath, r2Pins[r2Right], c2Pins[c2Top], 5.08);
 
     hallLabels[item.sensor] = { "1": "+5V_SENSOR", "3": "GND" };
     hallLabels[item.bypass] = {
@@ -674,7 +683,7 @@ async function buildProject() {
   };
   for (let channel = 1; channel <= 10; channel += 1) {
     adcLabels.U10[String(channel <= 4 ? 57 + (channel - 1) * 2 : 1 + (channel - 5) * 2)] = "AIN" + channel + "P";
-    adcLabels.U1[String(channel <= 4 ? 58 + (channel - 1) * 2 : 2 + (channel - 5) * 2)] = "AIN" + channel + "M";
+    adcLabels.U10[String(channel <= 4 ? 58 + (channel - 1) * 2 : 2 + (channel - 5) * 2)] = "AIN" + channel + "M";
   }
   Object.assign(adcLabels.U10, {
     "25": "GND",
@@ -706,15 +715,15 @@ async function buildProject() {
   await globalLabels(adcPath, adcLabels);
   const capLabels = {};
   for (const [ref, rail] of [
-    ["C1", "+5V_ADC"],
-    ["C2", "+5V_ADC"],
-    ["C3", "+1V8_ADC"],
-    ["C4", "+1V8_ADC"],
-    ["C5", "+3V3_IO"],
-    ["C6", "+3V3_IO"],
-    ["C7", "REFCAPA"],
-    ["C8", "REFCAPB"],
-    ["C9", "REFIO"],
+    ["C31", "+5V_ADC"],
+    ["C32", "+5V_ADC"],
+    ["C33", "+1V8_ADC"],
+    ["C34", "+1V8_ADC"],
+    ["C35", "+3V3_IO"],
+    ["C36", "+3V3_IO"],
+    ["C37", "REFCAPA"],
+    ["C38", "REFCAPB"],
+    ["C39", "REFIO"],
   ]) {
     const pins = await getPins(adcPath, ref);
     capLabels[ref] = {
@@ -737,7 +746,7 @@ async function buildProject() {
   for (let channel = 11; channel <= 16; channel += 1) {
     unconnected.push(
       { componentRef: "U10", pinName: "AIN" + channel + "P" },
-      { componentRef: "U1", pinName: "AIN" + channel + "M" },
+      { componentRef: "U10", pinName: "AIN" + channel + "M" },
     );
   }
   for (let lane = 0; lane <= 7; lane += 1) {
