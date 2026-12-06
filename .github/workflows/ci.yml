@@ -71,7 +71,7 @@ jobs:
             find /usr -path '*dist-packages*' \( -name 'pcbnew.py' -o -name 'pcbnew*.so' -o -name '_pcbnew*.so' \) -print || true
             exit 1
           fi
-          if [ -n "\${PYTHONPATH:-}" ]; then
+          if [ -n "${PYTHONPATH:-}" ]; then
             export PYTHONPATH="$KICAD_PYTHONPATH:$PYTHONPATH"
           else
             export PYTHONPATH="$KICAD_PYTHONPATH"
