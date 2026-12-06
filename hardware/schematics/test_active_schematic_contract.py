@@ -257,9 +257,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(at 210.82 311.15 0)', next(
             b for b in component_instances(root) if '(property "Reference" "J400"' in b
         ))
-        self.assertIn('(at 351.79 175.26 0)', next(
+        adc = next(
             b for b in component_instances(root) if '(property "Reference" "U200"' in b
-        ))
+        )
+        self.assertIn('(at 351.79 175.26 0)', adc)
+        self.assertIn('(property "Reference" "U200" (at 351.79 69.85 0)', adc)
+        self.assertIn('(property "Value" "ADS9324 — 16-channel functional interface" (at 351.79 279.40 0)', adc)
         self.assertIn("EXTERNAL RAIL / POWER BOUNDARY", root)
         self.assertIn("ADC SUPPLY DECOUPLING", root)
         self.assertIn("ADS9324 / 16-CHANNEL ADC", root)
