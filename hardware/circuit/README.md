@@ -1,15 +1,48 @@
-# Circuit source and authoring
+# Circuit authoring and electrical baseline
 
-The active circuit is being authored through the pinned [KiCad MCP Server](https://github.com/mixelpixx/KiCAD-MCP-Server/tree/v2.10.0), not by hand-editing KiCad schematic geometry. The GitHub Actions workflow checks out the server at `v2.10.0`, builds it, runs its TypeScript tests, starts its stdio MCP transport against KiCad 10, and exercises schematic creation, ERC, netlist export, SVG export, and legibility analysis.
+The active electrical design is authored through the pinned [KiCad MCP Server v2.10.0](https://github.com/mixelpixx/KiCAD-MCP-Server/tree/v2.10.0). The project generator is [`scripts/mcp/author-circuit.mjs`](../../scripts/mcp/author-circuit.mjs); it calls the MCP tools to create the KiCad project, library symbols, components, wires, net labels, and sheet layout. Do not hand-edit schematic S-expression geometry.
 
-## Current hardware baseline
+The CI workflow installs KiCad 10 and the MCP server, runs the upstream MCP test suite, starts the server over stdio, creates a smoke project, generates the circuit, and checks ERC, the full netlist, exported sheets, and schematic legibility. On a same-repository pull request it commits the generated KiCad files to the feature branch so the schematic can be reviewed in KiCad.
 
-The intended capture chain is nine DRV5055A2 sensors feeding ADS9324 channels AIN1–AIN9, with AIN10 monitoring the 5 V sensor rail. The ADS9324 uses AVDD_5V, AVDD_1V8, and IOVDD; IOVDD is planned for the Teensy 4.0 3.3 V logic rail. Each Hall channel retains the research candidate filter (680 Ω / 3.3 nF followed by 680 Ω / 3.3 nF) and its 1.47 kΩ AINM return. These are modeled candidate values, not bench-validated production values.
+## Project structure
 
-The current firmware tree is explicitly ADS131M08/eight-channel and is not compatible with this ADS9324/ten-observation capture map. The schematic must not imply otherwise; ADS9324 firmware work remains a separate integration task.
+The generated project is `hardware/circuit/kicad/midi-pickup-circuit` with a root sheet and four functional sheets:
 
-## Power and USB boundary
+| Sheet | Purpose |
+|---|---|
+| Power and USB-C | 5 V USB-C sink, CC pull-downs, input PTC, sensor/ADC ferrite branches, 1.8 V LDO, USB data ESD, rail bulk capacitance |
+| Nine Hall Sensors and AFE | Nine DRV5055A2 sensors, one repeated two-pole AFE cell per sensor, and AIN10 sensor-rail monitor |
+| ADS9324 ADC | RSK 64-pin ADS9324 symbol, ten used differential observations, supply/reference decoupling, reset and serial interface |
+| Teensy 4.0 Controller | Functional interface only, with USB data, 3.3 V I/O rail, SPI0, CONVST, DRDY and RESET |
 
-The USB-C receptacle is a 5 V sink input. The Teensy 4.0's native USB connector and VIN/VUSB relationship must be respected: external power and a second USB power source must not be allowed to back-feed one another. The circuit will keep the power-input function and the Teensy's USB-MIDI data connection explicit.
+The Teensy symbol is intentionally a functional interface, not a package-complete MCU symbol. It does not claim board-header pin geometry or footprints.
 
-No PCB footprints, package pin mappings, or fabrication outputs are accepted by this circuit-only work. Those require a separate review after the electrical schematic, component selection, and firmware channel contract agree.
+## Signal chain
+
+Nine DRV5055A2 sensors run from the 5 V sensor rail. AIN1–AIN7 are the seven string observations and AIN8–AIN9 are the two outer reference observations. Each channel has 100 nF local VCC bypassing, then the retained model-candidate two-pole filter (680 Ω / 3.3 nF followed by 680 Ω / 3.3 nF) and a 1.47 kΩ AINM return. The assumed 100 Ω sensor output resistance in the research SPICE model is not an external component in the schematic.
+
+AIN10 monitors the 5 V sensor rail with the research 10 kΩ / 10 kΩ divider and 4.99 kΩ AINM return. The open-wire pull-down comparisons remain scenarios only; no external pull-down value has been selected.
+
+The Hall filter and AINM network values are retained from the existing research but remain modeled candidates, not bench-validated production values. The current DRV5055 datasheet lists the A2 variant at 50 mV/mT and ±42 mT linear range at 5 V, with 3 mA typical / 5 mA maximum supply current, 20 kHz bandwidth, and 10 µs typical propagation delay. Nine sensors therefore account for up to 45 mA at the datasheet maximum; Teensy and ADC power are additional loads.
+
+## ADS9324 and controller interface
+
+The ADC symbol uses the TI ADS9324 RSK 64-pin mapping. AIN1–AIN10 are connected to the nine Hall observations and AIN10 rail monitor. AIN11–AIN16 are marked no-connect. The ADC is powered from separate AVDD_5V, AVDD_1V8 and IOVDD rails; IOVDD is sourced from the Teensy 4.0 3.3 V rail. Each supply rail has 1 µF and 100 nF local bypass capacitors. REFCAPA and REFCAPB each have 1 µF to REFM, and REFIO has 4.7 µF to REFM. REFM and the exposed pad connect to ground. REFSEL is tied high for the internal reference.
+
+The intended data path is single-lane SDOUT. The D0–D7 parallel data pins are marked no-connect; ADS9324 lane/output configuration and serial timing still require firmware implementation and review. The Teensy functional pin map is CS 10, MOSI/SDI 11, MISO/SDOUT 12, SCK 13, CONVST 6, DRDY 7, and RESET 8.
+
+**Firmware compatibility blocker:** the retained firmware is an ADS131M08 eight-channel implementation (seven strings plus one auxiliary input). It is not compatible with the ADS9324’s 16-channel device, register map, or serial frame contract. Do not treat the current firmware as capable of operating this circuit. ADS9324 firmware is a separate required integration task.
+
+## Power and USB
+
+The USB-C receptacle is configured as a 5 V sink with 5.1 kΩ Rd resistors on CC1 and CC2. USB 2.0 D+/D− have a TPD2EUSB30A low-capacitance ESD clamp candidate. The 5 V input path has a 500 mA hold-current PTC candidate, separate ferrite-bead branches for the Hall sensors and ADC, and 10 µF bulk capacitors after those branches. A TPS7A20 fixed 1.8 V LDO candidate supplies AVDD_1V8, with 1 µF input and output capacitors.
+
+The power sheet deliberately leaves these decisions open: exact PTC and ferrite part numbers/current ratings, VBUS TVS/surge protection, connector/footprint selection, total worst-case USB current budget, and the Teensy VUSB/VIN power-isolation implementation. Do not connect a second USB power source while the Teensy's VUSB/VIN link is intact. The 500 mA PTC and LDO/bead values are candidates pending the full power budget and component review.
+
+## Evidence and release boundary
+
+- Hall AFE values are research-backed circuit candidates; no bench measurements or production tolerance analysis are claimed.
+- The shared sensor-rail impedance evidence template remains explicitly unmeasured. Do not mark synthetic or SPICE results as measured/extracted rail evidence.
+- The TPD2EUSB30A, TPS7A20, PTC and ferrite bead are candidates; final orderable part numbers and footprints require review.
+- The schematic has no PCB layout, package-specific Teensy pin mapping, placement/routing, fabrication files, or production-ready BOM.
+- A CI pass means the MCP authoring process completed and KiCad command-line checks passed. It does not establish physical hardware validation, USB compliance, signal integrity, analog performance, or firmware compatibility.
