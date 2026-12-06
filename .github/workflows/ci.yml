@@ -57,14 +57,23 @@ jobs:
               }
             ' | sort -u
           )
-          if [ "${#binding_packages[@]}" -eq 0 ]; then
-            echo "::error::No KiCad Python bindings were found in the KiCad 10 package index."
-            apt-cache search kicad | grep -i python || true
-            apt-cache search pcbnew | grep -i python || true
+          if [ "\${#binding_packages[@]}" -gt 0 ]; then
+            echo "Installing separately packaged KiCad Python bindings: \${binding_packages[*]}"
+            sudo apt-get -o Acquire::Retries=3 install --yes --no-install-recommends "\${binding_packages[@]}"
+          else
+            echo "No separate bindings package in apt; checking the KiCad packages already installed."
+          fi
+
+          KICAD_PYTHONPATH="$(python3 scripts/mcp/locate-kicad-python.py)"
+          if [ -z "$KICAD_PYTHONPATH" ]; then
+            echo "::error::Could not locate an importable pcbnew module in the installed KiCad 10 packages."
+            dpkg-query -W -f='\${Package}\n' | grep -Ei 'kicad|pcbnew' || true
+            find /usr -path '*dist-packages*' \( -name 'pcbnew.py' -o -name 'pcbnew*.so' -o -name '_pcbnew*.so' \) -print || true
             exit 1
           fi
-          echo "Installing KiCad Python bindings: ${binding_packages[*]}"
-          sudo apt-get -o Acquire::Retries=3 install --yes --no-install-recommends "${binding_packages[@]}"
+          echo "KICAD_PYTHONPATH=$KICAD_PYTHONPATH" >> "$GITHUB_ENV"
+          PYTHONPATH="$KICAD_PYTHONPATH\${PYTHONPATH:+:$PYTHONPATH}" /usr/bin/python3 -c \
+            "import pcbnew; print('pcbnew version:', pcbnew.GetBuildVersion()); print('pcbnew module:', pcbnew.__file__)"
 
           kicad-cli version
           /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
