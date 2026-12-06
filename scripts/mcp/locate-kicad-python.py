@@ -80,7 +80,7 @@ if available:
     add_file(Path(module_file))
 else:
     installed = subprocess.run(
-        ["dpkg-query", "-W", "-f=\${Package}\n"],
+        ["dpkg-query", "-W", "-f=${Package}\n"],
         check=True,
         capture_output=True,
         text=True,
