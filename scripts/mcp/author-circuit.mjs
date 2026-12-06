@@ -136,6 +136,16 @@ async function wire(schematicPath, points, snapToPins = true) {
   });
 }
 
+async function wireOrthogonal(schematicPath, start, end, offsetX = 0) {
+  const a = point(start);
+  const b = point(end);
+  const x = a[0] + offsetX;
+  const waypoints = [a, [x, a[1]], [x, b[1]], b].filter((p, i, all) =>
+    i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1],
+  );
+  await wire(schematicPath, waypoints, true);
+}
+
 function pinAtLeft(pins) {
   return Object.entries(pins).sort((a, b) => a[1].x - b[1].x)[0][0];
 }
@@ -255,6 +265,20 @@ async function buildProject() {
     paper: "A3",
     portrait: false,
   });
+  await note(
+    rootSchematic,
+    "Seven-string USB-MIDI pickup: nine DRV5055A2 observations, ADS9324 conversion, and Teensy 4.0 USB controller.",
+    35.56,
+    180.34,
+    { fontSize: 1.4, bold: true },
+  );
+  await note(
+    rootSchematic,
+    "Electrical schematic baseline only. Existing ADS131M08 firmware is not compatible with this ADS9324 channel/frame interface. No PCB or manufacturing files are in scope.",
+    35.56,
+    195.58,
+    { fontSize: 1.1 },
+  );
 
   const sensorPins = [
     pin("VCC", 1, "power_in", -7.62, 2.54, 0),
@@ -439,43 +463,45 @@ async function buildProject() {
   const powerComponents = [
     { symbol: "MIDI_Pickup:USB_C_Sink_USB2", reference: "J1", value: "USB-C receptacle, USB2, 5-V sink", position: { x: 55.88, y: 83.82 } },
     { symbol: "MIDI_Pickup:USB_PTC_FUSE", reference: "F1", value: "PTC 500-mA hold candidate", position: { x: 116.84, y: 83.82 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R1", value: "5.1k", position: { x: 83.82, y: 137.16 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R2", value: "5.1k", position: { x: 111.76, y: 137.16 }, rotation: 0 },
+    { symbol: "Device:R", reference: "R31", value: "5.1k Rd CC1", position: { x: 83.82, y: 137.16 }, rotation: 0 },
+    { symbol: "Device:R", reference: "R32", value: "5.1k Rd CC2", position: { x: 111.76, y: 137.16 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB1", value: "Sensor rail bead (candidate)", position: { x: 175.26, y: 83.82 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB2", value: "ADC rail bead (candidate)", position: { x: 175.26, y: 116.84 }, rotation: 0 },
-    { symbol: "Device:C", reference: "C1", value: "10uF bulk (candidate)", position: { x: 147.32, y: 165.1 }, rotation: 0 },
-    { symbol: "MIDI_Pickup:TPS7A20_DBV_1V8", reference: "U1", value: "TPS7A2018PDBVR (candidate)", position: { x: 248.92, y: 124.46 } },
-    { symbol: "Device:C", reference: "C2", value: "1uF LDO input", position: { x: 218.44, y: 165.1 }, rotation: 0 },
-    { symbol: "Device:C", reference: "C3", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C22", value: "10uF bulk (candidate)", position: { x: 147.32, y: 165.1 }, rotation: 0 },
+    { symbol: "MIDI_Pickup:TPS7A20_DBV_1V8", reference: "U11", value: "TPS7A2018PDBVR (candidate)", position: { x: 248.92, y: 124.46 } },
+    { symbol: "Device:C", reference: "C23", value: "1uF LDO input", position: { x: 218.44, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C24", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
   ];
   await addComponents(powerPath, powerComponents);
 
   const j1 = await getPins(powerPath, "J1");
   const f1 = await getPins(powerPath, "F1");
-  const r1 = await getPins(powerPath, "R1");
-  const r2 = await getPins(powerPath, "R2");
+  const r1 = await getPins(powerPath, "R31");
+  const r2 = await getPins(powerPath, "R32");
   const f1In = pinAtLeft(f1);
   const r1Top = pinAtTop(r1);
   const r2Top = pinAtTop(r2);
-  await wire(powerPath, [point(j1["1"]), [f1[f1In].x, j1["1"].y], point(f1[f1In])]);
-  await wire(powerPath, [point(j1["3"]), point(r1[r1Top])]);
-  await wire(powerPath, [point(j1["4"]), point(r2[r2Top])]);
+  await wire(powerPath, [point(j1["VBUS"]), [f1[f1In].x, j1["VBUS"].y], point(f1[f1In])]);
+  await wireOrthogonal(powerPath, j1["CC1"], r1[r1Top], 5.08);
+  await wireOrthogonal(powerPath, j1["CC2"], r2[r2Top], 10.16);
 
   const powerConnections = {
     J1: {
-      "1": "USB_5V_RAW",
-      "2": "GND",
-      "5": "USB_DP",
-      "6": "USB_DM",
-      "7": "GND",
+      VBUS: "USB_5V_RAW",
+      GND: "GND",
+      CC1: "USB_CC1",
+      CC2: "USB_CC2",
+      "D+": "USB_DP",
+      "D-": "USB_DM",
+      SHIELD: "GND",
     },
     F1: { "2": "+5V_SYS" },
-    R1: { [pinAtBottom(r1)]: "GND" },
-    R2: { [pinAtBottom(r2)]: "GND" },
+    R31: { [pinAtBottom(r1)]: "GND" },
+    R32: { [pinAtBottom(r2)]: "GND" },
     FB1: { "1": "+5V_SYS", "2": "+5V_SENSOR" },
     FB2: { "1": "+5V_SYS", "2": "+5V_ADC" },
     C1: { "1": "+5V_SYS", "2": "GND" },
-    U1: {
+    U11: {
       "1": "+5V_ADC",
       "2": "GND",
       "3": "+5V_ADC",
@@ -488,7 +514,7 @@ async function buildProject() {
   await globalLabels(powerPath, powerConnections);
   await call("batch_add_no_connects", {
     schematicPath: powerPath,
-    pins: [{ componentRef: "U1", pinName: "N/C" }],
+    pins: [{ componentRef: "U11", pinName: "N/C" }],
   });
   await addPowerFlag(powerPath, 137.16, 93.98, "+5V_SYS");
   await addPowerFlag(powerPath, 187.96, 93.98, "+5V_SENSOR");
@@ -516,11 +542,11 @@ async function buildProject() {
     const channel = index + 1;
     const y = 30.48 + index * 17.78;
     const sensor = "U" + channel;
-    const bypass = "C" + channel;
+    const bypass = "C" + (3 + channel);
     const series1 = "R" + channel;
-    const shunt1 = "C" + (9 + (2 * index) + 1);
+    const shunt1 = "C" + (12 + (2 * index) + 1);
     const series2 = "R" + (9 + channel);
-    const shunt2 = "C" + (9 + (2 * index) + 2);
+    const shunt2 = "C" + (12 + (2 * index) + 2);
     const ret = "R" + (18 + channel);
     hallRefs.push({ channel, sensor, bypass, series1, shunt1, series2, shunt2, ret, y });
     hallComponents.push(
@@ -629,28 +655,28 @@ async function buildProject() {
 
   // ADS9324 ADC SHEET
   const adcComponents = [
-    { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U1", value: "ADS9324 16x16-bit 1MSPS", position: { x: 145.0, y: 147.32 } },
-    { symbol: "Device:C", reference: "C1", value: "1uF AVDD_5V", position: { x: 218.44, y: 45.72 } },
-    { symbol: "Device:C", reference: "C2", value: "100nF AVDD_5V", position: { x: 238.76, y: 45.72 } },
-    { symbol: "Device:C", reference: "C3", value: "1uF AVDD_1V8", position: { x: 218.44, y: 73.66 } },
-    { symbol: "Device:C", reference: "C4", value: "100nF AVDD_1V8", position: { x: 238.76, y: 73.66 } },
-    { symbol: "Device:C", reference: "C5", value: "1uF IOVDD", position: { x: 218.44, y: 101.6 } },
-    { symbol: "Device:C", reference: "C6", value: "100nF IOVDD", position: { x: 238.76, y: 101.6 } },
-    { symbol: "Device:C", reference: "C7", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 } },
-    { symbol: "Device:C", reference: "C8", value: "1uF REFCAPB to REFM", position: { x: 238.76, y: 132.08 } },
-    { symbol: "Device:C", reference: "C9", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 } },
-    { symbol: "Device:R", reference: "R1", value: "10k RESET pull-up", position: { x: 259.08, y: 193.04 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R2", value: "10k CS pull-up", position: { x: 279.4, y: 193.04 }, rotation: 0 },
+    { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U10", value: "ADS9324 16x16-bit 1MSPS", position: { x: 145.0, y: 147.32 } },
+    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V", position: { x: 218.44, y: 45.72 } },
+    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V", position: { x: 238.76, y: 45.72 } },
+    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8", position: { x: 218.44, y: 73.66 } },
+    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8", position: { x: 238.76, y: 73.66 } },
+    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD", position: { x: 218.44, y: 101.6 } },
+    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD", position: { x: 238.76, y: 101.6 } },
+    { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 } },
+    { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 238.76, y: 132.08 } },
+    { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 } },
+    { symbol: "Device:R", reference: "R33", value: "10k RESET pull-up", position: { x: 259.08, y: 193.04 }, rotation: 0 },
+    { symbol: "Device:R", reference: "R34", value: "10k CS pull-up", position: { x: 279.4, y: 193.04 }, rotation: 0 },
   ];
   await addComponents(adcPath, adcComponents);
   const adcLabels = {
-    U1: {},
+    U10: {},
   };
   for (let channel = 1; channel <= 10; channel += 1) {
-    adcLabels.U1[String(channel <= 4 ? 57 + (channel - 1) * 2 : 1 + (channel - 5) * 2)] = "AIN" + channel + "P";
+    adcLabels.U10[String(channel <= 4 ? 57 + (channel - 1) * 2 : 1 + (channel - 5) * 2)] = "AIN" + channel + "P";
     adcLabels.U1[String(channel <= 4 ? 58 + (channel - 1) * 2 : 2 + (channel - 5) * 2)] = "AIN" + channel + "M";
   }
-  Object.assign(adcLabels.U1, {
+  Object.assign(adcLabels.U10, {
     "25": "GND",
     "26": "+5V_ADC",
     "27": "+5V_ADC",
@@ -696,13 +722,13 @@ async function buildProject() {
       [pinAtBottom(pins)]: "GND",
     };
   }
-  const resetPins = await getPins(adcPath, "R1");
-  const csPins = await getPins(adcPath, "R2");
-  capLabels.R1 = {
+  const resetPins = await getPins(adcPath, "R33");
+  const csPins = await getPins(adcPath, "R34");
+  capLabels.R33 = {
     [pinAtTop(resetPins)]: "+3V3_IO",
     [pinAtBottom(resetPins)]: "ADC_RESET",
   };
-  capLabels.R2 = {
+  capLabels.R34 = {
     [pinAtTop(csPins)]: "+3V3_IO",
     [pinAtBottom(csPins)]: "ADC_CS",
   };
@@ -710,12 +736,12 @@ async function buildProject() {
   const unconnected = [];
   for (let channel = 11; channel <= 16; channel += 1) {
     unconnected.push(
-      { componentRef: "U1", pinName: "AIN" + channel + "P" },
+      { componentRef: "U10", pinName: "AIN" + channel + "P" },
       { componentRef: "U1", pinName: "AIN" + channel + "M" },
     );
   }
   for (let lane = 0; lane <= 7; lane += 1) {
-    unconnected.push({ componentRef: "U1", pinName: "D" + lane });
+    unconnected.push({ componentRef: "U10", pinName: "D" + lane });
   }
   await call("batch_add_no_connects", { schematicPath: adcPath, pins: unconnected });
   await note(
@@ -742,10 +768,10 @@ async function buildProject() {
 
   // TEENSY 4.0 CONTROLLER SHEET
   await addComponents(teensyPath, [
-    { symbol: "MIDI_Pickup:TEENSY40_ADC_INTERFACE", reference: "U1", value: "Teensy 4.0 functional interface", position: { x: 145.0, y: 140.0 } },
+    { symbol: "MIDI_Pickup:TEENSY40_ADC_INTERFACE", reference: "U12", value: "Teensy 4.0 functional interface", position: { x: 145.0, y: 140.0 } },
   ]);
   await globalLabels(teensyPath, {
-    U1: {
+    U12: {
       VIN: "+5V_SYS",
       VUSB: "+5V_SYS",
       "3V3": "+3V3_IO",
