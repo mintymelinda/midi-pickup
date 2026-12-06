@@ -185,29 +185,40 @@ class ActiveSchematicContractTests(unittest.TestCase):
         }
         self.assertEqual(cross_page_duplicates, {parent_sheet_uuid: ["root", "witness"]})
 
-    def test_hall_page_contains_nine_complete_channels_and_separate_ain10(self):
+    def test_hall_page_contains_one_reusable_channel_and_separate_ain10(self):
         hall = self.sources["hall"]
         refs = set(component_references(hall))
-        expected = {"R310", "R311", "R312"}
-        for n in range(1, 10):
-            expected.update({f"U{100+n}", f"C{100+n}", f"R{200+n}", f"C{200+n}",
-                             f"R{210+n}", f"C{210+n}", f"R{300+n}"})
+        expected = {
+            "U101", "C101", "R201", "C201", "R211", "C211", "R301",
+            "R310", "R311", "R312",
+        }
         self.assertEqual(refs, expected)
-        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 9)
-        outputs = set(re.findall(r'\(hierarchical_label "([^"]+)" \(shape output\)', hall))
-        self.assertEqual(outputs, {f"AIN{n}{p}" for n in range(1, 11) for p in ("P", "M")})
-        self.assertGreaterEqual(hall.count('(global_label "V5_SENSOR"'), 10)
-        self.assertGreaterEqual(hall.count('(global_label "GND"'), 10)
+        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 1)
+
+        outputs = set(re.findall(r'\(hierarchical_label "([^"]+)" \(shape output\)', after_lib_symbols(hall)))
+        self.assertEqual(outputs, {"AINP", "AINM", "AIN10P", "AIN10M"})
+        self.assertEqual(hall.count('(global_label "V5_SENSOR"'), 2)
+        self.assertGreaterEqual(hall.count('(global_label "GND"'), 5)
+        self.assertIn("ONE REUSABLE HALL CHANNEL + AIN10", hall)
+        self.assertIn("This sheet shows the complete H1/AIN1 channel.", hall)
+        self.assertIn("Repeat this circuit eight more times for H2–H9", hall)
         self.assertIn("AIN10 is a distinct sensor-rail monitor", hall)
-        for n in range(1, 10):
-            self.assertIn(f"H{n}", hall)
+        for reference, coordinate in {
+            "R310": "(at 118.11 243.84 0)",
+            "R311": "(at 118.11 259.08 0)",
+            "R312": "(at 118.11 269.24 0)",
+        }.items():
+            block = next(b for b in component_instances(hall) if f'(property "Reference" "{reference}"' in b)
+            self.assertIn(coordinate, block)
+        self.assertIn('(hierarchical_label "AIN10P" (shape output) (at 130.81 252.73 0)', hall)
+        self.assertIn('(hierarchical_label "AIN10M" (shape output) (at 130.81 264.16 0)', hall)
+
         paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', hall)
         self.assertEqual(paths, [("/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002", "2")])
         uuids = re.findall(r'\(uuid "([^"]+)"\)', hall)
         self.assertEqual(len(uuids), len(set(uuids)), "Hall page contains colliding UUIDs")
 
-
-    def test_hall_page_uses_a_three_column_grid_and_keeps_ain10_clear_of_title_block(self):
+    def test_hall_page_has_one_channel_frame_and_separate_ain10_frame(self):
         hall = self.sources["hall"]
         self.assertIn('(paper "A0")', hall)
         frames = []
@@ -215,36 +226,40 @@ class ActiveSchematicContractTests(unittest.TestCase):
             if block.startswith("(polyline "):
                 points = [(float(x), float(y)) for x, y in re.findall(r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block)]
                 if points:
-                    frames.append((min(x for x, _ in points), min(y for _, y in points),
-                                   max(x for x, _ in points), max(y for _, y in points)))
-        self.assertEqual(len(frames), 10)
-        expected_hall = []
-        for row in range(3):
-            for col in range(3):
-                dx, dy = col * 381.00, row * 133.35
-                expected_hall.append(tuple(round(value, 2) for value in (
-                    25.40 + dx, 63.50 + dy, 391.16 + dx, 176.53 + dy
-                )))
-        for actual, expected in zip(frames[:9], expected_hall):
-            self.assertEqual(actual, expected)
-        self.assertEqual(frames[9], (25.40, 476.25, 391.16, 570.23))
+                    frames.append((round(min(x for x, _ in points), 2),
+                                   round(min(y for _, y in points), 2),
+                                   round(max(x for x, _ in points), 2),
+                                   round(max(y for _, y in points), 2)))
+        self.assertEqual(frames, [
+            (25.40, 63.50, 391.16, 176.53),
+            (27.94, 195.58, 393.70, 289.56),
+        ])
 
-    def test_parent_routes_all_ten_input_pairs_to_ads9324(self):
+    def test_parent_routes_reusable_hall_channel_and_ain10_to_ads9324(self):
         root = self.sources["root"]
-        expected_y = {round(93.98 + 5.08 * i, 2) for i in range(20)}
+        expected_y = {93.98, 99.06, 185.42, 190.50}
         actual_y, route_count = set(), 0
         for x1, y1, x2, y2 in wire_segments(root):
             if {round(x1, 2), round(x2, 2)} == {165.10, 295.91} and abs(y1-y2) < 1e-6:
                 actual_y.add(round(y1, 2))
                 route_count += 1
-        self.assertEqual(route_count, 20)
+        self.assertEqual(route_count, 4)
         self.assertEqual(actual_y, expected_y)
-        for n in range(1, 11):
-            self.assertIn(f'(pin "AIN{n}P" output', root)
-            self.assertIn(f'(pin "AIN{n}M" output', root)
+
+        hall_sheet = next(
+            block for block in child_sheet_blocks(root)
+            if sheet_property(block, "Sheet file") == "hall-adc-inputs.kicad_sch"
+        )
+        for pin in ("AINP", "AINM", "AIN10P", "AIN10M"):
+            self.assertIn(f'(pin "{pin}" output', hall_sheet)
         self.assertEqual(root.count('(property "Sheet file" "hall-adc-inputs.kicad_sch"'), 1)
         self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10|11)[PM]"')
 
+        unused_adc_y = {
+            round(float(y), 2)
+            for y in re.findall(r'\(no_connect\s+\(at 295\.91 ([\d.]+)\)', after_lib_symbols(root))
+        }
+        self.assertEqual(unused_adc_y, {round(104.14 + 5.08 * i, 2) for i in range(16)})
 
     def test_system_page_groups_power_and_moves_controller_clear_of_title_block(self):
         root = self.sources["root"]
@@ -288,6 +303,10 @@ class ActiveSchematicContractTests(unittest.TestCase):
             (289.56, 281.94, 415.29, 359.41),
             (457.20, 238.76, 589.28, 330.20),
         ])
+
+    def test_tmux1136_pin_names_are_hidden_where_net_labels_name_the_connections(self):
+        self.assertIn('(symbol "TMUX1136"\n (pin_numbers (hide no))\n (pin_names (hide yes))', self.library)
+        self.assertIn('(symbol "MIDI:TMUX1136"\n (pin_numbers (hide no))\n (pin_names (hide yes))', self.sources["witness"])
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
         root = self.sources["root"]

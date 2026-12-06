@@ -188,7 +188,7 @@
  
 (symbol "TMUX1136"
  (pin_numbers (hide no))
- (pin_names (offset 0.508))
+ (pin_names (hide yes))
  (exclude_from_sim no) (in_bom yes) (on_board yes)
  (property "Reference" "U" (at 0 17.78 0) (effects (font (size 1.27 1.27))))
  (property "Value" "TMUX1136DGSR" (at 0 -17.78 0) (effects (font (size 1 1))))
