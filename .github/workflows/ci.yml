@@ -1,4 +1,4 @@
-name: CI
+name: MCP circuit design CI
 
 on:
   pull_request:
@@ -10,8 +10,106 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: mcp-circuit-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+jobs:
+  kicad-mcp:
+    name: KiCad MCP Server 2.10.0 + KiCad 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out MIDI pickup
+        uses: actions/checkout@v4
 
+      - name: Check out pinned KiCad MCP Server
+        uses: actions/checkout@v4
+        with:
+          repository: mixelpixx/KiCAD-MCP-Server
+          ref: v2.10.0
+          path: .cache/kicad-mcp-server
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .cache/kicad-mcp-server/package-lock.json
+
+      - name: Install KiCad 10 and Python bindings
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo add-apt-repository --yes --no-update ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            kicad kicad-symbols kicad-footprints kicad-templates \
+            python3-venv python3-pip python3-dev g++ pkg-config
+
+          mapfile -t KICAD_PYTHON_PACKAGES < <(
+            { apt-cache search kicad; apt-cache search pcbnew; } |
+              awk 'BEGIN { IGNORECASE = 1 }
+                {
+                  name = $1
+                  line = tolower($0)
+                  if (name !~ /nightly/ && (line ~ /kicad/ || line ~ /pcbnew/) && line ~ /python/) print name
+                }' |
+              sort -u
+          )
+          if (("${#KICAD_PYTHON_PACKAGES[@]}" > 0)); then
+            sudo apt-get install --yes --no-install-recommends "${KICAD_PYTHON_PACKAGES[@]}"
+          fi
+
+          kicad-cli version
+          /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
+
+      - name: Build the KiCad MCP Server
+        working-directory: .cache/kicad-mcp-server
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create KiCad-aware Python environment
+        working-directory: .cache/kicad-mcp-server
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -m venv --system-site-packages .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
+
+      - name: Run MCP Server TypeScript tests
+        working-directory: .cache/kicad-mcp-server
+        run: npm run test:ts
+
+      - name: Run MCP Server Python tests
+        working-directory: .cache/kicad-mcp-server
+        shell: bash
+        env:
+          KICAD_SKIP_SYMBOL_WARMUP: "1"
+          PYTHONPATH: python
+        run: |
+          source .venv/bin/activate
+          pytest tests/ -q
+
+      - name: Exercise the MCP stdio server and KiCad authoring tools
+        env:
+          KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/.cache/kicad-mcp-server
+          KICAD_SKIP_SYMBOL_WARMUP: "1"
+          PYTHONPATH: ${{ github.workspace }}/.cache/kicad-mcp-server/python
+          KICAD_CLI: kicad-cli
+        run: |
+          source .cache/kicad-mcp-server/.venv/bin/activate
+          node hardware/mcp/smoke_test.mjs
+
+      - name: Upload MCP/KiCad runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-mcp-ci-logs
+          path: ~/.kicad-mcp/logs/
+          if-no-files-found: ignore
+          retention-days: 14
