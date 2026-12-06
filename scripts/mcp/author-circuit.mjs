@@ -901,6 +901,16 @@ async function buildProject() {
       fieldPositions,
     });
   }
+  // FB2's long descriptive value is placed at the same anchor as its
+  // +5V_ADC global label by KiCad's field autoplace. Keep the reference visible;
+  // the rail and bead function are already identified by the connected net and
+  // the power-sheet annotation, so hide only this redundant value field.
+  await call("edit_schematic_component", {
+    schematicPath: powerPath,
+    reference: "FB2",
+    properties: { Value: { value: "ADC rail bead (candidate)", hide: true } },
+  });
+
   // PWR_FLAG's displayed value is redundant; hiding it avoids collisions with
   // the global power-net labels while retaining the electrical flag symbol.
   for (const reference of ["#FLG01", "#FLG02", "#FLG03", "#FLG04"]) {
