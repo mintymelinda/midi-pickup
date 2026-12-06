@@ -445,7 +445,7 @@ async function buildProject() {
     referencePrefix: "U",
     description: "TI 3-pin DRT dual-line ESD clamp for USB D+/D-; pins 1=D+, 2=D-, 3=GND",
     keywords: "USB2 USB3 ESD protection TPD2EUSB30A 0.7pF",
-    datasheet: "https://www.ti.com/lit/ds/symlink/tpd2eusb30.pdf",
+    datasheet: "https://www.ti.com/lit/ds/symlink/tpd2eusb30a.pdf",
     pins: usbEsdPins,
     body: { x1: -5.08, y1: -5.08, x2: 5.08, y2: 5.08 },
   });
