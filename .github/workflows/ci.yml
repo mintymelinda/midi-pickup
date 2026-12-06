@@ -1,4 +1,4 @@
-name: CI
+name: KiCad MCP circuit validation
 
 on:
   pull_request:
@@ -10,8 +10,88 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: mcp-circuit-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+jobs:
+  mcp-circuit:
+    name: KiCad 10 + MCP schematic validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
+      KICAD_MCP_SERVER_REF: v2.10.0
 
+    steps:
+      - name: Check out MIDI pickup
+        uses: actions/checkout@v4
 
+      - name: Check out pinned KiCad MCP server
+        uses: actions/checkout@v4
+        with:
+          repository: mixelpixx/KiCAD-MCP-Server
+          ref: v2.10.0
+          path: vendor/KiCAD-MCP-Server
+
+      - name: Install KiCad 10 and Python bindings
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          sudo add-apt-repository --yes --no-update ppa:kicad/kicad-10.0-releases
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=60 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=60 install --yes --no-install-recommends \
+            kicad kicad-symbols kicad-footprints kicad-templates python3-venv python3-pip software-properties-common
+
+          mapfile -t binding_packages < <(
+            {
+              apt-cache search kicad
+              apt-cache search pcbnew
+            } | awk '
+              BEGIN { IGNORECASE = 1 }
+              {
+                package = $1
+                description = tolower($0)
+                if (package !~ /nightly/ &&
+                    (description ~ /kicad/ || description ~ /pcbnew/) &&
+                    description ~ /python/) print package
+              }
+            ' | sort -u
+          )
+          if [ "${#binding_packages[@]}" -eq 0 ]; then
+            echo "::error::No KiCad Python bindings were found in the KiCad 10 package index."
+            apt-cache search kicad | grep -i python || true
+            apt-cache search pcbnew | grep -i python || true
+            exit 1
+          fi
+          echo "Installing KiCad Python bindings: ${binding_packages[*]}"
+          sudo apt-get -o Acquire::Retries=3 install --yes --no-install-recommends "${binding_packages[@]}"
+
+          kicad-cli version
+          /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
+
+      - name: Install and build KiCad MCP server
+        working-directory: vendor/KiCAD-MCP-Server
+        run: |
+          set -euo pipefail
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt -r python/requirements.txt
+          .venv/bin/python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
+          npm ci
+          npm run build
+          npm run test:ts
+
+      - name: Run MCP stdio integration smoke test
+        run: node scripts/mcp/smoke-test.mjs
+        env:
+          KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
+          KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-smoke
+
+      - name: Upload MCP validation project
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-mcp-smoke-validation
+          path: artifacts/mcp-smoke/
+          if-no-files-found: warn
+          retention-days: 14
