@@ -883,6 +883,8 @@ async function validateProject() {
   ]) {
     assert(netlist.includes(net), "Full-hierarchy netlist is missing " + net);
   }
+  const adc5vNet = netlist.split("\n").find((line) => line.includes("+5V_ADC:"));
+  assert(adc5vNet?.includes("U11/3"), "TPS7A20 EN pin U11/3 is not connected to +5V_ADC");
 
   const summaries = [];
   for (const file of sheets) {
