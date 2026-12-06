@@ -391,8 +391,10 @@ async function buildProject() {
     pin("RESET", 8, "output", 12.7, 5.08, 180),
     pin("CS", 10, "output", 12.7, 0, 180),
     pin("MOSI/SDI", 11, "output", 12.7, -5.08, 180),
-    pin("MISO/SDOUT", 12, "input", 12.7, -10.16, 180),
+    pin("MISO/D7", 12, "input", 12.7, -10.16, 180),
     pin("SCK", 13, "output", 12.7, -15.24, 180),
+    pin("ADC_D7", 2, "input", 12.7, -20.32, 180),
+    pin("ADC_D6", 3, "input", 12.7, -25.4, 180),
   ];
 
   await createCustomSymbol({
@@ -464,7 +466,7 @@ async function buildProject() {
     keywords: "Teensy 4.0 i.MX RT1062 USB MIDI MCU",
     datasheet: "https://www.pjrc.com/store/teensy40.html",
     pins: teensyPins,
-    body: { x1: -10.16, y1: -17.78, x2: 10.16, y2: 17.78 },
+    body: { x1: -10.16, y1: -27.94, x2: 10.16, y2: 17.78 },
   });
 
   await callJson("register_symbol_library", {
@@ -737,6 +739,8 @@ async function buildProject() {
     "36": "ADC_SDI",
     "37": "ADC_SCLK",
     "38": "ADC_SDOUT",
+    "39": "ADC_D7",
+    "40": "ADC_D6",
     "47": "+3V3_IO",
     "48": "GND",
     "49": "ADC_DRDY",
@@ -790,7 +794,8 @@ async function buildProject() {
       { componentRef: "U10", pinName: "AIN" + channel + "M" },
     );
   }
-  for (let lane = 0; lane <= 7; lane += 1) {
+  // Two-lane D7:D6 output is used; only D0-D5 are deliberately NC.
+  for (let lane = 0; lane <= 5; lane += 1) {
     unconnected.push({ componentRef: "U10", pinName: "D" + lane });
   }
   await call("batch_add_no_connects", { schematicPath: adcPath, pins: unconnected });
@@ -810,7 +815,7 @@ async function buildProject() {
   );
   await note(
     adcPath,
-    "Single-lane SDOUT is the intended controller interface; configure the ADS9324 lane/output registers before use. D0-D7 are no-connects. Unused AIN11-AIN16 remain unconnected.",
+    "Use two-lane D7:D6 output: after >=30ms supply/reference settling, select common register bank (0x02=0x0001) and write GEN_CFG3 (0x0A)=0x0020 (16-bit, two lanes). D0-D5 and DOUT SDOUT are unused. Unused AIN11-AIN16 remain unconnected.",
     35.56,
     262.89,
     { fontSize: 1.0 },
@@ -828,18 +833,20 @@ async function buildProject() {
       GND: "GND",
       "D+": "USB_DP",
       "D-": "USB_DM",
+      "2": "ADC_D7",
+      "3": "ADC_D6",
       "6": "ADC_CONVST",
       "7": "ADC_DRDY",
       "8": "ADC_RESET",
       "10": "ADC_CS",
       "11": "ADC_SDI",
-      "12": "ADC_SDOUT",
+      "12": "ADC_DOUT_D7",
       "13": "ADC_SCLK",
     },
   });
   await note(
     teensyPath,
-    "Teensy 4.0 SPI0 mapping: CS=10, MOSI/SDI=11, MISO/SDOUT=12, SCK=13; GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET.",
+    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, SCK=13; GPIO2=ADC D7, GPIO3=ADC D6, GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. Two-lane output uses 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes); controller timing/DMA remains unvalidated.",
     35.56,
     219.71,
     { fontSize: 1.1 },
@@ -853,7 +860,7 @@ async function buildProject() {
   );
   await note(
     teensyPath,
-    "Important: current firmware implements ADS131M08 eight-channel acquisition, not this ADS9324 16-channel interface. ADS9324 register, timing, lane and channel firmware remains an integration blocker.",
+    "ADS9324 SCLK ceiling is 60MHz; Teensy 4.0 LPSPI is specified to 30MHz, so two lanes are used rather than one. At 30MHz, 192 clocks need 6.4us of the 10.417us 96kSPS frame period before CS/DRDY/software overhead. Timing must be measured on the target.",
     35.56,
     245.11,
     { fontSize: 1.0 },
