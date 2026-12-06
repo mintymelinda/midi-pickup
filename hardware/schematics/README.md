@@ -1,6 +1,7 @@
+# Three-page hierarchical schematic handoff
+
 The witness sheet now keeps signal names off IC/connector pin text: short orthogonal stubs carry labels away from U501, U502, U503 and J501. The Hall/ADC channel page remains unchanged.
 
-# Three-page hierarchical schematic handoff
 
 The active KiCad project has exactly **three schematic pages**:
 
