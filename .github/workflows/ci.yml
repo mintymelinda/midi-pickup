@@ -107,6 +107,28 @@ jobs:
           kicad-cli version
           /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
 
+      - name: Initialize KiCad 10 stock symbol and footprint libraries
+        run: |
+          set -euo pipefail
+          config_dir="$HOME/.config/kicad/10.0"
+          template_dir="/usr/share/kicad/template"
+          mkdir -p "$config_dir"
+          for table in sym-lib-table fp-lib-table; do
+            source_table="$template_dir/$table"
+            target_table="$config_dir/$table"
+            if [ ! -s "$source_table" ]; then
+              echo "::error::KiCad stock library table is missing: $source_table"
+              exit 1
+            fi
+            if [ ! -s "$target_table" ]; then
+              install -m 0644 "$source_table" "$target_table"
+              echo "Initialized $target_table from the KiCad 10 package template."
+            else
+              echo "Preserving existing runner library table: $target_table"
+            fi
+          done
+          test -s "$config_dir/sym-lib-table"
+          test -s "$config_dir/fp-lib-table"
       - name: Cache KiCad MCP Python environment
         id: mcp-python-cache
         uses: actions/cache@v4

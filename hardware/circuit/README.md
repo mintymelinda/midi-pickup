@@ -50,3 +50,5 @@ The power sheet deliberately leaves these decisions open: exact PTC and ferrite 
 ## CI dependency caching
 
 The workflow caches KiCad 10 Debian package archives, the MCP server's Python 3.12 virtual environment, and its Node dependencies. The Python cache key includes all three upstream requirements files plus the pinned MCP server and KiCad baseline; the Node cache key includes the pinned MCP server tag and `package-lock.json`. Dependency changes therefore miss the relevant cache. The MCP server build, complete upstream test suite, smoke test, circuit generation, ERC, netlist and legibility checks still run on every workflow execution.
+
+CI initializes the KiCad 10 stock `sym-lib-table` and `fp-lib-table` from the installed package templates before starting the MCP worker. This avoids headless-runner warnings caused by missing user-level library tables without overwriting an existing configuration.

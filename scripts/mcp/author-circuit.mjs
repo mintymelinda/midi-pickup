@@ -853,7 +853,7 @@ async function buildProject() {
 
   // Finalize field placements and label orientation using MCP-only layout tools.
   for (const sheetPath of [rootSchematic, powerPath, hallPath, adcPath, teensyPath]) {
-    await call("autoplace_schematic_fields", { schematicPath: sheetPath, clearance: 1.27 });
+    await call("autoplace_schematic_fields", { schematicPath: sheetPath, clearance: 2.54 });
     await call("lint_schematic_cosmetic", {
       schematicPath: sheetPath,
       passes: ["hide_pin_names", "orient_labels"],
@@ -893,19 +893,20 @@ async function validateProject() {
 
   const summaries = [];
   for (const file of sheets) {
-    const result = await call("check_schematic_legibility", { schematicPath: file });
-    const match = result.match(/^(\d+)\s+legibility problem\(s\)/i);
-    if (!match) throw new Error("Legibility checker returned no problem count for " + file + ":\n" + result);
-    if (Number(match[1]) !== 0) {
-      throw new Error("Schematic has legibility problems: " + file + "\n" + result);
-    }
-    summaries.push(basename(file) + ": " + result);
+    // Preserve a rendered page even when a later gate reports layout issues.
     const svg = join(artifactDir, basename(file) + ".svg");
     await call("export_schematic_svg", {
       schematicPath: file,
       outputPath: svg,
     });
     assert((await stat(svg)).size > 0, "KiCad MCP did not export " + svg);
+    const result = await call("check_schematic_legibility", { schematicPath: file });
+    const match = result.match(/^(\d+)\s+legibility problem\(s\)/i);
+    if (!match) throw new Error("Legibility checker returned no problem count for " + file + ":\n" + result);
+    summaries.push(basename(file) + ": " + result);
+    if (Number(match[1]) !== 0) {
+      throw new Error("Schematic has legibility problems: " + file + "\n" + result);
+    }
   }
 
   await call("export_netlist", {
