@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python and synthetic validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: signal_processing/requirements.txt
+
+      - name: Install pinned ngspice
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ngspice=42+ds-3build1
+          test "$(dpkg-query -W --showformat='${Version}' ngspice)" = "42+ds-3build1"
+          ngspice -v
+
+      - name: Install numerical dependencies
+        run: python -m pip install -r signal_processing/requirements.txt
+
+      - name: Run the complete signal-processing test suite
+        run: python -m unittest discover --start-directory signal_processing --pattern 'test_*.py' --verbose
+
+      - name: Run schematic contract tests
+        run: python -m unittest discover --start-directory hardware/schematics --pattern 'test_*.py' --verbose
+
+  kicad-validation:
+    name: KiCad 10 schematic validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Run full-hierarchy KiCad ERC and export SVG/netlist
+        run: bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
+
+      - name: Upload KiCad validation outputs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: active-schematic-kicad-validation
+          path: artifacts/active-schematic-kicad/
+          if-no-files-found: warn
+          retention-days: 30
+
+  firmware-prototype:
+    name: Teensy 4.0 prototype compile checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up C++ compiler
+        run: sudo apt-get update && sudo apt-get install --yes g++
+
+      - name: Run host-side FlexIO plan tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Ifirmware/include \
+            firmware/tests/flexio_loopback_plan_test.cpp \
+            -o /tmp/flexio_loopback_plan_test
+          /tmp/flexio_loopback_plan_test
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Verify FlexIO source contract
+        run: python -m unittest discover --start-directory firmware/tests --pattern 'test_flexio_loopback_source_contract.py' --verbose
+
+      - name: Install pinned PlatformIO Core
+        run: python -m pip install platformio==6.1.18
+
+      - name: Compile test-only Teensy 4.0 target
+        run: pio run --environment teensy40-flexio-loopback-test
