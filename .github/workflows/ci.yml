@@ -48,6 +48,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Prepare KiCad package cache
+        run: mkdir -p "$HOME/.cache/apt/archives/partial"
+
+      - name: Cache KiCad Debian packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-kicad10-ppa-v1
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-kicad10-ppa-
+
 
       - name: Install KiCad 10, Python bindings and virtual display
         timeout-minutes: 25
@@ -55,7 +66,7 @@ jobs:
           set -euo pipefail
           sudo add-apt-repository --yes --no-update ppa:kicad/kicad-10.0-releases
           sudo apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=60 update
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::https::Timeout=60 install --yes --no-install-recommends \
+          sudo apt-get -o Dir::Cache::archives="$HOME/.cache/apt/archives" -o Acquire::Retries=3 -o Acquire::https::Timeout=60 install --yes --no-install-recommends \
             kicad kicad-symbols kicad-footprints kicad-templates python3-venv python3-pip software-properties-common xvfb
 
           mapfile -t binding_packages < <(
@@ -75,7 +86,7 @@ jobs:
           )
           if [ "${#binding_packages[@]}" -gt 0 ]; then
             echo "Installing separately packaged KiCad Python bindings: ${binding_packages[*]}"
-            sudo apt-get -o Acquire::Retries=3 install --yes --no-install-recommends "${binding_packages[@]}"
+            sudo apt-get -o Dir::Cache::archives="$HOME/.cache/apt/archives" -o Acquire::Retries=3 install --yes --no-install-recommends "${binding_packages[@]}"
           else
             echo "No separate bindings package in apt; checking the KiCad packages already installed."
           fi
@@ -99,15 +110,45 @@ jobs:
           kicad-cli version
           /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
 
+      - name: Cache KiCad MCP Python environment
+        id: mcp-python-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/KiCAD-MCP-Server/.venv
+          key: ${{ runner.os }}-ubuntu-24.04-python3.12-kicad10-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/requirements.txt', 'vendor/KiCAD-MCP-Server/requirements-dev.txt', 'vendor/KiCAD-MCP-Server/python/requirements.txt') }}
+
+      - name: Cache KiCad MCP Node dependencies
+        id: mcp-node-cache
+        uses: actions/cache@v4
+        with:
+          path: vendor/KiCAD-MCP-Server/node_modules
+          key: ${{ runner.os }}-node22-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/package-lock.json') }}
+
       - name: Install and build KiCad MCP server
         working-directory: vendor/KiCAD-MCP-Server
+        env:
+          MCP_PYTHON_CACHE_HIT: ${{ steps.mcp-python-cache.outputs.cache-hit }}
+          MCP_NODE_CACHE_HIT: ${{ steps.mcp-node-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
-          python3 -m venv --system-site-packages .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt -r python/requirements.txt
+          if [ "$MCP_PYTHON_CACHE_HIT" != "true" ]; then
+            echo "Python cache miss: creating the MCP virtual environment and installing pinned requirements."
+            python3 -m venv --system-site-packages .venv
+            .venv/bin/python -m pip install --upgrade pip
+            .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt -r python/requirements.txt
+          else
+            echo "Python dependency cache hit: reusing the matching KiCad 10 / Python 3.12 environment."
+          fi
+          .venv/bin/python -m pip check
           .venv/bin/python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
-          npm ci
+
+          if [ "$MCP_NODE_CACHE_HIT" != "true" ]; then
+            echo "Node cache miss: installing the pinned package-lock dependencies."
+            npm ci
+          else
+            echo "Node dependency cache hit: reusing node_modules for the pinned lockfile."
+            test -d node_modules
+          fi
           PATH="$PWD/.venv/bin:$PATH" npm test
 
       - name: Check circuit authoring scripts parse

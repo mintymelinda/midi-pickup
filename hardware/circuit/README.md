@@ -46,3 +46,7 @@ The power sheet deliberately leaves these decisions open: exact PTC and ferrite 
 - The TPD2EUSB30A, TPS7A20, PTC and ferrite bead are candidates; final orderable part numbers and footprints require review.
 - The schematic has no PCB layout, package-specific Teensy pin mapping, placement/routing, fabrication files, or production-ready BOM.
 - A CI pass means the MCP authoring process completed and KiCad command-line checks passed. It does not establish physical hardware validation, USB compliance, signal integrity, analog performance, or firmware compatibility.
+
+## CI dependency caching
+
+The workflow caches KiCad 10 Debian package archives, the MCP server's Python 3.12 virtual environment, and its Node dependencies. The Python cache key includes all three upstream requirements files plus the pinned MCP server and KiCad baseline; the Node cache key includes the pinned MCP server tag and `package-lock.json`. Dependency changes therefore miss the relevant cache. The MCP server build, complete upstream test suite, smoke test, circuit generation, ERC, netlist and legibility checks still run on every workflow execution.
