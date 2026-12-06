@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -191,20 +191,6 @@ jobs:
           KICAD_MCP_SERVER_REF: v2.10.0
           KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-circuit
 
-      - name: Commit MCP-authored project to the pull request branch
-        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add hardware/circuit/kicad
-          if git diff --cached --quiet; then
-            echo "MCP-authored project is already committed."
-          else
-            git commit -m "Commit KiCad MCP-authored full circuit"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
-
       - name: Upload MCP validation artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -213,5 +199,6 @@ jobs:
           path: |
             artifacts/mcp-smoke/
             artifacts/mcp-circuit/
+            hardware/circuit/kicad/
           if-no-files-found: warn
           retention-days: 14

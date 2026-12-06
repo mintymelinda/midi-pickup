@@ -2,7 +2,7 @@
 
 The active electrical design is authored through the pinned [KiCad MCP Server v2.10.0](https://github.com/mixelpixx/KiCAD-MCP-Server/tree/v2.10.0). The project generator is [`scripts/mcp/author-circuit.mjs`](../../scripts/mcp/author-circuit.mjs); it calls the MCP tools to create the KiCad project, library symbols, components, wires, net labels, and sheet layout. Do not hand-edit schematic S-expression geometry.
 
-The CI workflow installs KiCad 10 and the MCP server, runs the upstream MCP test suite, starts the server over stdio, creates a smoke project, generates the circuit, and checks ERC, the full netlist, exported sheets, and schematic legibility. On a same-repository pull request it commits the generated KiCad files to the feature branch so the schematic can be reviewed in KiCad.
+The CI workflow installs KiCad 10 and the MCP server, runs the upstream MCP test suite, starts the server over stdio, creates a smoke project, generates the circuit, and checks ERC, the full netlist, exported sheets, and schematic legibility. It uploads the generated KiCad project together with SVG/PDF, netlist, ERC, legibility and smoke-test evidence as workflow artifacts. The workflow uses the owner-required read-only repository token; validated project files are committed to the PR branch in a separate reviewed change.
 
 ## Project structure
 
