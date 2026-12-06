@@ -117,7 +117,7 @@
   )
 (symbol "TEENSY40_LOGICAL"
     (pin_numbers (hide yes))
-    (pin_names (offset 0.508))
+    (pin_names (hide yes))
     (exclude_from_sim no) (in_bom no) (on_board no)
     (property "Reference" "U" (at 0 28.4 0) (effects (font (size 1.27 1.27))))
     (property "Value" "Teensy 4.0 — MCU + DSP + USB MIDI" (at 0 -44.45 0) (effects (font (size 1 1))))
@@ -151,7 +151,7 @@
   )
 (symbol "RAIL_BOUNDARY"
     (pin_numbers (hide yes))
-    (pin_names (offset 0.508))
+    (pin_names (hide yes))
     (exclude_from_sim no) (in_bom no) (on_board no)
     (property "Reference" "J" (at 0 18.240000000000002 0) (effects (font (size 1.27 1.27))))
     (property "Value" "External regulated rails — sources TBD" (at 0 -18.240000000000002 0) (effects (font (size 1 1))))
@@ -170,7 +170,7 @@
   )
 (symbol "USB_DEVICE"
     (pin_numbers (hide yes))
-    (pin_names (offset 0.508))
+    (pin_names (hide yes))
     (exclude_from_sim no) (in_bom no) (on_board no)
     (property "Reference" "J" (at 0 13.16 0) (effects (font (size 1.27 1.27))))
     (property "Value" "USB device link — MIDI" (at 0 -13.16 0) (effects (font (size 1 1))))
