@@ -1,4 +1,4 @@
-name: KiCad MCP circuit validation
+name: CI
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mcp-circuit-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -158,7 +158,9 @@ jobs:
           else
             echo "Python dependency cache hit: reusing the matching KiCad 10 / Python 3.12 environment."
           fi
-          .venv/bin/python -m pip check
+          # The venv must see KiCad's system pcbnew module. pip check across
+          # --system-site-packages also inspects Ubuntu's unrelated base packages
+          # and reports false conflicts with the newer isolated venv copies.
           .venv/bin/python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
 
           if [ "$MCP_NODE_CACHE_HIT" != "true" ]; then
