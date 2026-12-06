@@ -98,14 +98,11 @@ jobs:
             find /usr -path '*dist-packages*' \( -name 'pcbnew.py' -o -name 'pcbnew*.so' -o -name '_pcbnew*.so' \) -print || true
             exit 1
           fi
-          if [ -n "${PYTHONPATH:-}" ]; then
-            export PYTHONPATH="$KICAD_PYTHONPATH:$PYTHONPATH"
-          else
-            export PYTHONPATH="$KICAD_PYTHONPATH"
-          fi
           echo "KICAD_PYTHONPATH=$KICAD_PYTHONPATH" >> "$GITHUB_ENV"
-          echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
-          /usr/bin/python3 -c "import pcbnew; print('pcbnew version:', pcbnew.GetBuildVersion()); print('pcbnew module:', pcbnew.__file__)"
+          # Keep KiCad bindings available to the system-Python probe only.
+          # Exporting the entire dist-packages directory as PYTHONPATH would
+          # shadow the MCP venv's newer pip dependencies with Ubuntu packages.
+          PYTHONPATH="$KICAD_PYTHONPATH" /usr/bin/python3 -c "import pcbnew; print('pcbnew version:', pcbnew.GetBuildVersion()); print('pcbnew module:', pcbnew.__file__)"
 
           kicad-cli version
           /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
