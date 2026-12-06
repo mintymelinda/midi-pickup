@@ -384,11 +384,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
             ("global_label", "GND", "408.94", "165.10"),
             ("global_label", "CAL_N", "408.94", "170.18"),
             ("hierarchical_label", "AUX_SOURCE_SEL", "408.94", "175.26"),
-            ("global_label", "MUX_OUT_P", "495.30", "154.94"),
+            ("global_label", "MUX_OUT_P", "520.70", "144.78"),
             ("global_label", "WITNESS_MUX_P", "495.30", "160.02"),
             ("global_label", "IOVDD_3V3", "495.30", "165.10"),
             ("global_label", "WITNESS_MUX_N", "495.30", "170.18"),
-            ("global_label", "MUX_OUT_N", "495.30", "175.26"),
+            ("global_label", "MUX_OUT_N", "520.70", "185.42"),
             ("global_label", "CAL_F2", "260.35", "121.92"),
             ("global_label", "VCM_1V65", "260.35", "132.08"),
             ("global_label", "CAL_INV_SUM", "260.35", "137.16"),
@@ -412,6 +412,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
             (408.94,154.94,434.34,154.94),(408.94,160.02,434.34,160.02),
             (408.94,165.10,434.34,165.10),(408.94,170.18,434.34,170.18),
             (408.94,175.26,434.34,175.26),
+            (495.30,154.94,495.30,144.78),(495.30,144.78,520.70,144.78),
+            (495.30,175.26,495.30,185.42),(495.30,185.42,520.70,185.42),
             (480.06,160.02,495.30,160.02),(480.06,165.10,495.30,165.10),
             (480.06,170.18,495.30,170.18),
             (260.35,121.92,281.94,121.92),(260.35,132.08,281.94,132.08),
@@ -429,6 +431,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
                 tuple(round(v, 2) for v in (x2, y2, x1, y1)),
             })
         self.assertTrue(expected_stubs.issubset(actual))
+        for coordinate in ("495.30 154.94", "495.30 175.26"):
+            self.assertIn(f'(junction (at {coordinate})', witness)
 
         # Keep the visible labels inside their named witness/calibration frames.
         self.assertIn('(xy 254.00 58.42)', witness)
