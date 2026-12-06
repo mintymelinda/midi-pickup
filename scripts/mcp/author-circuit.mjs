@@ -551,7 +551,7 @@ async function buildProject() {
     U13: { "1": "USB_DP", "2": "USB_DM", "3": "GND" },
   };
   // A zero-length label stub prevents the label text from sitting on its own wire.
-  await globalLabels(powerPath, powerConnections, 0);
+  await globalLabels(powerPath, powerConnections, 2.54);
   await call("batch_add_no_connects", {
     schematicPath: powerPath,
     pins: [{ componentRef: "U11", pinName: "N/C" }],
