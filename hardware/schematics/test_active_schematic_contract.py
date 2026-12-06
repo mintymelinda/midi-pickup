@@ -365,6 +365,40 @@ class ActiveSchematicContractTests(unittest.TestCase):
             block = next(b for b in component_instances(witness) if f'(property "Reference" "{ref}"' in b)
             self.assertIn('(property "Footprint" ""', block)
 
+    def test_all_page_section_frames_are_closed_and_orthogonal(self):
+        for page, source in self.sources.items():
+            for block in top_level_blocks(after_lib_symbols(source)):
+                if not block.startswith("(polyline "):
+                    continue
+                points = [(float(x), float(y)) for x, y in re.findall(
+                    r'\\(xy (-?[\\d.]+) (-?[\\d.]+)\\)', block
+                )]
+                self.assertGreaterEqual(len(points), 4, page)
+                self.assertEqual(points[0], points[-1], f"{page}: open section frame")
+                for first, second in zip(points, points[1:]):
+                    self.assertTrue(
+                        abs(first[0] - second[0]) < 1e-6 or abs(first[1] - second[1]) < 1e-6,
+                        f"{page}: diagonal section-frame edge {first} -> {second}"
+                    )
+
+    def test_witness_section_frames_contain_their_circuit_notes(self):
+        witness = self.sources["witness"]
+        required_frames = (
+            '(polyline (pts (xy 25.40 58.42) (xy 254.00 58.42) (xy 254.00 210.82) (xy 25.40 210.82) (xy 25.40 58.42))',
+            '(polyline (pts (xy 254.00 58.42) (xy 406.40 58.42) (xy 406.40 248.92) (xy 254.00 248.92) (xy 254.00 58.42))',
+            '(polyline (pts (xy 25.40 295.91) (xy 330.20 295.91) (xy 330.20 431.80) (xy 25.40 431.80) (xy 25.40 295.91))',
+            '(polyline (pts (xy 406.40 139.70) (xy 609.60 139.70) (xy 609.60 431.80) (xy 406.40 431.80) (xy 406.40 139.70))',
+        )
+        for frame in required_frames:
+            self.assertIn(frame, witness)
+        for note_y in ("402.59", "414.02"):
+            self.assertRegex(
+                witness,
+                rf'\\(text "[^"]+" \\(at 25\\.40 {note_y} 0\\)'
+            )
+        self.assertIn('1 MΩ per-pin input loading must be used in new SPICE runs.', witness)
+        self.assertIn('(at 419.10 414.02 0)', witness)
+
     def test_witness_mux_and_unverified_switch_contacts_are_preserved(self):
         witness = self.sources["witness"]
         for coordinate in ("408.94 154.94","408.94 175.26"):
