@@ -480,7 +480,7 @@
 (sheet_instances (path "/" (page "1")))
 (embedded_fonts no)
 (text "ACTIVE MULTIPICKUP — SYSTEM-LEVEL SCHEMATIC" (at 30.48 17.78 0) (effects (font (size 2 2) (bold yes)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000001"))
-(text "Hall + ADC page contains nine independent Hall channels and the separate AIN10 monitor. Witness coil uses the proposed AIN11 differential pair." (at 30.48 27.94 0) (effects (font (size 1.15 1.15)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000002"))
+(text "Hall + ADC page shows one reusable H1/AIN1 channel and the separate AIN10 sensor-rail monitor. Repeat the H1 circuit eight more times for H2–H9 / AIN2–AIN9. Witness coil uses the proposed AIN11 differential pair." (at 30.48 27.94 0) (effects (font (size 1.15 1.15)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000002"))
 (text "ADC allocation: AIN1–AIN10 single-ended; AIN11 fully differential candidate; AIN12–AIN16 reserved. ADC/Teensy symbols are logical, not package pins." (at 30.48 35.56 0) (effects (font (size 1.15 1.15)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000003"))
 (global_label "CAL_PWM" (shape output) (at 546.10 295.91 0) (effects (font (size 0.9 0.9)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000027"))
 (global_label "AUX_SOURCE_SEL" (shape output) (at 546.10 300.99 0) (effects (font (size 0.9 0.9)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000028"))
@@ -488,24 +488,88 @@
 (global_label "CAL_PWM" (shape input) (at 279.40 254.00 0) (effects (font (size 0.9 0.9)) (justify left bottom)) (uuid "82500000-0000-4000-8000-000000000001"))
 (global_label "AUX_SOURCE_SEL" (shape input) (at 292.10 259.08 0) (effects (font (size 0.9 0.9)) (justify left bottom)) (uuid "82500000-0000-4000-8000-000000000002"))
 (global_label "MODULE_ID_ADC" (shape output) (at 304.80 264.16 0) (effects (font (size 0.9 0.9)) (justify left bottom)) (uuid "82500000-0000-4000-8000-000000000003"))
-(wire (pts (xy 165.10 93.98) (xy 295.91 93.98)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000001"))
+	(no_connect
+		(at 295.91 104.14)
+		(uuid "86000000-0000-4000-8000-000000000001")
+	)
+	(no_connect
+		(at 295.91 109.22)
+		(uuid "86000000-0000-4000-8000-000000000002")
+	)
+	(no_connect
+		(at 295.91 114.30)
+		(uuid "86000000-0000-4000-8000-000000000003")
+	)
+	(no_connect
+		(at 295.91 119.38)
+		(uuid "86000000-0000-4000-8000-000000000004")
+	)
+	(no_connect
+		(at 295.91 124.46)
+		(uuid "86000000-0000-4000-8000-000000000005")
+	)
+	(no_connect
+		(at 295.91 129.54)
+		(uuid "86000000-0000-4000-8000-000000000006")
+	)
+	(no_connect
+		(at 295.91 134.62)
+		(uuid "86000000-0000-4000-8000-000000000007")
+	)
+	(no_connect
+		(at 295.91 139.70)
+		(uuid "86000000-0000-4000-8000-000000000008")
+	)
+	(no_connect
+		(at 295.91 144.78)
+		(uuid "86000000-0000-4000-8000-000000000009")
+	)
+	(no_connect
+		(at 295.91 149.86)
+		(uuid "86000000-0000-4000-8000-000000000010")
+	)
+	(no_connect
+		(at 295.91 154.94)
+		(uuid "86000000-0000-4000-8000-000000000011")
+	)
+	(no_connect
+		(at 295.91 160.02)
+		(uuid "86000000-0000-4000-8000-000000000012")
+	)
+	(no_connect
+		(at 295.91 165.10)
+		(uuid "86000000-0000-4000-8000-000000000013")
+	)
+	(no_connect
+		(at 295.91 170.18)
+		(uuid "86000000-0000-4000-8000-000000000014")
+	)
+	(no_connect
+		(at 295.91 175.26)
+		(uuid "86000000-0000-4000-8000-000000000015")
+	)
+	(no_connect
+		(at 295.91 180.34)
+		(uuid "86000000-0000-4000-8000-000000000016")
+	)
+	(wire (pts (xy 165.10 93.98) (xy 295.91 93.98)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000001"))
 (wire (pts (xy 165.10 99.06) (xy 295.91 99.06)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000002"))
-(wire (pts (xy 165.10 104.14) (xy 295.91 104.14)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000003"))
-(wire (pts (xy 165.10 109.22) (xy 295.91 109.22)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000004"))
-(wire (pts (xy 165.10 114.30) (xy 295.91 114.30)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000005"))
-(wire (pts (xy 165.10 119.38) (xy 295.91 119.38)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000006"))
-(wire (pts (xy 165.10 124.46) (xy 295.91 124.46)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000007"))
-(wire (pts (xy 165.10 129.54) (xy 295.91 129.54)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000008"))
-(wire (pts (xy 165.10 134.62) (xy 295.91 134.62)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000009"))
-(wire (pts (xy 165.10 139.70) (xy 295.91 139.70)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000010"))
-(wire (pts (xy 165.10 144.78) (xy 295.91 144.78)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000011"))
-(wire (pts (xy 165.10 149.86) (xy 295.91 149.86)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000012"))
-(wire (pts (xy 165.10 154.94) (xy 295.91 154.94)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000013"))
-(wire (pts (xy 165.10 160.02) (xy 295.91 160.02)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000014"))
-(wire (pts (xy 165.10 165.10) (xy 295.91 165.10)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000015"))
-(wire (pts (xy 165.10 170.18) (xy 295.91 170.18)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000016"))
-(wire (pts (xy 165.10 175.26) (xy 295.91 175.26)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000017"))
-(wire (pts (xy 165.10 180.34) (xy 295.91 180.34)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000018"))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (wire (pts (xy 165.10 185.42) (xy 295.91 185.42)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000019"))
 (wire (pts (xy 165.10 190.50) (xy 295.91 190.50)) (stroke (width 0) (type default)) (uuid "81900000-0000-4000-8000-000000000020"))
 (text "ANALOG INPUT BANK" (at 30.48 69.85 0) (effects (font (size 1.35 1.35) (bold yes)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000005"))
@@ -513,26 +577,26 @@
 (text "ADC REFERENCE / VCM BYPASS" (at 299.72 285.75 0) (effects (font (size 1.1 1.1) (bold yes)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000007"))
 (text "CONTROLLER + USB MIDI" (at 464.82 243.84 0) (effects (font (size 1.1 1.1) (bold yes)) (justify left bottom)) (uuid "81500000-0000-4000-8000-000000000008"))
 (sheet (at 38.10 86.36) (size 127.00 111.76) (stroke (width 0.254) (type default)) (fill (color 0 0 0 0)) (uuid "81600000-0000-4000-8000-000000000002")
- (property "Sheet name" "HALL + ADC INPUTS / H1–H9 + AIN10" (at 40.64 91.44 0) (effects (font (size 1.05 1.05)) (justify left bottom)))
+ (property "Sheet name" "H1 REUSABLE CHANNEL + AIN10 MONITOR" (at 40.64 91.44 0) (effects (font (size 1.05 1.05)) (justify left bottom)))
  (property "Sheet file" "hall-adc-inputs.kicad_sch" (at 40.64 194.31 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (pin "AIN1P" output (at 165.10 93.98 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000101"))
- (pin "AIN1M" output (at 165.10 99.06 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000102"))
- (pin "AIN2P" output (at 165.10 104.14 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000103"))
- (pin "AIN2M" output (at 165.10 109.22 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000104"))
- (pin "AIN3P" output (at 165.10 114.30 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000105"))
- (pin "AIN3M" output (at 165.10 119.38 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000106"))
- (pin "AIN4P" output (at 165.10 124.46 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000107"))
- (pin "AIN4M" output (at 165.10 129.54 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000108"))
- (pin "AIN5P" output (at 165.10 134.62 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000109"))
- (pin "AIN5M" output (at 165.10 139.70 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000110"))
- (pin "AIN6P" output (at 165.10 144.78 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000111"))
- (pin "AIN6M" output (at 165.10 149.86 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000112"))
- (pin "AIN7P" output (at 165.10 154.94 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000113"))
- (pin "AIN7M" output (at 165.10 160.02 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000114"))
- (pin "AIN8P" output (at 165.10 165.10 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000115"))
- (pin "AIN8M" output (at 165.10 170.18 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000116"))
- (pin "AIN9P" output (at 165.10 175.26 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000117"))
- (pin "AIN9M" output (at 165.10 180.34 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000118"))
+ (pin "AINP" output (at 165.10 93.98 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000101"))
+ (pin "AINM" output (at 165.10 99.06 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000102"))
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  (pin "AIN10P" output (at 165.10 185.42 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000119"))
  (pin "AIN10M" output (at 165.10 190.50 0) (effects (font (size 0.95 0.95)) (justify left bottom)) (uuid "81800000-0000-4000-8000-000000000120"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (page "2"))))
