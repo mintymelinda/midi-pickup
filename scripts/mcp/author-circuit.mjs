@@ -315,6 +315,11 @@ async function buildProject() {
     pin("1", 1, "passive", -7.62, 0, 0),
     pin("2", 2, "passive", 7.62, 0, 180),
   ];
+  const usbEsdPins = [
+    pin("D+", 1, "bidirectional", -7.62, 2.54, 0),
+    pin("D-", 2, "bidirectional", -7.62, -2.54, 0),
+    pin("GND", 3, "power_in", 7.62, 0, 180),
+  ];
 
   const beadPins = [
     pin("1", 1, "passive", -7.62, 0, 0),
@@ -435,6 +440,15 @@ async function buildProject() {
     body: { x1: -5.08, y1: -3.81, x2: 5.08, y2: 3.81 },
   });
   await createCustomSymbol({
+    name: "TPD2EUSB30A_DRT",
+    referencePrefix: "U",
+    description: "TI 3-pin DRT dual-line ESD clamp for USB D+/D-; pins 1=D+, 2=D-, 3=GND",
+    keywords: "USB2 USB3 ESD protection TPD2EUSB30A 0.7pF",
+    datasheet: "https://www.ti.com/lit/ds/symlink/tpd2eusb30.pdf",
+    pins: usbEsdPins,
+    body: { x1: -5.08, y1: -5.08, x2: 5.08, y2: 5.08 },
+  });
+  await createCustomSymbol({
     name: "ADS9324_RSK",
     referencePrefix: "U",
     description: "TI ADS9324 16-channel 16-bit simultaneous SAR ADC; pin numbers follow RSK 64-pin VQFN datasheet",
@@ -478,6 +492,9 @@ async function buildProject() {
     { symbol: "MIDI_Pickup:TPS7A20_DBV_1V8", reference: "U11", value: "TPS7A2018PDBVR (candidate)", position: { x: 248.92, y: 124.46 } },
     { symbol: "Device:C", reference: "C2", value: "1uF LDO input", position: { x: 218.44, y: 165.1 }, rotation: 0 },
     { symbol: "Device:C", reference: "C3", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C40", value: "10uF +5V_SENSOR bulk", position: { x: 218.44, y: 83.82 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C41", value: "10uF +5V_ADC bulk", position: { x: 218.44, y: 116.84 }, rotation: 0 },
+    { symbol: "MIDI_Pickup:TPD2EUSB30A_DRT", reference: "U13", value: "TPD2EUSB30A USB data ESD (candidate)", position: { x: 330.2, y: 83.82 } },
   ];
   await addComponents(powerPath, powerComponents);
 
@@ -523,6 +540,9 @@ async function buildProject() {
     },
     C2: { "1": "+5V_ADC", "2": "GND" },
     C3: { "1": "+1V8_ADC", "2": "GND" },
+    C40: { "1": "+5V_SENSOR", "2": "GND" },
+    C41: { "1": "+5V_ADC", "2": "GND" },
+    U13: { "1": "USB_DP", "2": "USB_DM", "3": "GND" },
   };
   await globalLabels(powerPath, powerConnections);
   await call("batch_add_no_connects", {
@@ -542,10 +562,17 @@ async function buildProject() {
   );
   await note(
     powerPath,
-    "F1 hold current, bead impedance/current rating, connector ESD protection and total USB current budget remain component-review items.",
+    "Nine DRV5055A2 sensors draw up to 45mA aggregate at the 5V datasheet maximum; Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
     35.56,
     205.74,
     { fontSize: 1.1 },
+  );
+  await note(
+    powerPath,
+    "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
+    35.56,
+    218.44,
+    { fontSize: 1.0 },
   );
 
   // NINE HALL SENSORS + TWO-POLE AFE
