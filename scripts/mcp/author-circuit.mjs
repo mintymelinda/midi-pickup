@@ -175,12 +175,12 @@ async function addComponents(schematicPath, components) {
   return response;
 }
 
-async function globalLabels(schematicPath, connections) {
+async function globalLabels(schematicPath, connections, stubLength = 2.54) {
   await call("batch_connect", {
     schematicPath,
     connections,
     labelType: "global_label",
-    stubLength: 2.54,
+    stubLength,
   });
 }
 
@@ -520,9 +520,8 @@ async function buildProject() {
     [f1[f1In].x, 66.04],
     point(f1[f1In]),
   ]);
-  await wireOrthogonal(powerPath, j1[jCc1], r1[r1Top], 5.08);
-  await wireOrthogonal(powerPath, j1[jCc2], r2[r2Top], 10.16);
-
+  // CC labels connect the connector pins to their individual Rd resistors.
+  // Use labels rather than long routed wires so the connector pin labels remain legible.
   const powerConnections = {
     J1: {
       [jVbus]: "USB_5V_RAW",
@@ -534,8 +533,8 @@ async function buildProject() {
       [jShield]: "GND",
     },
     F1: { "2": "+5V_SYS" },
-    R31: { [pinAtBottom(r1)]: "GND" },
-    R32: { [pinAtBottom(r2)]: "GND" },
+    R31: { [r1Top]: "USB_CC1", [pinAtBottom(r1)]: "GND" },
+    R32: { [r2Top]: "USB_CC2", [pinAtBottom(r2)]: "GND" },
     FB1: { "1": "+5V_SYS", "2": "+5V_SENSOR" },
     FB2: { "1": "+5V_SYS", "2": "+5V_ADC" },
     C1: { "1": "+5V_SYS", "2": "GND" },
@@ -551,7 +550,8 @@ async function buildProject() {
     C41: { "1": "+5V_ADC", "2": "GND" },
     U13: { "1": "USB_DP", "2": "USB_DM", "3": "GND" },
   };
-  await globalLabels(powerPath, powerConnections);
+  // A zero-length label stub prevents the label text from sitting on its own wire.
+  await globalLabels(powerPath, powerConnections, 0);
   await call("batch_add_no_connects", {
     schematicPath: powerPath,
     pins: [{ componentRef: "U11", pinName: "N/C" }],
@@ -564,21 +564,21 @@ async function buildProject() {
     powerPath,
     "USB-C is a 5-V sink only: CC1 and CC2 each use Rd = 5.1k to GND. No USB-PD negotiation is implemented.",
     35.56,
-    193.04,
+    198.12,
     { fontSize: 1.1 },
   );
   await note(
     powerPath,
     "Nine DRV5055A3 sensors draw up to 45mA using the datasheet electrical-table maximum; its typical-current plot is higher, so the 5V rail budget remains open pending TI clarification. Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
     35.56,
-    205.74,
+    210.82,
     { fontSize: 1.1 },
   );
   await note(
     powerPath,
     "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
     35.56,
-    218.44,
+    223.52,
     { fontSize: 1.0 },
   );
 
@@ -866,12 +866,48 @@ async function buildProject() {
     { fontSize: 1.0 },
   );
 
+  // Refresh the embedded symbol cache from the just-created project library.
+  // Without this, KiCad ERC reports every custom instance as out of sync with
+  // MIDI_Pickup even though the library definitions were authored in this run.
+  const authoredSheets = [rootSchematic, powerPath, hallPath, adcPath, teensyPath];
+  await call("update_symbol_from_library", {
+    schematicPaths: authoredSheets,
+    libraryName: "MIDI_Pickup",
+  });
+
   // Finalize field placements and label orientation using MCP-only layout tools.
-  for (const sheetPath of [rootSchematic, powerPath, hallPath, adcPath, teensyPath]) {
+  for (const sheetPath of authoredSheets) {
     await call("autoplace_schematic_fields", { schematicPath: sheetPath, clearance: 2.54 });
     await call("lint_schematic_cosmetic", {
       schematicPath: sheetPath,
       passes: ["hide_pin_names", "orient_labels"],
+    });
+  }
+
+  // The field autoplace pass is intentionally followed by deterministic
+  // corrections for the crowded USB/power sheet. Coordinates are absolute
+  // KiCad sheet coordinates and keep text clear of bodies, labels and wires.
+  const fieldEdits = {
+    J1: { Value: { x: 55.88, y: 99.06, angle: 0 } },
+    F1: { Value: { x: 116.84, y: 97.79, angle: 0 } },
+    R31: { Value: { x: 63.5, y: 140.97, angle: 0 } },
+    FB2: { Value: { x: 175.26, y: 130.81, angle: 0 } },
+    C41: { Value: { x: 218.44, y: 140.97, angle: 0 } },
+  };
+  for (const [reference, fieldPositions] of Object.entries(fieldEdits)) {
+    await call("edit_schematic_component", {
+      schematicPath: powerPath,
+      reference,
+      fieldPositions,
+    });
+  }
+  // PWR_FLAG's displayed value is redundant; hiding it avoids collisions with
+  // the global power-net labels while retaining the electrical flag symbol.
+  for (const reference of ["#FLG01", "#FLG02", "#FLG03", "#FLG04"]) {
+    await call("edit_schematic_component", {
+      schematicPath: powerPath,
+      reference,
+      properties: { Value: { value: "PWR_FLAG", hide: true } },
     });
   }
 }
