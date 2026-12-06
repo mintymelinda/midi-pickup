@@ -29,7 +29,7 @@ Page 2 is an A0 landscape drawing laid out as a three-column by three-row Hall-c
 
 The nine Hall channels retain unique references: U101–U109, C101–C109, R201–R209, C201–C209, R211–R219, C211–C219 and R301–R309. AIN10 remains its own 10 kΩ / 10 kΩ divider with a separate 4.99 kΩ negative-input return (R310–R312). V5_SENSOR and GND are shared rails; analog observations are not summed.
 
-The parent page is composed around three readable areas: the ten-pair analog input bank and ADS9324, the witness/calibration interface, and grouped power/decoupling plus controller/USB-MIDI. The parent has one Hall/ADC hierarchical block with twenty named output ports. All twenty are explicitly wired to the matching ADS9324 logical AIN1P/M through AIN10P/M pins. Each page-2 hierarchical output name matches its parent sheet pin.
+The A2 parent page groups the analog input bank, witness/calibration sheet and ADS9324 inside one framed signal area; the external rail boundary, ADC reference/decoupling network, and Teensy/USB-MIDI controller each have their own separate frame. The ADS9324 is placed closer to the two child-sheet interfaces so the twenty Hall input routes remain direct and compact. The parent witness sheet exposes all five hierarchical ports and explicit routes. The parent has one Hall/ADC hierarchical block with twenty named output ports. All twenty are explicitly wired to the matching ADS9324 logical AIN1P/M through AIN10P/M pins. Each page-2 hierarchical output name matches its parent sheet pin.
 
 The AIN return candidate is 1.47 kΩ and its nominal match assumes a 100 Ω Hall source resistance. That source resistance is a model assumption, not a sourced DRV5055 limit. See [Hall AFE candidate](hall-afe-candidate.md) for values, evidence and limitations.
 

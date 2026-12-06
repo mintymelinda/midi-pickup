@@ -161,6 +161,30 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(sheet_instances (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (page "2")))', self.sources["hall"])
         self.assertIn('(page "3")', self.sources["witness"])
 
+    def test_every_schematic_has_unique_object_uuids(self):
+        uuid_owners = {}
+        for page, source in self.sources.items():
+            uuids = re.findall(r'\(uuid "([^"]+)"\)', source)
+            self.assertTrue(uuids, page)
+            self.assertEqual(len(uuids), len(set(uuids)), f"{page} page contains colliding UUIDs")
+            for item_uuid in uuids:
+                uuid_owners.setdefault(item_uuid, []).append(page)
+
+        witness_sheet = next(
+            block for block in child_sheet_blocks(self.sources["root"])
+            if sheet_property(block, "Sheet file") == "witness-coil.kicad_sch"
+        )
+        parent_sheet_uuid = re.search(r'\(uuid "([^"]+)"\)', witness_sheet).group(1)
+        child_root_uuid = re.search(
+            r'^\(kicad_sch[\s\S]*?\(uuid "([^"]+)"\)', self.sources["witness"]
+        ).group(1)
+        self.assertEqual(parent_sheet_uuid, child_root_uuid)
+
+        cross_page_duplicates = {
+            item_uuid: pages for item_uuid, pages in uuid_owners.items() if len(pages) > 1
+        }
+        self.assertEqual(cross_page_duplicates, {parent_sheet_uuid: ["root", "witness"]})
+
     def test_hall_page_contains_nine_complete_channels_and_separate_ain10(self):
         hall = self.sources["hall"]
         refs = set(component_references(hall))
@@ -210,7 +234,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         expected_y = {round(93.98 + 5.08 * i, 2) for i in range(20)}
         actual_y, route_count = set(), 0
         for x1, y1, x2, y2 in wire_segments(root):
-            if {round(x1, 2), round(x2, 2)} == {165.10, 359.41} and abs(y1-y2) < 1e-6:
+            if {round(x1, 2), round(x2, 2)} == {165.10, 295.91} and abs(y1-y2) < 1e-6:
                 actual_y.add(round(y1, 2))
                 route_count += 1
         self.assertEqual(route_count, 20)
@@ -233,9 +257,37 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(at 210.82 311.15 0)', next(
             b for b in component_instances(root) if '(property "Reference" "J400"' in b
         ))
+        adc = next(
+            b for b in component_instances(root) if '(property "Reference" "U200"' in b
+        )
+        self.assertIn('(at 351.79 175.26 0)', adc)
+        self.assertIn('(property "Reference" "U200" (at 351.79 69.85 0)', adc)
+        self.assertIn('(property "Value" "ADS9324 — 16-channel functional interface" (at 351.79 279.40 0)', adc)
         self.assertIn("EXTERNAL RAIL / POWER BOUNDARY", root)
         self.assertIn("ADC SUPPLY DECOUPLING", root)
         self.assertIn("ADS9324 / 16-CHANNEL ADC", root)
+
+    def test_parent_page_has_compact_grouped_layout_frames(self):
+        root = self.sources["root"]
+        frames = []
+        for block in top_level_blocks(after_lib_symbols(root)):
+            if block.startswith("(polyline "):
+                points = [(float(x), float(y)) for x, y in re.findall(
+                    r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block
+                )]
+                if points:
+                    frames.append((
+                        round(min(x for x, _ in points), 2),
+                        round(min(y for _, y in points), 2),
+                        round(max(x for x, _ in points), 2),
+                        round(max(y for _, y in points), 2),
+                    ))
+        self.assertEqual(frames, [
+            (25.40, 58.42, 431.80, 280.67),
+            (190.50, 281.94, 279.40, 330.20),
+            (289.56, 281.94, 415.29, 359.41),
+            (457.20, 238.76, 586.74, 330.20),
+        ])
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
         root = self.sources["root"]
@@ -250,8 +302,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(hierarchical_label "{name}" (shape {direction})', self.sources["witness"])
             self.assertNotIn(f'(global_label "{name}"', self.sources["witness"])
         expected = {
-            (165.10,238.76,279.40,238.76),(279.40,238.76,279.40,195.58),(279.40,195.58,359.41,195.58),
-            (165.10,243.84,292.10,243.84),(292.10,243.84,292.10,200.66),(292.10,200.66,359.41,200.66),
+            (165.10,238.76,279.40,238.76),(279.40,238.76,279.40,195.58),(279.40,195.58,295.91,195.58),
+            (165.10,243.84,292.10,243.84),(292.10,243.84,292.10,200.66),(292.10,200.66,295.91,200.66),
             (165.10,254.00,279.40,254.00),(165.10,259.08,292.10,259.08),(165.10,264.16,304.80,264.16),
         }
         actual = set()
