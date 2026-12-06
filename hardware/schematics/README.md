@@ -1,5 +1,7 @@
 # Three-page hierarchical schematic handoff
 
+The parent controller frame gives the USB-device interface additional clearance from the Teensy pin labels; the existing USB_DP, USB_DM and GND connections are retained.
+
 The witness sheet now keeps signal names off IC/connector pin text: short orthogonal stubs carry labels away from U501, U502, U503 and J501. The Hall/ADC channel page remains unchanged.
 
 
