@@ -47,7 +47,7 @@ Do not describe synthetic/model results as bench validation. Do not claim “100
 - [x] Retire old split controller/sensor-strip and integrated-master PCB layouts as active baselines. (completed)
 - [x] Disable automated PCB rendering. (completed)
 - [x] Keep historical schematics, SPICE decks and notes accessible for provenance only. (completed)
-- [x] Establish a PR-synchronised fast synthetic-model test workflow. (completed)
+- [x] Establish one PR-synchronised CI workflow covering Python/synthetic tests, KiCad schematic validation and the isolated firmware prototype checks. (completed)
 - [x] Establish a parameterized nine-sensor / seven-string ground-truth model. (completed)
 
 **Exit:** README, archive register, schematics index and CI clearly identify the new synthetic-validation scope.

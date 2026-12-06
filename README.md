@@ -28,7 +28,7 @@ The synthetic circuit and end-to-end signal model remains governed by the [synth
 - [P0 Teensy 4.0 FlexIO1 GPIO loopback prototype](docs/physical-characterization-p0-flexio-loopback-prototype.md) — isolated test-only GPIO/shifter/DMA bench image, 10,000-capture stress run and physical acceptance checklist; no physical result claimed.
 - [Main-branch handoff standard](docs/main-branch-handoff-standard.md) — permanent requirement that `main` remains independently understandable and actionable for a new engineer.
 - [Oscillator-state estimation research](docs/oscillator-state-estimation-research.md) — literature findings, proposed state model and estimator comparison.
-- [Synthetic circuit contract](hardware/schematics/synthetic-circuit-contract.md) — logical circuit/signal contract with parameter provenance; no footprints or layout.
+- [Synthetic circuit contract](hardware/schematics/synthetic-circuit-contract.md) — logical circuit/signal contract with parameter provenance; no footprints or layout.\n- [KiCAD MCP schematic handoff](hardware/schematics/kicad-mcp-handoff.md) — instructions for the local MCP server to lay out the three-page schematic without inventing electrical decisions.
 - [Stage 1 electrical interface contract](docs/stage1-electrical-interface-contract.md) and [machine-readable JSON](hardware/schematics/stage1-electrical-interface.json) — named nets, power/reference domains, complete ADC framing, startup and fault semantics.
 - [Stage 1 review package index](docs/stage1-review-package-index.md) — one-ZIP review handoff and open-decision checklist.
 - [Hall AFE candidate schematic](hardware/schematics/hall-afe-candidate.md) — nine DRV5055 channels (A2 baseline, A3 comparison), ADS9324 ADC candidate, passive filter and 96 kSPS trade study.
@@ -72,66 +72,26 @@ The synthetic circuit and end-to-end signal model remains governed by the [synth
 - [Offline harmonic-state prototype](signal_processing/harmonic_state_model.py) and [short-window study](signal_processing/harmonic_state_study.py) — finite-window weighted-least-squares research; the current study corpus is explicitly marked as a legacy acquisition model, not the active #78 AFE.
 - [DSP-aligned parts audit](docs/dsp-aligned-parts-audit.md) — current Hall suffix, ADC, sample-rate, and analog-front-end trade study; no part is released by the audit.
 
-## Fast pull-request validation
+## CI validation
 
-The `Synthetic model validation` GitHub Actions workflow runs on each relevant pull-request update. It checks the deterministic plant, Stage 1 contract, Hall AFE and Stage 2 observation model, the offline harmonic-state regression, and all four Hall AFE behavioural SPICE regressions: one channel, nine channels plus AIN10, the 30-case R/C/source/monitor tolerance sweep, and the 54-case return-policy/ADC-input-resistance study, plus the 162-case ADS9324 R_IN temperature-drift study. The workflow pins ngspice 42 from Ubuntu 24.04, compares SPICE operating points and external differential-pin AC response against the matching passive analytical model, then applies the shared TI ADC magnitude-only response and scalar bulk delay offline to transient comparisons. The ADS9324 digital-filter cadence report compares block-average, moving-average and FIR paths against the 96 kSPS candidate, preserving unlisted SNR values and the FIR7 cutoff inconsistency. The ADS9324 input-range report adds the 10,368-case A2/A3/A4 supply/quiescent/sensitivity/magnet-temperature/field matrix, preserving A2 clipping and ADC overrange witnesses. The ADS9324 channel mismatch/crosstalk report adds nine-channel RC corner patterns, Hall quiescent-offset versus ADC system-trim range, internal ADC_CAL mismatch/acquisition-gap accounting, and DC-only crosstalk arithmetic without inventing an AC specification. The Stage 3 nine-channel noise budget adds Hall input-referred noise, R1/R2 Johnson noise, AINM return-resistor Johnson noise, ADC SNR-equivalent residual noise and ideal quantization, including sampled alias folding and lower/typical/upper ADC response sensitivity; it does not invent a 96 kSPS noise spectrum or a numeric noise acceptance threshold. It also runs the 73,728-case Stage 3 calibration/temperature matrix and uploads its report alongside the simulator and Stage 1/Stage 2 package artifacts. The Stage 3 rail/monitor and passive-RC study adds 524,288 rail/monitor cases, 1,048,576 passive/ADC thermal cases, a 288-case sensor/magnet/qV sweep and a 64-case independent resistor-noise sweep; it archives one compact report. The ADS9324 open-wire regression checks TI's four documented pull-down rows and uses ngspice to cross-check connected/disconnected Hall and AIN10 resistor networks against analytical DC loading; the ADC's internal open-wire code behaviour remains datasheet evidence, not a fabricated SPICE macromodel. The DRV5055 wire-fault regression crosses A2/A3 output headroom and independent sensor/magnet temperatures, then cross-checks 24 connected, 30 high-impedance and five receiver-side fault cases (118 scalar voltage nodes) against the 100 Ω assumed Hall source / pull-up / 680 Ω + 680 Ω filter / 1 MΩ ADS9324 external network. It reports A2 clipping at the 36 mT design-envelope candidate instead of suppressing it; neither A2/A3 nor a pull-up value is selected. Exact-head run 46979725450 passed all checks, including the 500 kHz-bounded noise estimate and Stage 1/Stage 2 archive gates. The new static/dynamic field-envelope report sweeps 31,104 A2/A3/A4 scenarios across independent static bias, Stage 2 synthetic dynamic-string stress, ambient field, magnet material/temperature and two thermal-coupling policies; it preserves the unpartitioned ±36 mT legacy A2 clipping/ADC-overrange witnesses as a separate report section. This is a synthetic sensitivity envelope using the Gaussian proxy, not a physical field map. It also uploads the Stage 1 and Stage 2 one-ZIP review packages with their validation reports and source manifests. The harmonic-state study remains a research diagnostic on its documented legacy 32 kSPS corpus; it is not ADS9324 end-to-end validation. Archived CAD, PCB-render, mechanical, ADC and firmware jobs are not part of this gate.
+The repository now uses one unified CI workflow in .github/workflows/ci.yml; it replaces the previous collection of overlapping and historical workflows. It runs on every pull request, on pushes to main, and by manual dispatch.
 
-Run locally:
+The workflow has three independent jobs:
 
-```sh
+- **Python and synthetic validation:** installs the pinned numerical dependency and ngspice, then runs the full signal_processing test suite and schematic contract tests.
+- **KiCad 10 validation:** uses the official KiCad 10 CLI in Docker for full-hierarchy ERC and SVG/XML-netlist export, then uploads those outputs for review.
+- **Firmware prototype:** runs the host-side FlexIO plan, source-contract test and test-only Teensy 4.0 PlatformIO compile.
+
+The KiCAD MCP Server is a local schematic-authoring tool and is not invoked from GitHub-hosted CI. The [MCP handoff brief](hardware/schematics/kicad-mcp-handoff.md) defines its task and verification requirements. CI validates the checked-in result; it does not generate or repair schematic layout.
+
+Run the core checks locally:
+
+~~~sh
 python -m pip install -r signal_processing/requirements.txt
-python -m unittest discover -s signal_processing -p 'test_synthetic_model.py' -v
-python -m unittest discover -s signal_processing -p 'test_hall_afe_design.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_ac_crosstalk_evidence.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_ac_crosstalk_raw_capture.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_ac_crosstalk_evidence_package.py' -v
-python signal_processing/ads9324_ac_crosstalk_raw_capture.py --input path/to/ads9324-ac-crosstalk-raw-captures.json --capture-root path/to/normalized-raw-captures --report artifacts/stage3-ads9324-ac-crosstalk/raw-sample-report.json
-python signal_processing/build_ads9324_ac_crosstalk_evidence_package.py --output artifacts/stage3-ads9324-ac-crosstalk-evidence-review-package.zip
-python -m unittest discover -s signal_processing -p 'test_hall_afe_spice.py' -v
-python signal_processing/hall_afe_spice.py --output-dir artifacts/hall-afe-spice-reference
-python -m unittest discover -s signal_processing -p 'test_stage3_shared_rail_return.py' -v
-python -m unittest discover -s signal_processing -p 'test_stage3_shared_rail_return_package.py' -v
-python -m unittest discover -s signal_processing -p 'test_stage3_shared_impedance_evidence.py' -v
-python -m unittest discover -s signal_processing -p 'test_stage3_shared_impedance_evidence_package.py' -v
-python signal_processing/build_stage3_shared_impedance_evidence_package.py --output artifacts/stage3-shared-rail-impedance-evidence-review.zip
-python signal_processing/stage3_shared_rail_return.py --output-dir artifacts/stage3-shared-rail-return
-python signal_processing/build_stage3_shared_rail_return_package.py --output artifacts/stage3-shared-supply-return-network-review-package.zip
-python -m unittest discover -s signal_processing -p 'test_hall_afe_nine_channel_spice.py' -v
-python signal_processing/hall_afe_nine_channel_spice.py --output-dir artifacts/hall-afe-nine-channel-spice
-python -m unittest discover -s signal_processing -p 'test_hall_afe_tolerance_spice.py' -v
-python signal_processing/hall_afe_tolerance_spice.py --output-dir artifacts/hall-afe-tolerance-spice
-python -m unittest discover -s signal_processing -p 'test_hall_afe_return_load_spice.py' -v
-python -m unittest discover -s signal_processing -p 'test_hall_afe_input_resistance_temperature_spice.py' -v
-python signal_processing/hall_afe_input_resistance_temperature_spice.py --output-dir artifacts/hall-afe-input-resistance-temperature-spice
-python signal_processing/hall_afe_return_load_spice.py --output-dir artifacts/hall-afe-return-load-spice
-python -m unittest discover -s signal_processing -p 'test_stage1_electrical_contract.py' -v
-python -m unittest discover -s signal_processing -p 'test_harmonic_state_model.py' -v
-python signal_processing/harmonic_state_study.py --report artifacts/harmonic-state-study.json
-python -m unittest discover -s signal_processing -p 'test_stage2_model.py' -v
-python -m unittest discover -s signal_processing -p 'test_magnetic_temperature.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_temperature_calibration.py' -v
-python -m unittest discover -s signal_processing -p 'test_hall_rail_passive_temperature.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_open_wire_study.py' -v
-python signal_processing/ads9324_open_wire_study.py --output-dir artifacts/stage3-ads9324-open-wire
-python -m unittest discover -s signal_processing -p 'test_drv5055_wire_fault_study.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_digital_filter_study.py' -v
-python -m unittest discover -s signal_processing -p 'test_ads9324_input_range_study.py' -v
-python signal_processing/ads9324_input_range_study.py --report artifacts/stage3-ads9324-input-range/ads9324-input-range-report.json
-python signal_processing/ads9324_digital_filter_study.py --output-dir artifacts/stage3-ads9324-digital-filter
-python signal_processing/drv5055_wire_fault_study.py --output-dir artifacts/stage3-drv5055-wire-fault
-python signal_processing/hall_rail_passive_temperature_study.py --report artifacts/stage3-hall-rail-passive-temperature/hall-rail-passive-temperature-report.json
-python signal_processing/temperature_calibration_study.py --report artifacts/stage3-temperature-calibration/temperature-calibration-report.json
-python -m unittest discover --start-directory signal_processing --pattern 'test_ads9324_static_dynamic_field_envelope_study.py' --verbose
-python signal_processing/ads9324_static_dynamic_field_envelope_study.py --report artifacts/stage3-static-dynamic-field-envelope/static-dynamic-field-envelope-report.json
-python signal_processing/stage2_model_study.py --report artifacts/stage2-plant-observation-study.json
-python signal_processing/build_stage2_review_package.py --output artifacts/stage2-plant-observation-review-package.zip
-python signal_processing/hall_afe_study.py --report artifacts/hall-afe-design-study.json
-python signal_processing/build_stage1_review_package.py --output artifacts/stage1-electrical-interface-review-package.zip
-```
+python -m unittest discover --start-directory signal_processing --pattern 'test_*.py' --verbose
+python -m unittest discover --start-directory hardware/schematics --pattern 'test_*.py' --verbose
+python -m unittest discover --start-directory firmware/tests --pattern 'test_*.py' --verbose
+bash hardware/schematics/validate_with_kicad_docker.sh artifacts/active-schematic-kicad
+~~~
 
-## Historical designs
-
-All previous Rev A controller/sensor-strip layouts, integrated-master plans, pickup-side ADC alternatives, FPGA/MCU architecture studies, mechanical reference models and legacy schematic drafts are obsolete as active designs. Their files remain in the repository for provenance and research only. See [the historical design register](hardware/design-notes/README.md).
-
-**Important:** synthetic-model success is not bench validation. Physical sensor response, magnet geometry, actual component noise, device stability, ADC performance, mechanical fit and real-instrument behaviour remain unproven until later physical validation is authorized.
-
+Install ngspice 42 and PlatformIO Core 6.1.18 for the same simulator and firmware checks performed by CI. Historical run records elsewhere in this README describe the earlier workflow and remain historical evidence; they are not a promise that the new CI regenerates those old study archives.
