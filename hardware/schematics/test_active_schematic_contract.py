@@ -324,6 +324,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(hierarchical_label "{signal}"', self.sources["witness"])
         for signal in ("AIN11P", "AIN11M"):
             self.assertIn(f'(hierarchical_label "{signal}" (shape output)', self.sources["witness"])
+        j300 = next(b for b in component_instances(root) if '(property "Reference" "J300"' in b)
+        self.assertIn('(at 579.12 275.59 0)', j300)
+        self.assertIn('(property "Reference" "J300" (at 579.12 259.08 0)', j300)
+        for y in ("270.51", "275.59", "280.67"):
+            self.assertIn(f'(at 566.42 {y} 180)', root)
+        self.assertIn('(xy 589.28 238.76)', root)
         u300 = next(b for b in component_instances(root) if '(property "Reference" "U300"' in b)
         for pin in ("M16", "M17", "M18"):
             self.assertIn(f'(pin "{pin}"', u300)
