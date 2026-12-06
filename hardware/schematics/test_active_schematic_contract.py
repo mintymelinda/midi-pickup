@@ -193,9 +193,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
             "R310", "R311", "R312",
         }
         self.assertEqual(refs, expected)
-        self.assertEqual(len(re.findall(r'\\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 1)
+        self.assertEqual(len(re.findall(r'\(lib_id "MIDI:DRV5055"', after_lib_symbols(hall))), 1)
 
-        outputs = set(re.findall(r'\\(hierarchical_label "([^"]+)" \\(shape output\\)', after_lib_symbols(hall)))
+        outputs = set(re.findall(r'\(hierarchical_label "([^"]+)" \(shape output\)', after_lib_symbols(hall)))
         self.assertEqual(outputs, {"AINP", "AINM", "AIN10P", "AIN10M"})
         self.assertEqual(hall.count('(global_label "V5_SENSOR"'), 2)
         self.assertGreaterEqual(hall.count('(global_label "GND"'), 6)
@@ -204,9 +204,9 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn("Repeat this circuit eight more times for H2–H9", hall)
         self.assertIn("AIN10 is a distinct sensor-rail monitor", hall)
 
-        paths = re.findall(r'\\(path "([^"]+)" \\(page "(\\d+)"\\)', hall)
+        paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', hall)
         self.assertEqual(paths, [("/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002", "2")])
-        uuids = re.findall(r'\\(uuid "([^"]+)"\\)', hall)
+        uuids = re.findall(r'\(uuid "([^"]+)"\)', hall)
         self.assertEqual(len(uuids), len(set(uuids)), "Hall page contains colliding UUIDs")
 
     def test_hall_page_has_one_channel_frame_and_separate_ain10_frame(self):
@@ -215,7 +215,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         frames = []
         for block in top_level_blocks(after_lib_symbols(hall)):
             if block.startswith("(polyline "):
-                points = [(float(x), float(y)) for x, y in re.findall(r'\\(xy (-?[\\d.]+) (-?[\\d.]+)\\)', block)]
+                points = [(float(x), float(y)) for x, y in re.findall(r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block)]
                 if points:
                     frames.append((round(min(x for x, _ in points), 2),
                                    round(min(y for _, y in points), 2),
@@ -244,11 +244,11 @@ class ActiveSchematicContractTests(unittest.TestCase):
         for pin in ("AINP", "AINM", "AIN10P", "AIN10M"):
             self.assertIn(f'(pin "{pin}" output', hall_sheet)
         self.assertEqual(root.count('(property "Sheet file" "hall-adc-inputs.kicad_sch"'), 1)
-        self.assertNotRegex(root, r'\\(global_label "AIN(?:[1-9]|10|11)[PM]"')
+        self.assertNotRegex(root, r'\(global_label "AIN(?:[1-9]|10|11)[PM]"')
 
         unused_adc_y = {
             round(float(y), 2)
-            for y in re.findall(r'\\(no_connect\\s+\\(at 295\\.91 ([\\d.]+)\\)', after_lib_symbols(root))
+            for y in re.findall(r'\(no_connect\s+\(at 295\.91 ([\d.]+)\)', after_lib_symbols(root))
         }
         self.assertEqual(unused_adc_y, {round(104.14 + 5.08 * i, 2) for i in range(16)})
 
