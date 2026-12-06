@@ -484,7 +484,7 @@ async function buildProject() {
   const powerComponents = [
     { symbol: "MIDI_Pickup:USB_C_Sink_USB2", reference: "J1", value: "USB-C receptacle, USB2, 5-V sink", position: { x: 55.88, y: 83.82 } },
     { symbol: "MIDI_Pickup:USB_PTC_FUSE", reference: "F1", value: "PTC 500-mA hold candidate", position: { x: 116.84, y: 83.82 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R31", value: "5.1k Rd CC1", position: { x: 83.82, y: 127.0 }, rotation: 0 },
+    { symbol: "Device:R", reference: "R31", value: "5.1k Rd CC1", position: { x: 63.5, y: 127.0 }, rotation: 0 },
     { symbol: "Device:R", reference: "R32", value: "5.1k Rd CC2", position: { x: 111.76, y: 147.32 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB1", value: "Sensor rail bead (candidate)", position: { x: 175.26, y: 83.82 }, rotation: 0 },
     { symbol: "MIDI_Pickup:FERRITE_BEAD_2PIN", reference: "FB2", value: "ADC rail bead (candidate)", position: { x: 175.26, y: 116.84 }, rotation: 0 },
@@ -512,7 +512,12 @@ async function buildProject() {
   const jShield = pinNumberByName(j1, "SHIELD");
   const r1Top = pinAtTop(r1);
   const r2Top = pinAtTop(r2);
-  await wire(powerPath, [point(j1[jVbus]), [f1[f1In].x, j1[jVbus].y], point(f1[f1In])]);
+  await wire(powerPath, [
+    point(j1[jVbus]),
+    [j1[jVbus].x, 66.04],
+    [f1[f1In].x, 66.04],
+    point(f1[f1In]),
+  ]);
   await wireOrthogonal(powerPath, j1[jCc1], r1[r1Top], 5.08);
   await wireOrthogonal(powerPath, j1[jCc2], r2[r2Top], 10.16);
 
