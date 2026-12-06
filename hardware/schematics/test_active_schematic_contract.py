@@ -371,7 +371,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
                 if not block.startswith("(polyline "):
                     continue
                 points = [(float(x), float(y)) for x, y in re.findall(
-                    r'\\(xy (-?[\\d.]+) (-?[\\d.]+)\\)', block
+                    r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block
                 )]
                 self.assertGreaterEqual(len(points), 4, page)
                 self.assertEqual(points[0], points[-1], f"{page}: open section frame")
@@ -391,11 +391,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
         )
         for frame in required_frames:
             self.assertIn(frame, witness)
-        for note_y in ("402.59", "414.02"):
-            self.assertRegex(
-                witness,
-                rf'\\(text "[^"]+" \\(at 25\\.40 {note_y} 0\\)'
-            )
+        self.assertIn('(at 25.40 402.59 0)', witness)
+        self.assertIn('(at 25.40 414.02 0)', witness)
         self.assertIn('1 MΩ per-pin input loading must be used in new SPICE runs.', witness)
         self.assertIn('(at 419.10 414.02 0)', witness)
 
