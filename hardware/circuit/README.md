@@ -27,7 +27,7 @@ The Hall filter and AINM network values are retained from the existing research 
 
 ## ADS9324 and controller interface
 
-The ADC symbol uses the TI ADS9324 RSK 64-pin mapping. AIN1–AIN10 are connected to the nine Hall observations and AIN10 rail monitor. AIN11–AIN16 are marked no-connect. The ADC is powered from separate AVDD_5V, AVDD_1V8 and IOVDD rails; IOVDD is sourced from the Teensy 4.0 3.3 V rail. Each supply rail has 1 µF and 100 nF local bypass capacitors. REFCAPA and REFCAPB each have 1 µF to REFM, and REFIO has 4.7 µF to REFM. REFM and the exposed pad connect to ground. REFSEL is tied high for the internal reference.
+The ADC symbol uses the TI ADS9324 RSK 64-pin mapping. AIN1–AIN10 are connected to the nine Hall observations and AIN10 rail monitor. AIN11–AIN16 are marked no-connect. The ADC is powered from separate AVDD_5V, AVDD_1V8 and IOVDD rails; IOVDD is sourced from the Teensy 4.0 3.3 V rail. Each of the seven ADS9324 supply pins has its own 100 nF local bypass capacitor (three AVDD_5V pins, two AVDD_1V8 pins, and two IOVDD pins), plus one 1 µF bulk capacitor on each rail. REFCAPA and REFCAPB each have 1 µF to REFM, and REFIO has 4.7 µF to REFM. REFM and the exposed pad connect to ground. REFSEL is tied high for the internal reference.
 
 The intended data path is single-lane SDOUT. The D0–D7 parallel data pins are marked no-connect; ADS9324 lane/output configuration and serial timing still require firmware implementation and review. The Teensy functional pin map is CS 10, MOSI/SDI 11, MISO/SDOUT 12, SCK 13, CONVST 6, DRDY 7, and RESET 8.
 

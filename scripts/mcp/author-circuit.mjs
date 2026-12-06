@@ -698,12 +698,16 @@ async function buildProject() {
   // ADS9324 ADC SHEET
   const adcComponents = [
     { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U10", value: "ADS9324 16x16-bit 1MSPS", position: { x: 145.0, y: 147.32 } },
-    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V", position: { x: 218.44, y: 45.72 } },
-    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V", position: { x: 238.76, y: 45.72 } },
-    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8", position: { x: 218.44, y: 73.66 } },
-    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8", position: { x: 238.76, y: 73.66 } },
-    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD", position: { x: 218.44, y: 101.6 } },
-    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD", position: { x: 238.76, y: 101.6 } },
+    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V bulk", position: { x: 218.44, y: 45.72 } },
+    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V pin 26", position: { x: 238.76, y: 45.72 } },
+    { symbol: "Device:C", reference: "C42", value: "100nF AVDD_5V pin 27", position: { x: 259.08, y: 45.72 } },
+    { symbol: "Device:C", reference: "C43", value: "100nF AVDD_5V pin 56", position: { x: 279.4, y: 45.72 } },
+    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8 bulk", position: { x: 218.44, y: 73.66 } },
+    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8 pin 30", position: { x: 238.76, y: 73.66 } },
+    { symbol: "Device:C", reference: "C44", value: "100nF AVDD_1V8 pin 51", position: { x: 259.08, y: 73.66 } },
+    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD bulk", position: { x: 218.44, y: 101.6 } },
+    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD pin 34", position: { x: 238.76, y: 101.6 } },
+    { symbol: "Device:C", reference: "C45", value: "100nF IOVDD pin 47", position: { x: 259.08, y: 101.6 } },
     { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 } },
     { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 238.76, y: 132.08 } },
     { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 } },
@@ -750,10 +754,14 @@ async function buildProject() {
   for (const [ref, rail] of [
     ["C31", "+5V_ADC"],
     ["C32", "+5V_ADC"],
+    ["C42", "+5V_ADC"],
+    ["C43", "+5V_ADC"],
     ["C33", "+1V8_ADC"],
     ["C34", "+1V8_ADC"],
+    ["C44", "+1V8_ADC"],
     ["C35", "+3V3_IO"],
     ["C36", "+3V3_IO"],
+    ["C45", "+3V3_IO"],
     ["C37", "REFCAPA"],
     ["C38", "REFCAPB"],
     ["C39", "REFIO"],
@@ -795,7 +803,7 @@ async function buildProject() {
   );
   await note(
     adcPath,
-    "AVDD_5V, AVDD_1V8 and IOVDD each have local 1uF + 100nF bypass capacitors. REFM pins 28/53 and exposed thermal pad are tied to GND.",
+    "Each AVDD_5V, AVDD_1V8 and IOVDD supply pin has its own 100nF local bypass; each rail also has a 1uF bulk capacitor. REFM pins 28/53 and exposed thermal pad are tied to GND.",
     35.56,
     250.19,
     { fontSize: 1.0 },
@@ -887,6 +895,10 @@ async function validateProject() {
     "+5V_SENSOR", "+5V_ADC", "+1V8_ADC", "+3V3_IO",
   ]) {
     assert(netlist.includes(net), "Full-hierarchy netlist is missing " + net);
+  }
+  const requiredAdcDecouplingRefs = ["C31", "C32", "C33", "C34", "C35", "C36", "C42", "C43", "C44", "C45"];
+  for (const reference of requiredAdcDecouplingRefs) {
+    assert(netlist.includes(reference), "ADS9324 supply/reference decoupling capacitor missing from netlist: " + reference);
   }
   const adc5vNet = netlist.split("\n").find((line) => line.includes("+5V_ADC:"));
   assert(adc5vNet?.includes("U11/3"), "TPS7A20 EN pin U11/3 is not connected to +5V_ADC");
