@@ -394,6 +394,7 @@ async function buildProject() {
     pin("SCK", 13, "output", 12.7, -15.24, 180),
     pin("ADC_D7", 2, "input", 12.7, -20.32, 180),
     pin("ADC_D6", 3, "input", 12.7, -25.4, 180),
+    pin("ADC_SCLK_SENSE", 5, "input", 12.7, -30.48, 180),
   ];
 
   await createCustomSymbol({
@@ -465,7 +466,7 @@ async function buildProject() {
     keywords: "Teensy 4.0 i.MX RT1062 USB MIDI MCU",
     datasheet: "https://www.pjrc.com/store/teensy40.html",
     pins: teensyPins,
-    body: { x1: -10.16, y1: -27.94, x2: 10.16, y2: 17.78 },
+    body: { x1: -10.16, y1: -33.02, x2: 10.16, y2: 17.78 },
   });
 
   await callJson("register_symbol_library", {
@@ -834,6 +835,7 @@ async function buildProject() {
       "D-": "USB_DM",
       "2": "ADC_D7",
       "3": "ADC_D6",
+      "5": "ADC_SCLK",
       "6": "ADC_CONVST",
       "7": "ADC_DRDY",
       "8": "ADC_RESET",
@@ -844,7 +846,7 @@ async function buildProject() {
   });
   await note(
     teensyPath,
-    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, SCK=13; GPIO2=ADC D7, GPIO3=ADC D6, GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. D7:D6 are a parallel two-lane read bus, not SPI MISO; capture requires a verified GPIO/FlexIO/DMA implementation. Two-lane output uses 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes); controller pinmux/timing/DMA remains unvalidated.",
+    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, LPSPI SCK=13; FlexIO1 D4/D5 (GPIO2/3) capture ADC D7/D6; pin 5 (FlexIO1 D8) senses the same SCLK net; GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. D7:D6 are a parallel two-lane read bus, not SPI MISO. The shared SCLK loopback enables FlexIO external-clock capture; pinmux/timing/DMA remains unvalidated. Two-lane output needs 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes).",
     35.56,
     219.71,
     { fontSize: 1.1 },
