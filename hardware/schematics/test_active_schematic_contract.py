@@ -324,6 +324,12 @@ class ActiveSchematicContractTests(unittest.TestCase):
             self.assertIn(f'(hierarchical_label "{signal}"', self.sources["witness"])
         for signal in ("AIN11P", "AIN11M"):
             self.assertIn(f'(hierarchical_label "{signal}" (shape output)', self.sources["witness"])
+        j300 = next(b for b in component_instances(root) if '(property "Reference" "J300"' in b)
+        self.assertIn('(at 579.12 275.59 0)', j300)
+        self.assertIn('(property "Reference" "J300" (at 579.12 259.08 0)', j300)
+        for y in ("270.51", "275.59", "280.67"):
+            self.assertIn(f'(at 566.42 {y} 180)', root)
+        self.assertIn('(xy 589.28 238.76)', root)
         u300 = next(b for b in component_instances(root) if '(property "Reference" "U300"' in b)
         for pin in ("M16", "M17", "M18"):
             self.assertIn(f'(pin "{pin}"', u300)
@@ -365,16 +371,109 @@ class ActiveSchematicContractTests(unittest.TestCase):
             block = next(b for b in component_instances(witness) if f'(property "Reference" "{ref}"' in b)
             self.assertIn('(property "Footprint" ""', block)
 
+    def test_all_page_section_frames_are_closed_and_orthogonal(self):
+        for page, source in self.sources.items():
+            for block in top_level_blocks(after_lib_symbols(source)):
+                if not block.startswith("(polyline "):
+                    continue
+                points = [(float(x), float(y)) for x, y in re.findall(
+                    r'\(xy (-?[\d.]+) (-?[\d.]+)\)', block
+                )]
+                self.assertGreaterEqual(len(points), 4, page)
+                self.assertEqual(points[0], points[-1], f"{page}: open section frame")
+                for first, second in zip(points, points[1:]):
+                    self.assertTrue(
+                        abs(first[0] - second[0]) < 1e-6 or abs(first[1] - second[1]) < 1e-6,
+                        f"{page}: diagonal section-frame edge {first} -> {second}"
+                    )
+
+    def test_witness_section_frames_contain_their_circuit_notes(self):
+        witness = self.sources["witness"]
+        required_frames = (
+            '(polyline (pts (xy 25.40 58.42) (xy 254.00 58.42) (xy 254.00 210.82) (xy 25.40 210.82) (xy 25.40 58.42))',
+            '(polyline (pts (xy 254.00 58.42) (xy 406.40 58.42) (xy 406.40 248.92) (xy 254.00 248.92) (xy 254.00 58.42))',
+            '(polyline (pts (xy 25.40 295.91) (xy 330.20 295.91) (xy 330.20 431.80) (xy 25.40 431.80) (xy 25.40 295.91))',
+            '(polyline (pts (xy 406.40 139.70) (xy 609.60 139.70) (xy 609.60 431.80) (xy 406.40 431.80) (xy 406.40 139.70))',
+        )
+        for frame in required_frames:
+            self.assertIn(frame, witness)
+        self.assertIn('(at 25.40 402.59 0)', witness)
+        self.assertIn('(at 25.40 414.02 0)', witness)
+        self.assertIn('1 MΩ per-pin input loading must be used in new SPICE runs.', witness)
+        self.assertIn('(at 419.10 414.02 0)', witness)
+
     def test_witness_mux_and_unverified_switch_contacts_are_preserved(self):
         witness = self.sources["witness"]
-        for coordinate in ("434.34 154.94","434.34 175.26"):
+        for coordinate in ("408.94 154.94","408.94 175.26"):
             self.assertIn(f'(hierarchical_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}', witness)
         self.assertNotIn('(wire (pts (xy 434.34 154.94) (xy 434.34 175.26))', witness)
-        for signal, coordinate in (("CAL_P","434.34 160.02"),("GND","434.34 165.10"),("CAL_N","434.34 170.18")):
+        for signal, coordinate in (("CAL_P","408.94 160.02"),("GND","408.94 165.10"),("CAL_N","408.94 170.18")):
             self.assertIn(f'(global_label "{signal}" (shape ', witness)
             self.assertIn(f'(at {coordinate}', witness)
         self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
         self.assertNotIn("JACK_DETECT_N", witness)
+
+    def test_witness_ic_and_connector_labels_are_clear_of_pin_text(self):
+        witness = self.sources["witness"]
+        expected_labels = [
+            ("hierarchical_label", "AUX_SOURCE_SEL", "408.94", "154.94"),
+            ("global_label", "CAL_P", "408.94", "160.02"),
+            ("global_label", "GND", "408.94", "165.10"),
+            ("global_label", "CAL_N", "408.94", "170.18"),
+            ("hierarchical_label", "AUX_SOURCE_SEL", "408.94", "175.26"),
+            ("global_label", "MUX_OUT_P", "520.70", "144.78"),
+            ("global_label", "WITNESS_MUX_P", "495.30", "160.02"),
+            ("global_label", "IOVDD_3V3", "495.30", "165.10"),
+            ("global_label", "WITNESS_MUX_N", "495.30", "170.18"),
+            ("global_label", "MUX_OUT_N", "520.70", "185.42"),
+            ("global_label", "CAL_F2", "260.35", "121.92"),
+            ("global_label", "VCM_1V65", "260.35", "132.08"),
+            ("global_label", "CAL_INV_SUM", "260.35", "137.16"),
+            ("global_label", "CAL_P_DRV", "342.90", "121.92"),
+            ("global_label", "CAL_N_DRV", "342.90", "132.08"),
+            ("global_label", "IOVDD_3V3", "320.04", "111.76"),
+            ("global_label", "GND", "320.04", "142.24"),
+            ("global_label", "VCM_DIV", "127.00", "134.62"),
+            ("global_label", "IOVDD_3V3", "177.80", "127.00"),
+            ("global_label", "GND", "177.80", "152.40"),
+            ("global_label", "WITNESS_P", "38.10", "322.58"),
+            ("global_label", "WITNESS_N", "38.10", "327.66"),
+            ("hierarchical_label", "MODULE_ID_ADC", "38.10", "332.74"),
+            ("global_label", "SHIELD", "38.10", "337.82"),
+        ]
+        for kind, name, x, y in expected_labels:
+            self.assertIn(f'({kind} "{name}"', witness)
+            self.assertIn(f'(at {x} {y} ', witness)
+
+        expected_stubs = {
+            (408.94,154.94,434.34,154.94),(408.94,160.02,434.34,160.02),
+            (408.94,165.10,434.34,165.10),(408.94,170.18,434.34,170.18),
+            (408.94,175.26,434.34,175.26),
+            (495.30,154.94,495.30,144.78),(495.30,144.78,520.70,144.78),
+            (495.30,175.26,495.30,185.42),(495.30,185.42,520.70,185.42),
+            (480.06,160.02,495.30,160.02),(480.06,165.10,495.30,165.10),
+            (480.06,170.18,495.30,170.18),
+            (260.35,121.92,281.94,121.92),(260.35,132.08,281.94,132.08),
+            (260.35,137.16,281.94,137.16),(327.66,132.08,342.90,132.08),
+            (304.80,111.76,320.04,111.76),(304.80,142.24,320.04,142.24),
+            (127.00,134.62,142.24,134.62),(160.02,127.00,177.80,127.00),
+            (160.02,152.40,177.80,152.40),
+            (38.10,322.58,58.42,322.58),(38.10,327.66,58.42,327.66),
+            (38.10,332.74,58.42,332.74),(38.10,337.82,58.42,337.82),
+        }
+        actual = set()
+        for x1, y1, x2, y2 in wire_segments(witness):
+            actual.update({
+                tuple(round(v, 2) for v in (x1, y1, x2, y2)),
+                tuple(round(v, 2) for v in (x2, y2, x1, y1)),
+            })
+        self.assertTrue(expected_stubs.issubset(actual))
+        for coordinate in ("495.30 154.94", "495.30 175.26"):
+            self.assertIn(f'(junction (at {coordinate})', witness)
+
+        # Keep the visible labels inside their named witness/calibration frames.
+        self.assertIn('(xy 254.00 58.42)', witness)
+        self.assertIn('(xy 406.40 139.70)', witness)
 
     def test_project_symbol_library_is_complete(self):
         self.assertIn("MIDI.kicad_sym", self.library_table)
