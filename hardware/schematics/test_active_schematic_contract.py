@@ -198,11 +198,20 @@ class ActiveSchematicContractTests(unittest.TestCase):
         outputs = set(re.findall(r'\(hierarchical_label "([^"]+)" \(shape output\)', after_lib_symbols(hall)))
         self.assertEqual(outputs, {"AINP", "AINM", "AIN10P", "AIN10M"})
         self.assertEqual(hall.count('(global_label "V5_SENSOR"'), 2)
-        self.assertGreaterEqual(hall.count('(global_label "GND"'), 6)
+        self.assertGreaterEqual(hall.count('(global_label "GND"'), 5)
         self.assertIn("ONE REUSABLE HALL CHANNEL + AIN10", hall)
         self.assertIn("This sheet shows the complete H1/AIN1 channel.", hall)
         self.assertIn("Repeat this circuit eight more times for H2–H9", hall)
         self.assertIn("AIN10 is a distinct sensor-rail monitor", hall)
+        for reference, coordinate in {
+            "R310": "(at 118.11 243.84 0)",
+            "R311": "(at 118.11 259.08 0)",
+            "R312": "(at 118.11 269.24 0)",
+        }.items():
+            block = next(b for b in component_instances(hall) if f'(property "Reference" "{reference}"' in b)
+            self.assertIn(coordinate, block)
+        self.assertIn('(hierarchical_label "AIN10P" (shape output) (at 130.81 252.73 0)', hall)
+        self.assertIn('(hierarchical_label "AIN10M" (shape output) (at 130.81 264.16 0)', hall)
 
         paths = re.findall(r'\(path "([^"]+)" \(page "(\d+)"\)', hall)
         self.assertEqual(paths, [("/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002", "2")])
@@ -223,7 +232,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
                                    round(max(y for _, y in points), 2)))
         self.assertEqual(frames, [
             (25.40, 63.50, 391.16, 176.53),
-            (25.40, 476.25, 391.16, 570.23),
+            (27.94, 195.58, 393.70, 289.56),
         ])
 
     def test_parent_routes_reusable_hall_channel_and_ain10_to_ads9324(self):
@@ -294,6 +303,10 @@ class ActiveSchematicContractTests(unittest.TestCase):
             (289.56, 281.94, 415.29, 359.41),
             (457.20, 238.76, 589.28, 330.20),
         ])
+
+    def test_tmux1136_pin_names_are_hidden_where_net_labels_name_the_connections(self):
+        self.assertRegex(self.library, r'\\(symbol "TMUX1136"[\\s\\S]*?\\(pin_names \\(hide yes\\)\\)')
+        self.assertRegex(self.sources["witness"], r'\\(symbol "MIDI:TMUX1136"[\\s\\S]*?\\(pin_names \\(hide yes\\)\\)')
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
         root = self.sources["root"]
