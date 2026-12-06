@@ -305,8 +305,8 @@ class ActiveSchematicContractTests(unittest.TestCase):
         ])
 
     def test_tmux1136_pin_names_are_hidden_where_net_labels_name_the_connections(self):
-        self.assertRegex(self.library, r'\\(symbol "TMUX1136"[\\s\\S]*?\\(pin_names \\(hide yes\\)\\)')
-        self.assertRegex(self.sources["witness"], r'\\(symbol "MIDI:TMUX1136"[\\s\\S]*?\\(pin_names \\(hide yes\\)\\)')
+        self.assertIn('(symbol "TMUX1136"\n (pin_numbers (hide no))\n (pin_names (hide yes))', self.library)
+        self.assertIn('(symbol "MIDI:TMUX1136"\n (pin_numbers (hide no))\n (pin_names (hide yes))', self.sources["witness"])
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
         root = self.sources["root"]
