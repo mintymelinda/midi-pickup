@@ -26,9 +26,7 @@ jobs:
       - name: Check out MIDI pickup
         uses: actions/checkout@v4
         with:
-          # Use the pull-request branch ref rather than a detached event SHA:
-          # the later MCP-generated KiCad project commit must be based on the
-          # latest branch head for a fast-forward push.
+          # Build against the exact feature branch whose circuit is being validated.
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Check out pinned KiCad MCP server
@@ -51,8 +49,9 @@ jobs:
       - name: Prepare KiCad package cache
         run: mkdir -p "$HOME/.cache/apt/archives/partial"
 
-      - name: Cache KiCad Debian packages
-        uses: actions/cache@v4
+      - name: Restore KiCad Debian package cache
+        id: apt-package-cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/apt/archives
           key: ${{ runner.os }}-ubuntu-24.04-kicad10-ppa-v1
@@ -107,6 +106,13 @@ jobs:
           kicad-cli version
           /usr/bin/python3 -c "import pcbnew; print('pcbnew:', pcbnew.GetBuildVersion())"
 
+      - name: Save KiCad Debian package cache
+        if: success() && steps.apt-package-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-kicad10-ppa-v1
+
       - name: Initialize KiCad 10 stock symbol and footprint libraries
         run: |
           set -euo pipefail
@@ -129,48 +135,84 @@ jobs:
           done
           test -s "$config_dir/sym-lib-table"
           test -s "$config_dir/fp-lib-table"
-      - name: Cache KiCad MCP Python environment
+      - name: Restore KiCad MCP Python environment
         id: mcp-python-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: vendor/KiCAD-MCP-Server/.venv
           key: ${{ runner.os }}-ubuntu-24.04-python3.12-kicad10-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/requirements.txt', 'vendor/KiCAD-MCP-Server/requirements-dev.txt', 'vendor/KiCAD-MCP-Server/python/requirements.txt') }}
 
-      - name: Cache KiCad MCP Node dependencies
+      - name: Restore KiCad MCP Node dependencies
         id: mcp-node-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: vendor/KiCAD-MCP-Server/node_modules
           key: ${{ runner.os }}-node22-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/package-lock.json') }}
 
-      - name: Install and build KiCad MCP server
+      - name: Prepare and verify KiCad MCP dependency environments
         working-directory: vendor/KiCAD-MCP-Server
         env:
           MCP_PYTHON_CACHE_HIT: ${{ steps.mcp-python-cache.outputs.cache-hit }}
           MCP_NODE_CACHE_HIT: ${{ steps.mcp-node-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
-          if [ "$MCP_PYTHON_CACHE_HIT" != "true" ]; then
-            echo "Python cache miss: creating the MCP virtual environment and installing pinned requirements."
+
+          echo "KiCad MCP Python cache-hit: ${MCP_PYTHON_CACHE_HIT:-false}"
+          if [ "$MCP_PYTHON_CACHE_HIT" = "true" ]; then
+            echo "Reusing restored Python virtual environment."
+            test -x .venv/bin/python
+          else
+            echo "Python cache miss: create the virtual environment and install the pinned requirements."
             python3 -m venv --system-site-packages .venv
             .venv/bin/python -m pip install --upgrade pip
             .venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt -r python/requirements.txt
-          else
-            echo "Python dependency cache hit: reusing the matching KiCad 10 / Python 3.12 environment."
           fi
-          # The venv must see KiCad's system pcbnew module. pip check across
-          # --system-site-packages also inspects Ubuntu's unrelated base packages
-          # and reports false conflicts with the newer isolated venv copies.
-          .venv/bin/python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
 
-          if [ "$MCP_NODE_CACHE_HIT" != "true" ]; then
-            echo "Node cache miss: installing the pinned package-lock dependencies."
-            npm ci
+          # KiCad's pcbnew module comes from the system install; the cached venv
+          # supplies the MCP Python packages without shadowing KiCad's bindings.
+          .venv/bin/python -c "import pcbnew, sexpdata, skip; print('KiCad MCP Python runtime ready:', pcbnew.GetBuildVersion())"
+          .venv/bin/python -c "from importlib.metadata import version; print('kicad-python:', version('kicad-python')); print('kicad-skip:', version('kicad-skip')); print('sexpdata:', version('sexpdata'))"
+
+          echo "KiCad MCP Node cache-hit: ${MCP_NODE_CACHE_HIT:-false}"
+          if [ "$MCP_NODE_CACHE_HIT" = "true" ]; then
+            echo "Reusing restored node_modules."
+            test -x node_modules/.bin/vitest
+            test -x node_modules/.bin/tsc
+            npm run build
           else
-            echo "Node dependency cache hit: reusing node_modules for the pinned lockfile."
-            test -d node_modules
+            echo "Node cache miss: install exact package-lock dependencies (npm ci runs prepare/build)."
+            npm ci
           fi
-          PATH="$PWD/.venv/bin:$PATH" npm test
+          test -f dist/index.js
+          test -x node_modules/.bin/vitest
+          test -x node_modules/.bin/tsc
+
+          {
+            echo "### KiCad MCP dependency caches"
+            echo
+            echo "| Cache | Result |"
+            echo "|---|---|"
+            echo "| Python virtual environment | ${MCP_PYTHON_CACHE_HIT:-false} |"
+            echo "| Node dependencies | ${MCP_NODE_CACHE_HIT:-false} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save KiCad MCP Python environment
+        if: success() && steps.mcp-python-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: vendor/KiCAD-MCP-Server/.venv
+          key: ${{ runner.os }}-ubuntu-24.04-python3.12-kicad10-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/requirements.txt', 'vendor/KiCAD-MCP-Server/requirements-dev.txt', 'vendor/KiCAD-MCP-Server/python/requirements.txt') }}
+
+      - name: Save KiCad MCP Node dependencies
+        if: success() && steps.mcp-node-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: vendor/KiCAD-MCP-Server/node_modules
+          key: ${{ runner.os }}-node22-mcp-v2.10.0-${{ hashFiles('vendor/KiCAD-MCP-Server/package-lock.json') }}
+
+      - name: Run upstream KiCad MCP test suite
+        working-directory: vendor/KiCAD-MCP-Server
+        run: PATH="$PWD/.venv/bin:$PATH" npm test
 
       - name: Check circuit authoring scripts parse
         run: |
