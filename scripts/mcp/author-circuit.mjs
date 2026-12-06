@@ -391,7 +391,6 @@ async function buildProject() {
     pin("RESET", 8, "output", 12.7, 5.08, 180),
     pin("CS", 10, "output", 12.7, 0, 180),
     pin("MOSI/SDI", 11, "output", 12.7, -5.08, 180),
-    pin("MISO/D7", 12, "input", 12.7, -10.16, 180),
     pin("SCK", 13, "output", 12.7, -15.24, 180),
     pin("ADC_D7", 2, "input", 12.7, -20.32, 180),
     pin("ADC_D6", 3, "input", 12.7, -25.4, 180),
@@ -738,7 +737,6 @@ async function buildProject() {
     "35": "ADC_CS",
     "36": "ADC_SDI",
     "37": "ADC_SCLK",
-    "38": "ADC_SDOUT",
     "39": "ADC_D7",
     "40": "ADC_D6",
     "47": "+3V3_IO",
@@ -798,6 +796,7 @@ async function buildProject() {
   for (let lane = 0; lane <= 5; lane += 1) {
     unconnected.push({ componentRef: "U10", pinName: "D" + lane });
   }
+  unconnected.push({ componentRef: "U10", pinName: "SDOUT" });
   await call("batch_add_no_connects", { schematicPath: adcPath, pins: unconnected });
   await note(
     adcPath,
@@ -840,13 +839,12 @@ async function buildProject() {
       "8": "ADC_RESET",
       "10": "ADC_CS",
       "11": "ADC_SDI",
-      "12": "ADC_DOUT_D7",
       "13": "ADC_SCLK",
     },
   });
   await note(
     teensyPath,
-    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, SCK=13; GPIO2=ADC D7, GPIO3=ADC D6, GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. Two-lane output uses 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes); controller timing/DMA remains unvalidated.",
+    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, SCK=13; GPIO2=ADC D7, GPIO3=ADC D6, GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. D7:D6 are a parallel two-lane read bus, not SPI MISO; capture requires a verified GPIO/FlexIO/DMA implementation. Two-lane output uses 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes); controller pinmux/timing/DMA remains unvalidated.",
     35.56,
     219.71,
     { fontSize: 1.1 },
@@ -898,7 +896,7 @@ async function validateProject() {
   const netlist = await call("generate_netlist", { schematicPath: rootSchematic });
   for (const net of [
     "AIN1P", "AIN1M", "AIN7P", "AIN8P", "AIN9P", "AIN10P", "AIN10M",
-    "ADC_CONVST", "ADC_DRDY", "ADC_CS", "ADC_SDI", "ADC_SCLK", "ADC_SDOUT",
+    "ADC_CONVST", "ADC_DRDY", "ADC_CS", "ADC_SDI", "ADC_SCLK", "ADC_D7", "ADC_D6",
     "+5V_SENSOR", "+5V_ADC", "+1V8_ADC", "+3V3_IO",
   ]) {
     assert(netlist.includes(net), "Full-hierarchy netlist is missing " + net);
