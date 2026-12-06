@@ -274,7 +274,7 @@ async function buildProject() {
   });
   await note(
     rootSchematic,
-    "Seven-string USB-MIDI pickup: nine DRV5055A2 observations, ADS9324 conversion, and Teensy 4.0 USB controller.",
+    "Seven-string USB-MIDI pickup: nine DRV5055A3 observations, ADS9324 conversion, and Teensy 4.0 USB controller.",
     35.56,
     180.34,
     { fontSize: 1.4, bold: true },
@@ -397,9 +397,9 @@ async function buildProject() {
 
   await createCustomSymbol({
     libraryPath: symbolLibrary,
-    name: "DRV5055A2_DBZ",
+    name: "DRV5055A3_DBZ",
     referencePrefix: "U",
-    description: "TI DRV5055A2 ratiometric linear Hall sensor, 3-pin SOT-23 logical symbol",
+    description: "TI DRV5055A3 ratiometric linear Hall sensor, 3-pin SOT-23 logical symbol",
     keywords: "Hall magnetic sensor DRV5055 A2",
     datasheet: "https://www.ti.com/lit/ds/symlink/drv5055.pdf",
     pins: sensorPins,
@@ -567,7 +567,7 @@ async function buildProject() {
   );
   await note(
     powerPath,
-    "Nine DRV5055A2 sensors draw up to 45mA aggregate at the 5V datasheet maximum; Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
+    "Nine DRV5055A3 sensors draw up to 45mA using the datasheet electrical-table maximum; its typical-current plot is higher, so the 5V rail budget remains open pending TI clarification. Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
     35.56,
     205.74,
     { fontSize: 1.1 },
@@ -595,7 +595,7 @@ async function buildProject() {
     const ret = "R" + (18 + channel);
     hallRefs.push({ channel, sensor, bypass, series1, shunt1, series2, shunt2, ret, y });
     hallComponents.push(
-      { symbol: "MIDI_Pickup:DRV5055A2_DBZ", reference: sensor, value: "DRV5055A2 5V", position: { x: 40.64, y } },
+      { symbol: "MIDI_Pickup:DRV5055A3_DBZ", reference: sensor, value: "DRV5055A3 5V", position: { x: 40.64, y } },
       { symbol: "Device:C", reference: bypass, value: "100nF local VCC bypass", position: { x: 63.5, y: y + 5.08 } },
       { symbol: "Device:R", reference: series1, value: "680R", position: { x: 91.44, y }, rotation: 90 },
       { symbol: "Device:C", reference: shunt1, value: "3.3nF", position: { x: 119.38, y: y + 3.81 } },
@@ -675,7 +675,7 @@ async function buildProject() {
   await globalLabels(hallPath, hallLabels);
   await note(
     hallPath,
-    "Nine DRV5055A2 channels: AIN1-AIN7 observe the seven strings; AIN8-AIN9 are outer reference sensors.",
+    "Nine DRV5055A3 channels: AIN1-AIN7 observe the seven strings; AIN8-AIN9 are outer reference sensors.",
     35.56,
     250.19,
     { fontSize: 1.2 },

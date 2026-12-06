@@ -11,7 +11,7 @@ The generated project is `hardware/circuit/kicad/midi-pickup-circuit` with a roo
 | Sheet | Purpose |
 |---|---|
 | Power and USB-C | 5 V USB-C sink, CC pull-downs, input PTC, sensor/ADC ferrite branches, 1.8 V LDO, USB data ESD, rail bulk capacitance |
-| Nine Hall Sensors and AFE | Nine DRV5055A2 sensors, one repeated two-pole AFE cell per sensor, and AIN10 sensor-rail monitor |
+| Nine Hall Sensors and AFE | Nine DRV5055A3 sensors, one repeated two-pole AFE cell per sensor, and AIN10 sensor-rail monitor |
 | ADS9324 ADC | RSK 64-pin ADS9324 symbol, ten used differential observations, supply/reference decoupling, reset and serial interface |
 | Teensy 4.0 Controller | Functional interface only, with USB data, 3.3 V I/O rail, SPI0, CONVST, DRDY and RESET |
 
@@ -19,11 +19,14 @@ The Teensy symbol is intentionally a functional interface, not a package-complet
 
 ## Signal chain
 
-Nine DRV5055A2 sensors run from the 5 V sensor rail. AIN1–AIN7 are the seven string observations and AIN8–AIN9 are the two outer reference observations. Each channel has 100 nF local VCC bypassing, then the retained model-candidate two-pole filter (680 Ω / 3.3 nF followed by 680 Ω / 3.3 nF) and a 1.47 kΩ AINM return. The assumed 100 Ω sensor output resistance in the research SPICE model is not an external component in the schematic.
+Nine DRV5055A3 sensors run from the 5 V sensor rail. AIN1–AIN7 are the seven string observations and AIN8–AIN9 are the two outer reference observations. Each channel has 100 nF local VCC bypassing, then the retained model-candidate two-pole filter (680 Ω / 3.3 nF followed by 680 Ω / 3.3 nF) and a 1.47 kΩ AINM return. The assumed 100 Ω sensor output resistance in the research SPICE model is not an external component in the schematic.
+
+**Variant rationale:** the earlier A2 candidate is rejected for the declared ±36 mT design-field envelope: the existing datasheet-derived temperature/rail/sensitivity corner matrix found A2 output clipping and ADS9324 differential/common-mode overrange at some corners. A3 (25 mV/mT typical, ±85 mT minimum linear range at 5 V and 25 °C) stayed within those modeled DC limits. This makes A3 the current circuit candidate, not a production lock; the real static magnet bias and dynamic string-field envelope still need measurement. A4 remains a lower-sensitivity comparison option.
+
 
 AIN10 monitors the 5 V sensor rail with the research 10 kΩ / 10 kΩ divider and 4.99 kΩ AINM return. The open-wire pull-down comparisons remain scenarios only; no external pull-down value has been selected.
 
-The Hall filter and AINM network values are retained from the existing research but remain modeled candidates, not bench-validated production values. The current DRV5055 datasheet lists the A2 variant at 50 mV/mT and ±42 mT linear range at 5 V, with 3 mA typical / 5 mA maximum supply current, 20 kHz bandwidth, and 10 µs typical propagation delay. Nine sensors therefore account for up to 45 mA at the datasheet maximum; Teensy and ADC power are additional loads.
+The Hall filter and AINM network values are retained from the existing research but remain modeled candidates, not bench-validated production values. The current DRV5055 Rev C datasheet lists the A3 variant at 25 mV/mT typical and ±85 mT minimum linear range at 5 V and 25 °C, with 3 mA typical / 5 mA maximum supply current in the electrical-characteristics table, 20 kHz typical bandwidth, and 10 µs typical propagation delay. Nine sensors account for up to 45 mA using the table maximum; Teensy and ADC power are additional loads. The same datasheet's typical current-versus-temperature plot appears higher (about 6.1 mA near room temperature), so the sensor-rail current budget remains open pending TI clarification. Carry both current interpretations in the supply margin; do not treat 45 mA as a closed worst-case system budget.
 
 ## ADS9324 and controller interface
 
