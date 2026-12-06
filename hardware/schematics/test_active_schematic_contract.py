@@ -367,14 +367,72 @@ class ActiveSchematicContractTests(unittest.TestCase):
 
     def test_witness_mux_and_unverified_switch_contacts_are_preserved(self):
         witness = self.sources["witness"]
-        for coordinate in ("434.34 154.94","434.34 175.26"):
+        for coordinate in ("408.94 154.94","408.94 175.26"):
             self.assertIn(f'(hierarchical_label "AUX_SOURCE_SEL" (shape input) (at {coordinate}', witness)
         self.assertNotIn('(wire (pts (xy 434.34 154.94) (xy 434.34 175.26))', witness)
-        for signal, coordinate in (("CAL_P","434.34 160.02"),("GND","434.34 165.10"),("CAL_N","434.34 170.18")):
+        for signal, coordinate in (("CAL_P","408.94 160.02"),("GND","408.94 165.10"),("CAL_N","408.94 170.18")):
             self.assertIn(f'(global_label "{signal}" (shape ', witness)
             self.assertIn(f'(at {coordinate}', witness)
         self.assertEqual(after_lib_symbols(witness).count("(no_connect (at "), 2)
         self.assertNotIn("JACK_DETECT_N", witness)
+
+    def test_witness_ic_and_connector_labels_are_clear_of_pin_text(self):
+        witness = self.sources["witness"]
+        expected_labels = [
+            ("hierarchical_label", "AUX_SOURCE_SEL", "408.94", "154.94"),
+            ("global_label", "CAL_P", "408.94", "160.02"),
+            ("global_label", "GND", "408.94", "165.10"),
+            ("global_label", "CAL_N", "408.94", "170.18"),
+            ("hierarchical_label", "AUX_SOURCE_SEL", "408.94", "175.26"),
+            ("global_label", "MUX_OUT_P", "495.30", "154.94"),
+            ("global_label", "WITNESS_MUX_P", "495.30", "160.02"),
+            ("global_label", "IOVDD_3V3", "495.30", "165.10"),
+            ("global_label", "WITNESS_MUX_N", "495.30", "170.18"),
+            ("global_label", "MUX_OUT_N", "495.30", "175.26"),
+            ("global_label", "CAL_F2", "260.35", "121.92"),
+            ("global_label", "VCM_1V65", "260.35", "132.08"),
+            ("global_label", "CAL_INV_SUM", "260.35", "137.16"),
+            ("global_label", "CAL_P_DRV", "342.90", "121.92"),
+            ("global_label", "CAL_N_DRV", "342.90", "132.08"),
+            ("global_label", "IOVDD_3V3", "320.04", "111.76"),
+            ("global_label", "GND", "320.04", "142.24"),
+            ("global_label", "VCM_DIV", "127.00", "134.62"),
+            ("global_label", "IOVDD_3V3", "177.80", "127.00"),
+            ("global_label", "GND", "177.80", "152.40"),
+            ("global_label", "WITNESS_P", "38.10", "322.58"),
+            ("global_label", "WITNESS_N", "38.10", "327.66"),
+            ("hierarchical_label", "MODULE_ID_ADC", "38.10", "332.74"),
+            ("global_label", "SHIELD", "38.10", "337.82"),
+        ]
+        for kind, name, x, y in expected_labels:
+            self.assertIn(f'({kind} "{name}"', witness)
+            self.assertIn(f'(at {x} {y} ', witness)
+
+        expected_stubs = {
+            (408.94,154.94,434.34,154.94),(408.94,160.02,434.34,160.02),
+            (408.94,165.10,434.34,165.10),(408.94,170.18,434.34,170.18),
+            (408.94,175.26,434.34,175.26),
+            (480.06,160.02,495.30,160.02),(480.06,165.10,495.30,165.10),
+            (480.06,170.18,495.30,170.18),
+            (260.35,121.92,281.94,121.92),(260.35,132.08,281.94,132.08),
+            (260.35,137.16,281.94,137.16),(327.66,132.08,342.90,132.08),
+            (304.80,111.76,320.04,111.76),(304.80,142.24,320.04,142.24),
+            (127.00,134.62,142.24,134.62),(160.02,127.00,177.80,127.00),
+            (160.02,152.40,177.80,152.40),
+            (38.10,322.58,58.42,322.58),(38.10,327.66,58.42,327.66),
+            (38.10,332.74,58.42,332.74),(38.10,337.82,58.42,337.82),
+        }
+        actual = set()
+        for x1, y1, x2, y2 in wire_segments(witness):
+            actual.update({
+                tuple(round(v, 2) for v in (x1, y1, x2, y2)),
+                tuple(round(v, 2) for v in (x2, y2, x1, y1)),
+            })
+        self.assertTrue(expected_stubs.issubset(actual))
+
+        # Keep the visible labels inside their named witness/calibration frames.
+        self.assertIn('(xy 254.00 58.42)', witness)
+        self.assertIn('(xy 406.40 139.70)', witness)
 
     def test_project_symbol_library_is_complete(self):
         self.assertIn("MIDI.kicad_sym", self.library_table)
