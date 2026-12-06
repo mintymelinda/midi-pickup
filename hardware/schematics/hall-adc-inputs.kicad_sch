@@ -310,375 +310,59 @@
 (hierarchical_label "AINP" (shape output) (at 330.20 114.30 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000054"))
 (hierarchical_label "AINM" (shape output) (at 330.20 121.92 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000055"))
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-(polyline (pts (xy 25.40 476.25) (xy 391.16 476.25) (xy 391.16 570.23) (xy 25.40 570.23) (xy 25.40 476.25)) (stroke (width 0.35) (type default)) (fill (type none)) (uuid "b1000000-0000-4000-8000-000000000496"))
-(text "AIN10 — SENSOR-RAIL MONITOR" (at 215.90 483.87 0) (effects (font (size 1.8 1.8))) (uuid "b1000000-0000-4000-8000-000000000497"))
-(text "V5_SENSOR divider -> parent-sheet ADS9324 AIN10P; matched AIN10M return is wired separately." (at 215.90 490.22 0) (effects (font (size 1.15 1.15))) (uuid "b1000000-0000-4000-8000-000000000498"))
-(text "Dedicated monitor block: 10 kohm / 10 kohm divider and 4.99 kohm AIN10M return; candidate values only." (at 215.90 563.88 0) (effects (font (size 1.05 1.05))) (uuid "b1000000-0000-4000-8000-000000000499"))
-(wire (pts (xy 115.57 509.27) (xy 115.57 515.62)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000500"))
-(wire (pts (xy 115.57 523.24) (xy 115.57 533.40)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000501"))
-(wire (pts (xy 115.57 533.40) (xy 115.57 542.29)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000502"))
-(wire (pts (xy 115.57 533.40) (xy 330.20 533.40)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000503"))
-(wire (pts (xy 115.57 549.91) (xy 115.57 565.15)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000504"))
-(wire (pts (xy 330.20 541.02) (xy 302.26 541.02)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000505"))
-(wire (pts (xy 302.26 541.02) (xy 302.26 549.91)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000506"))
-(wire (pts (xy 302.26 557.53) (xy 302.26 565.15)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000507"))
-(global_label "V5_SENSOR" (shape input) (at 115.57 509.27 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b1000000-0000-4000-8000-000000000508"))
-(global_label "GND" (shape input) (at 115.57 565.15 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000509"))
-(global_label "GND" (shape input) (at 302.26 565.15 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b1000000-0000-4000-8000-000000000510"))
-(symbol (lib_id "MIDI:R_VERTICAL") (at 115.57 519.43 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+(polyline (pts (xy 27.94 195.58) (xy 393.70 195.58) (xy 393.70 289.56) (xy 27.94 289.56) (xy 27.94 195.58)) (stroke (width 0.35) (type default)) (fill (type none)) (uuid "b1000000-0000-4000-8000-000000000496"))
+(text "AIN10 — SENSOR-RAIL MONITOR" (at 218.44 203.20 0) (effects (font (size 1.8 1.8))) (uuid "b1000000-0000-4000-8000-000000000497"))
+(text "V5_SENSOR divider -> parent-sheet ADS9324 AIN10P; matched AIN10M return is wired separately." (at 218.44 209.55 0) (effects (font (size 1.15 1.15))) (uuid "b1000000-0000-4000-8000-000000000498"))
+(text "Dedicated monitor block: 10 kohm / 10 kohm divider and 4.99 kohm AIN10M return; candidate values only." (at 218.44 283.21 0) (effects (font (size 1.05 1.05))) (uuid "b1000000-0000-4000-8000-000000000499"))
+(junction (at 118.11 252.73) (diameter 0) (color 0 0 0 0) (uuid "09893756-0356-4017-8b93-7191c472406b"))
+(junction (at 118.11 264.16) (diameter 0) (color 0 0 0 0) (uuid "1679a04c-50f9-4856-ad54-7d462e0127af"))
+(wire (pts (xy 118.11 265.43) (xy 118.11 264.16)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000500"))
+(wire (pts (xy 102.87 276.86) (xy 118.11 276.86)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000501"))
+(wire (pts (xy 118.11 264.16) (xy 130.81 264.16)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000502"))
+(wire (pts (xy 118.11 233.68) (xy 118.11 240.03)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000503"))
+(wire (pts (xy 118.11 247.65) (xy 118.11 252.73)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000504"))
+(wire (pts (xy 118.11 252.73) (xy 118.11 255.27)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000505"))
+(wire (pts (xy 118.11 252.73) (xy 130.81 252.73)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000506"))
+(wire (pts (xy 118.11 273.05) (xy 118.11 276.86)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000507"))
+(wire (pts (xy 118.11 264.16) (xy 118.11 262.89)) (stroke (width 0) (type default)) (uuid "b1000000-0000-4000-8000-000000000522"))
+(global_label "V5_SENSOR" (shape input) (at 118.11 233.68 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b1000000-0000-4000-8000-000000000508"))
+(global_label "GND" (shape input) (at 102.87 276.86 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b1000000-0000-4000-8000-000000000509"))
+(hierarchical_label "AIN10P" (shape output) (at 130.81 252.73 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000520"))
+(hierarchical_label "AIN10M" (shape output) (at 130.81 264.16 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000521"))
+(symbol (lib_id "MIDI:R_VERTICAL") (at 118.11 243.84 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
  (uuid "b1000000-0000-4000-8000-000000000511")
- (property "Reference" "R310" (at 127.00 515.62 0) (effects (font (size 1.27 1.27))))
- (property "Value" "10 kohm candidate" (at 127.00 524.51 0) (effects (font (size 1 1))))
- (property "Footprint" "" (at 115.57 519.43 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Datasheet" "" (at 115.57 519.43 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Description" "AIN10 upper divider leg" (at 115.57 519.43 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Reference" "R310" (at 113.284 243.586 0) (effects (font (size 1.27 1.27))))
+ (property "Value" "10 kohm candidate" (at 129.54 248.92 0) (effects (font (size 1 1))))
+ (property "Footprint" "" (at 118.11 243.84 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Datasheet" "" (at 118.11 243.84 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Description" "AIN10 upper divider leg" (at 118.11 243.84 0) (effects (font (size 0.001 0.001)) (hide yes)))
  (pin "1" (uuid "b1000000-0000-4000-8000-000000000512"))
  (pin "2" (uuid "b1000000-0000-4000-8000-000000000513"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (reference "R310") (unit 1))))
 )
-(symbol (lib_id "MIDI:R_VERTICAL") (at 115.57 546.10 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+(symbol (lib_id "MIDI:R_VERTICAL") (at 118.11 259.08 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
  (uuid "b1000000-0000-4000-8000-000000000514")
- (property "Reference" "R311" (at 127.00 542.29 0) (effects (font (size 1.27 1.27))))
- (property "Value" "10 kohm candidate" (at 127.00 551.18 0) (effects (font (size 1 1))))
- (property "Footprint" "" (at 115.57 546.10 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Datasheet" "" (at 115.57 546.10 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Description" "AIN10 lower divider leg" (at 115.57 546.10 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Reference" "R311" (at 112.776 259.334 0) (effects (font (size 1.27 1.27))))
+ (property "Value" "10 kohm candidate" (at 129.54 264.16 0) (effects (font (size 1 1))))
+ (property "Footprint" "" (at 118.11 259.08 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Datasheet" "" (at 118.11 259.08 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Description" "AIN10 lower divider leg" (at 118.11 259.08 0) (effects (font (size 0.001 0.001)) (hide yes)))
  (pin "1" (uuid "b1000000-0000-4000-8000-000000000515"))
  (pin "2" (uuid "b1000000-0000-4000-8000-000000000516"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (reference "R311") (unit 1))))
 )
-(symbol (lib_id "MIDI:R_VERTICAL") (at 302.26 553.72 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+(symbol (lib_id "MIDI:R_VERTICAL") (at 118.11 269.24 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
  (uuid "b1000000-0000-4000-8000-000000000517")
- (property "Reference" "R312" (at 313.69 549.91 0) (effects (font (size 1.27 1.27))))
- (property "Value" "4.99 kohm candidate" (at 313.69 558.80 0) (effects (font (size 1 1))))
- (property "Footprint" "" (at 302.26 553.72 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Datasheet" "" (at 302.26 553.72 0) (effects (font (size 0.001 0.001)) (hide yes)))
- (property "Description" "AIN10M Thevenin-matching return" (at 302.26 553.72 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Reference" "R312" (at 112.776 269.24 0) (effects (font (size 1.27 1.27))))
+ (property "Value" "4.99 kohm candidate" (at 129.54 274.32 0) (effects (font (size 1 1))))
+ (property "Footprint" "" (at 118.11 269.24 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Datasheet" "" (at 118.11 269.24 0) (effects (font (size 0.001 0.001)) (hide yes)))
+ (property "Description" "AIN10M Thevenin-matching return" (at 118.11 269.24 0) (effects (font (size 0.001 0.001)) (hide yes)))
  (pin "1" (uuid "b1000000-0000-4000-8000-000000000518"))
  (pin "2" (uuid "b1000000-0000-4000-8000-000000000519"))
  (instances (project "active-multipickup" (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (reference "R312") (unit 1))))
 )
-(hierarchical_label "AIN10P" (shape output) (at 330.20 533.40 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000520"))
-(hierarchical_label "AIN10M" (shape output) (at 330.20 541.02 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b1000000-0000-4000-8000-000000000521"))
+
 (sheet_instances (path "/00000000-0000-4000-8000-000000000001/81600000-0000-4000-8000-000000000002" (page "2")))
 (embedded_fonts no)
 )
