@@ -162,10 +162,28 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(page "3")', self.sources["witness"])
 
     def test_every_schematic_has_unique_object_uuids(self):
+        uuid_owners = {}
         for page, source in self.sources.items():
             uuids = re.findall(r'\(uuid "([^"]+)"\)', source)
             self.assertTrue(uuids, page)
             self.assertEqual(len(uuids), len(set(uuids)), f"{page} page contains colliding UUIDs")
+            for item_uuid in uuids:
+                uuid_owners.setdefault(item_uuid, []).append(page)
+
+        witness_sheet = next(
+            block for block in child_sheet_blocks(self.sources["root"])
+            if sheet_property(block, "Sheet file") == "witness-coil.kicad_sch"
+        )
+        parent_sheet_uuid = re.search(r'\(uuid "([^"]+)"\)', witness_sheet).group(1)
+        child_root_uuid = re.search(
+            r'^\(kicad_sch[\s\S]*?\(uuid "([^"]+)"\)', self.sources["witness"]
+        ).group(1)
+        self.assertEqual(parent_sheet_uuid, child_root_uuid)
+
+        cross_page_duplicates = {
+            item_uuid: pages for item_uuid, pages in uuid_owners.items() if len(pages) > 1
+        }
+        self.assertEqual(cross_page_duplicates, {parent_sheet_uuid: ["root", "witness"]})
 
     def test_hall_page_contains_nine_complete_channels_and_separate_ain10(self):
         hall = self.sources["hall"]
