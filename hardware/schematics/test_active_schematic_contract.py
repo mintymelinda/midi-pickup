@@ -251,7 +251,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
         self.assertIn('(at 505.46 275.59 0)', next(
             b for b in component_instances(root) if '(property "Reference" "U300"' in b
         ))
-        self.assertIn('(at 571.50 275.59 0)', next(
+        self.assertIn('(at 579.12 275.59 0)', next(
             b for b in component_instances(root) if '(property "Reference" "J300"' in b
         ))
         self.assertIn('(at 210.82 311.15 0)', next(
@@ -286,7 +286,7 @@ class ActiveSchematicContractTests(unittest.TestCase):
             (25.40, 58.42, 431.80, 280.67),
             (190.50, 281.94, 279.40, 330.20),
             (289.56, 281.94, 415.29, 359.41),
-            (457.20, 238.76, 586.74, 330.20),
+            (457.20, 238.76, 589.28, 330.20),
         ])
 
     def test_witness_hierarchy_has_five_ports_and_parent_wires(self):
