@@ -1190,27 +1190,29 @@ async function applyMcpComponentLayout(schematicPath, layout) {
 
   // The pinned MCP server's wire drags are suitable for local rotations,
   // but repeated row-wise symbol translations can bridge adjacent signal
-  // rows. Keep component origins fixed; use the server for rotations that
-  // improve the topology's visual reading.
+  // rows. Capacitor symbols in this design already have vertical pins at 0
+  // degrees; normalize the saved checkpoint to that orientation and never
+  // rotate a shunt branch into a horizontal connection.
   for (const reference of layout.verticalCapacitors ?? []) {
     const component = before.get(reference);
     assert(component, "MCP could not find capacitor " + reference + " in " + basename(schematicPath));
-    if (Math.abs(component.rotation - 90) > 0.01) {
+    if (Math.abs(component.rotation) > 0.01) {
       const result = await call("rotate_schematic_component", {
         schematicPath,
         reference,
-        angle: 90,
+        angle: 0,
         straightenWires: true,
       });
-      report.rotated.push({ reference, from: component.rotation, to: 90, result });
+      report.rotated.push({ reference, from: component.rotation, to: 0, result });
     } else {
       report.unchanged.push(reference);
     }
   }
 
-  // Re-read every component through MCP. Rotations must not move symbol
-  // origins; the original pin-to-wire topology stays attached to its source
-  // coordinates. Keep all symbols within the A3 portrait page margin.
+  // Re-read every component through MCP. Restoring the 0-degree capacitor
+  // orientation must not move symbol origins; the original pin-to-wire
+  // topology stays attached to its source coordinates. Keep all symbols within
+  // the A3 portrait page margin.
   const after = await getSchematicInventory(schematicPath);
   assert(after.size === before.size, basename(schematicPath) + " component count changed during layout");
   for (const [reference, original] of before) {
@@ -1228,7 +1230,7 @@ async function applyMcpComponentLayout(schematicPath, layout) {
   }
   for (const reference of layout.verticalCapacitors ?? []) {
     const actual = after.get(reference);
-    assert(Math.abs(actual.rotation - 90) <= 0.01, reference + " did not rotate vertical through MCP");
+    assert(Math.abs(actual.rotation) <= 0.01, reference + " did not retain the vertical pin axis at 0 degrees through MCP");
   }
 
   return {
@@ -1309,7 +1311,7 @@ async function layoutCircuitWithMcp() {
     join(artifactDir, "mcp-layout-report.json"),
     JSON.stringify({
       server: process.env.KICAD_MCP_SERVER_REF ?? "pinned",
-      strategy: "MCP inventory -> in-place wire-preserving capacitor rotation -> MCP field placement -> MCP label declutter -> KiCad ERC",
+      strategy: "MCP inventory -> normalize capacitor pin axes to 0 degrees (vertical branches) -> MCP field placement -> MCP label declutter -> KiCad ERC",
       componentTranslationPolicy: "none; preserve source component origins and established wire topology",
       sheetOrientation: "A3 portrait",
       sheets: reports,
