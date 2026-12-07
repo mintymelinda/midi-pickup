@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, join, resolve } from "node:path";
@@ -956,7 +957,80 @@ async function validateProject() {
   const erc = await call("run_erc", { schematicPath: rootSchematic });
   const errorMatch = erc.match(/Errors:\s*(\d+)/i);
   if (!errorMatch) throw new Error("Full-hierarchy ERC did not report its error count:\n" + erc);
-  if (Number(errorMatch[1]) !== 0) throw new Error("Full-hierarchy ERC has errors:\n" + erc);
+
+  // The MCP renderer intentionally prints only the first 30 ERC violations.
+  // Keep KiCad's complete JSON report in the CI artifact so failures remain
+  // diagnosable without weakening the zero-error gate.
+  const ercJsonPath = join(artifactDir, "full-hierarchy-erc.json");
+  const ercCli = spawnSync(
+    "kicad-cli",
+    ["sch", "erc", "--format", "json", "--output", ercJsonPath, rootSchematic],
+    { encoding: "utf8", timeout: 120_000 },
+  );
+  assert(
+    existsSync(ercJsonPath),
+    "KiCad CLI did not produce the detailed ERC report: " +
+      (ercCli.stderr || ercCli.stdout || "no CLI diagnostics"),
+  );
+  const ercData = JSON.parse(await readFile(ercJsonPath, "utf8"));
+  const detailedViolations = [
+    ...(ercData.violations ?? []),
+    ...(ercData.sheets ?? []).flatMap((sheet) =>
+      (sheet.violations ?? []).map((violation) => ({
+        ...violation,
+        sheetPath: sheet.path ?? "(unknown sheet)",
+      })),
+    ),
+  ];
+  const groupedViolations = new Map();
+  for (const violation of detailedViolations) {
+    const key = [
+      violation.severity ?? "error",
+      violation.type ?? "unknown",
+      violation.description ?? "No description",
+    ].join(" | ");
+    const group = groupedViolations.get(key) ?? [];
+    for (const item of violation.items ?? []) {
+      const pos = item.pos;
+      group.push(
+        (violation.sheetPath ?? "(root)") +
+          (pos ? " @ (" + pos.x + ", " + pos.y + ")" : ""),
+      );
+    }
+    if (!group.length) group.push(violation.sheetPath ?? "(root)");
+    groupedViolations.set(key, group);
+  }
+  const detailedErrors = detailedViolations.filter(
+    (violation) => (violation.severity ?? "error") === "error",
+  ).length;
+  const detailedWarnings = detailedViolations.filter(
+    (violation) => violation.severity === "warning",
+  ).length;
+  const ercDetails = [...groupedViolations.entries()]
+    .map(([kind, locations]) => kind + " [" + locations.length + "]: " + locations.join(", "))
+    .join("\n");
+  console.log(
+    "Complete KiCad ERC: " +
+      detailedErrors +
+      " errors, " +
+      detailedWarnings +
+      " warnings; JSON: " +
+      ercJsonPath +
+      "\n" +
+      ercDetails,
+  );
+  if (Number(errorMatch[1]) !== 0 || detailedErrors !== 0) {
+    throw new Error(
+      "Full-hierarchy ERC has " +
+        detailedErrors +
+        " errors and " +
+        detailedWarnings +
+        " warnings. Complete report is in " +
+        ercJsonPath +
+        "\n" +
+        ercDetails,
+    );
+  }
   console.log(erc);
 
   const netlist = await call("generate_netlist", { schematicPath: rootSchematic });
