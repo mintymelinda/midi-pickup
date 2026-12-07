@@ -1368,7 +1368,7 @@ try {
 
   await writeFile(
     authoringMarker,
-    "MCP-authored KiCad source checkpoint. Preserve this project for incremental edits. Set MCP_REBUILD_CIRCUIT=1 only for an explicit full rebuild.\\n",
+    "MCP-authored KiCad source checkpoint. Preserve this project for incremental edits. Set MCP_REBUILD_CIRCUIT=1 only for an explicit full rebuild.\n",
     "utf8",
   );
   await writeFile(
@@ -1394,7 +1394,7 @@ try {
       "",
       "A clean ERC and legibility check are necessary, not sufficient. Render and visually review all five sheets before treating the schematic layout as approved.",
       "",
-    ].join("\\n") + "\\n",
+    ].join("\n") + "\n",
     "utf8",
   );
 
