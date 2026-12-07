@@ -564,7 +564,7 @@ async function buildProject() {
     { symbol: "Device:C", reference: "C3", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
     { symbol: "Device:C", reference: "C40", value: "10uF +5V_SENSOR bulk", position: { x: 218.44, y: 83.82 }, rotation: 0 },
     { symbol: "Device:C", reference: "C41", value: "10uF +5V_ADC bulk", position: { x: 218.44, y: 116.84 }, rotation: 0 },
-    { symbol: "MIDI_Pickup:TPD2EUSB30A_DRT", reference: "U13", value: "TPD2EUSB30A USB data ESD (candidate)", position: { x: 276.86, y: 83.82 } },
+    { symbol: "MIDI_Pickup:TPD2EUSB30A_DRT", reference: "U13", value: "TPD2EUSB30A USB data ESD (candidate)", position: { x: 248.92, y: 83.82 } },
   ];
   await addComponents(powerPath, powerComponents);
 
@@ -644,16 +644,30 @@ async function buildProject() {
   );
   await note(
     powerPath,
-    "Nine DRV5055A3 sensors draw up to 45mA using the datasheet electrical-table maximum; its typical-current plot is higher, so the 5V rail budget remains open pending TI clarification. Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
+    "Nine DRV5055A3 sensors: datasheet electrical-table maximum implies up to 45mA total; Teensy and ADC are additional loads.",
     35.56,
     210.82,
     { fontSize: 1.1 },
   );
   await note(
     powerPath,
-    "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
+    "The typical-current plot appears higher than the table maximum; confirm with TI before closing the 5V rail budget.",
     35.56,
     223.52,
+    { fontSize: 1.1 },
+  );
+  await note(
+    powerPath,
+    "The 500mA PTC remains a candidate until the full USB current budget is confirmed.",
+    35.56,
+    236.22,
+    { fontSize: 1.1 },
+  );
+  await note(
+    powerPath,
+    "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
+    35.56,
+    248.92,
     { fontSize: 1.0 },
   );
 
@@ -1081,6 +1095,20 @@ async function buildProject() {
     reference: "FB2",
     properties: { Value: { value: "ADC rail bead (candidate)", hide: true } },
   });
+
+  // Long descriptions remain in the symbol properties and BOM, not on the
+  // page edge. Keep reference designators visible while removing these
+  // redundant value strings from the portrait power sheet.
+  for (const [reference, value] of [
+    ["C3", "1uF LDO output"],
+    ["U13", "TPD2EUSB30A USB data ESD (candidate)"],
+  ]) {
+    await call("edit_schematic_component", {
+      schematicPath: powerPath,
+      reference,
+      properties: { Value: { value, hide: true } },
+    });
+  }
 
   // PWR_FLAG's displayed value is redundant; hiding it avoids collisions with
   // the global power-net labels while retaining the electrical flag symbol.
