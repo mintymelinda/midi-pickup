@@ -599,18 +599,18 @@ async function buildProject() {
     hallRefs.push({ channel, sensor, bypass, series1, shunt1, series2, shunt2, ret, y });
     hallComponents.push(
       { symbol: "MIDI_Pickup:DRV5055A3_DBZ", reference: sensor, value: "DRV5055A3 5V", position: { x: 40.64, y } },
-      { symbol: "Device:C", reference: bypass, value: "100nF local VCC bypass", position: { x: 63.5, y: y + 5.08 } },
+      { symbol: "Device:C", reference: bypass, value: "100nF local VCC bypass", position: { x: 63.5, y: y + 5.08 }, rotation: 90 },
       { symbol: "Device:R", reference: series1, value: "680R", position: { x: 91.44, y }, rotation: 90 },
-      { symbol: "Device:C", reference: shunt1, value: "3.3nF", position: { x: 119.38, y: y + 3.81 } },
+      { symbol: "Device:C", reference: shunt1, value: "3.3nF", position: { x: 119.38, y: y + 3.81 }, rotation: 90 },
       { symbol: "Device:R", reference: series2, value: "680R", position: { x: 149.86, y }, rotation: 90 },
-      { symbol: "Device:C", reference: shunt2, value: "3.3nF", position: { x: 177.8, y: y + 3.81 } },
-      { symbol: "Device:R", reference: ret, value: "1.47k AINM return", position: { x: 228.6, y }, rotation: 0 },
+      { symbol: "Device:C", reference: shunt2, value: "3.3nF", position: { x: 177.8, y: y + 3.81 }, rotation: 90 },
+      { symbol: "Device:R", reference: ret, value: "1.47k AINM return", position: { x: 228.6, y }, rotation: 90 },
     );
   }
   hallComponents.push(
-    { symbol: "Device:R", reference: "R28", value: "10k rail divider top", position: { x: 91.44, y: 210.82 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R29", value: "10k rail divider bottom", position: { x: 91.44, y: 223.52 }, rotation: 0 },
-    { symbol: "Device:R", reference: "R30", value: "4.99k AIN10M return", position: { x: 167.64, y: 210.82 }, rotation: 0 },
+    { symbol: "Device:R", reference: "R28", value: "10k rail divider top", position: { x: 83.82, y: 210.82 }, rotation: 90 },
+    { symbol: "Device:R", reference: "R29", value: "10k rail divider bottom", position: { x: 109.22, y: 210.82 }, rotation: 90 },
+    { symbol: "Device:R", reference: "R30", value: "4.99k AIN10M return", position: { x: 167.64, y: 210.82 }, rotation: 90 },
   );
   await addComponents(hallPath, hallComponents);
 
@@ -629,29 +629,31 @@ async function buildProject() {
     const r1Right = pinAtRight(r1Pins);
     const r2Left = pinAtLeft(r2Pins);
     const r2Right = pinAtRight(r2Pins);
-    const c1Top = pinAtTop(c1Pins);
-    const c1Bottom = pinAtBottom(c1Pins);
-    const c2Top = pinAtTop(c2Pins);
-    const c2Bottom = pinAtBottom(c2Pins);
-    const retTop = pinAtTop(retPins);
-    const retBottom = pinAtBottom(retPins);
+    const c1Left = pinAtLeft(c1Pins);
+    const c1Right = pinAtRight(c1Pins);
+    const c2Left = pinAtLeft(c2Pins);
+    const c2Right = pinAtRight(c2Pins);
+    const retLeft = pinAtLeft(retPins);
+    const retRight = pinAtRight(retPins);
+    const bypassLeft = pinAtLeft(cBypass);
+    const bypassRight = pinAtRight(cBypass);
 
     await wire(hallPath, [point(u["2"]), point(r1Pins[r1Left])]);
-    await wireOrthogonal(hallPath, r1Pins[r1Right], c1Pins[c1Top], 5.08);
-    await wireOrthogonal(hallPath, c1Pins[c1Top], r2Pins[r2Left], 5.08);
-    await wireOrthogonal(hallPath, r2Pins[r2Right], c2Pins[c2Top], 5.08);
+    await wireOrthogonal(hallPath, r1Pins[r1Right], c1Pins[c1Left], 5.08);
+    await wireOrthogonal(hallPath, c1Pins[c1Right], r2Pins[r2Left], 5.08);
+    await wireOrthogonal(hallPath, r2Pins[r2Right], c2Pins[c2Left], 5.08);
 
     hallLabels[item.sensor] = { "1": "+5V_SENSOR", "3": "GND" };
     hallLabels[item.bypass] = {
-      [pinAtTop(cBypass)]: "+5V_SENSOR",
-      [pinAtBottom(cBypass)]: "GND",
+      [bypassLeft]: "+5V_SENSOR",
+      [bypassRight]: "GND",
     };
-    hallLabels[item.shunt1] = { [c1Bottom]: "GND" };
-    hallLabels[item.shunt2] = { [c2Bottom]: "GND" };
+    hallLabels[item.shunt1] = { [c1Right]: "GND" };
+    hallLabels[item.shunt2] = { [c2Right]: "GND" };
     hallLabels[item.series2] = { [r2Right]: "AIN" + item.channel + "P" };
     hallLabels[item.ret] = {
-      [retTop]: "AIN" + item.channel + "M",
-      [retBottom]: "GND",
+      [retLeft]: "AIN" + item.channel + "M",
+      [retRight]: "GND",
     };
     hallPinCache[item.channel] = {
       r1: r1Pins,
@@ -663,17 +665,17 @@ async function buildProject() {
   const r28Pins = await getPins(hallPath, "R28");
   const r29Pins = await getPins(hallPath, "R29");
   const r30Pins = await getPins(hallPath, "R30");
-  const r28Bottom = pinAtBottom(r28Pins);
-  const r29Top = pinAtTop(r29Pins);
-  await wire(hallPath, [point(r28Pins[r28Bottom]), point(r29Pins[r29Top])]);
+  const r28Right = pinAtRight(r28Pins);
+  const r29Left = pinAtLeft(r29Pins);
+  await wire(hallPath, [point(r28Pins[r28Right]), point(r29Pins[r29Left])]);
   hallLabels.R28 = {
-    [pinAtTop(r28Pins)]: "+5V_SENSOR",
-    [r28Bottom]: "AIN10P",
+    [pinAtLeft(r28Pins)]: "+5V_SENSOR",
+    [r28Right]: "AIN10P",
   };
-  hallLabels.R29 = { [pinAtBottom(r29Pins)]: "GND" };
+  hallLabels.R29 = { [pinAtRight(r29Pins)]: "GND" };
   hallLabels.R30 = {
-    [pinAtTop(r30Pins)]: "AIN10M",
-    [pinAtBottom(r30Pins)]: "GND",
+    [pinAtLeft(r30Pins)]: "AIN10M",
+    [pinAtRight(r30Pins)]: "GND",
   };
   // Keep adjacent bypass-capacitor supply and ground stubs separate.
   await globalLabels(hallPath, hallLabels, 2.54);
