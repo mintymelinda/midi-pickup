@@ -324,7 +324,7 @@ async function buildProject() {
     rootSchematic,
     "Electrical baseline only. Firmware protocol compatibility, module pin mapping, power budget, and timing remain review/measurement items. No PCB or manufacturing files are in scope.",
     35.56,
-    289.56,
+    278.13,
     { fontSize: 1.0 },
   );
 
