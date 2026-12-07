@@ -1241,6 +1241,15 @@ async function applyMcpComponentLayout(schematicPath, layout) {
     const actual = verified.get(reference);
     assert(Math.abs(actual.rotation - 90) <= 0.01, reference + " did not rotate vertical through MCP");
   }
+  // All four functional pages are explicitly A3 landscape (420 x 297 mm).
+  // Keep a generous 10 mm edge margin for symbol bodies/fields as well.
+  for (const component of verified.values()) {
+    assert(
+      component.x >= 10 && component.x <= 410 && component.y >= 10 && component.y <= 287,
+      component.reference + " is outside the A3 landscape layout margin: " +
+        JSON.stringify(component),
+    );
+  }
 
   return {
     sheet: basename(schematicPath),
@@ -1264,8 +1273,19 @@ async function layoutCircuitWithMcp() {
   const adcPath = join(projectDir, "ads9324.kicad_sch");
   const teensyPath = join(projectDir, "teensy40.kicad_sch");
 
-  // Center the full nine-channel + AIN10 sensor array using the actual MCP
-  // inventory. Every symbol is translated through the server's wire-preserving
+  // The current source sheets were authored as A3 portrait pages. The
+  // component-level signal flows need a wide landscape canvas; update the
+  // page setup through MCP before placing the symbols.
+  for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
+    await call("set_schematic_paper", {
+      schematicPath,
+      paper: "A3",
+      portrait: false,
+    });
+  }
+
+  // Center the full nine-channel + AIN10 sensor array from the known source
+  // geometry. Every symbol is translated through the server's wire-preserving
   // move operation; attached wires, labels, and no-connect flags follow.
   const hallInventory = await getSchematicInventory(hallPath);
   const hallOffset = 76.2; // fixed transform from the generator's documented baseline coordinates
