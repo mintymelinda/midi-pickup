@@ -827,7 +827,9 @@ async function buildProject() {
     [pinAtTop(csPins)]: "+3V3_IO",
     [pinAtBottom(csPins)]: "ADC_CS",
   };
-  // These capacitor labels sit on closely spaced vertical decoupling rows.\n  // Zero-length stubs keep opposing rail/GND labels out of the row gaps.\n  await globalLabels(adcPath, capLabels, 0);
+  // These capacitor labels sit on closely spaced vertical decoupling rows.
+  // Zero-length stubs keep opposing rail/GND labels out of the row gaps.
+  await globalLabels(adcPath, capLabels, 0);
   const unconnected = [];
   for (let channel = 11; channel <= 16; channel += 1) {
     unconnected.push(
