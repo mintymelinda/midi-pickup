@@ -742,19 +742,19 @@ async function buildProject() {
   // ADS9324 ADC SHEET
   const adcComponents = [
     { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U10", value: "ADS9324 16x16-bit 1MSPS", position: { x: 145.0, y: 147.32 } },
-    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V bulk", position: { x: 218.44, y: 45.72 } },
-    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V pin 26", position: { x: 238.76, y: 45.72 } },
-    { symbol: "Device:C", reference: "C42", value: "100nF AVDD_5V pin 27", position: { x: 259.08, y: 45.72 } },
-    { symbol: "Device:C", reference: "C43", value: "100nF AVDD_5V pin 56", position: { x: 279.4, y: 45.72 } },
-    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8 bulk", position: { x: 218.44, y: 73.66 } },
-    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8 pin 30", position: { x: 238.76, y: 73.66 } },
-    { symbol: "Device:C", reference: "C44", value: "100nF AVDD_1V8 pin 51", position: { x: 259.08, y: 73.66 } },
-    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD bulk", position: { x: 218.44, y: 101.6 } },
-    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD pin 34", position: { x: 238.76, y: 101.6 } },
-    { symbol: "Device:C", reference: "C45", value: "100nF IOVDD pin 47", position: { x: 259.08, y: 101.6 } },
-    { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 } },
-    { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 238.76, y: 132.08 } },
-    { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 } },
+    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V bulk", position: { x: 218.44, y: 45.72 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V pin 26", position: { x: 248.92, y: 45.72 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C42", value: "100nF AVDD_5V pin 27", position: { x: 279.4, y: 45.72 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C43", value: "100nF AVDD_5V pin 56", position: { x: 309.88, y: 45.72 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8 bulk", position: { x: 218.44, y: 73.66 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8 pin 30", position: { x: 248.92, y: 73.66 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C44", value: "100nF AVDD_1V8 pin 51", position: { x: 279.4, y: 73.66 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD bulk", position: { x: 218.44, y: 101.6 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD pin 34", position: { x: 248.92, y: 101.6 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C45", value: "100nF IOVDD pin 47", position: { x: 279.4, y: 101.6 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 248.92, y: 132.08 }, rotation: 90 },
+    { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 }, rotation: 90 },
     { symbol: "Device:R", reference: "R33", value: "10k RESET pull-up", position: { x: 259.08, y: 193.04 }, rotation: 0 },
     { symbol: "Device:R", reference: "R34", value: "10k CS pull-up", position: { x: 279.4, y: 193.04 }, rotation: 0 },
   ];
@@ -813,8 +813,8 @@ async function buildProject() {
   ]) {
     const pins = await getPins(adcPath, ref);
     capLabels[ref] = {
-      [pinAtTop(pins)]: rail,
-      [pinAtBottom(pins)]: "GND",
+      [pinAtLeft(pins)]: rail,
+      [pinAtRight(pins)]: "GND",
     };
   }
   const resetPins = await getPins(adcPath, "R33");
@@ -827,9 +827,9 @@ async function buildProject() {
     [pinAtTop(csPins)]: "+3V3_IO",
     [pinAtBottom(csPins)]: "ADC_CS",
   };
-  // These capacitor labels sit on closely spaced vertical decoupling rows.
-  // Zero-length stubs keep opposing rail/GND labels out of the row gaps.
-  await globalLabels(adcPath, capLabels, 0);
+  // Horizontal capacitor orientation sends rail and ground labels away
+  // from the body; standard stubs keep the label text clear of each symbol.
+  await globalLabels(adcPath, capLabels, 2.54);
   const unconnected = [];
   for (let channel = 11; channel <= 16; channel += 1) {
     unconnected.push(
@@ -957,17 +957,17 @@ async function buildProject() {
   // then keep each reference visible just to the right of its capacitor.
   const adcCapFields = [
     ["C31", 218.44, 45.72, "1uF AVDD_5V bulk"],
-    ["C32", 238.76, 45.72, "100nF AVDD_5V pin 26"],
-    ["C42", 259.08, 45.72, "100nF AVDD_5V pin 27"],
-    ["C43", 279.4, 45.72, "100nF AVDD_5V pin 56"],
+    ["C32", 248.92, 45.72, "100nF AVDD_5V pin 26"],
+    ["C42", 279.4, 45.72, "100nF AVDD_5V pin 27"],
+    ["C43", 309.88, 45.72, "100nF AVDD_5V pin 56"],
     ["C33", 218.44, 73.66, "1uF AVDD_1V8 bulk"],
-    ["C34", 238.76, 73.66, "100nF AVDD_1V8 pin 30"],
-    ["C44", 259.08, 73.66, "100nF AVDD_1V8 pin 51"],
+    ["C34", 248.92, 73.66, "100nF AVDD_1V8 pin 30"],
+    ["C44", 279.4, 73.66, "100nF AVDD_1V8 pin 51"],
     ["C35", 218.44, 101.6, "1uF IOVDD bulk"],
-    ["C36", 238.76, 101.6, "100nF IOVDD pin 34"],
-    ["C45", 259.08, 101.6, "100nF IOVDD pin 47"],
+    ["C36", 248.92, 101.6, "100nF IOVDD pin 34"],
+    ["C45", 279.4, 101.6, "100nF IOVDD pin 47"],
     ["C37", 218.44, 132.08, "1uF REFCAPA to REFM"],
-    ["C38", 238.76, 132.08, "1uF REFCAPB to REFM"],
+    ["C38", 248.92, 132.08, "1uF REFCAPB to REFM"],
     ["C39", 218.44, 162.56, "4.7uF REFIO to REFM"],
   ];
   for (const [reference, x, y, value] of adcCapFields) {
@@ -976,7 +976,7 @@ async function buildProject() {
       reference,
       properties: { Value: { value, hide: true } },
       fieldPositions: {
-        Reference: { x: x + 7.62, y, angle: 0 },
+        Reference: { x, y: y + 5.08, angle: 0 },
       },
     });
   }
