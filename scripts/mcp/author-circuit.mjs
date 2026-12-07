@@ -897,9 +897,16 @@ async function buildProject() {
   });
   await note(
     teensyPath,
-    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, LPSPI SCK=13; FlexIO1 D4/D5 (GPIO2/3) capture ADC D7/D6; pin 5 (FlexIO1 D8) senses the same SCLK net; GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET. D7:D6 are a parallel two-lane read bus, not SPI MISO. The shared SCLK loopback enables FlexIO external-clock capture; pinmux/timing/DMA remains unvalidated. Two-lane output needs 18.432MHz data-only SCLK at 96kSPS (16 x 24-bit packets / 2 lanes).",
+    "Teensy 4.0 interface: CS=10, MOSI/SDI=11, LPSPI SCK=13. FlexIO1 D4/D5 (GPIO2/3) capture ADC D7/D6; pin 5 (FlexIO1 D8) senses the shared SCLK net. GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET.",
     35.56,
     219.71,
+    { fontSize: 1.1 },
+  );
+  await note(
+    teensyPath,
+    "D7:D6 are a parallel two-lane read bus, not SPI MISO. Shared SCLK loopback enables FlexIO external-clock capture; pinmux/timing/DMA remains unvalidated. At 96kSPS, two-lane output needs 18.432MHz data-only SCLK (16 x 24-bit packets / 2 lanes).",
+    35.56,
+    224.79,
     { fontSize: 1.1 },
   );
   await note(
