@@ -1185,84 +1185,64 @@ async function getSchematicInventory(schematicPath) {
 }
 
 async function applyMcpComponentLayout(schematicPath, layout) {
-  const inventory = await getSchematicInventory(schematicPath);
-  const report = { moved: [], rotated: [], unchanged: [] };
+  const before = await getSchematicInventory(schematicPath);
+  const report = { rotated: [], unchanged: [] };
 
-  for (const [reference, position] of Object.entries(layout.positions ?? {})) {
-    const component = inventory.get(reference);
-    assert(component, "MCP could not find " + reference + " in " + basename(schematicPath));
-    const dx = position.x - component.x;
-    const dy = position.y - component.y;
-    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
-      const from = { x: component.x, y: component.y };
-      const result = await call("move_schematic_component", {
-        schematicPath,
-        reference,
-        position: { x: position.x, y: position.y },
-        preserveWires: true,
-        straightenWires: true,
-      });
-      component.x = position.x;
-      component.y = position.y;
-      report.moved.push({ reference, from, to: position, result });
-    } else {
-      report.unchanged.push(reference);
-    }
-  }
-
+  // The pinned MCP server's wire drags are suitable for local rotations,
+  // but repeated row-wise symbol translations can bridge adjacent signal
+  // rows. Keep component origins fixed; use the server for rotations that
+  // improve the topology's visual reading.
   for (const reference of layout.verticalCapacitors ?? []) {
-    const component = inventory.get(reference);
+    const component = before.get(reference);
     assert(component, "MCP could not find capacitor " + reference + " in " + basename(schematicPath));
     if (Math.abs(component.rotation - 90) > 0.01) {
-      const fromRotation = component.rotation;
       const result = await call("rotate_schematic_component", {
         schematicPath,
         reference,
         angle: 90,
         straightenWires: true,
       });
-      component.rotation = 90;
-      report.rotated.push({ reference, from: fromRotation, to: 90, result });
+      report.rotated.push({ reference, from: component.rotation, to: 90, result });
+    } else {
+      report.unchanged.push(reference);
     }
   }
 
-  // Read the files back through MCP; do not assume that an edit succeeded.
-  const verified = await getSchematicInventory(schematicPath);
-  for (const [reference, position] of Object.entries(layout.positions ?? {})) {
-    const actual = verified.get(reference);
+  // Re-read every component through MCP. Rotations must not move symbol
+  // origins; the original pin-to-wire topology stays attached to its source
+  // coordinates. Keep all symbols within the A3 portrait page margin.
+  const after = await getSchematicInventory(schematicPath);
+  assert(after.size === before.size, basename(schematicPath) + " component count changed during layout");
+  for (const [reference, original] of before) {
+    const actual = after.get(reference);
     assert(actual, "MCP verification lost component " + reference);
     assert(
-      Math.abs(actual.x - position.x) <= 0.02 && Math.abs(actual.y - position.y) <= 0.02,
-      reference + " did not land at its requested MCP layout position: " +
-        JSON.stringify({ expected: position, actual }),
+      Math.abs(actual.x - original.x) <= 0.02 && Math.abs(actual.y - original.y) <= 0.02,
+      reference + " moved during a rotation-only layout pass: " +
+        JSON.stringify({ original, actual }),
+    );
+    assert(
+      actual.x >= 10 && actual.x <= 287 && actual.y >= 10 && actual.y <= 410,
+      reference + " is outside the A3 portrait layout margin: " + JSON.stringify(actual),
     );
   }
   for (const reference of layout.verticalCapacitors ?? []) {
-    const actual = verified.get(reference);
+    const actual = after.get(reference);
     assert(Math.abs(actual.rotation - 90) <= 0.01, reference + " did not rotate vertical through MCP");
-  }
-  // All four functional pages are explicitly A3 landscape (420 x 297 mm).
-  // Keep a generous 10 mm edge margin for symbol bodies/fields as well.
-  for (const component of verified.values()) {
-    assert(
-      component.x >= 10 && component.x <= 410 && component.y >= 10 && component.y <= 287,
-      component.reference + " is outside the A3 landscape layout margin: " +
-        JSON.stringify(component),
-    );
   }
 
   return {
     sheet: basename(schematicPath),
-    componentCount: verified.size,
-    moved: report.moved,
+    componentCount: after.size,
+    moved: [],
     rotated: report.rotated,
     unchangedCount: report.unchanged.length,
     verified: true,
     bounds: {
-      minX: Math.min(...[...verified.values()].map((c) => c.x)),
-      maxX: Math.max(...[...verified.values()].map((c) => c.x)),
-      minY: Math.min(...[...verified.values()].map((c) => c.y)),
-      maxY: Math.max(...[...verified.values()].map((c) => c.y)),
+      minX: Math.min(...[...after.values()].map((c) => c.x)),
+      maxX: Math.max(...[...after.values()].map((c) => c.x)),
+      minY: Math.min(...[...after.values()].map((c) => c.y)),
+      maxY: Math.max(...[...after.values()].map((c) => c.y)),
     },
   };
 }
@@ -1273,115 +1253,44 @@ async function layoutCircuitWithMcp() {
   const adcPath = join(projectDir, "ads9324.kicad_sch");
   const teensyPath = join(projectDir, "teensy40.kicad_sch");
 
-  // The current source sheets were authored as A3 portrait pages. The
-  // component-level signal flows need a wide landscape canvas; update the
-  // page setup through MCP before placing the symbols.
+  // Preserve established A3 portrait component/wire coordinates. This MCP
+  // version has no topology-aware whole-sheet placer, so do not translate
+  // individual members of connected circuits.
   for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
     await call("set_schematic_paper", {
       schematicPath,
       paper: "A3",
-      portrait: false,
+      portrait: true,
     });
   }
 
-  // Center the full nine-channel + AIN10 sensor array from the known source
-  // geometry. Every symbol is translated through the server's wire-preserving
-  // move operation; attached wires, labels, and no-connect flags follow.
-  const hallInventory = await getSchematicInventory(hallPath);
-  const hallOffset = 76.2; // fixed transform from the generator's documented baseline coordinates
-  const hallPositions = {};
-  for (let index = 0; index < 9; index += 1) {
-    const channel = index + 1;
-    const y = 30.48 + index * 17.78;
-    hallPositions["U" + channel] = { x: 116.84, y };
-    hallPositions["C" + (3 + channel)] = { x: 134.62, y: y - 5.08 };
-    hallPositions["R" + channel] = { x: 167.64, y };
-    hallPositions["C" + (13 + 2 * index)] = { x: 195.58, y: y + 5.08 };
-    hallPositions["R" + (9 + channel)] = { x: 226.06, y };
-    hallPositions["C" + (14 + 2 * index)] = { x: 254.0, y: y + 5.08 };
-    hallPositions["R" + (18 + channel)] = { x: 304.8, y };
-  }
-  hallPositions.R28 = { x: 160.02, y: 210.82 };
-  hallPositions.R29 = { x: 185.42, y: 220.98 };
-  hallPositions.R30 = { x: 243.84, y: 210.82 };
-  // Fail early if the committed checkpoint does not match the known 9-channel
-  // reference geometry. Positions are absolute, so reruns after partial moves
-  // converge on one layout instead of accumulating translation.
-  for (const reference of Object.keys(hallPositions)) {
-    assert(hallInventory.has(reference), "Hall MCP inventory is missing " + reference);
-  }
-
   const powerLayout = {
-    // USB-C -> PTC -> 5 V distribution across the top; sensor and ADC branches
-    // descend below it; USB data protection and CC resistors sit below J1.
-    positions: {
-      J1: { x: 60.96, y: 76.2 },
-      F1: { x: 124.46, y: 76.2 },
-      FB1: { x: 190.5, y: 76.2 },
-      C40: { x: 248.92, y: 76.2 },
-      FB2: { x: 190.5, y: 124.46 },
-      C41: { x: 248.92, y: 124.46 },
-      R31: { x: 60.96, y: 132.08 },
-      R32: { x: 104.14, y: 157.48 },
-      U13: { x: 162.56, y: 149.86 },
-      C1: { x: 124.46, y: 170.18 },
-      U11: { x: 309.88, y: 149.86 },
-      C2: { x: 266.7, y: 180.34 },
-      C3: { x: 350.52, y: 180.34 },
-      "#FLG01": { x: 137.16, y: 93.98 },
-      "#FLG02": { x: 218.44, y: 93.98 },
-      "#FLG03": { x: 218.44, y: 142.24 },
-      "#FLG04": { x: 137.16, y: 187.96 },
-    },
     verticalCapacitors: ["C1", "C2", "C3", "C40", "C41"],
   };
-
-  const adcLayout = {
-    // Separate supply/reference banks into rows beside the ADC. Capacitors
-    // are turned vertical so each reads as a rail-to-ground shunt branch.
-    positions: {
-      C31: { x: 200.66, y: 55.88 },
-      C32: { x: 231.14, y: 55.88 },
-      C42: { x: 261.62, y: 55.88 },
-      C43: { x: 292.1, y: 55.88 },
-      C33: { x: 200.66, y: 101.6 },
-      C34: { x: 231.14, y: 101.6 },
-      C44: { x: 261.62, y: 101.6 },
-      C35: { x: 200.66, y: 147.32 },
-      C36: { x: 231.14, y: 147.32 },
-      C45: { x: 261.62, y: 147.32 },
-      C37: { x: 200.66, y: 193.04 },
-      C38: { x: 231.14, y: 193.04 },
-      C39: { x: 261.62, y: 193.04 },
-      R33: { x: 320.04, y: 160.02 },
-      R34: { x: 350.52, y: 160.02 },
-    },
-    verticalCapacitors: [
-      "C31", "C32", "C42", "C43",
-      "C33", "C34", "C44",
-      "C35", "C36", "C45",
-      "C37", "C38", "C39",
-    ],
-  };
-
   const hallCapacitors = [
     ...Array.from({ length: 9 }, (_, index) => "C" + (4 + index)),
     ...Array.from({ length: 18 }, (_, index) => "C" + (13 + index)),
+  ];
+  const adcCapacitors = [
+    "C31", "C32", "C42", "C43",
+    "C33", "C34", "C44",
+    "C35", "C36", "C45",
+    "C37", "C38", "C39",
   ];
 
   const reports = [];
   reports.push(await applyMcpComponentLayout(powerPath, powerLayout));
   reports.push(await applyMcpComponentLayout(hallPath, {
-    positions: hallPositions,
     verticalCapacitors: hallCapacitors,
   }));
-  reports.push(await applyMcpComponentLayout(adcPath, adcLayout));
+  reports.push(await applyMcpComponentLayout(adcPath, {
+    verticalCapacitors: adcCapacitors,
+  }));
   reports.push(await applyMcpComponentLayout(teensyPath, {
-    positions: { U12: { x: 210.82, y: 137.16 } },
+    verticalCapacitors: [],
   }));
 
-  // Re-run field placement and label-aware cleanup AFTER component movement,
-  // so the label positions are based on the final symbol geometry.
+  // Re-run field placement and label-aware cleanup using the MCP server.
   for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
     await call("autoplace_schematic_fields", { schematicPath, clearance: 2.54 });
     await call("lint_schematic_cosmetic", {
@@ -1400,17 +1309,18 @@ async function layoutCircuitWithMcp() {
     join(artifactDir, "mcp-layout-report.json"),
     JSON.stringify({
       server: process.env.KICAD_MCP_SERVER_REF ?? "pinned",
-      strategy: "MCP inventory -> wire-preserving symbol move/rotation -> MCP field placement -> MCP validation",
-      hallHorizontalOffsetMm: hallOffset,
+      strategy: "MCP inventory -> in-place wire-preserving capacitor rotation -> MCP field placement -> MCP label declutter -> KiCad ERC",
+      componentTranslationPolicy: "none; preserve source component origins and established wire topology",
+      sheetOrientation: "A3 portrait",
       sheets: reports,
     }, null, 2) + "\n",
     "utf8",
   );
 
   console.log(
-    "MCP component layout complete: " +
-    reports.map((report) => report.sheet + " " + report.moved.length + " moved / " +
-      report.rotated.length + " rotated / " + report.componentCount + " verified").join("; "),
+    "MCP layout pass complete: " +
+    reports.map((report) => report.sheet + " " + report.rotated.length +
+      " capacitors rotated / " + report.componentCount + " positions verified").join("; "),
   );
 }
 
@@ -1586,7 +1496,6 @@ try {
     "export_schematic_pdf",
     "edit_schematic_component",
     "list_schematic_components",
-    "move_schematic_component",
     "rotate_schematic_component",
     "check_schematic_legibility",
   ]) {
