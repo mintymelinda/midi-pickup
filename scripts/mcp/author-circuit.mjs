@@ -259,26 +259,26 @@ async function buildProject() {
     {
       name: "Power and USB-C",
       file: "power-usb.kicad_sch",
-      position: { x: 30.48, y: 45.72 },
-      size: { width: 88.9, height: 63.5 },
+      position: { x: 25.4, y: 25.4 },
+      size: { width: 170.18, height: 111.76 },
     },
     {
       name: "Nine Hall Sensors and AFE",
       file: "hall-sensors.kicad_sch",
-      position: { x: 134.62, y: 45.72 },
-      size: { width: 88.9, height: 63.5 },
+      position: { x: 223.52, y: 25.4 },
+      size: { width: 170.18, height: 111.76 },
     },
     {
       name: "ADS9324 ADC",
       file: "ads9324.kicad_sch",
-      position: { x: 238.76, y: 45.72 },
-      size: { width: 88.9, height: 63.5 },
+      position: { x: 25.4, y: 158.75 },
+      size: { width: 170.18, height: 111.76 },
     },
     {
       name: "Teensy 4.0 Controller",
       file: "teensy40.kicad_sch",
-      position: { x: 342.9, y: 45.72 },
-      size: { width: 63.5, height: 63.5 },
+      position: { x: 223.52, y: 158.75 },
+      size: { width: 170.18, height: 111.76 },
     },
   ];
 
@@ -297,7 +297,7 @@ async function buildProject() {
     await call("set_schematic_paper", {
       schematicPath: join(projectDir, sheet.file),
       paper: "A3",
-      portrait: false,
+      portrait: true,
     });
   }
 
@@ -308,18 +308,52 @@ async function buildProject() {
   });
   await note(
     rootSchematic,
-    "Seven-string USB-MIDI pickup: nine DRV5055A3 observations, ADS9324 conversion, and Teensy 4.0 USB controller.",
+    "MIDI PICKUP  |  SYSTEM OVERVIEW",
     35.56,
-    180.34,
-    { fontSize: 1.4, bold: true },
+    15.24,
+    { fontSize: 2.0, bold: true },
   );
   await note(
     rootSchematic,
-    "Electrical schematic baseline only. Existing ADS131M08 firmware is not compatible with this ADS9324 channel/frame interface. No PCB or manufacturing files are in scope.",
+    "Seven-string Hall observation array  ->  passive two-pole AFE  ->  ADS9324 simultaneous ADC  ->  Teensy 4.0 USB-MIDI controller",
     35.56,
-    195.58,
-    { fontSize: 1.1 },
+    283.21,
+    { fontSize: 1.35, bold: true },
   );
+  await note(
+    rootSchematic,
+    "Electrical baseline only. Firmware protocol compatibility, module pin mapping, power budget, and timing remain review/measurement items. No PCB or manufacturing files are in scope.",
+    35.56,
+    278.13,
+    { fontSize: 1.0 },
+  );
+
+  // Put useful signal-flow summaries INSIDE the root sheet frames. The
+  // hierarchical sheet names alone leave four huge empty boxes and do not
+  // communicate how the subsystems fit together.
+  await note(rootSchematic, "INPUT POWER TREE", 40.64, 53.34, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "USB-C sink only | 5 V nominal | CC1 and CC2 each use 5.1 kOhm Rd", 40.64, 72.39, { fontSize: 1.2 });
+  await note(rootSchematic, "VBUS -> PTC -> +5V_SYS; ferrite branches feed +5V_SENSOR and +5V_ADC", 40.64, 87.63, { fontSize: 1.2 });
+  await note(rootSchematic, "+5V_ADC -> TPS7A20 -> +1V8_ADC; Teensy 3.3 V supplies ADC I/O", 40.64, 102.87, { fontSize: 1.2 });
+  await note(rootSchematic, "USB D+/D- pass through the low-capacitance ESD clamp to the Teensy", 40.64, 118.11, { fontSize: 1.2 });
+
+  await note(rootSchematic, "NINE-SENSOR HALL ARRAY", 238.76, 53.34, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "9x DRV5055A3 | AIN1-AIN7 strings, AIN8-AIN9 outer references", 238.76, 72.39, { fontSize: 1.2 });
+  await note(rootSchematic, "Each output: 680R series -> 3.3nF shunt -> 680R series -> AINxP", 238.76, 87.63, { fontSize: 1.2 });
+  await note(rootSchematic, "Both filter capacitors shunt to GND; AINxM returns through 1.47k", 238.76, 102.87, { fontSize: 1.2 });
+  await note(rootSchematic, "100nF local VCC bypass per sensor; AIN10 monitors +5V_SENSOR", 238.76, 118.11, { fontSize: 1.2 });
+
+  await note(rootSchematic, "ADS9324 SIMULTANEOUS ADC", 40.64, 186.69, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "16-channel SAR | AIN1-AIN10 connected to the sensor/monitor signals", 40.64, 205.74, { fontSize: 1.2 });
+  await note(rootSchematic, "AVDD_5V, AVDD_1V8 and IOVDD have local bypass and bulk capacitors", 40.64, 220.98, { fontSize: 1.2 });
+  await note(rootSchematic, "Internal 4.096 V reference | REFIO 4.7uF | REFCAPA/B 1uF", 40.64, 236.22, { fontSize: 1.2 });
+  await note(rootSchematic, "Two-lane D7:D6 output plus SPI configuration, CONVST, DRDY and RESET", 40.64, 251.46, { fontSize: 1.2 });
+
+  await note(rootSchematic, "TEENSY 4.0 USB-MIDI CONTROLLER", 238.76, 186.69, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "Functional interface only; not a complete module pinout or PCB footprint", 238.76, 205.74, { fontSize: 1.2 });
+  await note(rootSchematic, "SPI control: CS=10 / MOSI=11 / SCLK=13", 238.76, 220.98, { fontSize: 1.2 });
+  await note(rootSchematic, "FlexIO capture: D7=GPIO2 / D6=GPIO3 / SCLK sense=GPIO5", 238.76, 236.22, { fontSize: 1.2 });
+  await note(rootSchematic, "GPIO6=CONVST / GPIO7=DRDY / GPIO8=RESET | USB D+/D-", 238.76, 251.46, { fontSize: 1.2 });
 
   const sensorPins = [
     pin("VCC", 1, "power_in", -7.62, 2.54, 0),
@@ -530,7 +564,7 @@ async function buildProject() {
     { symbol: "Device:C", reference: "C3", value: "1uF LDO output", position: { x: 271.78, y: 165.1 }, rotation: 0 },
     { symbol: "Device:C", reference: "C40", value: "10uF +5V_SENSOR bulk", position: { x: 218.44, y: 83.82 }, rotation: 0 },
     { symbol: "Device:C", reference: "C41", value: "10uF +5V_ADC bulk", position: { x: 218.44, y: 116.84 }, rotation: 0 },
-    { symbol: "MIDI_Pickup:TPD2EUSB30A_DRT", reference: "U13", value: "TPD2EUSB30A USB data ESD (candidate)", position: { x: 330.2, y: 83.82 } },
+    { symbol: "MIDI_Pickup:TPD2EUSB30A_DRT", reference: "U13", value: "TPD2EUSB30A USB data ESD (candidate)", position: { x: 248.92, y: 83.82 } },
   ];
   await addComponents(powerPath, powerComponents);
 
@@ -596,6 +630,13 @@ async function buildProject() {
   await addPowerFlag(powerPath, 139.7, 187.96, "GND");
   await note(
     powerPath,
+    "USB-C INPUT  |  PROTECTION  |  DISTRIBUTION  |  ANALOG SUPPLIES",
+    35.56,
+    20.32,
+    { fontSize: 1.7, bold: true },
+  );
+  await note(
+    powerPath,
     "USB-C is a 5-V sink only: CC1 and CC2 each use Rd = 5.1k to GND. No USB-PD negotiation is implemented.",
     35.56,
     198.12,
@@ -603,16 +644,30 @@ async function buildProject() {
   );
   await note(
     powerPath,
-    "Nine DRV5055A3 sensors draw up to 45mA using the datasheet electrical-table maximum; its typical-current plot is higher, so the 5V rail budget remains open pending TI clarification. Teensy/ADC current is additional. The 500mA PTC remains a candidate pending the full USB budget.",
+    "Nine DRV5055A3 sensors: datasheet electrical-table maximum implies up to 45mA total; Teensy and ADC are additional loads.",
     35.56,
     210.82,
     { fontSize: 1.1 },
   );
   await note(
     powerPath,
-    "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
+    "The typical-current plot appears higher than the table maximum; confirm with TI before closing the 5V rail budget.",
     35.56,
     223.52,
+    { fontSize: 1.1 },
+  );
+  await note(
+    powerPath,
+    "The 500mA PTC remains a candidate until the full USB current budget is confirmed.",
+    35.56,
+    236.22,
+    { fontSize: 1.1 },
+  );
+  await note(
+    powerPath,
+    "TPD2EUSB30A is a 0.7pF D+/D- ESD clamp candidate. VBUS TVS/surge protection, orderable footprint, and the connector-to-Teensy power isolation strategy remain review items.",
+    35.56,
+    248.92,
     { fontSize: 1.0 },
   );
 
@@ -632,11 +687,11 @@ async function buildProject() {
     hallRefs.push({ channel, sensor, bypass, series1, shunt1, series2, shunt2, ret, y });
     hallComponents.push(
       { symbol: "MIDI_Pickup:DRV5055A3_DBZ", reference: sensor, value: "DRV5055A3 5V", position: { x: 40.64, y } },
-      { symbol: "Device:C", reference: bypass, value: "100nF local VCC bypass", position: { x: 63.5, y: y + 5.08 }, rotation: 90 },
+      { symbol: "Device:C", reference: bypass, value: "100nF local VCC bypass", position: { x: 58.42, y: y - 5.08 }, rotation: 0 },
       { symbol: "Device:R", reference: series1, value: "680R", position: { x: 91.44, y }, rotation: 90 },
-      { symbol: "Device:C", reference: shunt1, value: "3.3nF", position: { x: 119.38, y: y + 3.81 }, rotation: 90 },
+      { symbol: "Device:C", reference: shunt1, value: "3.3nF", position: { x: 119.38, y: y + 5.08 }, rotation: 0 },
       { symbol: "Device:R", reference: series2, value: "680R", position: { x: 149.86, y }, rotation: 90 },
-      { symbol: "Device:C", reference: shunt2, value: "3.3nF", position: { x: 177.8, y: y + 3.81 }, rotation: 90 },
+      { symbol: "Device:C", reference: shunt2, value: "3.3nF", position: { x: 177.8, y: y + 5.08 }, rotation: 0 },
       { symbol: "Device:R", reference: ret, value: "1.47k AINM return", position: { x: 228.6, y }, rotation: 90 },
     );
   }
@@ -662,32 +717,38 @@ async function buildProject() {
     const r1Right = pinAtRight(r1Pins);
     const r2Left = pinAtLeft(r2Pins);
     const r2Right = pinAtRight(r2Pins);
-    const c1Left = pinAtLeft(c1Pins);
-    const c1Right = pinAtRight(c1Pins);
-    const c2Left = pinAtLeft(c2Pins);
-    const c2Right = pinAtRight(c2Pins);
+    const c1Top = pinAtTop(c1Pins);
+    const c1Bottom = pinAtBottom(c1Pins);
+    const c2Top = pinAtTop(c2Pins);
+    const c2Bottom = pinAtBottom(c2Pins);
     const retLeft = pinAtLeft(retPins);
     const retRight = pinAtRight(retPins);
-    const bypassLeft = pinAtLeft(cBypass);
-    const bypassRight = pinAtRight(cBypass);
+    const bypassTop = pinAtTop(cBypass);
+    const bypassBottom = pinAtBottom(cBypass);
 
     await wire(hallPath, [point(u["2"]), point(r1Pins[r1Left])]);
-    await wireOrthogonal(hallPath, r1Pins[r1Right], c1Pins[c1Left], 5.08);
-    // The first capacitor is a shunt from the R1/R2 junction to GND.
-    // Continue the signal node from the capacitor's left terminal to R2;
-    // do not route the signal through the capacitor's grounded terminal.
-    await wireVerticalFirst(hallPath, c1Pins[c1Left], r2Pins[r2Left]);
-    // Drop the second RC node vertically before running to the shunt capacitor.
-    // This keeps the AINxP label clear of the signal wire leaving R2.
-    await wireVerticalFirst(hallPath, r2Pins[r2Right], c2Pins[c2Left]);
+    // Draw the signal path as one horizontal series chain, with both 3.3nF
+    // parts as unmistakable vertical shunt branches. The MCP wire manager
+    // inserts T-junctions at branch intersections.
+    await wire(hallPath, [point(r1Pins[r1Right]), point(r2Pins[r2Left])]);
+    await wire(hallPath, [
+      point(r1Pins[r1Right]),
+      [c1Pins[c1Top].x, r1Pins[r1Right].y],
+      point(c1Pins[c1Top]),
+    ]);
+    await wire(hallPath, [
+      point(r2Pins[r2Right]),
+      [c2Pins[c2Top].x, r2Pins[r2Right].y],
+      point(c2Pins[c2Top]),
+    ]);
 
     hallLabels[item.sensor] = { "1": "+5V_SENSOR", "3": "GND" };
     hallLabels[item.bypass] = {
-      [bypassLeft]: "GND",
-      [bypassRight]: "+5V_SENSOR",
+      [bypassTop]: "+5V_SENSOR",
+      [bypassBottom]: "GND",
     };
-    hallLabels[item.shunt1] = { [c1Right]: "GND" };
-    hallLabels[item.shunt2] = { [c2Right]: "GND" };
+    hallLabels[item.shunt1] = { [c1Bottom]: "GND" };
+    hallLabels[item.shunt2] = { [c2Bottom]: "GND" };
     hallLabels[item.series2] = { [r2Right]: "AIN" + item.channel + "P" };
     hallLabels[item.ret] = {
       [retLeft]: "AIN" + item.channel + "M",
@@ -719,42 +780,49 @@ async function buildProject() {
   await globalLabels(hallPath, hallLabels, 2.54);
   await note(
     hallPath,
+    "HALL ARRAY  |  NINE MATCHED SENSOR / AFE CHANNELS",
+    35.56,
+    20.32,
+    { fontSize: 1.7, bold: true },
+  );
+  await note(
+    hallPath,
     "Nine DRV5055A3 channels: AIN1-AIN7 observe the seven strings; AIN8-AIN9 are outer reference sensors.",
     35.56,
-    250.19,
+    235.0,
     { fontSize: 1.2 },
   );
   await note(
     hallPath,
     "Each DRV5055A3 has a 100nF local VCC bypass. Each signal path uses the retained model candidate 680R / 3.3nF then 680R / 3.3nF; each AINM return is 1.47k. These values are not bench-validated.",
     35.56,
-    262.89,
+    248.0,
     { fontSize: 1.0 },
   );
   await note(
     hallPath,
     "The assumed 100R sensor source resistance exists only in the SPICE stress model; it is not an added external component. AIN10 monitors +5V_SENSOR through 10k/10k with 4.99k AIN10M return.",
     35.56,
-    275.59,
+    261.0,
     { fontSize: 1.0 },
   );
 
   // ADS9324 ADC SHEET
   const adcComponents = [
-    { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U10", value: "ADS9324 16x16-bit 1MSPS", position: { x: 145.0, y: 147.32 } },
-    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V bulk", position: { x: 218.44, y: 45.72 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V pin 26", position: { x: 248.92, y: 45.72 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C42", value: "100nF AVDD_5V pin 27", position: { x: 279.4, y: 45.72 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C43", value: "100nF AVDD_5V pin 56", position: { x: 309.88, y: 45.72 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8 bulk", position: { x: 218.44, y: 73.66 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8 pin 30", position: { x: 248.92, y: 73.66 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C44", value: "100nF AVDD_1V8 pin 51", position: { x: 279.4, y: 73.66 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD bulk", position: { x: 218.44, y: 101.6 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD pin 34", position: { x: 248.92, y: 101.6 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C45", value: "100nF IOVDD pin 47", position: { x: 279.4, y: 101.6 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 218.44, y: 132.08 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 248.92, y: 132.08 }, rotation: 90 },
-    { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 218.44, y: 162.56 }, rotation: 90 },
+    { symbol: "MIDI_Pickup:ADS9324_RSK", reference: "U10", value: "ADS9324 16x16-bit 1MSPS", position: { x: 112.0, y: 145.0 } },
+    { symbol: "Device:C", reference: "C31", value: "1uF AVDD_5V bulk", position: { x: 170.18, y: 55.88 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C32", value: "100nF AVDD_5V pin 26", position: { x: 200.66, y: 55.88 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C42", value: "100nF AVDD_5V pin 27", position: { x: 231.14, y: 55.88 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C43", value: "100nF AVDD_5V pin 56", position: { x: 261.62, y: 55.88 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C33", value: "1uF AVDD_1V8 bulk", position: { x: 170.18, y: 86.36 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C34", value: "100nF AVDD_1V8 pin 30", position: { x: 200.66, y: 86.36 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C44", value: "100nF AVDD_1V8 pin 51", position: { x: 231.14, y: 86.36 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C35", value: "1uF IOVDD bulk", position: { x: 170.18, y: 116.84 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C36", value: "100nF IOVDD pin 34", position: { x: 200.66, y: 116.84 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C45", value: "100nF IOVDD pin 47", position: { x: 231.14, y: 116.84 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C37", value: "1uF REFCAPA to REFM", position: { x: 170.18, y: 147.32 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C38", value: "1uF REFCAPB to REFM", position: { x: 200.66, y: 147.32 }, rotation: 0 },
+    { symbol: "Device:C", reference: "C39", value: "4.7uF REFIO to REFM", position: { x: 170.18, y: 177.8 }, rotation: 0 },
     { symbol: "Device:R", reference: "R33", value: "10k RESET pull-up", position: { x: 259.08, y: 193.04 }, rotation: 0 },
     { symbol: "Device:R", reference: "R34", value: "10k CS pull-up", position: { x: 279.4, y: 193.04 }, rotation: 0 },
   ];
@@ -813,8 +881,8 @@ async function buildProject() {
   ]) {
     const pins = await getPins(adcPath, ref);
     capLabels[ref] = {
-      [pinAtLeft(pins)]: rail,
-      [pinAtRight(pins)]: "GND",
+      [pinAtTop(pins)]: rail,
+      [pinAtBottom(pins)]: "GND",
     };
   }
   const resetPins = await getPins(adcPath, "R33");
@@ -843,6 +911,13 @@ async function buildProject() {
   }
   unconnected.push({ componentRef: "U10", pinName: "SDOUT" });
   await call("batch_add_no_connects", { schematicPath: adcPath, pins: unconnected });
+  await note(
+    adcPath,
+    "ADS9324  |  INPUTS, SUPPLIES, REFERENCE AND DIGITAL INTERFACE",
+    35.56,
+    20.32,
+    { fontSize: 1.7, bold: true },
+  );
   await note(
     adcPath,
     "Internal 4.096V reference: REFSEL (pin 31) is tied high to IOVDD. TI requires 4.7uF on REFIO and 1uF on each REFCAPA/REFCAPB to REFM.",
@@ -897,6 +972,13 @@ async function buildProject() {
   });
   await note(
     teensyPath,
+    "TEENSY 4.0  |  USB-MIDI CONTROL / ADC CAPTURE INTERFACE",
+    35.56,
+    20.32,
+    { fontSize: 1.7, bold: true },
+  );
+  await note(
+    teensyPath,
     "Teensy 4.0 interface: CS=10, MOSI/SDI=11, LPSPI SCK=13. FlexIO1 D4/D5 (GPIO2/3) capture ADC D7/D6; pin 5 (FlexIO1 D8) senses the shared SCLK net. GPIO6=CONVST, GPIO7=DRDY, GPIO8=RESET.",
     35.56,
     219.71,
@@ -940,6 +1022,12 @@ async function buildProject() {
       schematicPath: sheetPath,
       passes: ["hide_pin_names", "orient_labels"],
     });
+    await callJson("suggest_schematic_declutter", {
+      schematicPath: sheetPath,
+      margin: 0.4,
+      apply: true,
+    });
+    await callJson("validate_schematic", { schematicPath: sheetPath });
   }
 
   // The field autoplace pass is intentionally followed by deterministic
@@ -963,19 +1051,19 @@ async function buildProject() {
   // listed together in the sheet note. Hide the long repeated value strings,
   // then keep each reference visible just to the right of its capacitor.
   const adcCapFields = [
-    ["C31", 218.44, 45.72, "1uF AVDD_5V bulk"],
-    ["C32", 248.92, 45.72, "100nF AVDD_5V pin 26"],
-    ["C42", 279.4, 45.72, "100nF AVDD_5V pin 27"],
-    ["C43", 309.88, 45.72, "100nF AVDD_5V pin 56"],
-    ["C33", 218.44, 73.66, "1uF AVDD_1V8 bulk"],
-    ["C34", 248.92, 73.66, "100nF AVDD_1V8 pin 30"],
-    ["C44", 279.4, 73.66, "100nF AVDD_1V8 pin 51"],
-    ["C35", 218.44, 101.6, "1uF IOVDD bulk"],
-    ["C36", 248.92, 101.6, "100nF IOVDD pin 34"],
-    ["C45", 279.4, 101.6, "100nF IOVDD pin 47"],
-    ["C37", 218.44, 132.08, "1uF REFCAPA to REFM"],
-    ["C38", 248.92, 132.08, "1uF REFCAPB to REFM"],
-    ["C39", 218.44, 162.56, "4.7uF REFIO to REFM"],
+    ["C31", 170.18, 55.88, "1uF AVDD_5V bulk"],
+    ["C32", 200.66, 55.88, "100nF AVDD_5V pin 26"],
+    ["C42", 231.14, 55.88, "100nF AVDD_5V pin 27"],
+    ["C43", 261.62, 55.88, "100nF AVDD_5V pin 56"],
+    ["C33", 170.18, 86.36, "1uF AVDD_1V8 bulk"],
+    ["C34", 200.66, 86.36, "100nF AVDD_1V8 pin 30"],
+    ["C44", 231.14, 86.36, "100nF AVDD_1V8 pin 51"],
+    ["C35", 170.18, 116.84, "1uF IOVDD bulk"],
+    ["C36", 200.66, 116.84, "100nF IOVDD pin 34"],
+    ["C45", 231.14, 116.84, "100nF IOVDD pin 47"],
+    ["C37", 170.18, 147.32, "1uF REFCAPA to REFM"],
+    ["C38", 200.66, 147.32, "1uF REFCAPB to REFM"],
+    ["C39", 170.18, 177.8, "4.7uF REFIO to REFM"],
   ];
   for (const [reference, x, y, value] of adcCapFields) {
     await call("edit_schematic_component", {
@@ -1008,6 +1096,20 @@ async function buildProject() {
     properties: { Value: { value: "ADC rail bead (candidate)", hide: true } },
   });
 
+  // Long descriptions remain in the symbol properties and BOM, not on the
+  // page edge. Keep reference designators visible while removing these
+  // redundant value strings from the portrait power sheet.
+  for (const [reference, value] of [
+    ["C3", "1uF LDO output"],
+    ["U13", "TPD2EUSB30A USB data ESD (candidate)"],
+  ]) {
+    await call("edit_schematic_component", {
+      schematicPath: powerPath,
+      reference,
+      properties: { Value: { value, hide: true } },
+    });
+  }
+
   // PWR_FLAG's displayed value is redundant; hiding it avoids collisions with
   // the global power-net labels while retaining the electrical flag symbol.
   // Long descriptive return/divider resistor values are covered by the
@@ -1023,8 +1125,8 @@ async function buildProject() {
       properties: { Value: { value: "100nF local VCC bypass", hide: true } },
       fieldPositions: {
         Reference: {
-          x: 63.5,
-          y: 39.37 + (channel - 1) * 17.78,
+          x: 58.42,
+          y: 32.0 + (channel - 1) * 17.78,
           angle: 0,
         },
       },
@@ -1226,24 +1328,85 @@ try {
     "generate_netlist",
     "export_schematic_svg",
     "export_schematic_pdf",
+    "edit_schematic_component",
     "check_schematic_legibility",
   ]) {
     assert(available.has(required), "Pinned KiCad MCP server is missing " + required);
   }
 
-  if (!existsSync(authoringMarker)) {
-    console.log("No MCP authoring checkpoint exists; rebuilding the circuit project from a clean directory.");
+  const sourceCheckpointFiles = [
+    projectFile,
+    rootSchematic,
+    symbolLibrary,
+    join(projectDir, "power-usb.kicad_sch"),
+    join(projectDir, "hall-sensors.kicad_sch"),
+    join(projectDir, "ads9324.kicad_sch"),
+    join(projectDir, "teensy40.kicad_sch"),
+    join(projectDir, "sym-lib-table"),
+  ];
+  const presentCheckpointFiles = sourceCheckpointFiles.filter(existsSync);
+  const rebuildRequested = process.env.MCP_REBUILD_CIRCUIT === "1";
+
+  if (rebuildRequested) {
+    console.log("MCP_REBUILD_CIRCUIT=1; explicitly rebuilding the KiCad project from scratch.");
     await rm(projectDir, { recursive: true, force: true });
     await mkdir(projectDir, { recursive: true });
     await buildProject();
-    await writeFile(
-      authoringMarker,
-      "Generated by KiCad MCP Server v2.10.0. Remove this marker only to request a full MCP rebuild.\n",
-      "utf8",
+  } else if (presentCheckpointFiles.length === 0) {
+    console.log("No KiCad source checkpoint exists; initializing the project once through the MCP server.");
+    await buildProject();
+  } else if (presentCheckpointFiles.length !== sourceCheckpointFiles.length) {
+    const missing = sourceCheckpointFiles.filter((file) => !existsSync(file));
+    throw new Error(
+      "Incomplete KiCad authoring checkpoint; preserving existing files instead of deleting them. Missing: " +
+      missing.map((file) => file.slice(projectDir.length + 1)).join(", ") +
+      ". Set MCP_REBUILD_CIRCUIT=1 only when a full rebuild is explicitly intended.",
     );
   } else {
-    console.log("Found completed MCP-authored project; validating without rebuilding.");
+    console.log("Found KiCad source checkpoint; preserving it and applying incremental MCP edits.");
   }
+
+  await writeFile(
+    authoringMarker,
+    "MCP-authored KiCad source checkpoint. Preserve this project for incremental edits. Set MCP_REBUILD_CIRCUIT=1 only for an explicit full rebuild.\n",
+    "utf8",
+  );
+  await writeFile(
+    join(projectDir, "AUTHORING_CHECKPOINT.md"),
+    [
+      "# KiCad authoring checkpoint",
+      "",
+      "This directory is the editable source of truth for the five-sheet MIDI pickup schematic project.",
+      "It was authored through the pinned KiCad MCP Server v2.10.0.",
+      "",
+      "## Preservation policy",
+      "",
+      "- Existing schematic and project files are preserved across CI runs.",
+      "- MCP edits are applied incrementally to the checked-in checkpoint.",
+      "- A full clean rebuild is permitted only when MCP_REBUILD_CIRCUIT=1 is explicitly set.",
+      "- The MCP checkpoint marker is committed with the project so a failed validation never causes the next run to discard its work.",
+      "",
+      "## Known layout correction",
+      "",
+      "- C40 retains its value property (10uF +5V_SENSOR bulk) for project/BOM use, but the long displayed Value field is hidden to avoid the USB_DM label and capacitor-body collision.",
+      "",
+      "## Review status",
+      "",
+      "A clean ERC and legibility check are necessary, not sufficient. Render and visually review all five sheets before treating the schematic layout as approved.",
+      "",
+    ].join("\n") + "\n",
+    "utf8",
+  );
+
+  // Apply this deterministic repair through KiCad MCP, not by editing the
+  // schematic S-expression. The electrical value remains in the symbol
+  // properties/BOM; only its colliding on-sheet Value field is hidden.
+  await call("edit_schematic_component", {
+    schematicPath: join(projectDir, "power-usb.kicad_sch"),
+    reference: "C40",
+    properties: { Value: { value: "10uF +5V_SENSOR bulk", hide: true } },
+  });
+
   await validateProject();
 } finally {
   if (connected) await client.close();

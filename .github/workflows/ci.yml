@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -214,6 +214,15 @@ jobs:
         working-directory: vendor/KiCAD-MCP-Server
         run: PATH="$PWD/.venv/bin:$PATH" npm test
 
+      - name: Run real KiCad pcbnew via/drill regression tests
+        working-directory: vendor/KiCAD-MCP-Server
+        env:
+          KICAD_USE_REAL_PCBNEW: "1"
+        run: |
+          set -euo pipefail
+          .venv/bin/python -c "import pcbnew; print('real pcbnew integration runtime:', pcbnew.GetBuildVersion(), pcbnew.__file__)"
+          .venv/bin/python -m pytest tests/test_ses_via_drill.py -m real_pcbnew -v
+
       - name: Check circuit authoring scripts parse
         run: |
           node --check scripts/mcp/smoke-test.mjs
@@ -232,6 +241,31 @@ jobs:
           KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
           KICAD_MCP_SERVER_REF: v2.10.0
           KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-circuit
+
+      - name: Commit the MCP authoring checkpoint to the pull request
+        # Preserve a completed source checkpoint even when the subsequent ERC,
+        # netlist, or legibility validation fails. This is what makes the next
+        # run incremental instead of discarding the generated project.
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          test -f hardware/circuit/kicad/.mcp-authoring-complete || {
+            echo "No complete KiCad authoring checkpoint was produced; refusing to commit partial generation."
+            exit 0
+          }
+          # The blank PCB and per-user KiCad session are not source project files.
+          # Keep the checkpoint marker and authoring note in version control.
+          rm -f hardware/circuit/kicad/*.kicad_pcb \
+                hardware/circuit/kicad/*.kicad_prl
+          git add hardware/circuit/kicad
+          if git diff --cached --quiet; then
+            echo "KiCad authoring checkpoint is already committed."
+          else
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -m "Preserve MCP-authored KiCad checkpoint"
+            git push origin HEAD:$GITHUB_HEAD_REF
+          fi
 
       - name: Upload MCP validation artifacts
         if: always()
