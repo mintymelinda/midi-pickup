@@ -1579,7 +1579,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-				
 			)
 		)
 		(property "Footprint" ""
@@ -1632,7 +1631,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 147.32 165.1 90)
+		(at 147.32 165.1 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1642,7 +1641,7 @@
 		(dnp no)
 		(uuid "75f2a6df-8d2b-4cf3-a539-d2ba079c1f98")
 		(property "Reference" "C1"
-			(at 147.32 160.02 90)
+			(at 152.4 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1653,7 +1652,7 @@
 			)
 		)
 		(property "Value" "10uF bulk (candidate)"
-			(at 147.32 158.496 90)
+			(at 158.75 166.624 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1801,7 +1800,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 218.44 165.1 90)
+		(at 218.44 165.1 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1811,7 +1810,7 @@
 		(dnp no)
 		(uuid "f7427365-b3f3-43b9-bf12-89d178d07843")
 		(property "Reference" "C2"
-			(at 218.44 160.02 90)
+			(at 223.52 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1822,7 +1821,7 @@
 			)
 		)
 		(property "Value" "1uF LDO input"
-			(at 218.44 158.496 90)
+			(at 227.33 166.624 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1882,7 +1881,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 271.78 165.1 90)
+		(at 271.78 165.1 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1892,7 +1891,7 @@
 		(dnp no)
 		(uuid "b60620c7-6be5-4df2-918e-806ac892fbeb")
 		(property "Reference" "C3"
-			(at 271.78 160.02 90)
+			(at 276.86 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1903,7 +1902,7 @@
 			)
 		)
 		(property "Value" "1uF LDO output"
-			(at 271.78 158.496 90)
+			(at 280.67 166.624 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1911,7 +1910,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-				
 			)
 		)
 		(property "Footprint" ""
@@ -1964,7 +1962,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 218.44 83.82 90)
+		(at 218.44 83.82 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1974,7 +1972,7 @@
 		(dnp no)
 		(uuid "e0119264-3168-4b52-bd5a-0f74ec42d1a2")
 		(property "Reference" "C40"
-			(at 218.44 78.74 90)
+			(at 213.36 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1985,7 +1983,7 @@
 			)
 		)
 		(property "Value" "10uF +5V_SENSOR bulk"
-			(at 218.44 77.216 90)
+			(at 207.01 85.344 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2046,7 +2044,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 218.44 116.84 90)
+		(at 218.44 116.84 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2056,7 +2054,7 @@
 		(dnp no)
 		(uuid "a4337810-91d2-4f4f-b5d2-cbd184cec4ec")
 		(property "Reference" "C41"
-			(at 218.44 111.76 90)
+			(at 223.52 116.84 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2067,7 +2065,7 @@
 			)
 		)
 		(property "Value" "10uF +5V_ADC bulk"
-			(at 218.44 110.236 90)
+			(at 228.6 118.364 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2154,7 +2152,6 @@
 				(font
 					(size 1.27 1.27)
 				)
-				
 			)
 		)
 		(property "Footprint" ""
@@ -2399,7 +2396,7 @@
 		(uuid "1db47f58-6455-41a2-b69b-d2f6f00ec794")
 	)
 	(global_label "+5V_SYS"
-		(at 143.51 158.75 90)
+		(at 147.32 158.75 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2409,7 +2406,7 @@
 		(uuid "24c0dc6d-e62d-4d55-b972-e2faa8150840")
 	)
 	(global_label "GND"
-		(at 151.13 171.45 270)
+		(at 147.32 171.45 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2459,7 +2456,7 @@
 		(uuid "975825c1-f5a4-4fed-a8d4-a4532999794f")
 	)
 	(global_label "+5V_ADC"
-		(at 214.63 158.75 90)
+		(at 218.44 158.75 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2469,7 +2466,7 @@
 		(uuid "bce5a87a-ed21-4802-9cdc-21a5a367ba67")
 	)
 	(global_label "GND"
-		(at 222.25 171.45 270)
+		(at 218.44 171.45 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2479,7 +2476,7 @@
 		(uuid "cddff7b8-50bb-4dc7-a2c7-273514379e6d")
 	)
 	(global_label "+1V8_ADC"
-		(at 267.97 158.75 90)
+		(at 271.78 158.75 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2489,7 +2486,7 @@
 		(uuid "13835a82-c5c6-4255-a23d-e6670062790b")
 	)
 	(global_label "GND"
-		(at 275.59 171.45 270)
+		(at 271.78 171.45 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2499,7 +2496,7 @@
 		(uuid "33c2d6a2-43e3-444c-99a4-b107c0d51dfe")
 	)
 	(global_label "+5V_SENSOR"
-		(at 214.63 77.47 90)
+		(at 218.44 77.47 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2509,7 +2506,7 @@
 		(uuid "7b352fc0-6d93-4014-8ddc-5d1788e2e413")
 	)
 	(global_label "GND"
-		(at 222.25 90.17 270)
+		(at 218.44 90.17 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2519,7 +2516,7 @@
 		(uuid "bc32f934-f776-41a0-aa19-fc25e41ff639")
 	)
 	(global_label "+5V_ADC"
-		(at 214.63 110.49 90)
+		(at 218.44 110.49 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2529,7 +2526,7 @@
 		(uuid "22961e65-310a-4396-acde-5c3a1db4d4b0")
 	)
 	(global_label "GND"
-		(at 222.25 123.19 270)
+		(at 218.44 123.19 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2730,7 +2727,7 @@
 	)
 	(wire
 		(pts
-			(xy 143.51 165.1) (xy 143.51 158.75)
+			(xy 147.32 161.29) (xy 147.32 158.75)
 		)
 		(stroke
 			(width 0)
@@ -2740,7 +2737,7 @@
 	)
 	(wire
 		(pts
-			(xy 151.13 165.1) (xy 151.13 171.45)
+			(xy 147.32 168.91) (xy 147.32 171.45)
 		)
 		(stroke
 			(width 0)
@@ -2790,7 +2787,7 @@
 	)
 	(wire
 		(pts
-			(xy 214.63 165.1) (xy 214.63 158.75)
+			(xy 218.44 161.29) (xy 218.44 158.75)
 		)
 		(stroke
 			(width 0)
@@ -2800,7 +2797,7 @@
 	)
 	(wire
 		(pts
-			(xy 222.25 165.1) (xy 222.25 171.45)
+			(xy 218.44 168.91) (xy 218.44 171.45)
 		)
 		(stroke
 			(width 0)
@@ -2810,7 +2807,7 @@
 	)
 	(wire
 		(pts
-			(xy 267.97 165.1) (xy 267.97 158.75)
+			(xy 271.78 161.29) (xy 271.78 158.75)
 		)
 		(stroke
 			(width 0)
@@ -2820,7 +2817,7 @@
 	)
 	(wire
 		(pts
-			(xy 275.59 165.1) (xy 275.59 171.45)
+			(xy 271.78 168.91) (xy 271.78 171.45)
 		)
 		(stroke
 			(width 0)
@@ -2830,7 +2827,7 @@
 	)
 	(wire
 		(pts
-			(xy 214.63 83.82) (xy 214.63 77.47)
+			(xy 218.44 80.01) (xy 218.44 77.47)
 		)
 		(stroke
 			(width 0)
@@ -2840,7 +2837,7 @@
 	)
 	(wire
 		(pts
-			(xy 222.25 83.82) (xy 222.25 90.17)
+			(xy 218.44 87.63) (xy 218.44 90.17)
 		)
 		(stroke
 			(width 0)
@@ -2850,7 +2847,7 @@
 	)
 	(wire
 		(pts
-			(xy 214.63 116.84) (xy 214.63 110.49)
+			(xy 218.44 113.03) (xy 218.44 110.49)
 		)
 		(stroke
 			(width 0)
@@ -2860,7 +2857,7 @@
 	)
 	(wire
 		(pts
-			(xy 222.25 116.84) (xy 222.25 123.19)
+			(xy 218.44 120.65) (xy 218.44 123.19)
 		)
 		(stroke
 			(width 0)
