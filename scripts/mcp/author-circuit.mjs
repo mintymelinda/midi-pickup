@@ -827,7 +827,7 @@ async function buildProject() {
     [pinAtTop(csPins)]: "+3V3_IO",
     [pinAtBottom(csPins)]: "ADC_CS",
   };
-  await globalLabels(adcPath, capLabels);
+  // These capacitor labels sit on closely spaced vertical decoupling rows.\n  // Zero-length stubs keep opposing rail/GND labels out of the row gaps.\n  await globalLabels(adcPath, capLabels, 0);
   const unconnected = [];
   for (let channel = 11; channel <= 16; channel += 1) {
     unconnected.push(
@@ -860,6 +860,13 @@ async function buildProject() {
     "Use two-lane D7:D6 output: after >=30ms supply/reference settling, select common register bank (0x02=0x0001) and write GEN_CFG3 (0x0A)=0x0020 (16-bit, two lanes). D0-D5 and DOUT SDOUT are unused. Unused AIN11-AIN16 remain unconnected.",
     35.56,
     262.89,
+    { fontSize: 1.0 },
+  );
+  await note(
+    adcPath,
+    "Decoupling BOM: C31/C33/C35 = 1uF; C32/C34/C36/C42/C43/C44/C45 = 100nF; C37/C38 = 1uF; C39 = 4.7uF. R33/R34 are 10k pull-ups.",
+    35.56,
+    275.59,
     { fontSize: 1.0 },
   );
 
@@ -943,6 +950,45 @@ async function buildProject() {
       fieldPositions,
     });
   }
+  // ADC decoupling values remain in the component properties/BOM and are
+  // listed together in the sheet note. Hide the long repeated value strings,
+  // then keep each reference visible just to the right of its capacitor.
+  const adcCapFields = [
+    ["C31", 218.44, 45.72, "1uF AVDD_5V bulk"],
+    ["C32", 238.76, 45.72, "100nF AVDD_5V pin 26"],
+    ["C42", 259.08, 45.72, "100nF AVDD_5V pin 27"],
+    ["C43", 279.4, 45.72, "100nF AVDD_5V pin 56"],
+    ["C33", 218.44, 73.66, "1uF AVDD_1V8 bulk"],
+    ["C34", 238.76, 73.66, "100nF AVDD_1V8 pin 30"],
+    ["C44", 259.08, 73.66, "100nF AVDD_1V8 pin 51"],
+    ["C35", 218.44, 101.6, "1uF IOVDD bulk"],
+    ["C36", 238.76, 101.6, "100nF IOVDD pin 34"],
+    ["C45", 259.08, 101.6, "100nF IOVDD pin 47"],
+    ["C37", 218.44, 132.08, "1uF REFCAPA to REFM"],
+    ["C38", 238.76, 132.08, "1uF REFCAPB to REFM"],
+    ["C39", 218.44, 162.56, "4.7uF REFIO to REFM"],
+  ];
+  for (const [reference, x, y, value] of adcCapFields) {
+    await call("edit_schematic_component", {
+      schematicPath: adcPath,
+      reference,
+      properties: { Value: { value, hide: true } },
+      fieldPositions: {
+        Reference: { x: x + 7.62, y, angle: 0 },
+      },
+    });
+  }
+  for (const [reference, value] of [
+    ["R33", "10k RESET pull-up"],
+    ["R34", "10k CS pull-up"],
+  ]) {
+    await call("edit_schematic_component", {
+      schematicPath: adcPath,
+      reference,
+      properties: { Value: { value, hide: true } },
+    });
+  }
+
   // FB2's long descriptive value is placed at the same anchor as its
   // +5V_ADC global label by KiCad's field autoplace. Keep the reference visible;
   // the rail and bead function are already identified by the connected net and
