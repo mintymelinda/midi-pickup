@@ -2,7 +2,13 @@
 
 The active electrical design is authored through the pinned [KiCad MCP Server v2.10.0](https://github.com/mixelpixx/KiCAD-MCP-Server/tree/v2.10.0). The project generator is [`scripts/mcp/author-circuit.mjs`](../../scripts/mcp/author-circuit.mjs); it calls the MCP tools to create the KiCad project, library symbols, components, wires, net labels, and sheet layout. Do not hand-edit schematic S-expression geometry.
 
-The CI workflow installs KiCad 10 and the MCP server, runs the upstream MCP test suite, starts the server over stdio, creates a smoke project, generates the circuit, and checks ERC, the full netlist, exported sheets, and schematic legibility. It uploads the generated KiCad project together with SVG/PDF, netlist, ERC, legibility and smoke-test evidence as workflow artifacts. The workflow uses the owner-required read-only repository token; validated project files are committed to the PR branch in a separate reviewed change.
+The CI workflow installs KiCad 10 and the MCP server, runs the upstream MCP test suite, starts the server over stdio, creates a smoke project, generates the circuit, and checks ERC, the full netlist, exported sheets, and schematic legibility. It also runs the MCP structural validator and label-declutter pass. After the authoring and validation steps pass, CI commits the generated editable project files to the same pull-request branch and uploads SVG/PDF, netlist, ERC, legibility and smoke-test evidence as review artifacts.
+
+## Opening the editable project
+
+Open `hardware/circuit/kicad/midi-pickup-circuit.kicad_pro` in KiCad 10. Keep the complete `kicad/` directory together: the project file, root schematic, four hierarchical subsheets, project symbol library, and `sym-lib-table` are one project package. Do not open an individual child sheet as a standalone project.
+
+The CI artifact is a review convenience; the source of truth is the checked-in `hardware/circuit/kicad/` directory.
 
 ## Project structure
 
