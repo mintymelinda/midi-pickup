@@ -675,7 +675,8 @@ async function buildProject() {
     [pinAtTop(r30Pins)]: "AIN10M",
     [pinAtBottom(r30Pins)]: "GND",
   };
-  // Longer outward stubs keep rotated labels clear of adjacent Hall-channel bodies.\n  await globalLabels(hallPath, hallLabels, 5.08);
+  // Longer outward stubs keep rotated labels clear of adjacent Hall-channel bodies.
+  await globalLabels(hallPath, hallLabels, 5.08);
   await note(
     hallPath,
     "Nine DRV5055A3 channels: AIN1-AIN7 observe the seven strings; AIN8-AIN9 are outer reference sensors.",
