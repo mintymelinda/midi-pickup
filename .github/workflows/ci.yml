@@ -242,23 +242,28 @@ jobs:
           KICAD_MCP_SERVER_REF: v2.10.0
           KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-circuit
 
-      - name: Commit the MCP-authored KiCad project to the pull request
-        if: github.event_name == 'pull_request'
+      - name: Commit the MCP authoring checkpoint to the pull request
+        # Preserve a completed source checkpoint even when the subsequent ERC,
+        # netlist, or legibility validation fails. This is what makes the next
+        # run incremental instead of discarding the generated project.
+        if: always() && github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          # Keep the source package limited to the editable schematic project.
-          # The blank PCB, per-user KiCad session file, and MCP rebuild marker
-          # are generated locally by CI and must never become project source.
-          rm -f hardware/circuit/kicad/.mcp-authoring-complete \
-                hardware/circuit/kicad/*.kicad_pcb \
+          test -f hardware/circuit/kicad/.mcp-authoring-complete || {
+            echo "No complete KiCad authoring checkpoint was produced; refusing to commit partial generation."
+            exit 0
+          }
+          # The blank PCB and per-user KiCad session are not source project files.
+          # Keep the checkpoint marker and authoring note in version control.
+          rm -f hardware/circuit/kicad/*.kicad_pcb \
                 hardware/circuit/kicad/*.kicad_prl
           git add hardware/circuit/kicad
           if git diff --cached --quiet; then
-            echo "KiCad project files are already committed."
+            echo "KiCad authoring checkpoint is already committed."
           else
             git -c user.name="github-actions[bot]" \
                 -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-                commit -m "Add MCP-authored KiCad project files"
+                commit -m "Preserve MCP-authored KiCad checkpoint"
             git push origin HEAD:$GITHUB_HEAD_REF
           fi
 
