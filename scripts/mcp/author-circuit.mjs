@@ -1268,17 +1268,27 @@ async function layoutCircuitWithMcp() {
   // inventory. Every symbol is translated through the server's wire-preserving
   // move operation; attached wires, labels, and no-connect flags follow.
   const hallInventory = await getSchematicInventory(hallPath);
-  const hallX = [...hallInventory.values()].map((component) => component.x);
-  const hallCenter = (Math.min(...hallX) + Math.max(...hallX)) / 2;
-  const hallOffset = Math.round((210.82 - hallCenter) / 2.54) * 2.54;
+  const hallOffset = 76.2; // fixed transform from the generator's documented baseline coordinates
   const hallPositions = {};
-  if (Math.abs(hallOffset) > 0.01) {
-    for (const component of hallInventory.values()) {
-      hallPositions[component.reference] = {
-        x: Number((component.x + hallOffset).toFixed(2)),
-        y: component.y,
-      };
-    }
+  for (let index = 0; index < 9; index += 1) {
+    const channel = index + 1;
+    const y = 30.48 + index * 17.78;
+    hallPositions["U" + channel] = { x: 116.84, y };
+    hallPositions["C" + (3 + channel)] = { x: 134.62, y: y - 5.08 };
+    hallPositions["R" + channel] = { x: 167.64, y };
+    hallPositions["C" + (13 + 2 * index)] = { x: 195.58, y: y + 5.08 };
+    hallPositions["R" + (9 + channel)] = { x: 226.06, y };
+    hallPositions["C" + (14 + 2 * index)] = { x: 254.0, y: y + 5.08 };
+    hallPositions["R" + (18 + channel)] = { x: 304.8, y };
+  }
+  hallPositions.R28 = { x: 160.02, y: 210.82 };
+  hallPositions.R29 = { x: 185.42, y: 220.98 };
+  hallPositions.R30 = { x: 243.84, y: 210.82 };
+  // Fail early if the committed checkpoint does not match the known 9-channel
+  // reference geometry. Positions are absolute, so reruns after partial moves
+  // converge on one layout instead of accumulating translation.
+  for (const reference of Object.keys(hallPositions)) {
+    assert(hallInventory.has(reference), "Hall MCP inventory is missing " + reference);
   }
 
   const powerLayout = {
