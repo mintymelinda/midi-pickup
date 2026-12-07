@@ -919,10 +919,15 @@ async function buildProject() {
     ...Array.from({ length: 9 }, (_, index) => "R" + (19 + index)),
     "R28", "R29", "R30",
   ]) {
+    const value =
+      reference === "R28" ? "10k rail divider top" :
+      reference === "R29" ? "10k rail divider bottom" :
+      reference === "R30" ? "4.99k AIN10M return" :
+      "1.47k AINM return";
     await call("edit_schematic_component", {
       schematicPath: hallPath,
       reference,
-      properties: { Value: { hide: true } },
+      properties: { Value: { value, hide: true } },
     });
   }
 
