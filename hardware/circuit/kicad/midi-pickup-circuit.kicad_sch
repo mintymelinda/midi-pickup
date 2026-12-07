@@ -1,0 +1,336 @@
+(kicad_sch (version 20260101) (generator "eeschema") (generator_version "10.0")
+
+  (uuid f0e9dad9-8b9d-4c93-8418-634f7b8fc5d0)
+
+  (paper "A3")
+
+  (lib_symbols
+  )
+
+  (sheet (at 25.4 25.4) (size 170.18 111.76) (fields_autoplaced yes)
+    (stroke (width 0.0006) (type default))
+    (fill (color 0 0 0 0.0000))
+    (uuid "c991e5d2-25f6-4cd0-b756-6f7268f5c195")
+    (property "Sheetname" "Power and USB-C" (at 27.94 24.13 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom))
+    )
+    (property "Sheetfile" "power-usb.kicad_sch" (at 27.94 138.43 0)
+      (effects (font (size 1.27 1.27)) (justify left top))
+    )
+    (instances
+      (project "midi-pickup-circuit"
+        (path "/f0e9dad9-8b9d-4c93-8418-634f7b8fc5d0" (page "2"))
+      )
+    )
+  )
+  (sheet (at 223.52 25.4) (size 170.18 111.76) (fields_autoplaced yes)
+    (stroke (width 0.0006) (type default))
+    (fill (color 0 0 0 0.0000))
+    (uuid "1b362169-ba7e-4916-bc9c-38e4adff8aa0")
+    (property "Sheetname" "Nine Hall Sensors and AFE" (at 226.06 24.13 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom))
+    )
+    (property "Sheetfile" "hall-sensors.kicad_sch" (at 226.06 138.43 0)
+      (effects (font (size 1.27 1.27)) (justify left top))
+    )
+    (instances
+      (project "midi-pickup-circuit"
+        (path "/f0e9dad9-8b9d-4c93-8418-634f7b8fc5d0" (page "3"))
+      )
+    )
+  )
+  (sheet (at 25.4 158.75) (size 170.18 111.76) (fields_autoplaced yes)
+    (stroke (width 0.0006) (type default))
+    (fill (color 0 0 0 0.0000))
+    (uuid "0b989e1e-4f97-4f52-8539-89ce7d195752")
+    (property "Sheetname" "ADS9324 ADC" (at 27.94 157.48 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom))
+    )
+    (property "Sheetfile" "ads9324.kicad_sch" (at 27.94 271.78 0)
+      (effects (font (size 1.27 1.27)) (justify left top))
+    )
+    (instances
+      (project "midi-pickup-circuit"
+        (path "/f0e9dad9-8b9d-4c93-8418-634f7b8fc5d0" (page "4"))
+      )
+    )
+  )
+  (sheet (at 223.52 158.75) (size 170.18 111.76) (fields_autoplaced yes)
+    (stroke (width 0.0006) (type default))
+    (fill (color 0 0 0 0.0000))
+    (uuid "fa570846-eced-460c-a963-1ad958f20b41")
+    (property "Sheetname" "Teensy 4.0 Controller" (at 226.06 157.48 0)
+      (effects (font (size 1.27 1.27)) (justify left bottom))
+    )
+    (property "Sheetfile" "teensy40.kicad_sch" (at 226.06 271.78 0)
+      (effects (font (size 1.27 1.27)) (justify left top))
+    )
+    (instances
+      (project "midi-pickup-circuit"
+        (path "/f0e9dad9-8b9d-4c93-8418-634f7b8fc5d0" (page "5"))
+      )
+    )
+  )
+	(text "MIDI PICKUP  |  SYSTEM OVERVIEW"
+		(exclude_from_sim no)
+		(at 35.56 15.24 0)
+		(effects
+			(font
+				(size 2 2)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "380cbe86-2a09-44c2-a019-06cc034df5ea")
+	)
+	(text "Seven-string Hall observation array  ->  passive two-pole AFE  ->  ADS9324 simultaneous ADC  ->  Teensy 4.0 USB-MIDI controller"
+		(exclude_from_sim no)
+		(at 35.56 283.21 0)
+		(effects
+			(font
+				(size 1.35 1.35)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "23b167fa-2533-4552-9792-e9024e29fd0f")
+	)
+	(text "Electrical baseline only. Firmware protocol compatibility, module pin mapping, power budget, and timing remain review/measurement items. No PCB or manufacturing files are in scope."
+		(exclude_from_sim no)
+		(at 35.56 278.13 0)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "dba519c9-871d-4535-8a9c-9aa58033df2f")
+	)
+	(text "INPUT POWER TREE"
+		(exclude_from_sim no)
+		(at 40.64 53.34 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "bef2e762-600e-4a58-a642-b27b1a06b8ff")
+	)
+	(text "USB-C sink only | 5 V nominal | CC1 and CC2 each use 5.1 kOhm Rd"
+		(exclude_from_sim no)
+		(at 40.64 72.39 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "f69e38c2-bb01-46f9-8f11-e0e82f59c3d6")
+	)
+	(text "VBUS -> PTC -> +5V_SYS; ferrite branches feed +5V_SENSOR and +5V_ADC"
+		(exclude_from_sim no)
+		(at 40.64 87.63 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "52fdf151-0000-46ab-9773-1723eec76df3")
+	)
+	(text "+5V_ADC -> TPS7A20 -> +1V8_ADC; Teensy 3.3 V supplies ADC I/O"
+		(exclude_from_sim no)
+		(at 40.64 102.87 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "8e9435af-0c2f-44ae-a00a-fa96bd5ab3e2")
+	)
+	(text "USB D+/D- pass through the low-capacitance ESD clamp to the Teensy"
+		(exclude_from_sim no)
+		(at 40.64 118.11 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "a6533c2a-b91e-4e0e-8134-3e767004c8ac")
+	)
+	(text "NINE-SENSOR HALL ARRAY"
+		(exclude_from_sim no)
+		(at 238.76 53.34 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "9732bd35-0852-4621-b8d1-860abbf6161a")
+	)
+	(text "9x DRV5055A3 | AIN1-AIN7 strings, AIN8-AIN9 outer references"
+		(exclude_from_sim no)
+		(at 238.76 72.39 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "ff434275-3711-4288-bb5d-9fcbc21c9a39")
+	)
+	(text "Each output: 680R series -> 3.3nF shunt -> 680R series -> AINxP"
+		(exclude_from_sim no)
+		(at 238.76 87.63 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "8246fe65-6150-43d3-8608-1fc61d22d53c")
+	)
+	(text "Both filter capacitors shunt to GND; AINxM returns through 1.47k"
+		(exclude_from_sim no)
+		(at 238.76 102.87 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "ef9cdc39-65a3-40d1-8430-5d7d72730b32")
+	)
+	(text "100nF local VCC bypass per sensor; AIN10 monitors +5V_SENSOR"
+		(exclude_from_sim no)
+		(at 238.76 118.11 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "6f7468f9-42ec-4f5d-9cce-8f32f58d17cc")
+	)
+	(text "ADS9324 SIMULTANEOUS ADC"
+		(exclude_from_sim no)
+		(at 40.64 186.69 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "81ab164b-c02b-46f7-85b5-f52722c198cf")
+	)
+	(text "16-channel SAR | AIN1-AIN10 connected to the sensor/monitor signals"
+		(exclude_from_sim no)
+		(at 40.64 205.74 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "8cb6e5bd-cf63-4a22-ab68-b0728b59449f")
+	)
+	(text "AVDD_5V, AVDD_1V8 and IOVDD have local bypass and bulk capacitors"
+		(exclude_from_sim no)
+		(at 40.64 220.98 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "9a031d4e-b944-4aa2-b517-198f542f05b4")
+	)
+	(text "Internal 4.096 V reference | REFIO 4.7uF | REFCAPA/B 1uF"
+		(exclude_from_sim no)
+		(at 40.64 236.22 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "b94d8be7-5348-4974-8796-7fd3ab4e883e")
+	)
+	(text "Two-lane D7:D6 output plus SPI configuration, CONVST, DRDY and RESET"
+		(exclude_from_sim no)
+		(at 40.64 251.46 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "f520f728-843a-4846-ad98-374977d9d57e")
+	)
+	(text "TEENSY 4.0 USB-MIDI CONTROLLER"
+		(exclude_from_sim no)
+		(at 238.76 186.69 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "8631e54d-02c4-4db1-b272-49bf6c362070")
+	)
+	(text "Functional interface only; not a complete module pinout or PCB footprint"
+		(exclude_from_sim no)
+		(at 238.76 205.74 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "2d88a2b1-27df-4bee-9768-66db1e0019c1")
+	)
+	(text "SPI control: CS=10 / MOSI=11 / SCLK=13"
+		(exclude_from_sim no)
+		(at 238.76 220.98 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "4691914b-6212-4406-8e3d-1520da1985d6")
+	)
+	(text "FlexIO capture: D7=GPIO2 / D6=GPIO3 / SCLK sense=GPIO5"
+		(exclude_from_sim no)
+		(at 238.76 236.22 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "7473a6ab-f98b-4281-82a1-ee97be2f3e82")
+	)
+	(text "GPIO6=CONVST / GPIO7=DRDY / GPIO8=RESET | USB D+/D-"
+		(exclude_from_sim no)
+		(at 238.76 251.46 0)
+		(effects
+			(font
+				(size 1.2 1.2)
+			)
+			(justify left bottom)
+		)
+		(uuid "04c65a13-bf38-4155-a57c-ad8fcbcc45d4")
+	)
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+)

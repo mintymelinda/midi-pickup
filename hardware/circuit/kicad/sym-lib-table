@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "MIDI_Pickup")(type "KiCad")(uri "${KIPRJMOD}/midi_pickup_symbols.kicad_sym")(options "")(descr "MIDI pickup circuit logical symbols"))
+)
