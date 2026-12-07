@@ -214,6 +214,15 @@ jobs:
         working-directory: vendor/KiCAD-MCP-Server
         run: PATH="$PWD/.venv/bin:$PATH" npm test
 
+      - name: Run real KiCad pcbnew via/drill regression tests
+        working-directory: vendor/KiCAD-MCP-Server
+        env:
+          KICAD_USE_REAL_PCBNEW: "1"
+        run: |
+          set -euo pipefail
+          .venv/bin/python -c "import pcbnew; print('real pcbnew integration runtime:', pcbnew.GetBuildVersion(), pcbnew.__file__)"
+          .venv/bin/python -m pytest tests/test_ses_via_drill.py -m real_pcbnew -v
+
       - name: Check circuit authoring scripts parse
         run: |
           node --check scripts/mcp/smoke-test.mjs
