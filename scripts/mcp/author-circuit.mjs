@@ -674,7 +674,7 @@ async function buildProject() {
     [pinAtTop(r30Pins)]: "AIN10M",
     [pinAtBottom(r30Pins)]: "GND",
   };
-  await globalLabels(hallPath, hallLabels);
+  // Longer outward stubs keep rotated labels clear of adjacent Hall-channel bodies.\n  await globalLabels(hallPath, hallLabels, 5.08);
   await note(
     hallPath,
     "Nine DRV5055A3 channels: AIN1-AIN7 observe the seven strings; AIN8-AIN9 are outer reference sensors.",
@@ -913,6 +913,19 @@ async function buildProject() {
 
   // PWR_FLAG's displayed value is redundant; hiding it avoids collisions with
   // the global power-net labels while retaining the electrical flag symbol.
+  // Long descriptive return/divider resistor values are covered by the
+  // Hall-sheet design note; hide these fields to keep the channel layout clear.
+  for (const reference of [
+    ...Array.from({ length: 9 }, (_, index) => "R" + (19 + index)),
+    "R28", "R29", "R30",
+  ]) {
+    await call("edit_schematic_component", {
+      schematicPath: hallPath,
+      reference,
+      properties: { Value: { hide: true } },
+    });
+  }
+
   for (const reference of ["#FLG01", "#FLG02", "#FLG03", "#FLG04"]) {
     await call("edit_schematic_component", {
       schematicPath: powerPath,
