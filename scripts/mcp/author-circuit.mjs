@@ -1158,6 +1158,232 @@ async function buildProject() {
   }
 }
 
+
+function parseSchematicInventory(text) {
+  const components = new Map();
+  const linePattern = /^\s+([^:]+): .* at \(([-0-9.]+),\s*([-0-9.]+)\) rot=([-0-9.]+)°/;
+  for (const line of text.split("\n")) {
+    const match = line.match(linePattern);
+    if (!match) continue;
+    const reference = match[1].trim();
+    components.set(reference, {
+      reference,
+      x: Number(match[2]),
+      y: Number(match[3]),
+      rotation: Number(match[4]),
+    });
+  }
+  if (components.size === 0) {
+    throw new Error("MCP list_schematic_components returned no parseable component positions:\n" + text);
+  }
+  return components;
+}
+
+async function getSchematicInventory(schematicPath) {
+  const text = await call("list_schematic_components", { schematicPath });
+  return parseSchematicInventory(text);
+}
+
+async function applyMcpComponentLayout(schematicPath, layout) {
+  const inventory = await getSchematicInventory(schematicPath);
+  const report = { moved: [], rotated: [], unchanged: [] };
+
+  for (const [reference, position] of Object.entries(layout.positions ?? {})) {
+    const component = inventory.get(reference);
+    assert(component, "MCP could not find " + reference + " in " + basename(schematicPath));
+    const dx = position.x - component.x;
+    const dy = position.y - component.y;
+    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+      const from = { x: component.x, y: component.y };
+      const result = await call("move_schematic_component", {
+        schematicPath,
+        reference,
+        position: { x: position.x, y: position.y },
+        preserveWires: true,
+        straightenWires: true,
+      });
+      component.x = position.x;
+      component.y = position.y;
+      report.moved.push({ reference, from, to: position, result });
+    } else {
+      report.unchanged.push(reference);
+    }
+  }
+
+  for (const reference of layout.verticalCapacitors ?? []) {
+    const component = inventory.get(reference);
+    assert(component, "MCP could not find capacitor " + reference + " in " + basename(schematicPath));
+    if (Math.abs(component.rotation - 90) > 0.01) {
+      const fromRotation = component.rotation;
+      const result = await call("rotate_schematic_component", {
+        schematicPath,
+        reference,
+        angle: 90,
+        straightenWires: true,
+      });
+      component.rotation = 90;
+      report.rotated.push({ reference, from: fromRotation, to: 90, result });
+    }
+  }
+
+  // Read the files back through MCP; do not assume that an edit succeeded.
+  const verified = await getSchematicInventory(schematicPath);
+  for (const [reference, position] of Object.entries(layout.positions ?? {})) {
+    const actual = verified.get(reference);
+    assert(actual, "MCP verification lost component " + reference);
+    assert(
+      Math.abs(actual.x - position.x) <= 0.02 && Math.abs(actual.y - position.y) <= 0.02,
+      reference + " did not land at its requested MCP layout position: " +
+        JSON.stringify({ expected: position, actual }),
+    );
+  }
+  for (const reference of layout.verticalCapacitors ?? []) {
+    const actual = verified.get(reference);
+    assert(Math.abs(actual.rotation - 90) <= 0.01, reference + " did not rotate vertical through MCP");
+  }
+
+  return {
+    sheet: basename(schematicPath),
+    componentCount: verified.size,
+    moved: report.moved,
+    rotated: report.rotated,
+    unchangedCount: report.unchanged.length,
+    verified: true,
+    bounds: {
+      minX: Math.min(...[...verified.values()].map((c) => c.x)),
+      maxX: Math.max(...[...verified.values()].map((c) => c.x)),
+      minY: Math.min(...[...verified.values()].map((c) => c.y)),
+      maxY: Math.max(...[...verified.values()].map((c) => c.y)),
+    },
+  };
+}
+
+async function layoutCircuitWithMcp() {
+  const powerPath = join(projectDir, "power-usb.kicad_sch");
+  const hallPath = join(projectDir, "hall-sensors.kicad_sch");
+  const adcPath = join(projectDir, "ads9324.kicad_sch");
+  const teensyPath = join(projectDir, "teensy40.kicad_sch");
+
+  // Center the full nine-channel + AIN10 sensor array using the actual MCP
+  // inventory. Every symbol is translated through the server's wire-preserving
+  // move operation; attached wires, labels, and no-connect flags follow.
+  const hallInventory = await getSchematicInventory(hallPath);
+  const hallX = [...hallInventory.values()].map((component) => component.x);
+  const hallCenter = (Math.min(...hallX) + Math.max(...hallX)) / 2;
+  const hallOffset = Math.round((210.82 - hallCenter) / 2.54) * 2.54;
+  const hallPositions = {};
+  if (Math.abs(hallOffset) > 0.01) {
+    for (const component of hallInventory.values()) {
+      hallPositions[component.reference] = {
+        x: Number((component.x + hallOffset).toFixed(2)),
+        y: component.y,
+      };
+    }
+  }
+
+  const powerLayout = {
+    // USB-C -> PTC -> 5 V distribution across the top; sensor and ADC branches
+    // descend below it; USB data protection and CC resistors sit below J1.
+    positions: {
+      J1: { x: 60.96, y: 76.2 },
+      F1: { x: 124.46, y: 76.2 },
+      FB1: { x: 190.5, y: 76.2 },
+      C40: { x: 248.92, y: 76.2 },
+      FB2: { x: 190.5, y: 124.46 },
+      C41: { x: 248.92, y: 124.46 },
+      R31: { x: 60.96, y: 132.08 },
+      R32: { x: 104.14, y: 157.48 },
+      U13: { x: 162.56, y: 149.86 },
+      C1: { x: 124.46, y: 170.18 },
+      U11: { x: 309.88, y: 149.86 },
+      C2: { x: 266.7, y: 180.34 },
+      C3: { x: 350.52, y: 180.34 },
+      "#FLG01": { x: 137.16, y: 93.98 },
+      "#FLG02": { x: 218.44, y: 93.98 },
+      "#FLG03": { x: 218.44, y: 142.24 },
+      "#FLG04": { x: 137.16, y: 187.96 },
+    },
+    verticalCapacitors: ["C1", "C2", "C3", "C40", "C41"],
+  };
+
+  const adcLayout = {
+    // Separate supply/reference banks into rows beside the ADC. Capacitors
+    // are turned vertical so each reads as a rail-to-ground shunt branch.
+    positions: {
+      C31: { x: 200.66, y: 55.88 },
+      C32: { x: 231.14, y: 55.88 },
+      C42: { x: 261.62, y: 55.88 },
+      C43: { x: 292.1, y: 55.88 },
+      C33: { x: 200.66, y: 101.6 },
+      C34: { x: 231.14, y: 101.6 },
+      C44: { x: 261.62, y: 101.6 },
+      C35: { x: 200.66, y: 147.32 },
+      C36: { x: 231.14, y: 147.32 },
+      C45: { x: 261.62, y: 147.32 },
+      C37: { x: 200.66, y: 193.04 },
+      C38: { x: 231.14, y: 193.04 },
+      C39: { x: 261.62, y: 193.04 },
+      R33: { x: 320.04, y: 160.02 },
+      R34: { x: 350.52, y: 160.02 },
+    },
+    verticalCapacitors: [
+      "C31", "C32", "C42", "C43",
+      "C33", "C34", "C44",
+      "C35", "C36", "C45",
+      "C37", "C38", "C39",
+    ],
+  };
+
+  const hallCapacitors = [
+    ...Array.from({ length: 9 }, (_, index) => "C" + (4 + index)),
+    ...Array.from({ length: 18 }, (_, index) => "C" + (13 + index)),
+  ];
+
+  const reports = [];
+  reports.push(await applyMcpComponentLayout(powerPath, powerLayout));
+  reports.push(await applyMcpComponentLayout(hallPath, {
+    positions: hallPositions,
+    verticalCapacitors: hallCapacitors,
+  }));
+  reports.push(await applyMcpComponentLayout(adcPath, adcLayout));
+  reports.push(await applyMcpComponentLayout(teensyPath, {
+    positions: { U12: { x: 210.82, y: 137.16 } },
+  }));
+
+  // Re-run field placement and label-aware cleanup AFTER component movement,
+  // so the label positions are based on the final symbol geometry.
+  for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
+    await call("autoplace_schematic_fields", { schematicPath, clearance: 2.54 });
+    await call("lint_schematic_cosmetic", {
+      schematicPath,
+      passes: ["hide_pin_names", "orient_labels"],
+    });
+    await callJson("suggest_schematic_declutter", {
+      schematicPath,
+      margin: 0.4,
+      apply: true,
+    });
+    await callJson("validate_schematic", { schematicPath });
+  }
+
+  await writeFile(
+    join(artifactDir, "mcp-layout-report.json"),
+    JSON.stringify({
+      server: process.env.KICAD_MCP_SERVER_REF ?? "pinned",
+      strategy: "MCP inventory -> wire-preserving symbol move/rotation -> MCP field placement -> MCP validation",
+      hallHorizontalOffsetMm: hallOffset,
+      sheets: reports,
+    }, null, 2) + "\n",
+    "utf8",
+  );
+
+  console.log(
+    "MCP component layout complete: " +
+    reports.map((report) => report.sheet + " " + report.moved.length + " moved / " +
+      report.rotated.length + " rotated / " + report.componentCount + " verified").join("; "),
+  );
+}
+
 async function validateProject() {
   const sheets = [
     rootSchematic,
@@ -1329,6 +1555,9 @@ try {
     "export_schematic_svg",
     "export_schematic_pdf",
     "edit_schematic_component",
+    "list_schematic_components",
+    "move_schematic_component",
+    "rotate_schematic_component",
     "check_schematic_legibility",
   ]) {
     assert(available.has(required), "Pinned KiCad MCP server is missing " + required);
@@ -1407,6 +1636,7 @@ try {
     properties: { Value: { value: "10uF +5V_SENSOR bulk", hide: true } },
   });
 
+  await layoutCircuitWithMcp();
   await validateProject();
 } finally {
   if (connected) await client.close();
