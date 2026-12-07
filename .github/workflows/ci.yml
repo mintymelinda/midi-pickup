@@ -237,6 +237,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
+          # Keep the source package limited to the editable schematic project.
+          # The blank PCB, per-user KiCad session file, and MCP rebuild marker
+          # are generated locally by CI and must never become project source.
+          rm -f hardware/circuit/kicad/.mcp-authoring-complete \
+                hardware/circuit/kicad/*.kicad_pcb \
+                hardware/circuit/kicad/*.kicad_prl
           git add hardware/circuit/kicad
           if git diff --cached --quiet; then
             echo "KiCad project files are already committed."
