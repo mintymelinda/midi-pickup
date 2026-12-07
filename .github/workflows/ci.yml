@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -232,6 +232,20 @@ jobs:
           KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
           KICAD_MCP_SERVER_REF: v2.10.0
           KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-circuit
+
+      - name: Commit the MCP-authored KiCad project to the pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git add hardware/circuit/kicad
+          if git diff --cached --quiet; then
+            echo "KiCad project files are already committed."
+          else
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -m "Add MCP-authored KiCad project files"
+            git push origin HEAD:$GITHUB_HEAD_REF
+          fi
 
       - name: Upload MCP validation artifacts
         if: always()
