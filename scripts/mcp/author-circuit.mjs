@@ -328,6 +328,33 @@ async function buildProject() {
     { fontSize: 1.0 },
   );
 
+  // Put useful signal-flow summaries INSIDE the root sheet frames. The
+  // hierarchical sheet names alone leave four huge empty boxes and do not
+  // communicate how the subsystems fit together.
+  await note(rootSchematic, "INPUT POWER TREE", 40.64, 53.34, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "USB-C sink only | 5 V nominal | CC1 and CC2 each use 5.1 kOhm Rd", 40.64, 72.39, { fontSize: 1.2 });
+  await note(rootSchematic, "VBUS -> PTC -> +5V_SYS; ferrite branches feed +5V_SENSOR and +5V_ADC", 40.64, 87.63, { fontSize: 1.2 });
+  await note(rootSchematic, "+5V_ADC -> TPS7A20 -> +1V8_ADC; Teensy 3.3 V supplies ADC I/O", 40.64, 102.87, { fontSize: 1.2 });
+  await note(rootSchematic, "USB D+/D- pass through the low-capacitance ESD clamp to the Teensy", 40.64, 118.11, { fontSize: 1.2 });
+
+  await note(rootSchematic, "NINE-SENSOR HALL ARRAY", 238.76, 53.34, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "9x DRV5055A3 | AIN1-AIN7 strings, AIN8-AIN9 outer references", 238.76, 72.39, { fontSize: 1.2 });
+  await note(rootSchematic, "Each output: 680R series -> 3.3nF shunt -> 680R series -> AINxP", 238.76, 87.63, { fontSize: 1.2 });
+  await note(rootSchematic, "Both filter capacitors shunt to GND; AINxM returns through 1.47k", 238.76, 102.87, { fontSize: 1.2 });
+  await note(rootSchematic, "100nF local VCC bypass per sensor; AIN10 monitors +5V_SENSOR", 238.76, 118.11, { fontSize: 1.2 });
+
+  await note(rootSchematic, "ADS9324 SIMULTANEOUS ADC", 40.64, 186.69, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "16-channel SAR | AIN1-AIN10 connected to the sensor/monitor signals", 40.64, 205.74, { fontSize: 1.2 });
+  await note(rootSchematic, "AVDD_5V, AVDD_1V8 and IOVDD have local bypass and bulk capacitors", 40.64, 220.98, { fontSize: 1.2 });
+  await note(rootSchematic, "Internal 4.096 V reference | REFIO 4.7uF | REFCAPA/B 1uF", 40.64, 236.22, { fontSize: 1.2 });
+  await note(rootSchematic, "Two-lane D7:D6 output plus SPI configuration, CONVST, DRDY and RESET", 40.64, 251.46, { fontSize: 1.2 });
+
+  await note(rootSchematic, "TEENSY 4.0 USB-MIDI CONTROLLER", 238.76, 186.69, { fontSize: 1.6, bold: true });
+  await note(rootSchematic, "Functional interface only; not a complete module pinout or PCB footprint", 238.76, 205.74, { fontSize: 1.2 });
+  await note(rootSchematic, "SPI control: CS=10 / MOSI=11 / SCLK=13", 238.76, 220.98, { fontSize: 1.2 });
+  await note(rootSchematic, "FlexIO capture: D7=GPIO2 / D6=GPIO3 / SCLK sense=GPIO5", 238.76, 236.22, { fontSize: 1.2 });
+  await note(rootSchematic, "GPIO6=CONVST / GPIO7=DRDY / GPIO8=RESET | USB D+/D-", 238.76, 251.46, { fontSize: 1.2 });
+
   const sensorPins = [
     pin("VCC", 1, "power_in", -7.62, 2.54, 0),
     pin("OUT", 2, "output", 7.62, 0, 180),
