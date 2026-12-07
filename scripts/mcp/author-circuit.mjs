@@ -107,7 +107,7 @@ async function createCustomSymbol(definition) {
   if (symbolStart < 0 || libraryText.indexOf(symbolHeader, symbolStart + 1) >= 0) {
     throw new Error("Could not uniquely locate symbol in project library: " + definition.name);
   }
-  const headerEnd = libraryText.indexOf("\\n", symbolStart);
+  const headerEnd = libraryText.indexOf("\n", symbolStart);
   if (headerEnd < 0) {
     throw new Error("Malformed symbol header in project library: " + definition.name);
   }
@@ -116,24 +116,7 @@ async function createCustomSymbol(definition) {
   if (!afterHeader.startsWith("(pin_names")) {
     const withPinNameDefaults =
       libraryText.slice(0, insertAt) +
-      "    (pin_names (offset 1.016) (hide yes))\\n" +
-      libraryText.slice(insertAt);
-    await writeFile(symbolLibrary, withPinNameDefaults, "utf8");
-  }
-}
-
-function parsePinLocations(text) {");
-  const symbolHeader = new RegExp("(\\\\(symbol\\\\s+\\\"" + escapedName + "\\\"\\\\s*\\\\n)");
-  const match = libraryText.match(symbolHeader);
-  if (!match || match.index === undefined) {
-    throw new Error("Could not locate newly created symbol in project library: " + definition.name);
-  }
-  const insertAt = match.index + match[0].length;
-  const afterHeader = libraryText.slice(insertAt).trimStart();
-  if (!afterHeader.startsWith("(pin_names")) {
-    const withPinNameDefaults =
-      libraryText.slice(0, insertAt) +
-      "    (pin_names (offset 1.016) (hide yes))\\n" +
+      "    (pin_names (offset 1.016) (hide yes))\n" +
       libraryText.slice(insertAt);
     await writeFile(symbolLibrary, withPinNameDefaults, "utf8");
   }
