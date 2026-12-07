@@ -97,14 +97,28 @@ async function createCustomSymbol(definition) {
     throw new Error("Could not create " + definition.name + ": " + JSON.stringify(result));
   }
 
-  // KiCad 10 writes this default into every embedded schematic symbol. The
-  // MCP create_symbol tool omits it from the .kicad_sym library definition,
-  // which makes ERC report lib_symbol_mismatch for every custom symbol.
-  // Keep the authoritative project library byte-for-byte consistent with
-  // the symbol copies KiCad embeds when components are placed.
+  // KiCad 10 adds this default to every embedded schematic symbol. The MCP
+  // create_symbol tool omits it from the .kicad_sym definition, which makes
+  // ERC report lib_symbol_mismatch for every custom symbol. Keep the project
+  // library consistent with the symbol copies KiCad embeds during placement.
   const libraryText = await readFile(symbolLibrary, "utf8");
-  const escapedName = definition.name.replace(/[.*+?^\u0024{}()|[\\]\\\\]/g, "\\\\  if (result.success !== true) {
-    throw new Error("Could not create " + definition.name + ": " + JSON.stringify(result));
+  const symbolHeader = '(symbol "' + definition.name + '"';
+  const symbolStart = libraryText.indexOf(symbolHeader);
+  if (symbolStart < 0 || libraryText.indexOf(symbolHeader, symbolStart + 1) >= 0) {
+    throw new Error("Could not uniquely locate symbol in project library: " + definition.name);
+  }
+  const headerEnd = libraryText.indexOf("\\n", symbolStart);
+  if (headerEnd < 0) {
+    throw new Error("Malformed symbol header in project library: " + definition.name);
+  }
+  const insertAt = headerEnd + 1;
+  const afterHeader = libraryText.slice(insertAt).trimStart();
+  if (!afterHeader.startsWith("(pin_names")) {
+    const withPinNameDefaults =
+      libraryText.slice(0, insertAt) +
+      "    (pin_names (offset 1.016) (hide yes))\\n" +
+      libraryText.slice(insertAt);
+    await writeFile(symbolLibrary, withPinNameDefaults, "utf8");
   }
 }
 
