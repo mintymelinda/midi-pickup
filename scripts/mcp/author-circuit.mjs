@@ -148,6 +148,15 @@ async function wireOrthogonal(schematicPath, start, end, offsetX = 0) {
   await wire(schematicPath, waypoints, true);
 }
 
+async function wireVerticalFirst(schematicPath, start, end) {
+  const a = point(start);
+  const b = point(end);
+  const waypoints = [a, [a[0], b[1]], b].filter((p, i, all) =>
+    i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1],
+  );
+  await wire(schematicPath, waypoints, true);
+}
+
 function pinNumberByName(pins, name) {
   const match = Object.entries(pins).find(([, value]) => value.name === name);
   if (!match) throw new Error("Could not find symbol pin named " + name);
@@ -609,7 +618,7 @@ async function buildProject() {
   }
   hallComponents.push(
     { symbol: "Device:R", reference: "R28", value: "10k rail divider top", position: { x: 83.82, y: 210.82 }, rotation: 90 },
-    { symbol: "Device:R", reference: "R29", value: "10k rail divider bottom", position: { x: 109.22, y: 210.82 }, rotation: 90 },
+    { symbol: "Device:R", reference: "R29", value: "10k rail divider bottom", position: { x: 109.22, y: 220.98 }, rotation: 90 },
     { symbol: "Device:R", reference: "R30", value: "4.99k AIN10M return", position: { x: 167.64, y: 210.82 }, rotation: 90 },
   );
   await addComponents(hallPath, hallComponents);
@@ -640,13 +649,18 @@ async function buildProject() {
 
     await wire(hallPath, [point(u["2"]), point(r1Pins[r1Left])]);
     await wireOrthogonal(hallPath, r1Pins[r1Right], c1Pins[c1Left], 5.08);
-    await wireOrthogonal(hallPath, c1Pins[c1Right], r2Pins[r2Left], 5.08);
-    await wireOrthogonal(hallPath, r2Pins[r2Right], c2Pins[c2Left], 5.08);
+    // The first capacitor is a shunt from the R1/R2 junction to GND.
+    // Continue the signal node from the capacitor's left terminal to R2;
+    // do not route the signal through the capacitor's grounded terminal.
+    await wireVerticalFirst(hallPath, c1Pins[c1Left], r2Pins[r2Left]);
+    // Drop the second RC node vertically before running to the shunt capacitor.
+    // This keeps the AINxP label clear of the signal wire leaving R2.
+    await wireVerticalFirst(hallPath, r2Pins[r2Right], c2Pins[c2Left]);
 
     hallLabels[item.sensor] = { "1": "+5V_SENSOR", "3": "GND" };
     hallLabels[item.bypass] = {
-      [bypassLeft]: "+5V_SENSOR",
-      [bypassRight]: "GND",
+      [bypassLeft]: "GND",
+      [bypassRight]: "+5V_SENSOR",
     };
     hallLabels[item.shunt1] = { [c1Right]: "GND" };
     hallLabels[item.shunt2] = { [c2Right]: "GND" };
@@ -667,7 +681,7 @@ async function buildProject() {
   const r30Pins = await getPins(hallPath, "R30");
   const r28Right = pinAtRight(r28Pins);
   const r29Left = pinAtLeft(r29Pins);
-  await wire(hallPath, [point(r28Pins[r28Right]), point(r29Pins[r29Left])]);
+  await wireVerticalFirst(hallPath, r28Pins[r28Right], r29Pins[r29Left]);
   hallLabels.R28 = {
     [pinAtLeft(r28Pins)]: "+5V_SENSOR",
     [r28Right]: "AIN10P",
@@ -688,7 +702,7 @@ async function buildProject() {
   );
   await note(
     hallPath,
-    "Each signal path uses the retained model candidate 680R / 3.3nF then 680R / 3.3nF; each AINM return is 1.47k. These values are not bench-validated.",
+    "Each DRV5055A3 has a 100nF local VCC bypass. Each signal path uses the retained model candidate 680R / 3.3nF then 680R / 3.3nF; each AINM return is 1.47k. These values are not bench-validated.",
     35.56,
     262.89,
     { fontSize: 1.0 },
@@ -919,6 +933,25 @@ async function buildProject() {
   // the global power-net labels while retaining the electrical flag symbol.
   // Long descriptive return/divider resistor values are covered by the
   // Hall-sheet design note; hide these fields to keep the channel layout clear.
+  // The repeated 100nF sensor bypass value is documented once in the sheet
+  // note. Hide the nine redundant value strings and place each reference below
+  // its capacitor, clear of the sensor output wire and supply labels.
+  for (let channel = 1; channel <= 9; channel += 1) {
+    const reference = "C" + (3 + channel);
+    await call("edit_schematic_component", {
+      schematicPath: hallPath,
+      reference,
+      properties: { Value: { value: "100nF local VCC bypass", hide: true } },
+      fieldPositions: {
+        Reference: {
+          x: 63.5,
+          y: 39.37 + (channel - 1) * 17.78,
+          angle: 0,
+        },
+      },
+    });
+  }
+
   for (const reference of [
     ...Array.from({ length: 9 }, (_, index) => "R" + (19 + index)),
     "R28", "R29", "R30",
