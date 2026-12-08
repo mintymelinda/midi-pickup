@@ -16,11 +16,13 @@ concurrency:
 jobs:
   mcp-circuit:
     name: KiCad 10 + MCP schematic validation
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, midi-pickup-kicad]
     timeout-minutes: 90
     env:
       KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
       KICAD_MCP_SERVER_REF: v2.10.0
+      KICAD_MCP_URL: ${{ secrets.KICAD_MCP_URL }}
+      KICAD_MCP_API_KEY: ${{ secrets.KICAD_MCP_API_KEY }}
 
     steps:
       - name: Check out MIDI pickup
@@ -228,15 +230,15 @@ jobs:
           node --check scripts/mcp/smoke-test.mjs
           node --check scripts/mcp/author-circuit.mjs
 
-      - name: Run MCP stdio integration smoke test
-        run: xvfb-run -a node scripts/mcp/smoke-test.mjs
+      - name: Run remote MCP integration smoke test
+        run: node scripts/mcp/smoke-test.mjs
         env:
           KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
           KICAD_MCP_SERVER_REF: v2.10.0
           KICAD_MCP_ARTIFACT_DIR: ${{ github.workspace }}/artifacts/mcp-smoke
 
-      - name: Author and validate the full circuit through MCP
-        run: xvfb-run -a node scripts/mcp/author-circuit.mjs
+      - name: Author and validate the full circuit through remote MCP
+        run: node scripts/mcp/author-circuit.mjs
         env:
           KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
           KICAD_MCP_SERVER_REF: v2.10.0
