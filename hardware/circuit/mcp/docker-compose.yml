@@ -1,7 +1,7 @@
 services:
   kicad-mcp:
     build:
-      context: .
+      context: ../..
       dockerfile: Dockerfile
       args:
         KICAD_MCP_SERVER_REF: v2.10.0
