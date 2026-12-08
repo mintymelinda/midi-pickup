@@ -16,6 +16,8 @@ services:
       # should forward to this loopback address; do not publish on 0.0.0.0.
       - "127.0.0.1:${MCP_PORT:-3333}:3333"
     volumes:
+      # The dedicated Actions runner workspace must be visible at the same absolute path.
+      - ${RUNNER_WORKDIR:?Set RUNNER_WORKDIR to the self-hosted runner work directory}:${RUNNER_WORKDIR}:rw
       # Only the KiCad project and generated review artifacts are writable.
       - ../kicad:/workspace/kicad:rw
       - ../artifacts:/workspace/artifacts:rw
