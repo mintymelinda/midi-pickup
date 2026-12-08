@@ -10,14 +10,16 @@ ENV TZ=Etc/UTC \
     PYTHONUNBUFFERED=1 \
     KICAD_MCP_LOG_LEVEL=info
 
+# Add the same KiCad 10 release PPA used by the upstream project's integration
+# workflow before installing KiCad CLI or its Python bindings.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git gnupg software-properties-common \
-      python3 python3-venv python3-pip python3-pcbnew \
-      kicad-cli xvfb xauth \
     && add-apt-repository --yes ppa:kicad/kicad-10.0-releases \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-      kicad kicad-symbols kicad-footprints kicad-templates \
+      python3 python3-venv python3-pip python3-pcbnew \
+      kicad kicad-cli kicad-symbols kicad-footprints kicad-templates \
+      xvfb xauth \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
