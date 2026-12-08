@@ -10,6 +10,18 @@ Open `hardware/circuit/kicad/midi-pickup-circuit.kicad_pro` in KiCad 10. Keep th
 
 The CI artifact is a review convenience; the source of truth is the checked-in `hardware/circuit/kicad/` directory.
 
+## Remote MCP authoring service
+
+A containerized, authenticated Streamable HTTP deployment of the same pinned
+KiCad MCP Server used by the circuit workflow is provided in
+[`hardware/circuit/mcp/`](mcp/README.md). It installs KiCad 10 and bridges the
+upstream server's stdio transport to HTTP for a remote MCP client. The Compose
+service mounts only the editable KiCad project and generated artifacts, and
+publishes its port on host loopback for an authenticated HTTPS reverse proxy.
+
+Follow the deployment README before exposing the endpoint. This is a headless
+authoring service, not a remote KiCad desktop session.
+
 ## Project structure
 
 The generated project is `hardware/circuit/kicad/midi-pickup-circuit` with a root sheet and four functional sheets:
