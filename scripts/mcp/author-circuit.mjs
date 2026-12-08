@@ -1158,6 +1158,174 @@ async function buildProject() {
   }
 }
 
+
+function parseSchematicInventory(text) {
+  const components = new Map();
+  const linePattern = /^\s+([^:]+): .* at \(([-0-9.]+),\s*([-0-9.]+)\) rot=([-0-9.]+)°/;
+  for (const line of text.split("\n")) {
+    const match = line.match(linePattern);
+    if (!match) continue;
+    const reference = match[1].trim();
+    components.set(reference, {
+      reference,
+      x: Number(match[2]),
+      y: Number(match[3]),
+      rotation: Number(match[4]),
+    });
+  }
+  if (components.size === 0) {
+    throw new Error("MCP list_schematic_components returned no parseable component positions:\n" + text);
+  }
+  return components;
+}
+
+async function getSchematicInventory(schematicPath) {
+  const text = await call("list_schematic_components", { schematicPath });
+  return parseSchematicInventory(text);
+}
+
+async function applyMcpComponentLayout(schematicPath, layout) {
+  const before = await getSchematicInventory(schematicPath);
+  const report = { rotated: [], unchanged: [] };
+
+  // The pinned MCP server's wire drags are suitable for local rotations,
+  // but repeated row-wise symbol translations can bridge adjacent signal
+  // rows. Capacitor symbols in this design already have vertical pins at 0
+  // degrees; normalize the saved checkpoint to that orientation and never
+  // rotate a shunt branch into a horizontal connection.
+  for (const reference of layout.verticalCapacitors ?? []) {
+    const component = before.get(reference);
+    assert(component, "MCP could not find capacitor " + reference + " in " + basename(schematicPath));
+    if (Math.abs(component.rotation) > 0.01) {
+      const result = await call("rotate_schematic_component", {
+        schematicPath,
+        reference,
+        angle: 0,
+        straightenWires: true,
+      });
+      report.rotated.push({ reference, from: component.rotation, to: 0, result });
+    } else {
+      report.unchanged.push(reference);
+    }
+  }
+
+  // Re-read every component through MCP. Restoring the 0-degree capacitor
+  // orientation must not move symbol origins; the original pin-to-wire
+  // topology stays attached to its source coordinates. Keep all symbols within
+  // the A3 portrait page margin.
+  const after = await getSchematicInventory(schematicPath);
+  assert(after.size === before.size, basename(schematicPath) + " component count changed during layout");
+  for (const [reference, original] of before) {
+    const actual = after.get(reference);
+    assert(actual, "MCP verification lost component " + reference);
+    assert(
+      Math.abs(actual.x - original.x) <= 0.02 && Math.abs(actual.y - original.y) <= 0.02,
+      reference + " moved during a rotation-only layout pass: " +
+        JSON.stringify({ original, actual }),
+    );
+    assert(
+      actual.x >= 10 && actual.x <= 287 && actual.y >= 10 && actual.y <= 410,
+      reference + " is outside the A3 portrait layout margin: " + JSON.stringify(actual),
+    );
+  }
+  for (const reference of layout.verticalCapacitors ?? []) {
+    const actual = after.get(reference);
+    assert(Math.abs(actual.rotation) <= 0.01, reference + " did not retain the vertical pin axis at 0 degrees through MCP");
+  }
+
+  return {
+    sheet: basename(schematicPath),
+    componentCount: after.size,
+    moved: [],
+    rotated: report.rotated,
+    unchangedCount: report.unchanged.length,
+    verified: true,
+    bounds: {
+      minX: Math.min(...[...after.values()].map((c) => c.x)),
+      maxX: Math.max(...[...after.values()].map((c) => c.x)),
+      minY: Math.min(...[...after.values()].map((c) => c.y)),
+      maxY: Math.max(...[...after.values()].map((c) => c.y)),
+    },
+  };
+}
+
+async function layoutCircuitWithMcp() {
+  const powerPath = join(projectDir, "power-usb.kicad_sch");
+  const hallPath = join(projectDir, "hall-sensors.kicad_sch");
+  const adcPath = join(projectDir, "ads9324.kicad_sch");
+  const teensyPath = join(projectDir, "teensy40.kicad_sch");
+
+  // Preserve established A3 portrait component/wire coordinates. This MCP
+  // version has no topology-aware whole-sheet placer, so do not translate
+  // individual members of connected circuits.
+  for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
+    await call("set_schematic_paper", {
+      schematicPath,
+      paper: "A3",
+      portrait: true,
+    });
+  }
+
+  const powerLayout = {
+    verticalCapacitors: ["C1", "C2", "C3", "C40", "C41"],
+  };
+  const hallCapacitors = [
+    ...Array.from({ length: 9 }, (_, index) => "C" + (4 + index)),
+    ...Array.from({ length: 18 }, (_, index) => "C" + (13 + index)),
+  ];
+  const adcCapacitors = [
+    "C31", "C32", "C42", "C43",
+    "C33", "C34", "C44",
+    "C35", "C36", "C45",
+    "C37", "C38", "C39",
+  ];
+
+  const reports = [];
+  reports.push(await applyMcpComponentLayout(powerPath, powerLayout));
+  reports.push(await applyMcpComponentLayout(hallPath, {
+    verticalCapacitors: hallCapacitors,
+  }));
+  reports.push(await applyMcpComponentLayout(adcPath, {
+    verticalCapacitors: adcCapacitors,
+  }));
+  reports.push(await applyMcpComponentLayout(teensyPath, {
+    verticalCapacitors: [],
+  }));
+
+  // Re-run field placement and label-aware cleanup using the MCP server.
+  for (const schematicPath of [powerPath, hallPath, adcPath, teensyPath]) {
+    await call("autoplace_schematic_fields", { schematicPath, clearance: 2.54 });
+    await call("lint_schematic_cosmetic", {
+      schematicPath,
+      passes: ["hide_pin_names", "orient_labels"],
+    });
+    await callJson("suggest_schematic_declutter", {
+      schematicPath,
+      margin: 0.4,
+      apply: true,
+    });
+    await callJson("validate_schematic", { schematicPath });
+  }
+
+  await writeFile(
+    join(artifactDir, "mcp-layout-report.json"),
+    JSON.stringify({
+      server: process.env.KICAD_MCP_SERVER_REF ?? "pinned",
+      strategy: "MCP inventory -> normalize capacitor pin axes to 0 degrees (vertical branches) -> MCP field placement -> MCP label declutter -> KiCad ERC",
+      componentTranslationPolicy: "none; preserve source component origins and established wire topology",
+      sheetOrientation: "A3 portrait",
+      sheets: reports,
+    }, null, 2) + "\n",
+    "utf8",
+  );
+
+  console.log(
+    "MCP layout pass complete: " +
+    reports.map((report) => report.sheet + " " + report.rotated.length +
+      " capacitors rotated / " + report.componentCount + " positions verified").join("; "),
+  );
+}
+
 async function validateProject() {
   const sheets = [
     rootSchematic,
@@ -1329,6 +1497,8 @@ try {
     "export_schematic_svg",
     "export_schematic_pdf",
     "edit_schematic_component",
+    "list_schematic_components",
+    "rotate_schematic_component",
     "check_schematic_legibility",
   ]) {
     assert(available.has(required), "Pinned KiCad MCP server is missing " + required);
@@ -1407,6 +1577,7 @@ try {
     properties: { Value: { value: "10uF +5V_SENSOR bulk", hide: true } },
   });
 
+  await layoutCircuitWithMcp();
   await validateProject();
 } finally {
   if (connected) await client.close();
