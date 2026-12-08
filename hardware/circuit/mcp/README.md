@@ -13,6 +13,17 @@ The service is headless. It provides the server's schematic authoring,
 connectivity, netlist, ERC and export tools; it does not provide a remote KiCad
 desktop/GUI session.
 
+## Dedicated GitHub Actions runner
+
+The circuit workflow runs on a dedicated self-hosted runner on this same Docker host. Register it with labels `self-hosted`, `linux`, `x64`, and `midi-pickup-kicad`. Use a dedicated runner account and work directory (example: `/opt/actions-runner/_work`), then set `RUNNER_WORKDIR` in `.env` to that exact absolute path. Compose mounts that directory at the identical path inside the MCP container so absolute checkout paths passed to MCP tools resolve to the same files on both sides. Do not share this runner with untrusted repositories or workflows: the MCP container can access the mounted runner work tree.
+
+Add these repository Actions secrets:
+
+- `KICAD_MCP_URL`: HTTPS MCP endpoint including `/mcp`
+- `KICAD_MCP_API_KEY`: bearer key matching `MCP_API_KEY`
+
+The workflow checks out the PR head on this runner, connects to the remote MCP service over authenticated Streamable HTTP, and retains local KiCad CLI/ERC/netlist/export validation against the shared checkout. The pinned MCP source checkout remains for its SDK client dependency and upstream regression suite; schematic tools execute on the remote service.
+
 ## Start
 
 From this directory:
