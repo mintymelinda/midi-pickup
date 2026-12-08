@@ -17,9 +17,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && add-apt-repository --yes ppa:kicad/kicad-10.0-releases \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-      python3 python3-venv python3-pip python3-pcbnew \
+      python3 python3-venv python3-pip \
       kicad kicad-cli kicad-symbols kicad-footprints kicad-templates \
       xvfb xauth \
+    && KICAD_PYTHON_PACKAGES="$( (apt-cache search kicad; apt-cache search pcbnew) | \
+      awk 'BEGIN { IGNORECASE = 1 } { name = $1; line = tolower($0); \
+      if (name !~ /nightly/ && (line ~ /kicad/ || line ~ /pcbnew/) && line ~ /python/) print name }' | sort -u)" \
+    && if [ -n "$KICAD_PYTHON_PACKAGES" ]; then \
+      apt-get install -y --no-install-recommends $KICAD_PYTHON_PACKAGES; \
+    fi \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
