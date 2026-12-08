@@ -17,18 +17,24 @@ await mkdir(artifactRoot, { recursive: true });
 
 const requireFromMcp = createRequire(join(mcpRoot, "package.json"));
 const { Client } = requireFromMcp("@modelcontextprotocol/sdk/client/index.js");
-const { StdioClientTransport } = requireFromMcp("@modelcontextprotocol/sdk/client/stdio.js");
-
-const transport = new StdioClientTransport({
-  command: process.execPath,
-  args: [join(mcpRoot, "dist", "index.js")],
-  cwd: mcpRoot,
-  env: {
-    ...process.env,
-    KICAD_MCP_LOG_LEVEL: "error",
-    KICAD_SKIP_SYMBOL_WARMUP: "1",
-  },
-});
+const remoteUrl = process.env.KICAD_MCP_URL;
+const apiKey = process.env.KICAD_MCP_API_KEY;
+let transport;
+if (remoteUrl) {
+  if (!apiKey) throw new Error("KICAD_MCP_API_KEY is required with KICAD_MCP_URL");
+  const { StreamableHTTPClientTransport } = requireFromMcp("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  transport = new StreamableHTTPClientTransport(new URL(remoteUrl), {
+    requestInit: { headers: { Authorization: `Bearer ${apiKey}` } },
+  });
+} else {
+  const { StdioClientTransport } = requireFromMcp("@modelcontextprotocol/sdk/client/stdio.js");
+  transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(mcpRoot, "dist", "index.js")],
+    cwd: mcpRoot,
+    env: { ...process.env, KICAD_MCP_LOG_LEVEL: "error", KICAD_SKIP_SYMBOL_WARMUP: "1" },
+  });
+}
 
 const client = new Client({ name: "midi-pickup-ci", version: "1.0.0" });
 let connected = false;
