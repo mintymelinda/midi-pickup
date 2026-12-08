@@ -1,0 +1,9 @@
+{
+  "name": "midi-pickup-kicad-mcp",
+  "version": "2.10.0",
+  "description": "Headless KiCad MCP endpoint for the midi-pickup circuit project",
+  "pythonPath": "/opt/kicad-mcp/.venv/bin/python",
+  "kicadPath": "/usr/bin/kicad-cli",
+  "logLevel": "info",
+  "logDir": "/var/log/kicad-mcp"
+}
