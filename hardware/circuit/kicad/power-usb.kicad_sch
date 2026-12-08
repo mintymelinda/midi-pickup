@@ -1990,9 +1990,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
-				
-			)
+				(justify left))
 		)
 		(property "Footprint" ""
 			(at 219.405 80.01 0)
