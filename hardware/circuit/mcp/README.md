@@ -59,12 +59,11 @@ to the runner container for its workflow's MCP client.
 
 ## Security notes
 
-The runner mounts the NAS Docker socket because the workflow uses Docker-backed
-GitHub Actions (checkout, cache, and artifact actions). Anyone able to execute
-workflow code on this runner can therefore control the NAS Docker daemon.
-Keep this runner dedicated to this repository, do not run untrusted fork code
-on it, and protect repository write/workflow permissions. The existing workflow
-already excludes fork pull requests from this runner.
+The runner does not mount the NAS Docker socket. The current workflow uses
+JavaScript/composite actions and communicates with the MCP service over the
+private Compose network. Keep this runner dedicated to this repository and do
+not run untrusted fork code on it; the existing workflow excludes fork pull
+requests from this runner.
 
 The GitHub access token is a long-lived credential; use a fine-grained token
 restricted to this repository and rotate it if exposed. Keep `.env` private.
