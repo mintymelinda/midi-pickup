@@ -23,8 +23,6 @@ jobs:
     env:
       KICAD_MCP_SERVER_DIR: ${{ github.workspace }}/vendor/KiCAD-MCP-Server
       KICAD_MCP_SERVER_REF: v2.10.0
-      KICAD_MCP_URL: ${{ secrets.KICAD_MCP_URL }}
-      KICAD_MCP_API_KEY: ${{ secrets.KICAD_MCP_API_KEY }}
 
     steps:
       - name: Check out MIDI pickup
