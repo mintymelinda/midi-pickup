@@ -16,10 +16,10 @@ and job workspace.
 
 ## One-command install/start
 
-On the NAS, clone this repository and run from its root:
+On the NAS, clone this repository and run from its root (the single setup/start command is):
 
 ```sh
-./deploy.sh
+bash ./deploy.sh
 ```
 
 On first run, the script creates `.env`, generates `MCP_API_KEY`, and asks
