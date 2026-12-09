@@ -4,7 +4,9 @@ This Compose deployment builds the KiCad MCP service from the repository-root
 `Dockerfile` and exposes its stdio-only MCP interface as **Streamable HTTP**
 using Supergateway.
 
-- Dockerfile: repository root (`/Dockerfile`)
+- Compose file: repository root (`docker-compose.yml`)
+- Environment template: repository root (`.env.example`)
+- Dockerfile: repository root (`Dockerfile`)
 - KiCad MCP Server: `mixelpixx/KiCAD-MCP-Server` tag `v2.10.0`
 - Supergateway: `4.4.0`
 - KiCad: 10.0 release PPA on Ubuntu 24.04
@@ -16,7 +18,7 @@ desktop/GUI session.
 
 ## Dedicated GitHub Actions runner
 
-The circuit workflow runs on a dedicated self-hosted runner on this same Docker host. Register it with labels `self-hosted`, `linux`, `x64`, and `midi-pickup-kicad`. Use a dedicated runner account and work directory (example: `/opt/actions-runner/_work`), then set `RUNNER_WORKDIR` in `.env` to that exact absolute path. Compose mounts that directory at the identical path inside the MCP container so absolute checkout paths passed to MCP tools resolve to the same files on both sides. Do not share this runner with untrusted repositories or workflows: the MCP container can access the mounted runner work tree.
+The circuit workflow runs on a dedicated self-hosted runner on this same Docker host. Register it with labels `self-hosted`, `linux`, `x64`, and `midi-pickup-kicad`. Use a dedicated runner account and work directory (example: `/opt/actions-runner/_work`), then set `RUNNER_WORKDIR` in the root `.env` file to that exact absolute path. Compose mounts that directory at the identical path inside the MCP container so absolute checkout paths passed to MCP tools resolve to the same files on both sides. Do not share this runner with untrusted repositories or workflows: the MCP container can access the mounted runner work tree.
 
 Add these repository Actions secrets:
 
@@ -27,7 +29,7 @@ The workflow checks out the PR head on this runner, connects to the remote MCP s
 
 ## Start
 
-From this directory:
+Run these commands from the **repository root**:
 
 ```sh
 cp .env.example .env
@@ -46,11 +48,10 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-Compose uses the repository root as its build context, so the root Dockerfile
-can copy the service configuration and entrypoint from
-`hardware/circuit/mcp/`. The first build is large because it installs KiCad 10
-and its Python bindings. The service is restarted automatically after
-host/container restarts.
+The root Compose file uses the repository root as its build context and reads
+the root `.env` file automatically. The first build is large because it
+installs KiCad 10 and its Python bindings. The service is restarted
+automatically after host/container restarts.
 
 ## Reverse proxy
 
@@ -66,7 +67,7 @@ your HTTPS reverse proxy to forward the MCP path without rewriting it:
 - Allow long-running requests; schematic exports and KiCad operations can
   take longer than ordinary web requests.
 
-Supergateway requires the bearer token configured in `.env` on every MCP
+Supergateway requires the bearer token configured in root `.env` on every MCP
 request. Configure your MCP client/connector to send:
 
 ```
@@ -92,10 +93,10 @@ The endpoint is stateless and supports the standard Streamable HTTP handshake.
 
 The container mounts only these host directories:
 
-| Host path (relative to this directory) | Container path | Access |
+| Host path (relative to the repository root) | Container path | Access |
 | --- | --- | --- |
-| `../kicad` | `/workspace/kicad` | Read/write |
-| `../artifacts` | `/workspace/artifacts` | Read/write |
+| `hardware/circuit/kicad` | `/workspace/kicad` | Read/write |
+| `hardware/circuit/artifacts` | `/workspace/artifacts` | Read/write |
 
 When calling tools, use absolute paths under `/workspace/kicad`. For example:
 
@@ -106,6 +107,8 @@ Do not open the same schematic for editing in the KiCad GUI while the MCP
 server is changing it.
 
 ## Operations
+
+Run from the repository root:
 
 ```sh
 docker compose ps
