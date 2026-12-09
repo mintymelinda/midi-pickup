@@ -1,6 +1,6 @@
 # Dedicated repository runner image. The upstream image supplies the GitHub
 # Actions runner and Docker CLI; this layer supplies the project's native tools.
-FROM ghcr.io/myoung34/docker-github-actions-runner:latest
+FROM ghcr.io/myoung34/docker-github-actions-runner:ubuntu-noble
 
 USER root
 ENV DEBIAN_FRONTEND=noninteractive
