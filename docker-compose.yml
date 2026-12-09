@@ -1,0 +1,53 @@
+services:
+  kicad-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        KICAD_MCP_SERVER_REF: v2.10.0
+        SUPERGATEWAY_VERSION: 4.4.0
+    container_name: midi-pickup-kicad-mcp
+    restart: unless-stopped
+    environment:
+      SUPERGATEWAY_API_KEY: ${MCP_API_KEY:?Run ./deploy.sh to create .env}
+      KICAD_MCP_LOG_LEVEL: info
+    ports:
+      # Keep the service private; publish it through your authenticated reverse proxy.
+      - "127.0.0.1:${MCP_PORT:-3333}:3333"
+    volumes:
+      - ./hardware/circuit/kicad:/workspace/kicad:rw
+      - ./hardware/circuit/artifacts:/workspace/artifacts:rw
+      # Shared with the runner so MCP tools can open the runner's checked-out workspace.
+      - runner-work:/_work:rw
+    networks: [midi-pickup]
+
+  runner:
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+    container_name: midi-pickup-actions-runner
+    restart: unless-stopped
+    depends_on:
+      - kicad-mcp
+    environment:
+      REPO_URL: https://github.com/mintymelinda/midi-pickup
+      RUNNER_SCOPE: repo
+      RUNNER_NAME: midi-pickup-nas
+      LABELS: self-hosted,linux,x64,midi-pickup-kicad
+      ACCESS_TOKEN: ${GITHUB_ACCESS_TOKEN:?Run ./deploy.sh and set GITHUB_ACCESS_TOKEN in .env}
+      RUNNER_WORKDIR: /_work
+      CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
+      KICAD_MCP_URL: http://kicad-mcp:3333/mcp
+      KICAD_MCP_API_KEY: ${MCP_API_KEY:?Run ./deploy.sh to create .env}
+    volumes:
+      - runner-data:/runner/data
+      - runner-work:/_work
+    networks: [midi-pickup]
+    init: true
+
+networks:
+  midi-pickup:
+
+volumes:
+  runner-data:
+  runner-work:
