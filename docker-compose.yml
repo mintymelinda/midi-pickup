@@ -17,6 +17,8 @@ services:
     volumes:
       - ./hardware/circuit/kicad:/workspace/kicad:rw
       - ./hardware/circuit/artifacts:/workspace/artifacts:rw
+      # Shared with the runner so MCP tools can open the runner's checked-out workspace.
+      - runner-work:/_work:rw
     networks: [midi-pickup]
 
   runner:
