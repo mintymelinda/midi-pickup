@@ -1,0 +1,4 @@
+# Local deployment secrets and overrides
+.env
+.env.*
+!.env.example
