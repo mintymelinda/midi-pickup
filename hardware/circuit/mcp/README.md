@@ -4,15 +4,18 @@ The repository root contains a Docker Compose deployment for the complete
 circuit automation stack:
 
 - a headless KiCad 10 MCP service, exposed as authenticated Streamable HTTP;
-- a repository-scoped GitHub Actions runner with KiCad 10, Python bindings,
-  Node 22, Java 21, and the pinned KiCad MCP dependencies installed in its image;
+- a repository-scoped GitHub Actions runner based on Ubuntu 24.04, with KiCad 10,
+  Python bindings, Node 22, Java 21, and the pinned MCP workflow dependencies
+  installed/cached by the existing workflow;
 - a private Compose network between the runner and MCP service.
 
 The runner registers with this repository using a GitHub fine-grained personal
 access token. It uses the existing workflow label
 `midi-pickup-kicad`; no host-installed runner or host work-directory mount is
-needed. The runner uses a persistent named volume for its registration data
-and job workspace.
+needed. The runner uses persistent named volumes for its registration data and job
+workspace. The workspace volume is mounted into both containers at the same
+path, so the MCP process can open the exact checkout files that the workflow
+is validating without exposing a host runner directory.
 
 ## One-command install/start
 
