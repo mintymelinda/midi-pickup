@@ -37,12 +37,9 @@ services:
       CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
       KICAD_MCP_URL: http://kicad-mcp:3333/mcp
       KICAD_MCP_API_KEY: ${MCP_API_KEY:?Run ./deploy.sh to create .env}
-      # The workflow uses Docker-backed actions (checkout/cache/upload-artifact).
-      # This grants the runner control of the NAS Docker daemon.
     volumes:
       - runner-data:/runner/data
       - runner-work:/_work
-      - /var/run/docker.sock:/var/run/docker.sock
     networks: [midi-pickup]
     init: true
 
