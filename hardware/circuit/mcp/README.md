@@ -1,9 +1,10 @@
 # Remote KiCad MCP service
 
-This Compose deployment runs the same KiCad MCP Server version used by the
-project's circuit-authoring workflow and exposes its stdio-only MCP interface
-as **Streamable HTTP** using Supergateway.
+This Compose deployment builds the KiCad MCP service from the repository-root
+`Dockerfile` and exposes its stdio-only MCP interface as **Streamable HTTP**
+using Supergateway.
 
+- Dockerfile: repository root (`/Dockerfile`)
 - KiCad MCP Server: `mixelpixx/KiCAD-MCP-Server` tag `v2.10.0`
 - Supergateway: `4.4.0`
 - KiCad: 10.0 release PPA on Ubuntu 24.04
@@ -45,8 +46,11 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-The first build is large because it installs KiCad 10 and its Python bindings.
-The service is restarted automatically after host/container restarts.
+Compose uses the repository root as its build context, so the root Dockerfile
+can copy the service configuration and entrypoint from
+`hardware/circuit/mcp/`. The first build is large because it installs KiCad 10
+and its Python bindings. The service is restarted automatically after
+host/container restarts.
 
 ## Reverse proxy
 

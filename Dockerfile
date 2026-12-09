@@ -42,8 +42,8 @@ RUN git clone --depth 1 --branch "${KICAD_MCP_SERVER_REF}" \
     && npm install --global "supergateway@${SUPERGATEWAY_VERSION}" \
     && mkdir -p /workspace/kicad /workspace/artifacts /var/log/kicad-mcp
 
-COPY docker-config.json /opt/kicad-mcp/config/docker-config.json
-COPY entrypoint.sh /usr/local/bin/kicad-mcp-entrypoint
+COPY hardware/circuit/mcp/docker-config.json /opt/kicad-mcp/config/docker-config.json
+COPY hardware/circuit/mcp/entrypoint.sh /usr/local/bin/kicad-mcp-entrypoint
 RUN chmod 0755 /usr/local/bin/kicad-mcp-entrypoint
 
 WORKDIR /workspace
