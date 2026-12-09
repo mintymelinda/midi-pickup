@@ -9,19 +9,46 @@ services:
     container_name: midi-pickup-kicad-mcp
     restart: unless-stopped
     environment:
-      SUPERGATEWAY_API_KEY: ${MCP_API_KEY:?Set MCP_API_KEY in .env}
+      SUPERGATEWAY_API_KEY: ${MCP_API_KEY:?Run ./deploy.sh to create .env}
       KICAD_MCP_LOG_LEVEL: info
     ports:
-      # Keep the backend private. Your authenticated HTTPS reverse proxy
-      # should forward to this loopback address; do not publish on 0.0.0.0.
+      # Keep the service private; publish it through your authenticated reverse proxy.
       - "127.0.0.1:${MCP_PORT:-3333}:3333"
     volumes:
-      # The dedicated Actions runner workspace must be visible at the same absolute path.
-      - ${RUNNER_WORKDIR:?Set RUNNER_WORKDIR to the self-hosted runner work directory}:${RUNNER_WORKDIR}:rw
-      # Only the KiCad project and generated review artifacts are writable.
       - ./hardware/circuit/kicad:/workspace/kicad:rw
       - ./hardware/circuit/artifacts:/workspace/artifacts:rw
+    networks: [midi-pickup]
+
+  runner:
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+    container_name: midi-pickup-actions-runner
+    restart: unless-stopped
+    depends_on:
+      - kicad-mcp
+    environment:
+      REPO_URL: https://github.com/mintymelinda/midi-pickup
+      RUNNER_SCOPE: repo
+      RUNNER_NAME: midi-pickup-nas
+      LABELS: self-hosted,linux,x64,midi-pickup-kicad
+      ACCESS_TOKEN: ${GITHUB_ACCESS_TOKEN:?Run ./deploy.sh and set GITHUB_ACCESS_TOKEN in .env}
+      RUNNER_WORKDIR: /_work
+      CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
+      KICAD_MCP_URL: http://kicad-mcp:3333/mcp
+      KICAD_MCP_API_KEY: ${MCP_API_KEY:?Run ./deploy.sh to create .env}
+      # The workflow uses Docker-backed actions (checkout/cache/upload-artifact).
+      # This grants the runner control of the NAS Docker daemon.
+    volumes:
+      - runner-data:/runner/data
+      - runner-work:/_work
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [midi-pickup]
     init: true
-    stop_grace_period: 30s
-    security_opt:
-      - no-new-privileges:true
+
+networks:
+  midi-pickup:
+
+volumes:
+  runner-data:
+  runner-work:
