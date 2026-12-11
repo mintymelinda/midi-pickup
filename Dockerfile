@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
       python3 python3-venv python3-pip \
-      kicad kicad-cli kicad-symbols kicad-footprints kicad-templates \
+      kicad kicad-symbols kicad-footprints kicad-templates \
       xvfb xauth \
     && KICAD_PYTHON_PACKAGES="$( (apt-cache search kicad; apt-cache search pcbnew) | \
       awk 'BEGIN { IGNORECASE = 1 } { name = $1; line = tolower($0); \
